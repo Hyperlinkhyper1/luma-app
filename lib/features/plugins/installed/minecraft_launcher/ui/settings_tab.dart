@@ -12,12 +12,15 @@ import '../logic/file_tree.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/launcher_storage.dart';
 import '../logic/luma_client.dart';
+import '../logic/other_launchers/installed_launchers.dart';
+import '../logic/other_launchers/other_launcher.dart';
 import '../minecraft_launcher_scope.dart';
 
 import 'curseforge_key_dialog.dart';
 import 'instance_actions.dart';
 import 'launch_options_form.dart';
 import 'launcher_kit.dart';
+import 'other_launcher_hand_off.dart';
 import 'stats_import_dialog.dart';
 
 /// The launcher's own settings: what new instances start with, what luma's
@@ -32,6 +35,7 @@ class SettingsTab extends StatefulWidget {
 class _SettingsTabState extends State<SettingsTab> {
   final _prefs = LauncherPrefsStore.instance;
   bool _prefsLoaded = false;
+  List<OtherLauncher> _launchers = const [];
   bool _hasCurseForgeKey = false;
   LauncherStorage? _storage;
   bool _cleaning = false;
@@ -42,6 +46,9 @@ class _SettingsTabState extends State<SettingsTab> {
     _prefs.load().then((_) {
       if (mounted) setState(() => _prefsLoaded = true);
     });
+    InstalledLaunchers.all().then((launchers) {
+      if (mounted) setState(() => _launchers = launchers);
+    }).ignore();
     CurseForgeApiClient.instance.hasKey().then((hasKey) {
       if (mounted) setState(() => _hasCurseForgeKey = hasKey);
     }).ignore();
@@ -196,23 +203,56 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   Widget _playWithCard(L t) {
-    final prefs = _prefs.value;
+    final luma = context.luma;
+    final chosen = _prefs.value.playWith;
+    final choices = {
+      PlayWith.luma,
+      PlayWith.officialLauncher,
+      for (final launcher in _launchers) PlayWith.of(launcher.kind),
+      // Still shown when that launcher has been uninstalled.
+      chosen,
+    };
     return _Card(
       title: t.mcPlayWithTitle,
       subtitle: t.mcPlayWithHint,
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (choice, label) in const [
-            (PlayWith.luma, 'luma'),
-            (PlayWith.officialLauncher, 'Minecraft Launcher'),
-          ])
-            McChip(
-              label: label,
-              selected: prefs.playWith == choice,
-              onTap: () => _prefs.save(prefs.copyWith(playWith: choice)),
-            ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final choice in choices)
+                McChip(
+                  label: switch (choice) {
+                    PlayWith.luma => 'luma',
+                    PlayWith.officialLauncher => 'Minecraft Launcher',
+                    _ => choice.other!.displayName,
+                  },
+                  selected: chosen == choice,
+                  onTap: () => choosePlayWith(
+                    context,
+                    MinecraftLauncherScope.read(context),
+                    choice,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            switch (chosen) {
+              PlayWith.luma => t.mcPlayWithLumaHint,
+              PlayWith.officialLauncher => t.mcPlayWithOfficialHint,
+              PlayWith.modrinth => t.mcPlayWithWindowHint(
+                chosen.other!.displayName,
+              ),
+              PlayWith.curseForge => t.mcPlayWithByHandHint(
+                chosen.other!.displayName,
+              ),
+              _ => t.mcPlayWithHiddenHint(chosen.other!.displayName),
+            },
+            style: TextStyle(color: luma.textMuted, fontSize: 12, height: 1.4),
+          ),
         ],
       ),
     );

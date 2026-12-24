@@ -287,13 +287,7 @@ class _InstanceHeader extends StatelessWidget {
         final narrow = constraints.maxWidth < 640;
         final leading = Row(
           children: [
-            DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: ShapeDecoration(
-                shape: PixelBorder.on(context, luma.surfaceHover),
-              ),
-              child: McInstanceIcon(instance: instance, size: 60, radius: 0),
-            ),
+            McInstanceIcon(instance: instance, size: 60, radius: 14),
             const SizedBox(width: 16),
             Expanded(child: details),
             if (!narrow) ...[const SizedBox(width: 16), actions],
@@ -323,10 +317,11 @@ class _HeaderSquareButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return McPixelButton(
+    return McFlatButton(
       tooltip: tooltip,
       onTap: onTap,
       fill: luma.surface,
+      outlined: true,
       padding: EdgeInsets.zero,
       minSize: const Size.square(40),
       child: Icon(icon, size: 18, color: luma.textSecondary),
@@ -419,7 +414,7 @@ class _HeaderMoreMenu extends StatelessWidget {
         height: 40,
         decoration: ShapeDecoration(
           color: luma.surface,
-          shape: PixelBorder.on(context, luma.surface),
+          shape: context.lumaDecor.pillShape(side: mcHairline(context)),
         ),
         child: Icon(
           Icons.more_horiz_rounded,
@@ -450,7 +445,7 @@ class _InstanceLaunchButton extends StatelessWidget {
         final running = ActiveLaunchRegistry.instance.isRunning(instance.id);
         final fill = running ? luma.danger : luma.accent;
         final onFill = running ? Colors.white : luma.onAccent;
-        return McPixelButton(
+        return McFlatButton(
           onTap: running
               ? () => stopInstance(instance.id)
               : () => playInstance(context, repository, instance),
@@ -459,7 +454,11 @@ class _InstanceLaunchButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Text(
             running ? t.commonStop : t.mcLauncherLaunch,
-            style: mcPixelText(onFill, shadow: running, bold: true),
+            style: TextStyle(
+              color: onFill,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         );
       },

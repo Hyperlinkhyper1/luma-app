@@ -468,7 +468,7 @@
     {
       "id": "youtube-downloader",
       "name": "Media Downloader",
-      "description": "Paste a YouTube link and download the video or just the audio, with full control over resolution, bitrate, and output format. Paste a Spotify track link and luma finds and downloads the matching audio from YouTube, tagged with the real title, artist, and cover art. Keeps a history of everything you've downloaded.",
+      "description": "Paste a YouTube link and download the video or just the audio, with full control over resolution, bitrate, and output format. Keeps a history of everything you've downloaded.",
       "icon": "video_library",
       "category": "Utility",
       "tags": ["Utility", "Media"],
@@ -477,19 +477,19 @@
       "i18n": {
         "nl": {
           "name": "Mediadownloader",
-          "description": "Plak een YouTube-link en download de video of alleen het geluid, met volledige controle over resolutie, bitrate en uitvoerformaat. Plak een Spotify-tracklink en luma zoekt het bijbehorende geluid op YouTube en downloadt het, getagd met de juiste titel, artiest en albumhoes. Houdt een geschiedenis bij van alles wat je hebt gedownload."
+          "description": "Plak een YouTube-link en download de video of alleen het geluid, met volledige controle over resolutie, bitrate en uitvoerformaat. Houdt een geschiedenis bij van alles wat je hebt gedownload."
         },
         "fr": {
           "name": "Téléchargeur de médias",
-          "description": "Collez un lien YouTube et téléchargez la vidéo ou seulement l'audio, avec un contrôle total sur la résolution, le débit et le format de sortie. Collez un lien de piste Spotify et luma trouve et télécharge l'audio correspondant sur YouTube, avec le titre, l'artiste et la pochette réels. Conserve un historique de tous vos téléchargements."
+          "description": "Collez un lien YouTube et téléchargez la vidéo ou seulement l'audio, avec un contrôle total sur la résolution, le débit et le format de sortie. Conserve un historique de tous vos téléchargements."
         },
         "es": {
           "name": "Descargador de medios",
-          "description": "Pega un enlace de YouTube y descarga el vídeo o solo el audio, con control total sobre la resolución, la tasa de bits y el formato de salida. Pega un enlace de una pista de Spotify y luma busca y descarga el audio correspondiente de YouTube, etiquetado con el título, el artista y la portada reales. Guarda un historial de todo lo que has descargado."
+          "description": "Pega un enlace de YouTube y descarga el vídeo o solo el audio, con control total sobre la resolución, la tasa de bits y el formato de salida. Guarda un historial de todo lo que has descargado."
         },
         "zh": {
           "name": "媒体下载器",
-          "description": "粘贴 YouTube 链接，即可下载视频或仅下载音频，并完全控制分辨率、比特率和输出格式。粘贴 Spotify 曲目链接，luma 会在 YouTube 上查找并下载对应音频，并附上真实的标题、艺术家和封面。保存所有下载内容的历史记录。"
+          "description": "粘贴 YouTube 链接，即可下载视频或仅下载音频，并完全控制分辨率、比特率和输出格式。保存所有下载内容的历史记录。"
         }
       }
     },
@@ -832,7 +832,7 @@
     },
     {
       "id": "minecraft-launcher",
-      "name": "Minecraft Launcher",
+      "name": "LumaMC Launcher",
       "description": "Install and manage Minecraft instances — Vanilla, Fabric, Forge, NeoForge and Quilt — with mod, resource pack and shader pack downloads, Java management, and live launch logs. Inspired by modern launchers, built with luma's own design.",
       "icon": "sports_esports",
       "category": "Games",
@@ -841,19 +841,19 @@
       "version": "1.0.0",
       "i18n": {
         "nl": {
-          "name": "Minecraft-launcher",
+          "name": "LumaMC Launcher",
           "description": "Installeer en beheer Minecraft-instanties — Vanilla, Fabric, Forge, NeoForge en Quilt — met downloads van mods, resourcepacks en shaderpacks, Java-beheer en live launch-logs. Geïnspireerd door moderne launchers, gebouwd met het eigen ontwerp van luma."
         },
         "fr": {
-          "name": "Lanceur Minecraft",
+          "name": "LumaMC Launcher",
           "description": "Installez et gérez des instances Minecraft — Vanilla, Fabric, Forge, NeoForge et Quilt — avec téléchargement de mods, de packs de ressources et de shaders, gestion de Java et journaux de lancement en direct. Inspiré des lanceurs modernes, conçu avec le design propre à luma."
         },
         "es": {
-          "name": "Lanzador de Minecraft",
+          "name": "LumaMC Launcher",
           "description": "Instala y gestiona instancias de Minecraft: Vanilla, Fabric, Forge, NeoForge y Quilt, con descargas de mods, packs de recursos y packs de shaders, gestión de Java y registros de lanzamiento en vivo. Inspirado en los lanzadores modernos y creado con el diseño propio de luma."
         },
         "zh": {
-          "name": "Minecraft 启动器",
+          "name": "LumaMC Launcher",
           "description": "安装和管理 Minecraft 实例，支持 Vanilla、Fabric、Forge、NeoForge 和 Quilt，可下载模组、资源包和光影包，并提供 Java 管理和实时启动日志。受现代启动器启发，并采用 luma 自有设计打造。"
         }
       }

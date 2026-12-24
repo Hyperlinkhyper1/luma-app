@@ -3791,6 +3791,7 @@ class Api {
     await benchmarkReports.forgetUser(user.id);
     await subwayStore.deleteUser(user.id);
     await aiUsage.deleteUser(user.id);
+    await classroomCountries.reset(user.id);
     await lumina.deleteUser(user.id);
     await minecraftCosmetics.deleteUser(user.id);
     minecraftEmotes.deleteUser(user.id);

@@ -1,6 +1,9 @@
 package cc.lumaapp.client.hud;
 
 import cc.lumaapp.client.data.ClientConfig;
+import cc.lumaapp.client.media.Artwork;
+import cc.lumaapp.client.media.NowPlaying;
+import cc.lumaapp.client.media.Track;
 import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
@@ -32,7 +35,8 @@ public enum HudModule {
 	BIOME("biome", Icon.TREE, false, 0.5F, 0.012F),
 	DAYTIME("daytime", Icon.SUN, false, 0.992F, 0.056F),
 	PLAYERS("players", Icon.FRIENDS, false, 0.008F, 0.9F),
-	SPEED("speed", Icon.RUN, false, 0.008F, 0.945F);
+	SPEED("speed", Icon.RUN, false, 0.008F, 0.945F),
+	SONG("song", Icon.MUSIC, false, 0.992F, 0.16F);
 
 	public static final float SMALLEST = 0.6F;
 	public static final float LARGEST = 1.8F;
@@ -45,6 +49,9 @@ public enum HudModule {
 	private static final float CLOSE_LINE = 28;
 	private static final float TEXT = 19;
 	private static final float KEY = 42;
+	private static final float SONG_WIDTH = 380;
+	private static final float COVER = 72;
+	private static final byte[] NO_COVER = {};
 	private static final EquipmentSlot[] WORN = {
 		EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND
 	};
@@ -72,6 +79,11 @@ public enum HudModule {
 
 	public ClientConfig.Placement placement() {
 		return ClientConfig.get().hud.computeIfAbsent(id, key -> new ClientConfig.Placement(onAtFirst, startX, startY));
+	}
+
+	/** Whether there is anything to show over the game; the editor always shows a module. */
+	public boolean hasContent() {
+		return this != SONG || NowPlaying.track() != null;
 	}
 
 	/** One line of a module: a box with an icon or a letter, and the value next to it. */
@@ -167,6 +179,7 @@ public enum HudModule {
 		return switch (this) {
 			case KEYSTROKES -> new float[] {KEY * 3 + 8, KEY * 3 + 8};
 			case ARMOR -> new float[] {118, WORN.length * 38 + 12};
+			case SONG -> new float[] {SONG_WIDTH, COVER + 28};
 			default -> {
 				float width = 0;
 				Line[] lines = lines();
@@ -182,6 +195,7 @@ public enum HudModule {
 		switch (this) {
 			case KEYSTROKES -> keys(c, x, y);
 			case ARMOR -> armor(c, x, y, size);
+			case SONG -> song(c, x, y, size);
 			default -> boxes(c, x, y, size);
 		}
 	}
@@ -249,6 +263,54 @@ public enum HudModule {
 			} else if (stack.getCount() > 1) {
 				c.text(Face.MEDIUM, TEXT, String.valueOf(stack.getCount()), x + 50, middle, Palette.TEXT);
 			}
+		}
+	}
+
+	/** What the editor shows while nothing plays. */
+	private static Track exampleSong() {
+		return new Track(I18n.get("luma_client.hud.song.title"), I18n.get("luma_client.hud.song.artist"), "", true,
+			46_000, 193_000, System.currentTimeMillis(), false, false, NO_COVER);
+	}
+
+	private static void song(Canvas c, float x, float y, float[] size) {
+		Track playing = NowPlaying.track();
+		Track track = playing == null ? exampleSong() : playing;
+		var cover = Artwork.CURRENT.of(track);
+		int tint = Artwork.CURRENT.color();
+		float strength = ClientConfig.get().hudBackground;
+		c.rounded(x, y, size[0], size[1], 14, background());
+		c.rounded(x, y, size[0], size[1], 14, Palette.fade(tint, 0.4F * strength), Palette.fade(tint, 0.08F * strength));
+		c.outline(x, y, size[0], size[1], 14, 1, Palette.fade(0x59ECEAF4, strength));
+		float coverX = x + 14;
+		float coverY = y + 14;
+		if (cover != null) {
+			c.image(cover, coverX, coverY, COVER, COVER);
+		} else {
+			c.fill(coverX, coverY, COVER, COVER, 0x26FFFFFF);
+		}
+		if (!track.playing()) {
+			c.fill(coverX, coverY, COVER, COVER, 0x99000000);
+			c.icon(Icon.PAUSE, coverX + COVER / 2, coverY + COVER / 2, 34, 0xFFFFFFFF);
+		} else if (cover == null) {
+			c.icon(Icon.MUSIC, coverX + COVER / 2, coverY + COVER / 2, 32, Palette.TEXT_SECONDARY);
+		}
+
+		float left = coverX + COVER + 16;
+		float right = x + size[0] - 16;
+		boolean timed = track.durationMs() > 0;
+		float titleY = y + (timed ? 28 : 38);
+		c.text(Face.MEDIUM, 18, c.fit(Face.MEDIUM, 18, track.title(), right - left), left, titleY, color());
+		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, track.by(), right - left), left, titleY + 24, Palette.TEXT_SECONDARY);
+		if (timed) {
+			long now = track.positionNow();
+			String total = Track.clock(track.durationMs());
+			float barY = y + 78;
+			float room = c.textWidth(Face.REGULAR, 14, total.replaceAll("\\d", "0")) + 10;
+			c.text(Face.REGULAR, 14, Track.clock(now), left, barY, Palette.TEXT_SECONDARY);
+			c.right(Face.REGULAR, 14, total, right, barY, Palette.TEXT_SECONDARY);
+			float length = right - left - room * 2;
+			c.rounded(left + room, barY - 2.5F, length, 5, 2.5F, 0x33FFFFFF);
+			c.rounded(left + room, barY - 2.5F, Math.max(5, length * now / track.durationMs()), 5, 2.5F, tint);
 		}
 	}
 }

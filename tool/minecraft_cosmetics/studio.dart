@@ -398,6 +398,22 @@ int? drawing(List<String> rows, Map<String, int> key, int x, int y) =>
     ? null
     : key[rows[y][x]];
 
+/// [art] on the sides that have one, in letters: one for each pixel of the
+/// skin below it. A dot lets [under] through, and `_` is a hole.
+Paint drawn(Map<Side, List<String>> art, Map<String, int> key, Paint under) =>
+    (side, x, y, w, h) =>
+        drawing(art[side] ?? const [], {...key, '_': clear}, x, y) ??
+        under(side, x, y, w, h);
+
+/// Flat patches of a few [tones], as coarse as the skin itself.
+Paint patches(List<int> tones, {int seed = 0, double size = 1.6}) =>
+    (side, x, y, w, h) =>
+        oneOf(tones, blotches(x, y, size, seed + side.index) * 1.3 - 0.15);
+
+/// The same, but every texel for itself.
+Paint specks(List<int> tones, {int seed = 0}) =>
+    (side, x, y, w, h) => oneOf(tones, noise(x, y, seed + side.index * 7));
+
 /// luma's moon, 5 by 5.
 const moonRows = ['.###.', '##...', '##...', '##..#', '.###.'];
 

@@ -34,7 +34,7 @@ public final class HudOverlay {
 		}
 		Canvas canvas = HudModule.canvas(graphics);
 		for (HudModule module : HudModule.values()) {
-			if (module.placement().on) {
+			if (module.placement().on && module.hasContent()) {
 				float[] at = place(canvas, module);
 				module.draw(canvas, at[0], at[1], new float[] {at[2], at[3]});
 			}

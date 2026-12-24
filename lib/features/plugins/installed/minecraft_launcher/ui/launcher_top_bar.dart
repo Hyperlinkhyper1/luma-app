@@ -168,7 +168,7 @@ class LauncherTopBar extends StatelessWidget {
         const SizedBox(width: 12),
         Flexible(
           child: Text(
-            L.of(context).pluginNameMinecraftLauncher.toUpperCase(),
+            L.of(context).pluginNameMinecraftLauncher,
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.fade,

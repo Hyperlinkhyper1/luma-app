@@ -32,7 +32,7 @@ String catalogueLanguage(BuildContext context) =>
 
 const wardrobeGrid = SliverGridDelegateWithMaxCrossAxisExtent(
   maxCrossAxisExtent: 196,
-  mainAxisExtent: 252,
+  mainAxisExtent: 258,
   crossAxisSpacing: 14,
   mainAxisSpacing: 14,
 );
@@ -106,7 +106,8 @@ class WardrobeCard extends StatefulWidget {
   /// Lumina it still has to be bought for, shown in place of [action].
   final int? price;
 
-  /// Rarity tier shown as a subtle backdrop glow, border tint and badge.
+  /// Rarity tier shown as a subtle backdrop glow, a border tint and a bar in
+  /// its colour along the bottom.
   final LuminaRarity? rarity;
 
   @override
@@ -185,16 +186,6 @@ class _WardrobeCardState extends State<WardrobeCard> {
                             ),
                           ),
                         widget.picture(_hovering),
-                        if (rarity != null)
-                          Positioned(
-                            top: 8,
-                            left: 8,
-                            right: widget.corner == null ? 8 : 34,
-                            child: Align(
-                              alignment: Alignment.topLeft,
-                              child: LuminaRarityBadge(rarity, compact: true),
-                            ),
-                          ),
                         if (widget.corner case final Widget corner)
                           Positioned(top: 8, right: 8, child: corner),
                         if (widget.bottom case final Widget bottom)
@@ -273,6 +264,11 @@ class _WardrobeCardState extends State<WardrobeCard> {
                 ),
               ),
             ),
+            if (rarity != null)
+              Semantics(
+                label: luminaRarityLabel(L.of(context), rarity),
+                child: Container(height: 6, color: rarityColor),
+              ),
           ],
         ),
       ),

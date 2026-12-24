@@ -1,34 +1,38 @@
-package cc.lumaapp.client.menu;
+package cc.lumaapp.client.media;
 
 import cc.lumaapp.client.LumaClient;
 import cc.lumaapp.client.mc.Texture;
-import cc.lumaapp.client.media.Track;
+import cc.lumaapp.client.ui.Palette;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import java.io.IOException;
-import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /** The cover of the song that is playing, and a colour from it for the card. */
-final class Artwork {
-	private static final Identifier ID = LumaClient.id("now_playing");
+public final class Artwork {
+	/** The one cover there is: the menu and the overlay show the same song. */
+	public static final Artwork CURRENT = new Artwork();
 	private byte @Nullable [] shown;
 	private @Nullable Texture texture;
-	private int color = 0xFFB49DF5;
+	private int color = Palette.ACCENT;
 
-	/** The texture to draw, or null while there is no cover. */
-	@Nullable Identifier of(Track track) {
+	private Artwork() {
+	}
+
+	/** The picture to draw, or null while there is no cover. */
+	public @Nullable Texture of(Track track) {
 		if (track.artwork() != shown) {
 			close();
+			color = Palette.ACCENT;
 			shown = track.artwork();
 			if (shown.length > 0) {
 				load(shown);
 			}
 		}
-		return texture == null ? null : ID;
+		return texture;
 	}
 
-	int color() {
+	public int color() {
 		return color;
 	}
 
@@ -37,7 +41,6 @@ final class Artwork {
 			NativeImage cover = NativeImage.read(bytes);
 			color = strongest(cover);
 			texture = new Texture("cover", cover, FilterMode.LINEAR);
-			texture.showAs(ID);
 		} catch (IOException | RuntimeException e) {
 			LumaClient.LOGGER.debug("Could not read a cover", e);
 		}
@@ -69,7 +72,7 @@ final class Artwork {
 		return 0xFF000000 | r << 16 | g << 8 | b;
 	}
 
-	void close() {
+	private void close() {
 		if (texture != null) {
 			texture.close();
 			texture = null;

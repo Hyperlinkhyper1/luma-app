@@ -16,6 +16,7 @@ import '../minecraft_launcher_repository.dart';
 import 'instance_actions.dart';
 import 'launcher_kit.dart';
 import 'modrinth_ui.dart';
+import 'world_settings_page.dart';
 
 /// The home page's "Jump in" row: instances, worlds and servers played
 /// most recently, each one click from being back in the game. Hidden while
@@ -76,6 +77,7 @@ class _JumpInSectionState extends State<JumpInSection> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     final token = ++_loadToken;
     try {
       final entries = await JumpIn.load(widget.instances);
@@ -135,6 +137,7 @@ class _JumpInSectionState extends State<JumpInSection> {
                                 key: ValueKey(entry.id),
                                 entry: entry,
                                 repository: widget.repository,
+                                onWorldClosed: _load,
                               ),
                             ),
                         ],
@@ -149,9 +152,17 @@ class _JumpInSectionState extends State<JumpInSection> {
 }
 
 class _JumpInCard extends StatefulWidget {
-  const _JumpInCard({super.key, required this.entry, required this.repository});
+  const _JumpInCard({
+    super.key,
+    required this.entry,
+    required this.repository,
+    required this.onWorldClosed,
+  });
   final JumpInEntry entry;
   final MinecraftLauncherRepository repository;
+
+  /// Called after the page of a world, where it can be renamed or deleted.
+  final VoidCallback onWorldClosed;
 
   @override
   State<_JumpInCard> createState() => _JumpInCardState();
@@ -174,6 +185,22 @@ class _JumpInCardState extends State<_JumpInCard> {
     JumpInKind.server => QuickPlayServer(widget.entry.server!.address),
   };
 
+  /// A world opens its own page, anything else that of its instance.
+  Future<void> _open() async {
+    final entry = widget.entry;
+    if (entry.kind != JumpInKind.world) {
+      return openInstancePage(context, entry.instance);
+    }
+    final closed = widget.onWorldClosed;
+    await openWorldSettings(
+      context,
+      instance: entry.instance,
+      repository: widget.repository,
+      world: entry.world!,
+    );
+    closed();
+  }
+
   Future<void> _openFolder() async {
     final entry = widget.entry;
     if (entry.kind != JumpInKind.world) {
@@ -194,7 +221,7 @@ class _JumpInCardState extends State<_JumpInCard> {
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
       child: GestureDetector(
-        onTap: () => openInstancePage(context, entry.instance),
+        onTap: _open,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           height: 76,
@@ -381,6 +408,8 @@ class _JumpInCardState extends State<_JumpInCard> {
       icon: Icon(Icons.more_vert_rounded, color: luma.textSecondary, size: 20),
       onSelected: (value) {
         switch (value) {
+          case 'world':
+            unawaited(_open());
           case 'open':
             openInstancePage(context, widget.entry.instance);
           case 'folder':
@@ -388,6 +417,14 @@ class _JumpInCardState extends State<_JumpInCard> {
         }
       },
       itemBuilder: (context) => [
+        if (widget.entry.kind == JumpInKind.world)
+          PopupMenuItem(
+            value: 'world',
+            child: LauncherMenuRow(
+              icon: Icons.map_outlined,
+              label: t.mcWorldManage,
+            ),
+          ),
         PopupMenuItem(
           value: 'open',
           child: LauncherMenuRow(

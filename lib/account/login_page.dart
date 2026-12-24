@@ -12,8 +12,8 @@ import '../theme/luma_theme.dart';
 
 /// The published privacy policy and terms of service — linked wherever
 /// someone is about to hand over an email address.
-const _kPrivacyPolicyUrl = 'https://wiki.luma-app.cc/privacy';
-const _kTermsOfServiceUrl = 'https://wiki.luma-app.cc/terms';
+const _kPrivacyPolicyUrl = 'https://wiki.luma-app.cc/luma/privacy';
+const _kTermsOfServiceUrl = 'https://wiki.luma-app.cc/luma/terms';
 
 /// Shows the sign-in screen. Used from Settings, from the server-only plugin
 /// gate, and as the app-wide first-run prompt (see `maybePromptAccountSetup`

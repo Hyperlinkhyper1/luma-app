@@ -5377,7 +5377,7 @@ class LEn extends L {
   String get pluginNameMindMap => 'Mind Map';
 
   @override
-  String get pluginNameMinecraftLauncher => 'Minecraft Launcher';
+  String get pluginNameMinecraftLauncher => 'LumaMC Launcher';
 
   @override
   String get pluginNameMoodJournal => 'Mood Journal';
@@ -6342,11 +6342,11 @@ class LEn extends L {
 
   @override
   String get luminaPacksBody =>
-      'The moon coin that buys cosmetics and emotes in the Minecraft launcher. It never expires.';
+      'The moon coin that buys cosmetics and emotes in the LumaMC Launcher. It never expires.';
 
   @override
   String luminaPacksBodyWithBalance(String balance) {
-    return 'The moon coin that buys cosmetics and emotes in the Minecraft launcher. You have $balance. It never expires.';
+    return 'The moon coin that buys cosmetics and emotes in the LumaMC Launcher. You have $balance. It never expires.';
   }
 
   @override
@@ -10402,7 +10402,7 @@ class LEn extends L {
 
   @override
   String get homeCreateInstanceFirst =>
-      'Create an instance in Minecraft Launcher first.';
+      'Create an instance in LumaMC Launcher first.';
 
   @override
   String get homeStockSymbolInput => 'Stock symbol (blank for all holdings)';
@@ -10456,7 +10456,7 @@ class LEn extends L {
 
   @override
   String get homeMinecraftAddAccount =>
-      'Add an account in Minecraft Launcher first.';
+      'Add an account in LumaMC Launcher first.';
 
   @override
   String homeLaunchFailed(String error) {
@@ -22402,7 +22402,95 @@ class LEn extends L {
 
   @override
   String get mcPlayWithHint =>
+      'Choose which launcher signs you in and starts the game.';
+
+  @override
+  String get mcPlayWithLumaHint =>
+      'luma signs you in and starts the game itself.';
+
+  @override
+  String get mcPlayWithOfficialHint =>
       'The Minecraft Launcher uses its own sign-in, so it works even when luma can’t sign you in. luma sets up the instance there and opens it, and you press Play. Play time, logs and joining a world or server straight away don’t work this way.';
+
+  @override
+  String mcPlayWithHiddenHint(String launcher) {
+    return '$launcher starts the game with its own sign-in, and its own window stays closed. The first time you press Play, luma moves the instance’s files to $launcher. Choose luma again and they move back, which can take a moment. luma doesn’t record play time or logs this way.';
+  }
+
+  @override
+  String mcPlayWithWindowHint(String launcher) {
+    return '$launcher starts the game with its own sign-in. Its window opens too, and the Luma Client doesn’t come along. The first time you press Play, luma moves the instance’s files to $launcher. Choose luma again and they move back, which can take a moment. luma doesn’t record play time or logs this way.';
+  }
+
+  @override
+  String mcPlayWithByHandHint(String launcher) {
+    return '$launcher can’t be started from outside with an instance. luma moves the instance’s files there and opens it, and you press Play. The Luma Client doesn’t come along. Choose luma again and the files move back, which can take a moment. luma doesn’t record play time or logs this way.';
+  }
+
+  @override
+  String mcOtherSettingUp(String name, String launcher) {
+    return 'Setting up $name in $launcher…';
+  }
+
+  @override
+  String mcOtherStarted(String name, String launcher) {
+    return '$launcher is starting $name.';
+  }
+
+  @override
+  String mcOtherOpened(String name, String launcher) {
+    return 'Opening $launcher. Choose “$name (luma)” there and press Play.';
+  }
+
+  @override
+  String mcOtherMissing(String launcher) {
+    return '$launcher isn’t installed or hasn’t been opened yet. Open it once and sign in, or choose another launcher in the launcher’s settings.';
+  }
+
+  @override
+  String mcOtherStartFailed(String launcher) {
+    return 'The instance is ready, but luma couldn’t open $launcher. Open it yourself and press Play.';
+  }
+
+  @override
+  String mcOtherCloseFirst(String launcher) {
+    return 'Close $launcher completely, also next to the clock, and try again. While it’s open it doesn’t notice changes.';
+  }
+
+  @override
+  String mcOtherElsewhere(String path, String launcher) {
+    return 'This instance plays from $path, which isn’t a folder of $launcher. Play it with luma, or with the launcher it came from.';
+  }
+
+  @override
+  String mcOtherInUse(String name) {
+    return 'The files of $name are still in use. Close the game and try again.';
+  }
+
+  @override
+  String mcOtherWaiting(String launcher) {
+    return 'Waiting for $launcher to install Minecraft. If it asks something, confirm it there.';
+  }
+
+  @override
+  String mcOtherNotAdded(String launcher) {
+    return '$launcher didn’t finish adding the instance, so nothing was moved. Check there what went wrong and press Play again.';
+  }
+
+  @override
+  String mcOtherUnreadable(String launcher) {
+    return 'luma couldn’t read the instances of $launcher, so it changed nothing.';
+  }
+
+  @override
+  String mcMovingBack(String name) {
+    return 'Moving $name back to luma…';
+  }
+
+  @override
+  String mcMovingBackFailed(String names, String reason) {
+    return 'Not back in luma yet: $names. $reason luma tries again when you press Play.';
+  }
 
   @override
   String get mcOfficialMissing =>
@@ -22560,7 +22648,7 @@ class LEn extends L {
 
   @override
   String get minecraftLauncherNotWindowsSubtitle =>
-      'Minecraft Launcher currently only supports Windows.';
+      'LumaMC Launcher currently only supports Windows.';
 
   @override
   String get minecraftLauncherOfflineNeedsMicrosoft =>
@@ -34973,7 +35061,7 @@ class LEn extends L {
   String get syncCollectionRecipeBook => 'Recipe book';
 
   @override
-  String get syncCollectionMinecraftLauncher => 'Minecraft launcher';
+  String get syncCollectionMinecraftLauncher => 'LumaMC Launcher';
 
   @override
   String get syncCollectionUsage => 'Usage';
@@ -51534,6 +51622,104 @@ class LEn extends L {
 
   @override
   String get mcOverviewBestDay => 'Best day';
+
+  @override
+  String get mcWorldManage => 'Manage world';
+
+  @override
+  String get mcWorldTabMap => 'Map';
+
+  @override
+  String get mcWorldTabManage => 'Manage';
+
+  @override
+  String get mcWorldOverworld => 'Overworld';
+
+  @override
+  String get mcWorldTheEnd => 'The End';
+
+  @override
+  String get mcWorldMapSpawn => 'World spawn';
+
+  @override
+  String get mcWorldMapYou => 'You';
+
+  @override
+  String get mcWorldMapGoYou => 'Go to where you are';
+
+  @override
+  String get mcWorldMapGoSpawn => 'Go to the world spawn';
+
+  @override
+  String get mcWorldMapDrawing => 'Drawing the map…';
+
+  @override
+  String get mcWorldMapEmpty => 'No map yet';
+
+  @override
+  String get mcWorldMapEmptyHint =>
+      'The map shows the places you have been. Play this world first.';
+
+  @override
+  String get mcWorldGameMode => 'Game mode';
+
+  @override
+  String get mcWorldGameModeHint =>
+      'Changes the mode of the world and your own.';
+
+  @override
+  String get mcWorldDifficulty => 'Difficulty';
+
+  @override
+  String get mcWorldDifficultyPeaceful => 'Peaceful';
+
+  @override
+  String get mcWorldDifficultyEasy => 'Easy';
+
+  @override
+  String get mcWorldDifficultyNormal => 'Normal';
+
+  @override
+  String get mcWorldDifficultyHard => 'Hard';
+
+  @override
+  String get mcWorldDifficultyLocked => 'Locked in this world.';
+
+  @override
+  String get mcWorldHardcore => 'Hardcore';
+
+  @override
+  String get mcWorldCommands => 'Allow commands';
+
+  @override
+  String get mcWorldCommandsHint =>
+      'Lets you use commands such as /gamemode and /time.';
+
+  @override
+  String get mcWorldAbout => 'About this world';
+
+  @override
+  String get mcWorldSeedLabel => 'Seed';
+
+  @override
+  String get mcWorldVersion => 'Last opened with';
+
+  @override
+  String get mcWorldSize => 'Size on disk';
+
+  @override
+  String get mcWorldLastPlayed => 'Last played';
+
+  @override
+  String get mcWorldFolder => 'Folder';
+
+  @override
+  String get mcWorldInUse =>
+      'This world is open in the game. Leave it there first.';
+
+  @override
+  String get mcWorldUnreadable =>
+      'The settings of this world could not be read.';
 
   @override
   String get mcWorldSettings => 'World settings';

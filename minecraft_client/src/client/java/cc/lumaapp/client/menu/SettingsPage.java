@@ -6,7 +6,9 @@ import cc.lumaapp.client.hud.Zoom;
 import cc.lumaapp.client.mc.Game;
 import cc.lumaapp.client.scene.Season;
 import cc.lumaapp.client.scene.Weather;
+import cc.lumaapp.client.screenshot.ScreenshotSize;
 import cc.lumaapp.client.ui.Icon;
+import com.mojang.blaze3d.platform.Window;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -69,6 +71,12 @@ public enum SettingsPage {
 			rows.add(new SettingRow.Amount("zoom strength", SettingRow.own("options.zoom.strength"), Zoom.WEAKEST, Zoom.STRONGEST, 4,
 				() -> config.zoomStrength, value -> config.zoomStrength = (float) value, ClientConfig::save,
 				value -> String.format(java.util.Locale.ROOT, "%.1f×", value)));
+			rows.add(new SettingRow.Heading(SettingRow.own("screenshots")));
+			rows.add(new SettingRow.Choice<>("screenshot size", SettingRow.own("options.screenshot_size"),
+				SettingRow.own("options.screenshot_size.help"), List.of(ScreenshotSize.values()), () -> config.screenshotSize, size -> {
+					config.screenshotSize = size;
+					ClientConfig.save();
+				}, SettingsPage::sized));
 			rows.add(new SettingRow.Heading(SettingRow.own("options.wardrobe")));
 			rows.add(new SettingRow.Switch("cosmetics", SettingRow.own("options.cosmetics"), () -> config.cosmetics, () -> {
 				config.cosmetics = !config.cosmetics;
@@ -86,6 +94,10 @@ public enum SettingsPage {
 			}));
 			rows.add(new SettingRow.Switch("widgets", SettingRow.own("settings.widgets"), () -> config.widgets, () -> {
 				config.widgets = !config.widgets;
+				ClientConfig.save();
+			}));
+			rows.add(new SettingRow.Switch("compact menus", SettingRow.own("options.compact_menus"), () -> config.compactMenus, () -> {
+				config.compactMenus = !config.compactMenus;
 				ClientConfig.save();
 			}));
 			rows.add(new SettingRow.Switch("own settings", SettingRow.own("options.own_settings"), () -> config.ownSettings, () -> {
@@ -280,6 +292,16 @@ public enum SettingsPage {
 
 	private static String named(String kind, Enum<?> value) {
 		return SettingRow.own(kind + "." + value.name().toLowerCase(java.util.Locale.ROOT)).getString();
+	}
+
+	private static String sized(ScreenshotSize size) {
+		if (size == ScreenshotSize.WINDOW) {
+			return named("screenshot_size", size);
+		}
+		Window window = Minecraft.getInstance().getWindow();
+		ScreenshotSize.Pixels pixels = size.of(window.getWidth(), window.getHeight());
+		String name = size == ScreenshotSize.DOUBLE ? named("screenshot_size", size) : size.label;
+		return name + " (" + pixels.width() + " × " + pixels.height() + ")";
 	}
 
 	private static String percent(double value) {

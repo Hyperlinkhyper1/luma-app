@@ -28,10 +28,8 @@ class McTextures extends ChangeNotifier {
     'redstone_ore',
     'lapis_ore',
     'diamond_ore',
-    'gold_block',
-    'white_wool',
+    // Not drawn, but loadVanillaAssets passes over a jar without it.
     'oak_planks',
-    'oak_log',
     'short_grass',
     'poppy',
     'dandelion',
@@ -98,10 +96,6 @@ double worldNoise(int x, int y, [int salt = 0]) {
 const _dirt = [0xFF866043, 0xFF79553A, 0xFF966C4A, 0xFF593D29];
 const _stone = [0xFF7F7F7F, 0xFF747474, 0xFF8B8B8B, 0xFF686868];
 const _bedrock = [0xFF565656, 0xFF333333, 0xFF7A7A7A, 0xFF1F1F1F];
-const _wool = [0xFFEDEDED, 0xFFE2E2E2, 0xFFF6F6F6, 0xFFD3D3D3];
-const _gold = [0xFFF8D64A, 0xFFF1C531, 0xFFFFE878, 0xFFDDA91F];
-const _planks = [0xFFA98552, 0xFF9C7847, 0xFFB8945F, 0xFF7A5B33];
-const _log = [0xFF6B5130, 0xFF5B4426, 0xFF7A5E3A, 0xFF43311B];
 const _grass = [0xFF7DBB4E, 0xFF6BA63F, 0xFF90CC60, 0xFF5B9236];
 const _snow = [0xFFF4FAFF, 0xFFE6F0FA, 0xFFFFFFFF, 0xFFD6E4F2];
 
@@ -158,18 +152,6 @@ ui.Image _paint(String name) {
       'dirt' => grain(_dirt, x, y),
       'stone' => grain(_stone, x, y),
       'bedrock' => grain(_bedrock, x ~/ 2, y ~/ 2),
-      'white_wool' => grain(_wool, x, y),
-      'gold_block' =>
-        x == 0 || y == 0
-            ? _gold[2]
-            : x == 15 || y == 15
-            ? _gold[3]
-            : grain(_gold, x ~/ 3, y),
-      'oak_planks' =>
-        y % 4 == 3 || x == (y ~/ 4) % 2 * 8 + 3
-            ? _planks[3]
-            : grain(_planks, x ~/ 4, y),
-      'oak_log' => grain(_log, x, y ~/ 4),
       'grass_block_side' =>
         y < fringe(x) ? grain(_grass, x, y) : grain(_dirt, x, y),
       'grass_block_snow' =>

@@ -2,6 +2,7 @@ package cc.lumaapp.client.ui;
 
 import cc.lumaapp.client.mc.Quads;
 import cc.lumaapp.client.mc.Texture;
+import cc.lumaapp.client.widget.Compact;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -66,12 +67,12 @@ public final class Canvas {
 
 	public float mouseX() {
 		var minecraft = Minecraft.getInstance();
-		return toDesign((float) minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()));
+		return toDesign(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) + Compact.left());
 	}
 
 	public float mouseY() {
 		var minecraft = Minecraft.getInstance();
-		return toDesign((float) minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
+		return toDesign(minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()) + Compact.top());
 	}
 
 	public float toDesign(double gui) {
@@ -343,6 +344,12 @@ public final class Canvas {
 			}
 		}
 		return lines;
+	}
+
+	/** A whole picture of the client's own, which the game doesn't know by a name. */
+	public void image(Texture texture, float x, float y, float w, float h) {
+		quad(px(x), px(y), px(x + w), px(y + h), 0, 0, 1, 1, -1, -1);
+		flush(texture.setup());
 	}
 
 	public void image(Identifier texture, float x, float y, float w, float h) {

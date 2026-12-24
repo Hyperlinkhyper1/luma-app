@@ -12,6 +12,7 @@ import 'package:http/testing.dart';
 import 'package:luma/features/plugins/installed/game_tools/minecraft/data/skin_model.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/luma_client.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/skin_library.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/avatar_model.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetic_catalogue.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics.dart';
@@ -20,6 +21,7 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrob
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_views.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/ui/launcher_kit.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/avatar_view.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/cosmetics_view.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/wardrobe_page.dart';
@@ -768,6 +770,91 @@ void main() {
       await tester.enterText(find.byType(TextField), 'zzz');
       await settle(tester);
       expect(find.text('Nothing found'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('shows everything on the skin of the player', (tester) async {
+      final skin = mannequinSkin()..put(9, 9, 0xFF12AB34);
+      late SkinLibrary library;
+      late SavedSkin saved;
+      await tester.runAsync(() async {
+        library = await SkinLibrary.open();
+        saved = (await library.add(skin.toPng(), name: 'Me', slim: true))!;
+      });
+      Iterable<AvatarView> views() =>
+          tester.widgetList<AvatarView>(find.byType(AvatarView));
+      for (final tab in [WardrobeTab.cosmetics, WardrobeTab.emotes]) {
+        await open(tester, tab: tab);
+        for (var i = 0; i < 10 && !views().every((v) => v.model.slim); i++) {
+          await settle(tester);
+        }
+        expect(views().length, greaterThan(1));
+        expect(views().every((v) => v.model.slim), isTrue, reason: '$tab');
+        if (tab != WardrobeTab.cosmetics) continue;
+        for (final picture in tester.widgetList<CosmeticPicture>(
+          find.byType(CosmeticPicture),
+        )) {
+          expect(picture.mannequin!.skin.pixels, skin.pixels);
+        }
+      }
+      await tester.runAsync(() => library.remove(saved));
+      await close(tester);
+    });
+
+    testWidgets('zooms the stand in and out', (tester) async {
+      await open(tester);
+      final stand = find.byWidgetPredicate(
+        (w) => w is AvatarView && w.turnable,
+      );
+      final zoom = tester.widget<AvatarView>(stand).zoom!;
+      VoidCallback? button(String tooltip) => tester
+          .widget<McRoundIconButton>(
+            find.byWidgetPredicate(
+              (w) => w is McRoundIconButton && w.tooltip == tooltip,
+            ),
+          )
+          .onTap;
+      expect(button('Zoom out'), isNull);
+      await tester.tap(find.byTooltip('Zoom in'));
+      await settle(tester);
+      expect(zoom.value, greaterThan(1));
+      await tester.tap(find.byTooltip('Zoom out'));
+      await settle(tester);
+      expect(zoom.value, 1);
+
+      final feet =
+          tester.getCenter(stand) + Offset(0, tester.getSize(stand).height / 4);
+      Future<void> wheel(double by) async {
+        for (var i = 0; i < 20; i++) {
+          await tester.sendEventToBinding(
+            PointerScrollEvent(position: feet, scrollDelta: Offset(0, by)),
+          );
+        }
+        await settle(tester);
+      }
+
+      await wheel(-100);
+      expect(zoom.value, AvatarZoom.closest);
+      expect(button('Zoom in'), isNull);
+      await wheel(100);
+      expect(zoom.value, 1);
+      expect(button('Zoom out'), isNull);
+
+      final middle = tester.getCenter(stand);
+      final one = await tester.startGesture(middle - const Offset(20, 0));
+      final other = await tester.startGesture(
+        middle + const Offset(20, 0),
+        pointer: 91,
+      );
+      for (var i = 0; i < 4; i++) {
+        await one.moveBy(const Offset(-15, 0));
+        await other.moveBy(const Offset(15, 0));
+      }
+      await one.up();
+      await other.up();
+      await settle(tester);
+      expect(zoom.value, greaterThan(1.5));
+      expect(tester.takeException(), isNull);
       await close(tester);
     });
 

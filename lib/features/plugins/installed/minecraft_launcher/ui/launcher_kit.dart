@@ -16,6 +16,7 @@ import '../logic/jump_in.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/launcher_window.dart';
 import '../logic/modpack_importer.dart';
+import '../logic/other_launchers/hand_over.dart';
 import '../logic/quick_play.dart';
 import '../minecraft_launcher_repository.dart';
 import 'crash_dialog.dart';
@@ -23,6 +24,7 @@ import 'download_progress_sheet.dart';
 import 'instance_detail_page.dart';
 import 'instance_share_dialogs.dart';
 import 'official_launcher_hand_off.dart';
+import 'other_launcher_hand_off.dart';
 
 /// The launcher's own top-level pages: the four tabs in the middle of the top
 /// bar, then the ones behind its icons.
@@ -476,7 +478,7 @@ Future<void> openInstancePage(BuildContext context, McInstance instance) =>
 /// Starts [instance] with the active account, optionally straight into a
 /// world or onto a server, and records the session for playtime and logs. With
 /// [PlayWith.officialLauncher] the Minecraft Launcher starts it instead, always
-/// at the title screen.
+/// at the title screen, and [PlayWith.other] is a launcher that gets its files.
 Future<void> playInstance(
   BuildContext context,
   MinecraftLauncherRepository repository,
@@ -490,6 +492,21 @@ Future<void> playInstance(
   if (prefs.value.playWith == PlayWith.officialLauncher) {
     return playWithOfficialLauncher(context, repository, instance);
   }
+  if (prefs.value.playWith.other case final other?) {
+    return playWithOtherLauncher(
+      context,
+      repository,
+      instance,
+      other,
+      quickPlay: quickPlay,
+    );
+  }
+  if (await LauncherHandOver.recordOf(instance.id) != null) {
+    if (!context.mounted) return;
+    final back = await bringInstancesBack(context, repository, [instance]);
+    if (!back || !context.mounted) return;
+  }
+  if (!context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   final nav = LauncherNav.maybeOf(context);
   final rootNavigator = Navigator.of(context, rootNavigator: true);

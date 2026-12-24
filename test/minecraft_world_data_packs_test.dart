@@ -465,6 +465,7 @@ void main() {
           ),
         ),
       );
+      await tester.tap(find.text('Data packs'));
       await _pumpUntil(tester, find.text('No data packs yet'));
       await tester.tap(find.text('Browse data packs'));
       await _pumpUntil(tester, find.text('Data packs for Home sweet home'));

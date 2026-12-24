@@ -3,14 +3,32 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'external_instance_import.dart';
 import 'library_view.dart';
 import 'mc_paths.dart';
 
 /// What luma's own window does once a game has started.
 enum AfterLaunch { keep, minimize, hide }
 
-/// Who starts the game: luma, or Mojang's own launcher with its own sign-in.
-enum PlayWith { luma, officialLauncher }
+/// Who starts the game: luma, or another launcher with its own sign-in.
+enum PlayWith {
+  luma,
+  officialLauncher,
+  prism(ExternalLauncher.prism),
+  multiMc(ExternalLauncher.multiMc),
+  modrinth(ExternalLauncher.modrinth),
+  atLauncher(ExternalLauncher.atLauncher),
+  curseForge(ExternalLauncher.curseForge);
+
+  const PlayWith([this.other]);
+
+  /// The launcher an instance's files move to, null for luma itself and for
+  /// Mojang's launcher, which plays from luma's folder.
+  final ExternalLauncher? other;
+
+  static PlayWith of(ExternalLauncher launcher) =>
+      values.firstWhere((v) => v.other == launcher);
+}
 
 /// How Browse lays out its search results.
 enum BrowseView { list, tiles }

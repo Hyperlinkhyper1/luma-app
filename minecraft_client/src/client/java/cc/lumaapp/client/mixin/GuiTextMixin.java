@@ -1,6 +1,8 @@
 package cc.lumaapp.client.mixin;
 
+import cc.lumaapp.client.widget.Compact;
 import cc.lumaapp.client.widget.Labels;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -36,6 +38,28 @@ abstract class GuiTextMixin {
 	)
 	private Component luma$centeredRow(Component text) {
 		return Labels.inList() ? Labels.styled(text) : text;
+	}
+
+	/** Tips may stick out of a panel, up to the edge of the window. */
+	@ModifyReturnValue(method = "guiWidth", at = @At("RETURN"))
+	private int luma$widthFromPanel(int width) {
+		return width - Compact.drawnLeft();
+	}
+
+	@ModifyReturnValue(method = "guiHeight", at = @At("RETURN"))
+	private int luma$heightFromPanel(int height) {
+		return height - Compact.drawnTop();
+	}
+
+	/** The mouse is measured from the panel, but what is cut off from the window. */
+	@ModifyVariable(method = "containsPointInScissor", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+	private int luma$xInWindow(int x) {
+		return x + Compact.drawnLeft();
+	}
+
+	@ModifyVariable(method = "containsPointInScissor", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+	private int luma$yInWindow(int y) {
+		return y + Compact.drawnTop();
 	}
 
 	@Inject(

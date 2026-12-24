@@ -2,6 +2,7 @@ package cc.lumaapp.client.menu;
 
 import cc.lumaapp.client.LumaClient;
 import cc.lumaapp.client.mc.Game;
+import cc.lumaapp.client.packs.PackKind;
 import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
@@ -79,6 +80,26 @@ public final class PacksScreen extends PanelScreen {
 		return model.getSelected().map(PackSelectionModel.Entry::getId).toList();
 	}
 
+	/** What the game calls a pack that is a file in the folder. */
+	static String idOf(String file) {
+		return "file/" + file;
+	}
+
+	/** Turns a pack that was just downloaded on. False when it isn't yet, because there is a question to answer here first. */
+	boolean turnOn(String file) {
+		look();
+		model.getUnselected().filter(entry -> entry.getId().equals(idOf(file))).findFirst().ifPresent(entry -> add(entry, -1));
+		return selectedIds().contains(idOf(file));
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+		if (!folderState().equals(seen)) {
+			look();
+		}
+	}
+
 	private void refresh() {
 		String query = search.query();
 		available = model.getUnselected().filter(entry -> matches(entry, query)).toList();
@@ -117,13 +138,15 @@ public final class PacksScreen extends PanelScreen {
 
 		c.fill(x + 1, y + h - FOOTER + 8, w - 2, 1, 0x1AECEAF4);
 		float buttonY = y + h - 57;
-		ui.button("packs folder", I18n.get("pack.openFolder"), x + 28, buttonY, 240, 44, false, () -> {
+		ui.button("packs folder", t("packs.folder"), x + 28, buttonY, 200, 44, false, () -> {
 			if (Files.isDirectory(folder) || folder.toFile().mkdirs()) {
 				Game.openFolder(folder);
 			}
 		});
+		ui.button("download", t("packs.download_title"), x + 240, buttonY, 230, 44, false,
+			() -> minecraft.gui.setScreen(new DownloadPacksScreen(this, PackKind.RESOURCE_PACK)));
 		if (Neighbours.hasIris() && !(parent instanceof SettingsScreen)) {
-			ui.button("shaders", t("options.shaders"), x + 280, buttonY, 200, 44, false, () -> {
+			ui.button("shaders", t("options.shaders"), x + 482, buttonY, 180, 44, false, () -> {
 				Screen shaders = Neighbours.shaders(this);
 				if (shaders != null) {
 					minecraft.gui.setScreen(shaders);

@@ -136,56 +136,74 @@ final clothesDesigns = [
       'silver': [0xFFC6CEDC, 0xFFE8F4FF],
       'violet': [0xFF7C5AD9, 0xFFE3D6FF],
     },
-    build: (s, c) => [
-      CosmeticPart(
-        bone: _body,
-        cubes: [
-          s.box(
-            -3.5,
-            17.2,
-            2.95,
-            7,
-            6.4,
-            0, //
-            (side, x, y, w, h) {
-              final from = (x + 0.5 - w / 2).abs();
-              final chain = w / 2 - y * 0.52;
-              return (from - chain).abs() < 0.75 && y < h - 1
-                  ? shade(c[0], y.isEven ? 1.15 : 0.8)
-                  : clear;
-            },
-            detail: 2,
-          ),
-          s.box(
-            -1.6,
-            15.2,
-            2.7,
-            3.2,
-            3.2,
-            0.6, //
-            (side, x, y, w, h) =>
-                drawing(
-                  const [
-                    '..####..',
-                    '.###....',
-                    '###.....',
-                    '###.....',
-                    '###.....',
-                    '###....#',
-                    '.######.',
-                    '..####..',
+    build: (s, c) {
+      // Links that go round the chain, so it looks the same from every side.
+      int links(Side side, int x, int y, int w, int h) => shade(
+        c[0],
+        (y.isEven ? 1.15 : 0.82) - (side == Side.front ? 0 : 0.08),
+      );
+      // Solid all the way through. It glows, so its sides need their own shade.
+      Paint moon(int row) => (side, x, y, w, h) => shade(
+        c[1],
+        switch (side) {
+          Side.top => 1.15,
+          Side.front || Side.back => 1.12 - (row + y) * 0.035,
+          Side.left || Side.right => 0.84,
+          Side.bottom => 0.74,
+        },
+      );
+      const cell = 0.4;
+      CosmeticCube piece(int x, int y, int w, int h) => s.box(
+        x * cell - 1.6,
+        18.4 - (y + h) * cell,
+        2.3,
+        w * cell,
+        h * cell,
+        1.05,
+        moon(y),
+        detail: 2.5,
+        glow: true,
+      );
+      return [
+        CosmeticPart(
+          bone: _body,
+          cubes: [
+            piece(2, 0, 4, 1),
+            piece(1, 1, 4, 1),
+            piece(0, 2, 3, 4),
+            piece(6, 5, 2, 1),
+            piece(1, 6, 6, 1),
+            piece(2, 7, 4, 1),
+            s.box(-0.5, 18, 2.2, 1, 0.9, 0.9, metal(c[0]), detail: 2),
+            s.box(-0.5, 21.95, -2.9, 1, 0.75, 0.75, metal(c[0]), detail: 2),
+          ],
+          parts: s.pair(
+            CosmeticPart(
+              cubes: [
+                // Over the shoulder, below the head.
+                s.box(3.1, 23.4, -2.8, 0.6, 0.55, 5.7, links, detail: 2),
+              ],
+              parts: [
+                CosmeticPart(
+                  pivot: const [3.4, 23.7, 2.5],
+                  turn: const [0, 0, -31],
+                  cubes: [
+                    s.box(3.15, 17.7, 2.25, 0.5, 6, 0.8, links, detail: 2),
                   ],
-                  {'#': shade(c[1], 1.12 - y * 0.05)},
-                  side == Side.back ? w - 1 - x : x,
-                  y,
-                ) ??
-                clear,
-            detail: 2.5,
-            glow: true,
+                ),
+                CosmeticPart(
+                  pivot: const [3.4, 23.6, -2.5],
+                  turn: const [0, 0, -69],
+                  cubes: [
+                    s.box(3.15, 20, -2.8, 0.5, 3.6, 0.6, links, detail: 2),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-    ],
+        ),
+      ];
+    },
   ),
   Design(
     'tie',

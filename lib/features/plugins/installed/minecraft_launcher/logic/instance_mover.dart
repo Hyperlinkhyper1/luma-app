@@ -16,7 +16,7 @@ class InstanceMoveException implements Exception {
       : currentL.mcImportMovePartly(path);
 }
 
-/// Moves a game folder's contents into luma, all or nothing: a player's
+/// Moves a game folder's contents into or out of luma, all or nothing: a player's
 /// worlds are in there, and there is no second copy to fall back on.
 class InstanceMover {
   const InstanceMover._();
@@ -27,12 +27,15 @@ class InstanceMover {
   /// takes no extra space. Across drives everything is copied first, and the
   /// originals go only once every copy is complete. [canRename] overrides
   /// that check in tests.
+  ///
+  /// [onInPlace] runs once every file is in [to], before any original goes.
   static Future<void> move({
     required Directory from,
     required Directory to,
     required Set<String> skip,
     Directory? disabledMods,
     void Function(String status, double? fraction)? onStatus,
+    Future<void> Function()? onInPlace,
     bool? canRename,
   }) async {
     onStatus?.call(currentL.mcImportMoving, null);
@@ -61,8 +64,9 @@ class InstanceMover {
     }
     if (canRename) {
       await _rename(from, plan);
+      await onInPlace?.call();
     } else {
-      await _copyThenDelete(from, plan, onStatus);
+      await _copyThenDelete(from, plan, onStatus, onInPlace);
     }
   }
 
@@ -119,6 +123,7 @@ class InstanceMover {
     Directory from,
     List<(FileSystemEntity, String)> plan,
     void Function(String status, double? fraction)? onStatus,
+    Future<void> Function()? onInPlace,
   ) async {
     final files = <(File, String)>[];
     try {
@@ -154,6 +159,7 @@ class InstanceMover {
       throw InstanceMoveException(from.path, restored: true);
     }
 
+    await onInPlace?.call();
     onStatus?.call(currentL.mcImportMoving, null);
     for (final (file, _) in files) {
       try {

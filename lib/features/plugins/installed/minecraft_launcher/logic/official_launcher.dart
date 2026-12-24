@@ -8,6 +8,7 @@ import '../data/minecraft_launcher_database.dart';
 import 'fabric_installer.dart';
 import 'forge_installer.dart';
 import 'java_runtime_manager.dart';
+import 'launcher_process.dart';
 import 'launcher_totals.dart';
 import 'luma_client.dart';
 import 'mc_paths.dart';
@@ -298,13 +299,7 @@ class OfficialLauncher {
     }
   }
 
-  static Future<bool> _runningNow() async {
-    final result = await Process.run('tasklist', ['/FO', 'CSV', '/NH']);
-    return '${result.stdout}'.toLowerCase().split('\n').any((line) {
-      final name = line.split(',').first.replaceAll('"', '').trim();
-      return _processes.contains(name);
-    });
-  }
+  static Future<bool> _runningNow() => isProcessRunning(_processes);
 
   static Future<bool> _openNow() async {
     final local = Platform.environment['LOCALAPPDATA'];

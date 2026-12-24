@@ -14,6 +14,27 @@ through.
 **Overall:** the Terms and Privacy Policy are a solid base. Most problems
 are places where the code does more than those documents describe.
 
+
+## Update, December 24, 2026
+
+- [x] Sign-up linked to policy pages that returned 404. The app now links to
+  `/luma/privacy` and `/luma/terms`, and the wiki redirects the old addresses.
+- [x] The wiki builds its policy pages from `PRIVACY.md` and `TERMS.md`
+  (`npm run sync:legal` there).
+- [x] `PRIVACY.md` has the GDPR Art. 13 information and the newer features.
+- [ ] Deploy the wiki so the new policy is live.
+- The policy names no person or address (owner's decision). GDPR Art. 13(1)(a)
+  asks for the controller's identity, so that point stays open.
+- [ ] OpenRouter offers its data processing agreement to enterprise customers
+  only, so there is no confirmed safeguard for that transfer yet.
+- [x] Spotify matching is out of the Media Downloader. YouTube stays (owner's
+  decision), and so does the risk in item 1.
+- Wardrobe cosmetics for Lumina stay (owner's decision). Mojang's EULA forbids
+  making money from mods, and its usage guidelines forbid mods that check
+  outside ownership to unlock content. This is an accepted risk.
+- [ ] Google's Gemini terms require the paid tier for apps offered in the EU,
+  and forbid apps likely to be used by under-18s.
+
 ---
 
 ## 🔴 High: fix first

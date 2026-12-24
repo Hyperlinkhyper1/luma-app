@@ -420,8 +420,8 @@ final finds = [
         CosmeticPart(
           bone: _body,
           cubes: [
-            s.box(-4, 11.7, -2, 8, 1.7, 4, leather(), grow: 0.8, detail: 2),
-            s.box(-1.2, 11.2, 2.6, 2.4, 2.6, 0.7, (side, x, y, w, h) {
+            s.box(-4, 11.72, -2, 8, 1.7, 4, leather(), grow: 0.893, detail: 2),
+            s.box(-1.2, 11.2, 2.57, 2.4, 2.6, 0.77, (side, x, y, w, h) {
               final hole = x > 0 && x < w - 1 && y > 0 && y < h - 1;
               if (side == Side.front && hole) {
                 return x == w ~/ 2 ? shade(c[1], 0.8) : shade(c[0], 0.6);
@@ -534,7 +534,7 @@ final finds = [
                 }
                 return cloth(c[0], grain: 0.05)(side, x, y, w, h);
               },
-              grow: 0.8,
+              grow: 0.887,
               detail: 2,
             ),
             s.box(-4.4, 9.2, -4.2, 3.4, 3.2, 1.5, cloth(c[0]), detail: 2),

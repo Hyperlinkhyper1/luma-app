@@ -5093,7 +5093,7 @@ class LZh extends L {
   String get pluginNameMindMap => '思维导图';
 
   @override
-  String get pluginNameMinecraftLauncher => 'Minecraft 启动器';
+  String get pluginNameMinecraftLauncher => 'LumaMC Launcher';
 
   @override
   String get pluginNameMoodJournal => '心情日记';
@@ -6015,11 +6015,11 @@ class LZh extends L {
   String get luminaPacksHeader => 'LUMINA';
 
   @override
-  String get luminaPacksBody => '用来在 Minecraft 启动器中购买服饰和表情动作的月亮币，永不过期。';
+  String get luminaPacksBody => '用来在 LumaMC Launcher中购买服饰和表情动作的月亮币，永不过期。';
 
   @override
   String luminaPacksBodyWithBalance(String balance) {
-    return '用来在 Minecraft 启动器中购买服饰和表情动作的月亮币。你有 $balance，永不过期。';
+    return '用来在 LumaMC Launcher中购买服饰和表情动作的月亮币。你有 $balance，永不过期。';
   }
 
   @override
@@ -9800,7 +9800,7 @@ class LZh extends L {
   String get homeChooseInstance => '选择实例';
 
   @override
-  String get homeCreateInstanceFirst => '请先在 Minecraft 启动器中创建实例。';
+  String get homeCreateInstanceFirst => '请先在 LumaMC Launcher中创建实例。';
 
   @override
   String get homeStockSymbolInput => '股票代码（留空则显示所有持仓）';
@@ -9849,7 +9849,7 @@ class LZh extends L {
   }
 
   @override
-  String get homeMinecraftAddAccount => '请先在 Minecraft 启动器中添加账户。';
+  String get homeMinecraftAddAccount => '请先在 LumaMC Launcher中添加账户。';
 
   @override
   String homeLaunchFailed(String error) {
@@ -21267,8 +21267,94 @@ class LZh extends L {
   String get mcPlayWithTitle => '启动方式';
 
   @override
-  String get mcPlayWithHint =>
+  String get mcPlayWithHint => '选择由哪个启动器登录并启动游戏。';
+
+  @override
+  String get mcPlayWithLumaHint => '由 luma 自己登录并启动游戏。';
+
+  @override
+  String get mcPlayWithOfficialHint =>
       'Minecraft Launcher 使用自己的登录，因此即使 luma 无法登录也能使用。luma 会在其中设置好实例并打开它，然后由你点击“开始游戏”。这种方式不支持游戏时长、日志以及直接进入世界或服务器。';
+
+  @override
+  String mcPlayWithHiddenHint(String launcher) {
+    return '$launcher 使用自己的登录启动游戏，并且不会打开自己的窗口。第一次点击“开始游戏”时，luma 会把实例的文件移到 $launcher。重新选择 luma 后文件会移回来，这可能需要一点时间。这种方式下 luma 不记录游戏时长和日志。';
+  }
+
+  @override
+  String mcPlayWithWindowHint(String launcher) {
+    return '$launcher 使用自己的登录启动游戏。它的窗口也会打开，并且不包含 Luma Client。第一次点击“开始游戏”时，luma 会把实例的文件移到 $launcher。重新选择 luma 后文件会移回来，这可能需要一点时间。这种方式下 luma 不记录游戏时长和日志。';
+  }
+
+  @override
+  String mcPlayWithByHandHint(String launcher) {
+    return '无法从外部让 $launcher 启动某个实例。luma 会把实例的文件移过去并打开它，然后由你点击“开始游戏”。不包含 Luma Client。重新选择 luma 后文件会移回来，这可能需要一点时间。这种方式下 luma 不记录游戏时长和日志。';
+  }
+
+  @override
+  String mcOtherSettingUp(String name, String launcher) {
+    return '正在 $launcher 中设置 $name…';
+  }
+
+  @override
+  String mcOtherStarted(String name, String launcher) {
+    return '$launcher 正在启动 $name。';
+  }
+
+  @override
+  String mcOtherOpened(String name, String launcher) {
+    return '正在打开 $launcher。请在其中选择“$name (luma)”并点击“开始游戏”。';
+  }
+
+  @override
+  String mcOtherMissing(String launcher) {
+    return '$launcher 尚未安装或从未打开过。请打开一次并登录，或在启动器设置中选择其他启动器。';
+  }
+
+  @override
+  String mcOtherStartFailed(String launcher) {
+    return '实例已准备好，但 luma 无法打开 $launcher。请自行打开并点击“开始游戏”。';
+  }
+
+  @override
+  String mcOtherCloseFirst(String launcher) {
+    return '请完全关闭 $launcher（包括时钟旁的图标），然后重试。它打开时不会注意到更改。';
+  }
+
+  @override
+  String mcOtherElsewhere(String path, String launcher) {
+    return '此实例从 $path 运行，而这不是 $launcher 的文件夹。请用 luma 或它原来的启动器来玩。';
+  }
+
+  @override
+  String mcOtherInUse(String name) {
+    return '$name 的文件仍在使用中。请关闭游戏后重试。';
+  }
+
+  @override
+  String mcOtherWaiting(String launcher) {
+    return '正在等待 $launcher 安装 Minecraft。如果它询问，请在那里确认。';
+  }
+
+  @override
+  String mcOtherNotAdded(String launcher) {
+    return '$launcher 没有完成实例的添加，因此没有移动任何文件。请在那里查看出了什么问题，然后再次点击“开始游戏”。';
+  }
+
+  @override
+  String mcOtherUnreadable(String launcher) {
+    return 'luma 无法读取 $launcher 的实例，因此没有做任何更改。';
+  }
+
+  @override
+  String mcMovingBack(String name) {
+    return '正在将 $name 移回 luma…';
+  }
+
+  @override
+  String mcMovingBackFailed(String names, String reason) {
+    return '尚未移回 luma：$names。$reason 下次点击“开始游戏”时 luma 会重试。';
+  }
 
   @override
   String get mcOfficialMissing =>
@@ -21422,7 +21508,7 @@ class LZh extends L {
 
   @override
   String get minecraftLauncherNotWindowsSubtitle =>
-      'Minecraft 启动器目前仅支持 Windows。';
+      'LumaMC Launcher目前仅支持 Windows。';
 
   @override
   String get minecraftLauncherOfflineNeedsMicrosoft =>
@@ -33261,7 +33347,7 @@ class LZh extends L {
   String get syncCollectionRecipeBook => '食谱';
 
   @override
-  String get syncCollectionMinecraftLauncher => 'Minecraft 启动器';
+  String get syncCollectionMinecraftLauncher => 'LumaMC Launcher';
 
   @override
   String get syncCollectionUsage => '使用情况';
@@ -49099,6 +49185,99 @@ class LZh extends L {
 
   @override
   String get mcOverviewBestDay => '最佳日';
+
+  @override
+  String get mcWorldManage => '管理世界';
+
+  @override
+  String get mcWorldTabMap => '地图';
+
+  @override
+  String get mcWorldTabManage => '管理';
+
+  @override
+  String get mcWorldOverworld => '主世界';
+
+  @override
+  String get mcWorldTheEnd => '末地';
+
+  @override
+  String get mcWorldMapSpawn => '世界出生点';
+
+  @override
+  String get mcWorldMapYou => '你';
+
+  @override
+  String get mcWorldMapGoYou => '前往你的位置';
+
+  @override
+  String get mcWorldMapGoSpawn => '前往世界出生点';
+
+  @override
+  String get mcWorldMapDrawing => '正在绘制地图…';
+
+  @override
+  String get mcWorldMapEmpty => '还没有地图';
+
+  @override
+  String get mcWorldMapEmptyHint => '地图显示你去过的地方。请先游玩这个世界。';
+
+  @override
+  String get mcWorldGameMode => '游戏模式';
+
+  @override
+  String get mcWorldGameModeHint => '更改世界的模式和你自己的模式。';
+
+  @override
+  String get mcWorldDifficulty => '难度';
+
+  @override
+  String get mcWorldDifficultyPeaceful => '和平';
+
+  @override
+  String get mcWorldDifficultyEasy => '简单';
+
+  @override
+  String get mcWorldDifficultyNormal => '普通';
+
+  @override
+  String get mcWorldDifficultyHard => '困难';
+
+  @override
+  String get mcWorldDifficultyLocked => '此世界已锁定难度。';
+
+  @override
+  String get mcWorldHardcore => '极限';
+
+  @override
+  String get mcWorldCommands => '允许命令';
+
+  @override
+  String get mcWorldCommandsHint => '可以使用 /gamemode、/time 等命令。';
+
+  @override
+  String get mcWorldAbout => '关于此世界';
+
+  @override
+  String get mcWorldSeedLabel => '种子';
+
+  @override
+  String get mcWorldVersion => '上次打开所用版本';
+
+  @override
+  String get mcWorldSize => '占用空间';
+
+  @override
+  String get mcWorldLastPlayed => '上次游玩';
+
+  @override
+  String get mcWorldFolder => '文件夹';
+
+  @override
+  String get mcWorldInUse => '此世界正在游戏中打开，请先退出该世界。';
+
+  @override
+  String get mcWorldUnreadable => '无法读取此世界的设置。';
 
   @override
   String get mcWorldSettings => '世界设置';

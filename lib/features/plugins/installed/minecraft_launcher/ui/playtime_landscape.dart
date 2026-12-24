@@ -7,7 +7,6 @@ import '../../../../../theme/luma_theme.dart';
 import '../../game_tools/minecraft/data/skin_model.dart';
 import '../logic/mc_textures.dart';
 import '../logic/world_season.dart';
-import 'pixel_kit.dart';
 
 /// Where everything of a block chart goes: [headroom], then the plot from
 /// the highest value down to zero, then [ground] below it.
@@ -140,11 +139,7 @@ class McBlockChart extends StatelessWidget {
                           bottom: 24,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              border: Border.all(
-                                color: Colors.black.withValues(alpha: 0.75),
-                                width: math.min(2, slot / 4),
-                              ),
+                              color: luma.textPrimary.withValues(alpha: 0.12),
                             ),
                           ),
                         ),
@@ -241,16 +236,10 @@ class PlaytimeLandscapePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final frame = Offset.zero & size;
-    final border = PixelBorder(
-      pixel: pixel,
-      line: const Color(0xFF0B0A10),
-      light: Colors.black.withValues(alpha: 0.28),
-      dark: Colors.white.withValues(alpha: 0.12),
-    );
     final phase = SkyPhase.at(now);
     canvas
       ..save()
-      ..clipPath(border.getOuterPath(frame), doAntiAlias: false);
+      ..clipRRect(RRect.fromRectAndRadius(frame, const Radius.circular(10)));
     _paintSky(canvas, size, phase);
     canvas.saveLayer(
       frame,
@@ -264,7 +253,6 @@ class PlaytimeLandscapePainter extends CustomPainter {
     canvas
       ..restore()
       ..restore();
-    border.paint(canvas, frame);
   }
 
   void _box(Canvas canvas, double x, double y, double w, double h, Color c) =>
@@ -394,6 +382,7 @@ class PlaytimeLandscapePainter extends CustomPainter {
     double y,
     double side, {
     int? tint,
+    double? width,
   }) {
     final paint = Paint()
       ..isAntiAlias = false
@@ -405,7 +394,7 @@ class PlaytimeLandscapePainter extends CustomPainter {
     canvas.drawImageRect(
       image,
       Rect.fromLTWH(0, 0, frame, frame),
-      Rect.fromLTWH(x, y, side, side),
+      Rect.fromLTWH(x, y, width ?? side, side),
       paint,
     );
   }
@@ -456,16 +445,26 @@ class PlaytimeLandscapePainter extends CustomPainter {
       final season = WorldSeason.at(days[i].day);
       final winter = season == WorldSeason.winter;
       final column = _dayNumber(days[i].day);
-      final from = (left / side).floor();
-      final to = (right / side).ceil();
+      // Whole blocks only, stretched to fill the column, so that neither side
+      // of it cuts one off.
+      final blocks = math.max(1, ((right - left) / side).round());
+      final wide = (right - left) / blocks;
+      double edge(int k) => k == 0
+          ? left
+          : k == blocks
+          ? right
+          : (left + k * wide).roundToDouble();
+      final from = (left / side).round();
       canvas
         ..save()
         ..clipRect(
           Rect.fromLTRB(left, 0, right, size.height),
           doAntiAlias: false,
         );
-      for (var across = from; across < to; across++) {
-        final x = across * side;
+      for (var k = 0; k < blocks; k++) {
+        final across = from + k;
+        final x = edge(k);
+        final width = edge(k + 1) - x;
         for (var row = 0; top + row * side < floor; row++) {
           final y = top + row * side;
           if (row > 0) {
@@ -475,11 +474,26 @@ class PlaytimeLandscapePainter extends CustomPainter {
               x,
               y,
               side,
+              width: width,
             );
           } else if (winter) {
-            _block(canvas, _textures.block('grass_block_snow'), x, y, side);
+            _block(
+              canvas,
+              _textures.block('grass_block_snow'),
+              x,
+              y,
+              side,
+              width: width,
+            );
           } else {
-            _block(canvas, _textures.block('grass_block_side'), x, y, side);
+            _block(
+              canvas,
+              _textures.block('grass_block_side'),
+              x,
+              y,
+              side,
+              width: width,
+            );
             _block(
               canvas,
               _textures.block('grass_block_side_overlay'),
@@ -487,13 +501,22 @@ class PlaytimeLandscapePainter extends CustomPainter {
               y,
               side,
               tint: season.grass,
+              width: width,
             );
           }
         }
-        _block(canvas, _textures.block('bedrock'), x, floor, side);
+        _block(
+          canvas,
+          _textures.block('bedrock'),
+          x,
+          floor,
+          side,
+          width: width,
+        );
         final standing = column == today;
-        if (!small && !winter && !standing && x >= left && x + side <= right) {
-          _plant(canvas, season, across, column, x, top - side, side);
+        if (!small && !winter && !standing && width >= side * 0.75) {
+          final middle = _snap(x + (width - side) / 2);
+          _plant(canvas, season, across, column, middle, top - side, side);
         }
       }
       canvas
@@ -637,133 +660,64 @@ class PlaytimeLandscapePainter extends CustomPainter {
   }
 }
 
-/// Playtime per hour, weekday or month as stacks of blocks in the accent
-/// colour, with the highest one in gold.
-class BlockStacksPainter extends CustomPainter {
-  BlockStacksPainter({
+/// Playtime per hour, weekday or month as flat bars in the accent colour, with
+/// only the highest one at full strength.
+class PlaytimeBarsPainter extends CustomPainter {
+  PlaytimeBarsPainter({
     required this.layout,
     required this.values,
-    required this.pixel,
     required this.accent,
-    required this.well,
+    required this.line,
     required this.peakIndex,
-  }) : super(repaint: McTextures.instance);
+  });
 
   final McChartLayout layout;
   final List<Duration> values;
-  final double pixel;
   final Color accent;
 
-  /// What the empty places behind the stacks are filled with.
-  final Color well;
+  /// The colour of the line the bars stand on.
+  final Color line;
   final int? peakIndex;
+
+  static const _widest = 44.0;
+
+  static Color colorOf(Color accent, {required bool best}) =>
+      best ? accent : accent.withValues(alpha: 0.4);
 
   @override
   void paint(Canvas canvas, Size size) {
     final count = values.length;
     if (count == 0) return;
-    double snap(double v) => (v / pixel).round() * pixel;
     final slot = size.width / count;
-    final gap = math.max(pixel * 2, slot * 0.18);
-    var side = pixel * 16;
-    if (slot - gap < side) side /= 2;
-    final blocks = ((slot - gap) / side).floor().clamp(0, 4);
-    final wide = blocks == 0
-        ? math.max(pixel, snap(slot - gap))
-        : blocks * side;
-    final flat = Paint()..isAntiAlias = false;
-
+    final wide = math.min(_widest, slot * 0.6);
+    final radius = Radius.circular(math.min(6, wide / 3));
+    canvas.drawRect(
+      Rect.fromLTWH(0, layout.zero, size.width, 1),
+      Paint()..color = line,
+    );
     for (var i = 0; i < count; i++) {
-      final left = snap(slot * (i + 0.5) - wide / 2);
-      final hole = Rect.fromLTRB(
-        left,
-        layout.headroom,
-        left + wide,
-        layout.zero,
-      );
-      canvas
-        ..drawRect(hole, flat..color = well)
-        ..drawRect(
-          Rect.fromLTWH(hole.left, hole.top, wide, pixel),
-          flat..color = Colors.black.withValues(alpha: 0.22),
-        )
-        ..drawRect(
-          Rect.fromLTWH(hole.left, hole.top, pixel, hole.height),
-          flat..color = Colors.black.withValues(alpha: 0.22),
-        );
-
       final tall = McBlockChart.heightOf(values, i, layout.plotHeight);
       if (tall <= 0) continue;
-      final top = snap(layout.zero - tall);
-      final best = i == peakIndex;
-      final image = McTextures.instance.block(
-        best ? 'gold_block' : 'white_wool',
-      );
-      final paint = Paint()
-        ..isAntiAlias = false
-        ..filterQuality = FilterQuality.none;
-      if (!best) {
-        paint.colorFilter = ColorFilter.mode(accent, BlendMode.modulate);
-      }
-      final source = Rect.fromLTWH(
-        0,
-        0,
-        image.width.toDouble(),
-        image.width.toDouble(),
-      );
-      canvas
-        ..save()
-        ..clipRect(
-          Rect.fromLTRB(left, top, left + wide, layout.zero),
-          doAntiAlias: false,
-        );
-      for (var y = top; y < layout.zero; y += side) {
-        for (var x = left; x < left + wide; x += side) {
-          canvas.drawImageRect(
-            image,
-            source,
-            Rect.fromLTWH(x, y, side, side),
-            paint,
-          );
-        }
-        canvas.drawRect(
-          Rect.fromLTWH(left, y + side - pixel, wide, pixel),
-          flat..color = Colors.black.withValues(alpha: 0.18),
-        );
-      }
-      canvas
-        ..drawRect(
-          Rect.fromLTWH(left, top, wide, pixel),
-          flat..color = Colors.white.withValues(alpha: 0.38),
-        )
-        ..drawRect(
-          Rect.fromLTRB(left + wide - pixel, top, left + wide, layout.zero),
-          flat..color = Colors.black.withValues(alpha: 0.25),
-        )
-        ..restore();
-    }
-
-    final stone = McTextures.instance.block('stone');
-    final ledge = Paint()
-      ..isAntiAlias = false
-      ..filterQuality = FilterQuality.none;
-    final scale = stone.width / 16;
-    canvas.clipRect(Offset.zero & size, doAntiAlias: false);
-    for (var x = 0.0; x < size.width; x += pixel * 16) {
-      canvas.drawImageRect(
-        stone,
-        Rect.fromLTWH(0, 0, stone.width.toDouble(), 3 * scale),
-        Rect.fromLTWH(x, layout.zero, pixel * 16, pixel * 3),
-        ledge,
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(
+            slot * (i + 0.5) - wide / 2,
+            layout.zero - tall,
+            wide,
+            tall,
+          ),
+          topLeft: radius,
+          topRight: radius,
+        ),
+        Paint()..color = colorOf(accent, best: i == peakIndex),
       );
     }
   }
 
   @override
-  bool shouldRepaint(BlockStacksPainter old) =>
-      old.pixel != pixel ||
+  bool shouldRepaint(PlaytimeBarsPainter old) =>
       old.accent != accent ||
-      old.well != well ||
+      old.line != line ||
       old.peakIndex != peakIndex ||
       old.layout.height != layout.height ||
       !_same(old.values, values);

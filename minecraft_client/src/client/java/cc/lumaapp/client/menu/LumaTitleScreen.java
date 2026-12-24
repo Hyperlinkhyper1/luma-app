@@ -8,6 +8,7 @@ import cc.lumaapp.client.data.PlayTarget;
 import cc.lumaapp.client.data.WorldStats;
 import cc.lumaapp.client.mc.Game;
 import cc.lumaapp.client.mc.OwnTitleScreen;
+import cc.lumaapp.client.media.Artwork;
 import cc.lumaapp.client.media.NowPlaying;
 import cc.lumaapp.client.media.Track;
 import cc.lumaapp.client.scene.SceneRenderer;
@@ -75,7 +76,6 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 
 	private final Ui ui = new Ui();
 	private final PlayTargets targets = new PlayTargets();
-	private final Artwork artwork = new Artwork();
 	private final Supplier<PlayerSkin> skin;
 	private final long openedAt = Util.getMillis();
 	private ModList mods = new ModList();
@@ -109,15 +109,12 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		LauncherInfo.Everything launcher = LauncherInfo.get().launcher;
 		launcherStats = launcher == null ? null : LauncherStats.load(launcher);
 		selected = 0;
-		NowPlaying.start();
 	}
 
 	@Override
 	public void removed() {
 		targets.close();
-		artwork.close();
 		mods.close();
-		NowPlaying.stop();
 	}
 
 	@Override
@@ -280,12 +277,8 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 			() -> openSettings(SettingsPage.LANGUAGE, () -> new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager())));
 		ui.iconButton("accessibility", Icon.ACCESSIBILITY, I18n.get("options.accessibility.title"), x + step * 1.5F, y + 31, 44, 23, false,
 			() -> openSettings(SettingsPage.ACCESSIBILITY, () -> new AccessibilityOptionsScreen(this, minecraft.options)));
-		ui.iconButton("screenshots", Icon.PHOTOS, t("screenshots"), x + step * 2.5F, y + 31, 44, 23, false, () -> {
-			java.nio.file.Path folder = FabricLoader.getInstance().getGameDir().resolve("screenshots");
-			if (folder.toFile().isDirectory() || folder.toFile().mkdirs()) {
-				Game.openFolder(folder);
-			}
-		});
+		ui.iconButton("screenshots", Icon.PHOTOS, t("screenshots"), x + step * 2.5F, y + 31, 44, 23, false,
+			() -> open(new ScreenshotsScreen(this)));
 		var music = minecraft.options.getSoundSourceOptionInstance(SoundSource.MUSIC);
 		boolean on = music.get() > 0;
 		ui.iconButton("music", on ? Icon.VOLUME : Icon.MUTED, t(on ? "music.mute" : "music.unmute"), x + step * 3.5F, y + 31, 44, 23, false, () -> {
@@ -332,20 +325,19 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	}
 
 	private void nowPlaying(Canvas c, Track track, float y) {
-		var cover = artwork.of(track);
-		int color = artwork.color();
+		var cover = Artwork.CURRENT.of(track);
+		int color = Artwork.CURRENT.color();
 		c.panel(EDGE, y, LEFT_WIDTH, 146, 18);
 		c.rounded(EDGE, y, LEFT_WIDTH, 146, 18, Palette.fade(color, 0.26F), Palette.fade(color, 0.05F));
 		if (cover != null) {
-			c.image(cover, EDGE + 16, y + 16, 72, 72, 0, 0, 1, 1, true);
+			c.image(cover, EDGE + 16, y + 16, 72, 72);
 		} else {
 			c.rounded(EDGE + 16, y + 16, 72, 72, 12, 0x26FFFFFF);
 			c.icon(Icon.MUSIC, EDGE + 52, y + 52, 32, Palette.TEXT_SECONDARY);
 		}
 		float room = LEFT_WIDTH - 104 - 76;
 		c.text(Face.MEDIUM, 18, c.fit(Face.MEDIUM, 18, track.title(), room), EDGE + 104, y + 38, Palette.TEXT);
-		String by = track.app().isEmpty() ? track.artist() : track.artist().isEmpty() ? track.app() : track.artist() + " · " + track.app();
-		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, by, room), EDGE + 104, y + 64, Palette.TEXT_SECONDARY);
+		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, track.by(), room), EDGE + 104, y + 64, Palette.TEXT_SECONDARY);
 
 		float buttonX = EDGE + LEFT_WIDTH - 40;
 		float hover = ui.area("song toggle", t(track.playing() ? "song.pause" : "song.play"), buttonX - 23, y + 29, 46, 46, NowPlaying::toggle);
@@ -357,8 +349,8 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		skip(c, "song next", Icon.NEXT, t("song.next"), EDGE + LEFT_WIDTH - 30, barY, track.canSkipAhead(), NowPlaying::next);
 		if (track.durationMs() > 0) {
 			long now = track.positionNow();
-			c.right(Face.REGULAR, 14, clock(now), EDGE + 92, barY, Palette.TEXT_SECONDARY);
-			c.text(Face.REGULAR, 14, clock(track.durationMs()), EDGE + LEFT_WIDTH - 92, barY, Palette.TEXT_SECONDARY);
+			c.right(Face.REGULAR, 14, Track.clock(now), EDGE + 92, barY, Palette.TEXT_SECONDARY);
+			c.text(Face.REGULAR, 14, Track.clock(track.durationMs()), EDGE + LEFT_WIDTH - 92, barY, Palette.TEXT_SECONDARY);
 			float left = EDGE + 102;
 			float length = LEFT_WIDTH - 204;
 			c.rounded(left, barY - 2.5F, length, 5, 2.5F, 0x33FFFFFF);
@@ -369,13 +361,6 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	private void skip(Canvas c, String id, Icon icon, String label, float x, float y, boolean can, Runnable action) {
 		float hover = can ? ui.area(id, label, x - 18, y - 18, 36, 36, action) : 0;
 		c.icon(icon, x, y, 24, can ? Palette.mix(Palette.TEXT_SECONDARY, Palette.TEXT, hover) : 0x4DB6B0C9);
-	}
-
-	private static String clock(long millis) {
-		long seconds = millis / 1000;
-		return seconds >= 3600
-			? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-			: String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
 	}
 
 	private static String duration(long seconds) {

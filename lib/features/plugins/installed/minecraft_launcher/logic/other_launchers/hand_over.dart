@@ -1,0 +1,413 @@
+import 'dart:convert';
+import 'dart:io';
+
+import '../../../../../../l10n/current_l.dart';
+import '../../data/minecraft_launcher_database.dart';
+import '../../minecraft_launcher_repository.dart';
+import '../content_folder.dart';
+import '../external_instance_import.dart';
+import '../instance_mover.dart';
+import '../launcher_totals.dart';
+import '../luma_client.dart';
+import '../mc_paths.dart';
+import '../quick_play.dart';
+import 'installed_launchers.dart';
+import 'other_launcher.dart';
+
+/// Where luma took an instance's files, kept in luma's own folder for it.
+class HandOverRecord {
+  const HandOverRecord({
+    required this.launcher,
+    required this.root,
+    required this.entry,
+    this.setup,
+  });
+
+  final ExternalLauncher launcher;
+  final String root;
+  final LauncherEntry entry;
+
+  /// [OtherLauncher.setupOf] at the last [OtherLauncher.configure], null when
+  /// that has not succeeded yet.
+  final String? setup;
+
+  static HandOverRecord? fromJson(Object? json) => switch (json) {
+    {
+      'launcher': final String launcher,
+      'root': final String root,
+      'id': final String id,
+      'folder': final String folder,
+      'gameDir': final String gameDir,
+    } =>
+      switch (ExternalLauncher.values.asNameMap()[launcher]) {
+        final kind? => HandOverRecord(
+          launcher: kind,
+          root: root,
+          entry: LauncherEntry(id: id, folder: folder, gameDir: gameDir),
+          setup: json['setup'] as String?,
+        ),
+        null => null,
+      },
+    _ => null,
+  };
+
+  Map<String, dynamic> toJson() => {
+    'launcher': launcher.name,
+    'root': root,
+    'id': entry.id,
+    'folder': entry.folder,
+    'gameDir': entry.gameDir,
+    'setup': ?setup,
+  };
+}
+
+/// Plays instances with another launcher. That launcher only knows its own
+/// folders, so the instance's files move there and the instance plays from
+/// there ([McInstances.linkedDir]) until they are brought back. Within one
+/// drive that is a rename, across drives a copy.
+///
+/// The record is written before the first file moves and the link right after
+/// the last, so a move that was cut off is recognised and undone.
+class LauncherHandOver {
+  LauncherHandOver(
+    this.repository, {
+    OtherLauncher Function(ExternalLauncher kind, Directory root)? launcherFor,
+  }) : _launcherFor =
+           launcherFor ??
+           ((kind, root) => InstalledLaunchers.launcherFor(kind, root, null));
+
+  final MinecraftLauncherRepository repository;
+  final OtherLauncher Function(ExternalLauncher kind, Directory root)
+  _launcherFor;
+
+  static final _s = Platform.pathSeparator;
+  static const _recordFile = 'hand_over.json';
+  static const _asideFolder = '.luma-set-aside';
+
+  /// Only luma needs these, so they never leave its folder.
+  static const _lumaFiles = {
+    'logs',
+    'natives',
+    '.mod_icons',
+    '.luma-client.json',
+    'world_data_packs.json',
+    _recordFile,
+    _asideFolder,
+  };
+
+  static Future<File> _file(String instanceId) async =>
+      File('${(await McPaths.ownDir(instanceId)).path}$_s$_recordFile');
+
+  static Future<HandOverRecord?> recordOf(String instanceId) async {
+    try {
+      final file = await _file(instanceId);
+      if (!await file.exists()) return null;
+      return HandOverRecord.fromJson(jsonDecode(await file.readAsString()));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static Future<void> _save(String instanceId, HandOverRecord record) async =>
+      OtherLauncher.writeWhole(
+        await _file(instanceId),
+        jsonEncode(record.toJson()),
+      );
+
+  static Future<void> _forget(String instanceId) async {
+    final file = await _file(instanceId);
+    if (await file.exists()) await file.delete();
+  }
+
+  /// The instances whose files are with another launcher than [except].
+  Future<List<McInstance>> away({ExternalLauncher? except}) async => [
+    for (final instance in await repository.watchInstances().first)
+      if (await recordOf(instance.id) case final record?
+          when record.launcher != except)
+        instance,
+  ];
+
+  /// Starts [instance] with [launcher], after moving its files there the
+  /// first time.
+  Future<void> play(
+    McInstance instance,
+    OtherLauncher launcher, {
+    QuickPlayTarget? quickPlay,
+    int launches = 0,
+    LauncherTotals? totals,
+    void Function(String status, double? fraction)? onStatus,
+    bool Function()? isCancelled,
+  }) async {
+    instance = await _fresh(instance);
+    var record = await recordOf(instance.id);
+    if (record == null && instance.linkedDir != null) {
+      // Imported to play from the folder it was in. That launcher knows the
+      // instance already, and its settings there are the player's.
+      final entry = await launcher.find((await McPaths.instanceDir(instance.id)).path);
+      if (entry == null) {
+        throw OtherLauncherException(
+          currentL.mcOtherElsewhere(instance.linkedDir!, launcher.name),
+        );
+      }
+      return launcher.start(entry, quickPlay: quickPlay);
+    }
+
+    onStatus?.call(
+      currentL.mcOtherSettingUp(instance.name, launcher.name),
+      null,
+    );
+    final stale =
+        record != null &&
+        (record.launcher != launcher.kind ||
+            instance.linkedDir == null ||
+            (!launcher.canReconfigure &&
+                record.setup != launcher.setupOf(instance, null)));
+    if (stale) {
+      instance = await bringBack(instance, onStatus: onStatus);
+      record = null;
+    }
+    if (record == null) {
+      await _checkClosed(launcher);
+      (instance, record) = await _moveOut(
+        instance,
+        launcher,
+        onStatus: onStatus,
+        isCancelled: isCancelled,
+      );
+    }
+
+    if (!await Directory(record.entry.gameDir).exists()) {
+      throw LinkedFolderMissingException(record.entry.gameDir);
+    }
+    final client = launcher.takesClient
+        ? await LumaClient.prepare(instance, launches: launches, totals: totals)
+        : null;
+    final setup = launcher.setupOf(instance, client);
+    if (record.setup != setup) {
+      await _checkClosed(launcher);
+      onStatus?.call(
+        currentL.mcOtherSettingUp(instance.name, launcher.name),
+        null,
+      );
+      await launcher.configure(
+        record.entry,
+        instance,
+        client: client,
+        onStatus: onStatus,
+      );
+      await _save(
+        instance.id,
+        HandOverRecord(
+          launcher: record.launcher,
+          root: record.root,
+          entry: record.entry,
+          setup: setup,
+        ),
+      );
+    }
+    await launcher.start(record.entry, quickPlay: quickPlay);
+  }
+
+  static Future<void> _checkClosed(OtherLauncher launcher) async {
+    if (launcher.canReconfigure && await launcher.isRunning()) {
+      throw OtherLauncherException(currentL.mcOtherCloseFirst(launcher.name));
+    }
+  }
+
+  Future<(McInstance, HandOverRecord)> _moveOut(
+    McInstance instance,
+    OtherLauncher launcher, {
+    void Function(String status, double? fraction)? onStatus,
+    bool Function()? isCancelled,
+  }) async {
+    final from = await McPaths.instanceDir(instance.id);
+    await _checkNotInUse(instance, from);
+    final entry = await launcher.create(
+      instance,
+      onStatus: onStatus,
+      isCancelled: isCancelled,
+    );
+    final record = HandOverRecord(
+      launcher: launcher.kind,
+      root: launcher.root.path,
+      entry: entry,
+    );
+    await _save(instance.id, record);
+    final skip = {..._lumaFiles, ?_iconName(instance, from)};
+    try {
+      await _move(
+        from: from,
+        to: Directory(entry.gameDir),
+        skip: skip,
+        onStatus: onStatus,
+        onInPlace: () => repository.setLinkedDir(instance.id, entry.gameDir),
+      );
+    } on InstanceMoveException catch (e) {
+      if (e.restored) {
+        await _forget(instance.id);
+        await launcher.remove(entry);
+      }
+      rethrow;
+    }
+    return (await _fresh(instance), record);
+  }
+
+  /// Moves the files of [instance] back into luma's folder. Does nothing for
+  /// one that never left.
+  Future<McInstance> bringBack(
+    McInstance instance, {
+    void Function(String status, double? fraction)? onStatus,
+  }) async {
+    final record = await recordOf(instance.id);
+    if (record == null) return instance;
+    instance = await _fresh(instance);
+    final launcher = _launcherFor(record.launcher, Directory(record.root));
+    final entry = record.entry;
+    final from = Directory(entry.gameDir);
+    final to = await McPaths.ownDir(instance.id);
+    final disabled = launcher.disabledMods(entry);
+    final skip = {
+      ..._lumaFiles,
+      ...launcher.ownFiles,
+      if (disabled != null) disabled.path.split(_s).last,
+      ?_iconName(instance, to),
+    };
+
+    if (instance.linkedDir == null) {
+      // Cut off on the way there: luma's folder is still the real one, and
+      // what is missing from it can only be in the other.
+      if (await from.exists()) {
+        await _checkNotInUse(instance, from);
+        await InstanceMover.move(
+          from: from,
+          to: to,
+          skip: {
+            ...skip,
+            await for (final file in to.list(followLinks: false))
+              file.path.split(_s).last,
+          },
+          onStatus: onStatus,
+        );
+        await launcher.remove(entry);
+      }
+      await _forget(instance.id);
+      return instance;
+    }
+
+    onStatus?.call(currentL.mcMovingBack(instance.name), null);
+    if (!await from.exists()) throw LinkedFolderMissingException(from.path);
+    await _checkClosed(launcher);
+    await _checkNotInUse(instance, from);
+    // Mods the other launcher added or removed, while it is still known that
+    // the folder decides.
+    await ContentFolder.pickUpNewFiles(
+      repository: repository,
+      instance: instance,
+    );
+    await _move(
+      from: from,
+      to: to,
+      skip: skip,
+      disabledMods: disabled,
+      onStatus: onStatus,
+      onInPlace: () => repository.setLinkedDir(instance.id, null),
+    );
+    await _forget(instance.id);
+    await launcher.remove(entry);
+    return _fresh(instance);
+  }
+
+  /// The caller's copy can be older than the last move.
+  Future<McInstance> _fresh(McInstance instance) async =>
+      await repository.watchInstance(instance.id).first ?? instance;
+
+  /// The game holds its log open for as long as it runs, and Windows refuses
+  /// to rename a folder with an open file in it. Without this check a game at
+  /// its title screen would lose its worlds halfway.
+  static Future<void> _checkNotInUse(
+    McInstance instance,
+    Directory gameDir,
+  ) async {
+    final logs = Directory('${gameDir.path}${_s}logs');
+    if (!await logs.exists()) return;
+    try {
+      final moved = await logs.rename('${logs.path}.luma-check');
+      await moved.rename(logs.path);
+    } on FileSystemException {
+      throw OtherLauncherException(currentL.mcOtherInUse(instance.name));
+    }
+  }
+
+  /// The picture luma shows, when it is in [dir].
+  static String? _iconName(McInstance instance, Directory dir) {
+    final icon = instance.iconPath;
+    return icon != null &&
+            OtherLauncher.samePath(File(icon).parent.path, dir.path)
+        ? icon.split(RegExp(r'[\\/]')).last
+        : null;
+  }
+
+  /// [InstanceMover.move] into a folder that need not be empty: what is in
+  /// the way there is set aside, and put back if the move fails.
+  static Future<void> _move({
+    required Directory from,
+    required Directory to,
+    required Set<String> skip,
+    required Future<void> Function() onInPlace,
+    Directory? disabledMods,
+    void Function(String status, double? fraction)? onStatus,
+  }) async {
+    final aside = Directory(
+      '${to.path}$_s$_asideFolder$_s${DateTime.now().millisecondsSinceEpoch}',
+    );
+    final moved = <(FileSystemEntity, String)>[];
+    Future<void> putBack() async {
+      for (final (entity, original) in moved.reversed) {
+        try {
+          await entity.rename(original);
+        } on FileSystemException {
+          // It stays where it was set aside.
+        }
+      }
+    }
+
+    try {
+      await for (final entity in from.list(followLinks: false)) {
+        final name = entity.path.split(_s).last;
+        if (skip.contains(name)) continue;
+        final path = '${to.path}$_s$name';
+        final there = switch (await FileSystemEntity.type(
+          path,
+          followLinks: false,
+        )) {
+          FileSystemEntityType.directory => Directory(path),
+          FileSystemEntityType.file => File(path),
+          _ => null,
+        };
+        if (there == null) continue;
+        if (await OtherLauncher.isEmptyTree(there)) {
+          await there.delete(recursive: true);
+          continue;
+        }
+        await aside.create(recursive: true);
+        moved.add((await there.rename('${aside.path}$_s$name'), path));
+      }
+    } on FileSystemException {
+      await putBack();
+      throw InstanceMoveException(from.path, restored: true);
+    }
+    try {
+      await InstanceMover.move(
+        from: from,
+        to: to,
+        skip: skip,
+        disabledMods: disabledMods,
+        onStatus: onStatus,
+        onInPlace: onInPlace,
+      );
+    } on InstanceMoveException {
+      await putBack();
+      rethrow;
+    }
+  }
+}

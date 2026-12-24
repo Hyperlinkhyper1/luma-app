@@ -5413,7 +5413,7 @@ class LNl extends L {
   String get pluginNameMindMap => 'Mindmap';
 
   @override
-  String get pluginNameMinecraftLauncher => 'Minecraft-launcher';
+  String get pluginNameMinecraftLauncher => 'LumaMC Launcher';
 
   @override
   String get pluginNameMoodJournal => 'Stemmingsdagboek';
@@ -6383,11 +6383,11 @@ class LNl extends L {
 
   @override
   String get luminaPacksBody =>
-      'De maanmunt waarmee je kleding en emotes koopt in de Minecraft-launcher. Verloopt nooit.';
+      'De maanmunt waarmee je kleding en emotes koopt in de LumaMC Launcher. Verloopt nooit.';
 
   @override
   String luminaPacksBodyWithBalance(String balance) {
-    return 'De maanmunt waarmee je kleding en emotes koopt in de Minecraft-launcher. Je hebt er $balance. Verloopt nooit.';
+    return 'De maanmunt waarmee je kleding en emotes koopt in de LumaMC Launcher. Je hebt er $balance. Verloopt nooit.';
   }
 
   @override
@@ -10473,7 +10473,7 @@ class LNl extends L {
 
   @override
   String get homeCreateInstanceFirst =>
-      'Maak eerst een instantie aan in Minecraft-launcher.';
+      'Maak eerst een instantie aan in LumaMC Launcher.';
 
   @override
   String get homeStockSymbolInput =>
@@ -10530,7 +10530,7 @@ class LNl extends L {
 
   @override
   String get homeMinecraftAddAccount =>
-      'Voeg eerst een account toe in Minecraft-launcher.';
+      'Voeg eerst een account toe in LumaMC Launcher.';
 
   @override
   String homeLaunchFailed(String error) {
@@ -22565,7 +22565,94 @@ class LNl extends L {
 
   @override
   String get mcPlayWithHint =>
+      'Kies welke launcher je aanmeldt en het spel start.';
+
+  @override
+  String get mcPlayWithLumaHint => 'luma meldt je aan en start het spel zelf.';
+
+  @override
+  String get mcPlayWithOfficialHint =>
       'De Minecraft Launcher gebruikt een eigen aanmelding en werkt dus ook als luma je niet kan aanmelden. luma zet de instantie daar klaar en opent hem, en jij drukt op Spelen. Speeltijd, logs en meteen een wereld of server openen werken zo niet.';
+
+  @override
+  String mcPlayWithHiddenHint(String launcher) {
+    return '$launcher start het spel met een eigen aanmelding, en het venster van $launcher blijft dicht. De eerste keer dat je op Spelen drukt, verplaatst luma de bestanden van de instantie naar $launcher. Kies je weer luma, dan gaan ze terug, wat even kan duren. Speeltijd en logs houdt luma zo niet bij.';
+  }
+
+  @override
+  String mcPlayWithWindowHint(String launcher) {
+    return '$launcher start het spel met een eigen aanmelding. Het venster gaat ook open, en de Luma Client gaat niet mee. De eerste keer dat je op Spelen drukt, verplaatst luma de bestanden van de instantie naar $launcher. Kies je weer luma, dan gaan ze terug, wat even kan duren. Speeltijd en logs houdt luma zo niet bij.';
+  }
+
+  @override
+  String mcPlayWithByHandHint(String launcher) {
+    return '$launcher kan niet van buitenaf met een instantie worden gestart. luma verplaatst de bestanden van de instantie erheen en opent $launcher, en jij drukt op Play. De Luma Client gaat niet mee. Kies je weer luma, dan gaan de bestanden terug, wat even kan duren. Speeltijd en logs houdt luma zo niet bij.';
+  }
+
+  @override
+  String mcOtherSettingUp(String name, String launcher) {
+    return '$name klaarzetten in $launcher…';
+  }
+
+  @override
+  String mcOtherStarted(String name, String launcher) {
+    return '$launcher start $name.';
+  }
+
+  @override
+  String mcOtherOpened(String name, String launcher) {
+    return '$launcher wordt geopend. Kies daar “$name (luma)” en druk op Play.';
+  }
+
+  @override
+  String mcOtherMissing(String launcher) {
+    return '$launcher is niet geïnstalleerd of nog nooit geopend. Open hem één keer en meld je aan, of kies een andere launcher in de instellingen van de launcher.';
+  }
+
+  @override
+  String mcOtherStartFailed(String launcher) {
+    return 'De instantie staat klaar, maar luma kon $launcher niet openen. Open hem zelf en druk op Play.';
+  }
+
+  @override
+  String mcOtherCloseFirst(String launcher) {
+    return 'Sluit $launcher helemaal af, ook naast de klok, en probeer het opnieuw. Zolang hij open is, merkt hij wijzigingen niet op.';
+  }
+
+  @override
+  String mcOtherElsewhere(String path, String launcher) {
+    return 'Deze instantie speelt vanuit $path, en dat is geen map van $launcher. Speel hem met luma, of met de launcher waar hij vandaan komt.';
+  }
+
+  @override
+  String mcOtherInUse(String name) {
+    return 'De bestanden van $name zijn nog in gebruik. Sluit het spel en probeer het opnieuw.';
+  }
+
+  @override
+  String mcOtherWaiting(String launcher) {
+    return 'Wachten tot $launcher Minecraft heeft geïnstalleerd. Vraagt hij iets, bevestig het dan daar.';
+  }
+
+  @override
+  String mcOtherNotAdded(String launcher) {
+    return '$launcher heeft de instantie niet helemaal toegevoegd, dus er is niets verplaatst. Kijk daar wat er misging en druk opnieuw op Spelen.';
+  }
+
+  @override
+  String mcOtherUnreadable(String launcher) {
+    return 'luma kon de instanties van $launcher niet lezen en heeft niets gewijzigd.';
+  }
+
+  @override
+  String mcMovingBack(String name) {
+    return '$name terugzetten naar luma…';
+  }
+
+  @override
+  String mcMovingBackFailed(String names, String reason) {
+    return 'Nog niet terug in luma: $names. $reason luma probeert het opnieuw als je op Spelen drukt.';
+  }
 
   @override
   String get mcOfficialMissing =>
@@ -22723,7 +22810,7 @@ class LNl extends L {
 
   @override
   String get minecraftLauncherNotWindowsSubtitle =>
-      'De Minecraft Launcher ondersteunt momenteel alleen Windows.';
+      'De LumaMC Launcher ondersteunt momenteel alleen Windows.';
 
   @override
   String get minecraftLauncherOfflineNeedsMicrosoft =>
@@ -35241,7 +35328,7 @@ class LNl extends L {
   String get syncCollectionRecipeBook => 'Receptenboek';
 
   @override
-  String get syncCollectionMinecraftLauncher => 'Minecraft-launcher';
+  String get syncCollectionMinecraftLauncher => 'LumaMC Launcher';
 
   @override
   String get syncCollectionUsage => 'Gebruik';
@@ -51909,6 +51996,104 @@ class LNl extends L {
 
   @override
   String get mcOverviewBestDay => 'Beste dag';
+
+  @override
+  String get mcWorldManage => 'Wereld beheren';
+
+  @override
+  String get mcWorldTabMap => 'Kaart';
+
+  @override
+  String get mcWorldTabManage => 'Beheren';
+
+  @override
+  String get mcWorldOverworld => 'Bovenwereld';
+
+  @override
+  String get mcWorldTheEnd => 'The End';
+
+  @override
+  String get mcWorldMapSpawn => 'Startpunt van de wereld';
+
+  @override
+  String get mcWorldMapYou => 'Jij';
+
+  @override
+  String get mcWorldMapGoYou => 'Naar waar jij bent';
+
+  @override
+  String get mcWorldMapGoSpawn => 'Naar het startpunt van de wereld';
+
+  @override
+  String get mcWorldMapDrawing => 'Kaart wordt getekend…';
+
+  @override
+  String get mcWorldMapEmpty => 'Nog geen kaart';
+
+  @override
+  String get mcWorldMapEmptyHint =>
+      'De kaart laat zien waar je bent geweest. Speel eerst in deze wereld.';
+
+  @override
+  String get mcWorldGameMode => 'Spelmodus';
+
+  @override
+  String get mcWorldGameModeHint =>
+      'Verandert de modus van de wereld en die van jou.';
+
+  @override
+  String get mcWorldDifficulty => 'Moeilijkheid';
+
+  @override
+  String get mcWorldDifficultyPeaceful => 'Vredig';
+
+  @override
+  String get mcWorldDifficultyEasy => 'Makkelijk';
+
+  @override
+  String get mcWorldDifficultyNormal => 'Normaal';
+
+  @override
+  String get mcWorldDifficultyHard => 'Moeilijk';
+
+  @override
+  String get mcWorldDifficultyLocked => 'Vergrendeld in deze wereld.';
+
+  @override
+  String get mcWorldHardcore => 'Hardcore';
+
+  @override
+  String get mcWorldCommands => 'Commando’s toestaan';
+
+  @override
+  String get mcWorldCommandsHint =>
+      'Hiermee kun je commando’s zoals /gamemode en /time gebruiken.';
+
+  @override
+  String get mcWorldAbout => 'Over deze wereld';
+
+  @override
+  String get mcWorldSeedLabel => 'Seed';
+
+  @override
+  String get mcWorldVersion => 'Laatst geopend met';
+
+  @override
+  String get mcWorldSize => 'Grootte op schijf';
+
+  @override
+  String get mcWorldLastPlayed => 'Laatst gespeeld';
+
+  @override
+  String get mcWorldFolder => 'Map op schijf';
+
+  @override
+  String get mcWorldInUse =>
+      'Deze wereld is open in het spel. Verlaat hem daar eerst.';
+
+  @override
+  String get mcWorldUnreadable =>
+      'De instellingen van deze wereld konden niet worden gelezen.';
 
   @override
   String get mcWorldSettings => 'Wereldinstellingen';

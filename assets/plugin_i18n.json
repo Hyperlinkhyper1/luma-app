@@ -291,19 +291,19 @@
     "youtube-downloader": {
       "nl": {
         "name": "Mediadownloader",
-        "description": "Plak een YouTube-link en download de video of alleen het geluid, met volledige controle over resolutie, bitrate en uitvoerformaat. Plak een Spotify-tracklink en luma zoekt het bijbehorende geluid op YouTube en downloadt het, getagd met de juiste titel, artiest en albumhoes. Houdt een geschiedenis bij van alles wat je hebt gedownload."
+        "description": "Plak een YouTube-link en download de video of alleen het geluid, met volledige controle over resolutie, bitrate en uitvoerformaat. Houdt een geschiedenis bij van alles wat je hebt gedownload."
       },
       "fr": {
         "name": "Téléchargeur de médias",
-        "description": "Collez un lien YouTube et téléchargez la vidéo ou seulement l'audio, avec un contrôle total sur la résolution, le débit et le format de sortie. Collez un lien de piste Spotify et luma trouve et télécharge l'audio correspondant sur YouTube, avec le titre, l'artiste et la pochette réels. Conserve un historique de tous vos téléchargements."
+        "description": "Collez un lien YouTube et téléchargez la vidéo ou seulement l'audio, avec un contrôle total sur la résolution, le débit et le format de sortie. Conserve un historique de tous vos téléchargements."
       },
       "es": {
         "name": "Descargador de medios",
-        "description": "Pega un enlace de YouTube y descarga el vídeo o solo el audio, con control total sobre la resolución, la tasa de bits y el formato de salida. Pega un enlace de una pista de Spotify y luma busca y descarga el audio correspondiente de YouTube, etiquetado con el título, el artista y la portada reales. Guarda un historial de todo lo que has descargado."
+        "description": "Pega un enlace de YouTube y descarga el vídeo o solo el audio, con control total sobre la resolución, la tasa de bits y el formato de salida. Guarda un historial de todo lo que has descargado."
       },
       "zh": {
         "name": "媒体下载器",
-        "description": "粘贴 YouTube 链接，即可下载视频或仅下载音频，并完全控制分辨率、比特率和输出格式。粘贴 Spotify 曲目链接，luma 会在 YouTube 上查找并下载对应音频，并附上真实的标题、艺术家和封面。保存所有下载内容的历史记录。"
+        "description": "粘贴 YouTube 链接，即可下载视频或仅下载音频，并完全控制分辨率、比特率和输出格式。保存所有下载内容的历史记录。"
       }
     },
     "subway-builder": {
@@ -524,19 +524,19 @@
     },
     "minecraft-launcher": {
       "nl": {
-        "name": "Minecraft-launcher",
+        "name": "LumaMC Launcher",
         "description": "Installeer en beheer Minecraft-instanties — Vanilla, Fabric, Forge, NeoForge en Quilt — met downloads van mods, resourcepacks en shaderpacks, Java-beheer en live launch-logs. Geïnspireerd door moderne launchers, gebouwd met het eigen ontwerp van luma."
       },
       "fr": {
-        "name": "Lanceur Minecraft",
+        "name": "LumaMC Launcher",
         "description": "Installez et gérez des instances Minecraft — Vanilla, Fabric, Forge, NeoForge et Quilt — avec téléchargement de mods, de packs de ressources et de shaders, gestion de Java et journaux de lancement en direct. Inspiré des lanceurs modernes, conçu avec le design propre à luma."
       },
       "es": {
-        "name": "Lanzador de Minecraft",
+        "name": "LumaMC Launcher",
         "description": "Instala y gestiona instancias de Minecraft: Vanilla, Fabric, Forge, NeoForge y Quilt, con descargas de mods, packs de recursos y packs de shaders, gestión de Java y registros de lanzamiento en vivo. Inspirado en los lanzadores modernos y creado con el diseño propio de luma."
       },
       "zh": {
-        "name": "Minecraft 启动器",
+        "name": "LumaMC Launcher",
         "description": "安装和管理 Minecraft 实例，支持 Vanilla、Fabric、Forge、NeoForge 和 Quilt，可下载模组、资源包和光影包，并提供 Java 管理和实时启动日志。受现代启动器启发，并采用 luma 自有设计打造。"
       }
     },
@@ -1196,22 +1196,22 @@
     },
     "minecraft-launcher": {
       "nl": {
-        "name": "Minecraft-launcher",
+        "name": "LumaMC Launcher",
         "description": "Speel Minecraft op je eigen manier. Stel Vanilla, Fabric, Forge en co in, voeg mods en packs toe en druk op play.",
         "details": "Een strakke, snelle Minecraft-launcher binnen luma. Maak instanties voor elke release of snapshot, kies een mod-loader en laat luma automatisch de spelbestanden, bibliotheken, assets en de juiste Java-runtime downloaden.\n\nMeld je aan met een offline (cracked-achtig) profiel zonder enige installatie, of koppel een Microsoft-account voor online spelen. Elke instantie krijgt een eigen map voor mods, resourcepacks, shaderpacks, werelden en screenshots, plus een live logweergave terwijl het spel draait en volledige controle over geheugen, JVM-argumenten, resolutie en het Java-pad.\n\nInstallers voor mod-loaders en het bladeren door mods en resourcepacks in de app staan op de planning. Deze eerste release richt zich op een rotsvaste Vanilla-ervaring."
       },
       "fr": {
-        "name": "Lanceur Minecraft",
+        "name": "LumaMC Launcher",
         "description": "Jouez à Minecraft à votre façon. Configurez Vanilla, Fabric, Forge et autres, ajoutez des mods et des packs, et lancez la partie.",
         "details": "Un lanceur Minecraft propre et rapide intégré à luma. Créez des instances pour n'importe quelle version ou snapshot, choisissez un chargeur de mods, et laissez luma se charger automatiquement du téléchargement des fichiers du jeu, des bibliothèques, des assets et du bon environnement Java.\n\nConnectez-vous avec un profil hors ligne (type « cracked ») sans aucune configuration, ou liez un compte Microsoft pour jouer en mode en ligne. Chaque instance dispose de ses propres dossiers de mods, de packs de ressources, de shaders, de sauvegardes et de captures d'écran, ainsi que d'une vue des journaux en direct pendant le jeu et d'un contrôle complet de la mémoire, des arguments JVM, de la résolution et du chemin Java.\n\nLes installeurs de chargeurs de mods et la navigation dans les mods et packs depuis l'application sont prévus à la feuille de route. Cette première version se concentre sur un lancement Vanilla irréprochable."
       },
       "es": {
-        "name": "Lanzador de Minecraft",
+        "name": "LumaMC Launcher",
         "description": "Juega a Minecraft a tu manera. Configura Vanilla, Fabric, Forge y compañía, añade mods y packs, y dale a jugar.",
         "details": "Un lanzador de Minecraft limpio y rápido dentro de luma. Crea instancias para cualquier versión o snapshot, elige un cargador de mods y deja que luma se encargue de descargar automáticamente los archivos del juego, las librerías, los assets y el entorno de Java adecuado.\n\nInicia sesión con un perfil sin conexión (estilo cracked) sin ninguna configuración, o vincula una cuenta de Microsoft para jugar en línea. Cada instancia tiene sus propias carpetas de mods, packs de recursos, packs de shaders, mundos y capturas de pantalla, además de una vista de registros en vivo mientras el juego se ejecuta y control total sobre la memoria, los argumentos de la JVM, la resolución y la ruta de Java.\n\nLos instaladores de cargadores de mods y la exploración de mods y packs de recursos desde la app están en la hoja de ruta. Esta primera versión se centra en que el lanzamiento de Vanilla funcione a la perfección."
       },
       "zh": {
-        "name": "Minecraft 启动器",
+        "name": "LumaMC Launcher",
         "description": "按你喜欢的方式玩 Minecraft。设置 Vanilla、Fabric、Forge 等版本，添加模组和资源包，然后开始游戏。",
         "details": "luma 内一款简洁快速的 Minecraft 启动器。为任意正式版或快照版本创建实例，选择模组加载器，luma 会自动下载游戏文件、库文件、资源以及合适的 Java 运行环境。\n\n无需任何设置，即可使用离线（盗版风格）配置文件登录，也可以绑定微软账户进行正版在线游戏。每个实例都拥有独立的模组、资源包、光影包、存档和截图文件夹，游戏运行时可查看实时日志，并可完全控制内存、JVM 参数、分辨率和 Java 路径。\n\n模组加载器安装程序以及应用内的模组和资源包浏览功能已列入路线图。第一个版本的重点是把 Vanilla 原版启动体验做到稳定可靠。"
       }
@@ -1617,23 +1617,23 @@
     "youtube-downloader": {
       "nl": {
         "name": "Mediadownloader",
-        "description": "Bewaar een YouTube-video of alleen het geluid voor later. Plak een Spotify-nummer en wij zoeken het geluid voor je, met titel en hoes netjes ingevuld.",
-        "details": "Plak een YouTube-URL, luma haalt de titel, miniatuur en duur van de video op, en laat je dan precies kiezen wat je wilt downloaden:\n\n- Video (MP4) in elke beschikbare resolutie, tot de beste kwaliteit van de bron\n- Alleen audio, als MP3, M4A of Opus, met een bitrate naar keuze (96–320 kbps)\n\nPlak in plaats daarvan een Spotify-tracklink en luma leest de titel, artiest en albumhoes van Spotify's openbare trackpagina — zonder account of API-sleutel — en zoekt vervolgens op YouTube naar het bijbehorende geluid en downloadt het, getagd met de echte metadata en albumhoes. Spotify's eigen streams zijn DRM-beveiligd, dus dit raakt ze nooit rechtstreeks aan; afspeellijsten en albums worden nog niet ondersteund, alleen losse nummers.\n\nDownloads lopen via een lokaal beheerde kopie van yt-dlp en ffmpeg (automatisch opgehaald bij het eerste gebruik, bewaard in de app-datamap van luma — er wordt niets in de app zelf ingebouwd). Voortgang, snelheid en resterende tijd worden live getoond, en elke voltooide download wordt bewaard in een geschiedenislijst, zodat je direct naar het bestand kunt springen."
+        "description": "Bewaar een YouTube-video of alleen het geluid voor later.",
+        "details": "Plak een YouTube-URL, luma haalt de titel, miniatuur en duur van de video op, en laat je dan precies kiezen wat je wilt downloaden:\n\n- Video (MP4) in elke beschikbare resolutie, tot de beste kwaliteit van de bron\n- Alleen audio, als MP3, M4A of Opus, met een bitrate naar keuze (96–320 kbps)\n\nDownloads lopen via een lokaal beheerde kopie van yt-dlp en ffmpeg (automatisch opgehaald bij het eerste gebruik, bewaard in de app-datamap van luma — er wordt niets in de app zelf ingebouwd). Voortgang, snelheid en resterende tijd worden live getoond, en elke voltooide download wordt bewaard in een geschiedenislijst, zodat je direct naar het bestand kunt springen."
       },
       "fr": {
         "name": "Téléchargeur de médias",
-        "description": "Enregistrez une vidéo YouTube ou seulement le son pour plus tard. Collez un titre Spotify et nous trouverons le son pour vous, avec un titre et une pochette bien rangés.",
-        "details": "Collez une URL YouTube : luma récupère le titre, la vignette et la durée de la vidéo, puis vous laisse choisir exactement ce que vous voulez télécharger :\n\n- Vidéo (MP4) dans n'importe quelle résolution disponible, jusqu'à la meilleure qualité de la source\n- Audio seul, au format MP3, M4A ou Opus, avec un débit de votre choix (96 à 320 kbit/s)\n\nSi vous collez un lien de piste Spotify à la place, luma lit son titre, son artiste et sa pochette sur la page publique du titre Spotify — sans compte ni clé API — puis recherche l'audio correspondant sur YouTube et le télécharge, avec les métadonnées réelles et la pochette. Les flux propres à Spotify sont protégés par DRM, donc ce plugin n'y touche jamais directement ; les playlists et les albums ne sont pas encore pris en charge, seuls les titres individuels le sont.\n\nLes téléchargements passent par une copie de yt-dlp et de ffmpeg gérée localement (récupérée automatiquement lors de la première utilisation, conservée dans le dossier de données de luma — rien n'est intégré à l'application elle-même). La progression, la vitesse et le temps restant s'affichent en direct, et chaque téléchargement terminé est conservé dans une liste d'historique pour accéder directement au fichier."
+        "description": "Enregistrez une vidéo YouTube ou seulement le son pour plus tard.",
+        "details": "Collez une URL YouTube : luma récupère le titre, la vignette et la durée de la vidéo, puis vous laisse choisir exactement ce que vous voulez télécharger :\n\n- Vidéo (MP4) dans n'importe quelle résolution disponible, jusqu'à la meilleure qualité de la source\n- Audio seul, au format MP3, M4A ou Opus, avec un débit de votre choix (96 à 320 kbit/s)\n\nLes téléchargements passent par une copie de yt-dlp et de ffmpeg gérée localement (récupérée automatiquement lors de la première utilisation, conservée dans le dossier de données de luma — rien n'est intégré à l'application elle-même). La progression, la vitesse et le temps restant s'affichent en direct, et chaque téléchargement terminé est conservé dans une liste d'historique pour accéder directement au fichier."
       },
       "es": {
         "name": "Descargador de medios",
-        "description": "Guarda un vídeo de YouTube o solo su sonido para más tarde. Pega una canción de Spotify y buscaremos el audio por ti, con el título y la portada bien ordenados.",
-        "details": "Pega una URL de YouTube y luma obtiene el título, la miniatura y la duración del vídeo, y luego te deja elegir exactamente qué descargar:\n\n- Vídeo (MP4) en cualquier resolución disponible, hasta la mejor calidad del original\n- Solo audio, como MP3, M4A u Opus, con la tasa de bits que elijas (96–320 kbps)\n\nSi pegas en su lugar un enlace de una pista de Spotify, luma lee su título, artista y portada desde la página pública de la pista en Spotify — sin cuenta ni clave de API — y después busca el audio correspondiente en YouTube y lo descarga, etiquetado con los metadatos reales y la portada. Los flujos propios de Spotify están protegidos por DRM, así que este plugin nunca los toca directamente; las listas de reproducción y los álbumes aún no son compatibles, solo las pistas individuales.\n\nLas descargas se hacen con una copia de yt-dlp y ffmpeg gestionada localmente (se descarga automáticamente la primera vez y se guarda en la carpeta de datos de luma; no se incluye en la propia aplicación). El progreso, la velocidad y el tiempo restante se muestran en vivo, y cada descarga completada se guarda en una lista de historial para que puedas ir directamente al archivo."
+        "description": "Guarda un vídeo de YouTube o solo su sonido para más tarde.",
+        "details": "Pega una URL de YouTube y luma obtiene el título, la miniatura y la duración del vídeo, y luego te deja elegir exactamente qué descargar:\n\n- Vídeo (MP4) en cualquier resolución disponible, hasta la mejor calidad del original\n- Solo audio, como MP3, M4A u Opus, con la tasa de bits que elijas (96–320 kbps)\n\nLas descargas se hacen con una copia de yt-dlp y ffmpeg gestionada localmente (se descarga automáticamente la primera vez y se guarda en la carpeta de datos de luma; no se incluye en la propia aplicación). El progreso, la velocidad y el tiempo restante se muestran en vivo, y cada descarga completada se guarda en una lista de historial para que puedas ir directamente al archivo."
       },
       "zh": {
         "name": "媒体下载器",
-        "description": "把 YouTube 视频或仅其声音保存下来，以后再看或听。粘贴 Spotify 歌曲链接，我们会为你找到音频，并整理好标题和封面。",
-        "details": "粘贴 YouTube 网址后，luma 会获取视频的标题、缩略图和时长，然后让你精确选择要下载的内容：\n\n- 视频（MP4），可选任意可用分辨率，最高可达源视频的最佳画质\n- 仅音频，格式为 MP3、M4A 或 Opus，比特率可选（96–320 kbps）\n\n如果改为粘贴 Spotify 曲目链接，luma 会从 Spotify 的公开曲目页面读取标题、艺术家和封面——无需账号或 API 密钥——然后在 YouTube 上搜索匹配的音频并下载，附上真实的元数据和封面。Spotify 自身的音频流受 DRM 保护，因此此功能从不直接访问它们；目前暂不支持播放列表和专辑，仅支持单曲。\n\n下载通过本地管理的 yt-dlp 和 ffmpeg 副本进行（首次使用时自动获取，保存在 luma 的应用数据文件夹中——不会打包进应用本身）。进度、速度和剩余时间会实时显示，每个完成的下载都会保存在历史列表中，方便你直接找到文件。"
+        "description": "把 YouTube 视频或仅其声音保存下来，以后再看或听。",
+        "details": "粘贴 YouTube 网址后，luma 会获取视频的标题、缩略图和时长，然后让你精确选择要下载的内容：\n\n- 视频（MP4），可选任意可用分辨率，最高可达源视频的最佳画质\n- 仅音频，格式为 MP3、M4A 或 Opus，比特率可选（96–320 kbps）\n\n下载通过本地管理的 yt-dlp 和 ffmpeg 副本进行（首次使用时自动获取，保存在 luma 的应用数据文件夹中——不会打包进应用本身）。进度、速度和剩余时间会实时显示，每个完成的下载都会保存在历史列表中，方便你直接找到文件。"
       }
     }
   }

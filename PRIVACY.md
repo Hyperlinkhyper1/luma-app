@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 23, 2026**
+**Last updated: December 24, 2026**
 
 luma is a local-first app. This policy explains, plainly, what that means in
 practice: what stays on your device, what an optional account sends to the
@@ -12,13 +12,20 @@ server, that server's operator — not me — controls the data sent to it; see
 
 If anything here is unclear, email me — see [Contact](#contact).
 
+## Who is responsible for your data
+
+The controller, meaning the one who decides how and why your data is used,
+is the operator of luma. I run luma by myself and have no data protection
+officer. You can reach me about anything in this policy at
+**luma_inbox@luma-app.cc**.
+
 ## The short version
 
 - **Local features work offline.** Luma-server feature requests require an
   approved account, with account-setup exceptions. Update/catalog requests
   and external integrations have separate network behavior.
 - **An account is optional**, and needs only an email address and a
-  password. Your password never reaches the server in readable form.
+  password, or a Google or GitHub sign-in plus a sync passphrase. Your password never reaches the server in readable form.
 - **Snapshot contents are encrypted before upload.** The ordinary storage
   endpoint does not receive the decryption key. Metadata remains visible,
   and password guessing or a compromised device can defeat confidentiality.
@@ -42,13 +49,13 @@ If anything here is unclear, email me — see [Contact](#contact).
 
 By default, everything luma stores lives in a local database on your
 device: notes, finances, the password vault, calendar entries, your photo
-library view, chat history with the AI Assistant, and every other module
+library view, conversations with the AI Assistant, and every other module
 and plugin. None of it is sent anywhere unless you explicitly turn on sync
 for that specific feature, and even then it's encrypted first (see below).
 
-A few features never leave your device regardless of sync settings,
-because there's nowhere for them to go: your local photo/video library,
-your AI Assistant conversation history, and app usage/screen-time stats.
+Some things are never synced, whatever your settings: your local
+photo/video library, the private conversations on the Assistant tab, and app
+usage/screen-time stats.
 
 ## If you create an account
 
@@ -64,6 +71,11 @@ sharing, and the free-tier AI modes. To create one, I ask for:
   see, recover, or reset your password.
 - **A device label** (e.g. "Windows", "Android"), shown back to you in the
   app so you can tell your devices apart in "Devices signed in."
+
+If you sign in with **Google or GitHub** instead, that service tells my
+server your verified email address and an ID for your account there. You then
+choose a passphrase that only you know, which does the job of the password
+above.
 
 New accounts are approved either by hand or by an email verification link,
 depending on how the server is configured; until approved, the app does not
@@ -98,7 +110,7 @@ any time from Settings.
 the same encrypted snapshots directly over your local network, and nothing
 touches my server at all.
 
-## Family sharing — the one deliberately plain-text feature
+## Family sharing — not end-to-end encrypted
 
 The preceding section describes encrypted snapshots. Family sharing is
 different: its whole point is letting
@@ -166,7 +178,10 @@ allowance:
 - the number of Luma Support messages
 - the number of web searches
 
-These counts are deleted with your account.
+For each request it also notes the feature, the AI service, the model, the
+number of tokens and the cost. Those notes are kept for at most 180 days.
+All of this is deleted with your account. The one exception to "no content"
+is [scheduled routines](#scheduled-routines).
 
 **What the AI service may keep.** Each service handles your request under
 its own terms, not mine:
@@ -188,6 +203,45 @@ stricter business terms, use your own API key instead.
 can pass your request to a provider in another country. Using the built-in
 modes therefore sends your messages outside the European Union.
 
+### Scheduled routines
+
+A routine is a question the Assistant answers for you at a set time, also
+when your device is off. For that my server has to store it in readable form:
+its title, your instructions, its schedule and time zone, and the answers of
+its last 10 runs. Each run goes to one of the AI services above. Deleting the
+routine or your account deletes all of it.
+
+### Voice typing
+
+When you speak a message, the recording goes to my server to be turned into
+text. Either the server does that itself, or it passes the recording on to
+OpenRouter and the speech model there. My server doesn't keep the recording
+or the text.
+
+### Screen watching
+
+This is off until you switch it on and agree to an explanation that names
+the AI service used. While it is on, luma now and then sends a picture of the
+window you're using to that service. The picture can show anything in that
+window, including other people's messages. luma doesn't save the pictures.
+
+### The classroom
+
+The Text Library's classroom sends the AI service your lesson (country,
+school, year, level, subject, book, chapter, paragraph and topic), the
+questions already asked and your answers. My server keeps only the country
+you picked, until you delete your account. Please don't put your name in an
+answer.
+
+### Sorting bank transactions
+
+If you choose "Use the decision model" while importing a bank statement, the
+notes of your transactions, whether each is income or an expense, and the
+names of your pots go through my server to OpenRouter. Transaction notes can
+contain names. I only allow providers there that state they keep nothing and
+don't train on it. My server doesn't store it. Without that choice, sorting
+happens on your device.
+
 ### Web search
 
 When the Assistant searches the web in a built-in mode, it writes a search
@@ -200,8 +254,9 @@ conversation.
 
 ### Your conversations
 
-Your conversation history is stored only on your device, whichever way you
-reach a model. Your Assistant memory and profile notes sync between your
+Your conversations are stored on your device, whichever way you reach a
+model. If you switch chat sync on, they also go through the encrypted sync
+described above. The private conversations on the Assistant tab never sync. Your Assistant memory and profile notes sync between your
 devices through the encrypted sync described above, like any other
 collection.
 
@@ -238,6 +293,34 @@ You can switch this off in the game under luma's settings, "Share outfits
 and emotes with other Luma players". Your outfit is then removed from the
 server.
 
+## Published recipes
+
+A recipe, review or photo you publish in the Recipe Book is public: other
+luma users can see it, and it is stored in readable form. To report one, email
+**customerservice@luma-app.cc**.
+
+## The Team Clipboard and its Discord bot
+
+The Team Clipboard is a shared board for invited moderation teams. The
+server stores what members put on it, with their email address.
+
+A team can add luma's bot to its Discord server. **If you write in such a
+server, this is what happens to your messages, even if you don't use luma:**
+
+- The bot reads new messages to apply the filters the team set, such as spam
+  and swear filters. It keeps recent messages in memory for a short time to
+  recognise spam, and doesn't save them.
+- If the team switched on the AI check for swearing, a message the filter
+  caught is sent to OpenRouter to judge whether it was aimed at someone.
+- A post in a forum the team linked is copied to its board: your Discord
+  name, the text, replies and attachments. It stays until the team deletes
+  it.
+- The team sees a list of the bot's last 100 actions, with the Discord names
+  involved. It is lost when the server restarts.
+
+Discord handles your messages under its own policy. To have a copied post
+removed, ask the team or email me.
+
 ## What the server does not do
 
 No crash reporting, no analytics or telemetry SDK, no advertising network,
@@ -260,6 +343,39 @@ Besides your account and sync data, the server records:
 
 All of these are deleted, or scrubbed of your email, when your account is
 deleted.
+
+## Why I may use your data
+
+The GDPR requires a legal basis for each use:
+
+| What | Legal basis |
+|---|---|
+| Your account, sync, family sharing, Secure Chat, published recipes, outfits, Lumina, and the AI features you use | Needed to provide what you asked for (Art. 6(1)(b), contract) |
+| The activity log, request counts, rate limits by IP address, and abuse reports | My legitimate interest in keeping the service safe and working (Art. 6(1)(f)) |
+| The Discord bot's filters and copied forum posts | The legitimate interest of the team and me in moderating that server (Art. 6(1)(f)) |
+| Screen watching, and AI sorting of bank transactions | Your consent (Art. 6(1)(a)), which you can withdraw at any time by switching it off |
+| Records the law requires me to keep or hand over | Legal obligation (Art. 6(1)(c)) |
+
+You don't have to give me any data. Without an email address, though, I
+can't offer you an account. luma makes no automated decisions about you that
+have legal or similarly serious effects.
+
+## Who processes data for me
+
+| Service | What for | Where |
+|---|---|---|
+| Cloudflare | Carries all traffic between the app and my server, so it sees your IP address | Worldwide, US company |
+| Resend | Sends verification codes to your email address | United States |
+| An email delivery service | Sends family and chat invites to the address you invite | Email me for the current one |
+| Google, OpenRouter, Mistral | The AI features, see [The AI Assistant](#the-ai-assistant) | See there |
+| Google, GitHub | Sign-in, only if you choose it | US companies |
+
+**Outside the EU:** Resend states that it is certified under the EU–US Data
+Privacy Framework. Cloudflare and Google describe their safeguards in their
+own data processing terms. I have no separate data processing agreement with
+OpenRouter, so what you send through it may not be protected the way it is
+inside the EU. Use an on-device model or your own API key if you don't want
+that.
 
 ## Third-party services a handful of features talk to
 
@@ -303,6 +419,7 @@ server:
 - the recipes you published, with their reviews and photos, and your
   reviews of other people's recipes
 - Subway Builder rooms you own, plus your place in anyone else's
+- your scheduled Assistant routines, Lumina, and classroom country
 - your AI usage and traffic counts
 - the outfits your Minecraft accounts wear for other Luma players
 
@@ -316,8 +433,20 @@ A few records survive in scrubbed form:
   deleted account".
 - A deletion request you filed keeps its status and date, but loses your
   email and reason.
-- Security records used to prevent abuse, such as blocked IP addresses, are
-  kept for a bounded period.
+
+How long I keep things while you do have an account:
+
+| Data | Kept |
+|---|---|
+| Account, synced data, families, recipes, Lumina | Until you delete them or your account |
+| Sign-in sessions | 90 days after you last used them |
+| Notes on each AI request (no content) | At most 180 days |
+| Routine answers | The last 10 runs of each routine |
+| Minecraft outfits | 60 days after they were last sent |
+| Family invites | Valid for 7 days |
+| Secure Chat invites | Valid for 14 days |
+| Activity log | The latest 2,000 events, after which the oldest drop off |
+| IP addresses used for rate limits | In memory only, for a day at most, and never saved to disk |
 
 If you'd like help with a specific case, email me and I'll sort it out by
 hand.
@@ -327,14 +456,18 @@ yourself. You don't have to give a reason. I'll only decline if the law
 allows or requires me to keep something (for example, an ongoing abuse
 report), and I'll tell you why.
 
-Session tokens expire automatically after a period of inactivity and are
-stored only as irreversible hashes, never as usable tokens.
+Session tokens are stored only as irreversible hashes, never as usable
+tokens.
 
 ## Children's privacy
 
 luma isn't directed at children, and I don't knowingly collect personal
 information from anyone under 13. If you believe a child has created an
 account, email me and I'll delete it.
+
+If you're under 16, ask a parent or guardian before you switch on anything
+that needs your consent, such as screen watching or AI sorting of bank
+transactions.
 
 ## Your rights
 
@@ -344,13 +477,21 @@ Wherever you are, you can ask me at any time to:
 - Correct inaccurate account data (e.g. your email address).
 - Delete your account and its server-side data (or do this yourself in
   Settings).
-- Export your synced data.
-- Stop processing your data, by deleting your account.
+- Export your data in a common format.
+- Limit how I use your data, or stop using it.
+
+You can also **object** to any use based on my legitimate interest, and
+**withdraw your consent** at any time. Withdrawing doesn't affect what
+happened before. I'll answer within one month.
+
+If you're not happy with how I handle your data, you can complain to the
+Dutch data protection authority, the **Autoriteit Persoonsgegevens**
+(autoriteitpersoonsgegevens.nl), or to the authority in your own EU country.
+I'd appreciate the chance to fix it first.
 
 Since sync data is end-to-end encrypted, I generally can't read it to
 answer questions about its *content* — only about account-level metadata
-(email, plan, storage used, and similar). Email me at the address below and
-I'll respond as quickly as I can.
+(email, plan, storage used, and similar). Email me at the address below.
 
 ## Self-hosting
 
@@ -368,7 +509,7 @@ handled, I'll note it here with an updated date, and — for account holders
 
 ## Contact
 
-Questions, requests, or reports about privacy: **hyperlinkhyper@outlook.com**
+Questions, requests, or reports about privacy: **luma_inbox@luma-app.cc**
 
 To report abuse or illegal content on the service, email
 **customerservice@luma-app.cc**.

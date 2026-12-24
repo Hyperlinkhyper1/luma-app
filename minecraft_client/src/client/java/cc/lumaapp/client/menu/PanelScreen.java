@@ -31,6 +31,11 @@ abstract class PanelScreen extends OwnScreen {
 		this.search = new SearchField(searchHint);
 	}
 
+	/** Whether a question is waiting for an answer. */
+	protected boolean asking() {
+		return question != null;
+	}
+
 	/** Draws what is in the panel, from its left and top edge. */
 	protected abstract void content(Canvas c, float x, float y, float w, float h);
 

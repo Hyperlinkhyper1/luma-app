@@ -165,6 +165,15 @@ class CurseForgeApiClient {
     ];
   }
 
+  /// CurseForge's own description of a mod loader, as its app keeps it with
+  /// an instance. [name] is for example `forge-47.4.0`.
+  Future<Map<String, dynamic>> modLoader(String name) async {
+    final json = await _get(
+      Uri.parse('$_base/minecraft/modloader/${Uri.encodeComponent(name)}'),
+    );
+    return json['data'] as Map<String, dynamic>;
+  }
+
   Future<ModrinthProject> getProject(String id) async {
     final raw = _rawId(id);
     final cached = _projectCache[raw];

@@ -5,15 +5,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../../../sync/sync_scope.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
-import '../logic/mc_cloud_backup.dart';
-import '../logic/mc_paths.dart';
 import '../logic/world_reader.dart';
 import '../minecraft_launcher_repository.dart';
 import 'cloud_backup_section.dart';
 import 'launcher_kit.dart';
+import 'world_actions.dart';
 import 'world_settings_page.dart';
 
 class WorldsSection extends StatefulWidget {
@@ -40,6 +38,7 @@ class _WorldsSectionState extends State<WorldsSection> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     try {
       final worlds = await WorldReader.listWorlds(widget.instance.id);
       if (!mounted) return;
@@ -146,12 +145,15 @@ class _WorldCard extends StatelessWidget {
 
   String get instanceId => instance.id;
 
-  Future<void> _openSettings(BuildContext context) => openWorldSettings(
-    context,
-    instance: instance,
-    repository: repository,
-    world: world,
-  );
+  Future<void> _openSettings(BuildContext context) async {
+    await openWorldSettings(
+      context,
+      instance: instance,
+      repository: repository,
+      world: world,
+    );
+    onChanged();
+  }
 
   String _formatSize(int bytes) {
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
@@ -189,19 +191,19 @@ class _WorldCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: t.mcWorldSettings,
-            icon: Icon(Icons.tune_rounded, color: luma.textSecondary),
+            tooltip: t.mcWorldManage,
+            icon: Icon(Icons.map_outlined, color: luma.textSecondary),
             onPressed: () => _openSettings(context),
           ),
-          PopupMenuButton<String>(
+          PopupMenuButton<WorldAction>(
             onSelected: (action) => _handleAction(context, action),
             itemBuilder: (context) => [
-              PopupMenuItem(value: 'settings', child: Text(t.mcWorldSettings)),
-              PopupMenuItem(value: 'open', child: Text(t.mcLauncherOpenFolder)),
-              PopupMenuItem(value: 'backup', child: Text(t.mcLauncherBackupToZip)),
-              PopupMenuItem(value: 'cloud', child: Text(t.mcLauncherBackupToCloud)),
-              PopupMenuItem(value: 'duplicate', child: Text(t.mcLauncherDuplicate)),
-              PopupMenuItem(value: 'delete', child: Text(t.commonDelete)),
+              PopupMenuItem(
+                onTap: () => _openSettings(context),
+                child: Text(t.mcWorldManage),
+              ),
+              for (final action in WorldAction.values)
+                PopupMenuItem(value: action, child: Text(action.label(t))),
             ],
           ),
         ],
@@ -217,61 +219,9 @@ class _WorldCard extends StatelessWidget {
     );
   }
 
-  Future<void> _handleAction(BuildContext context, String action) async {
-    switch (action) {
-      case 'settings':
-        await _openSettings(context);
-      case 'open':
-        final dir = await McPaths.instanceSubDir(instanceId, 'saves');
-        await Process.run('explorer', ['${dir.path}${Platform.pathSeparator}${world.folderName}']);
-      case 'backup':
-        try {
-          final file = await WorldReader.backupWorld(instanceId, world.folderName);
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(L.of(context).mcLauncherBackedUpTo(file.path))));
-        } catch (e) {
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-        }
-      case 'cloud':
-        try {
-          final zipFile = await WorldReader.backupWorld(instanceId, world.folderName);
-          final sync = SyncScope.of(context);
-          await McCloudBackup(sync).uploadFile(
-            instanceId: instanceId,
-            kind: 'world',
-            label: world.name,
-            file: zipFile,
-          );
-          await zipFile.delete();
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(L.of(context).mcLauncherBackedUpToCloud(world.name))));
-          onChanged();
-        } catch (e) {
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-        }
-      case 'duplicate':
-        await WorldReader.duplicateWorld(instanceId, world.folderName);
-        onChanged();
-      case 'delete':
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(L.of(context).mcLauncherDeleteWorldTitle(world.name)),
-            content: Text(L.of(context).mcLauncherDeleteWorldBody),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(L.of(context).commonCancel)),
-              TextButton(onPressed: () => Navigator.pop(context, true), child: Text(L.of(context).commonDelete)),
-            ],
-          ),
-        );
-        if (confirmed == true) {
-          await WorldReader.deleteWorld(instanceId, world.folderName);
-          onChanged();
-        }
+  Future<void> _handleAction(BuildContext context, WorldAction action) async {
+    if (await runWorldAction(context, instanceId, world, action)) {
+      if (action != WorldAction.open) onChanged();
     }
   }
 }

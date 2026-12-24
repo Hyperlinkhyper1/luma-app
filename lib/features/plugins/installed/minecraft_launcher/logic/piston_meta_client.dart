@@ -199,6 +199,10 @@ class PistonMetaClient {
     return VersionDetail.fromJson(json);
   }
 
+  /// Mojang's version file as it is right now, everything in it included.
+  Future<Map<String, dynamic>> fetchVersionJson(VersionManifestEntry entry) =>
+      _getJson(entry.url);
+
   Future<Map<String, dynamic>> _getJson(String url) async {
     final http.Response res;
     try {

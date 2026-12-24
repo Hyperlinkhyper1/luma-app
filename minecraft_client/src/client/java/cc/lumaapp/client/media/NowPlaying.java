@@ -5,51 +5,63 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 
-/** Keeps the current song up to date while the main menu is open. Windows only. */
+/** Keeps the current song up to date while something on screen shows it. Windows only. */
 public final class NowPlaying {
+	private static final boolean WINDOWS = System.getProperty("os.name", "").startsWith("Windows");
+	/** How long the song is still read after nobody asked for it. */
+	private static final long KEPT_NANOS = 3_000_000_000L;
 	private static final LinkedBlockingQueue<WindowsMedia.Command> COMMANDS = new LinkedBlockingQueue<>();
 	private static volatile @Nullable Track track;
-	private static volatile boolean wanted;
 	private static @Nullable Thread worker;
+	private static volatile @Nullable Track pretended;
+	private static volatile long askedAt;
 	private static volatile boolean failed;
 
 	private NowPlaying() {
 	}
 
+	/** The song, or null when there is none. Asking for it is what keeps it read. */
 	public static @Nullable Track track() {
-		return track;
+		ask();
+		return pretended != null ? pretended : track;
 	}
 
-	public static synchronized void start() {
-		wanted = true;
-		boolean windows = System.getProperty("os.name", "").startsWith("Windows");
-		if (!windows || failed || worker != null && worker.isAlive()) {
-			return;
+	private static void ask() {
+		askedAt = System.nanoTime();
+		if (WINDOWS && !failed && worker == null) {
+			worker = Thread.ofPlatform().daemon().name("luma now playing").start(NowPlaying::run);
 		}
-		worker = Thread.ofPlatform().daemon().name("luma now playing").start(NowPlaying::run);
 	}
 
-	public static void stop() {
-		wanted = false;
+	private static void send(WindowsMedia.Command command) {
+		ask();
+		if (WINDOWS && !failed) {
+			COMMANDS.add(command);
+		}
 	}
 
 	public static void toggle() {
-		COMMANDS.add(WindowsMedia.Command.TOGGLE);
+		send(WindowsMedia.Command.TOGGLE);
 	}
 
 	public static void next() {
-		COMMANDS.add(WindowsMedia.Command.NEXT);
+		send(WindowsMedia.Command.NEXT);
 	}
 
 	public static void previous() {
-		COMMANDS.add(WindowsMedia.Command.PREVIOUS);
+		send(WindowsMedia.Command.PREVIOUS);
+	}
+
+	/** Shows this song in place of the real one, for the client's own checks. */
+	static void pretend(@Nullable Track song) {
+		pretended = song;
 	}
 
 	private static void run() {
 		try (WindowsMedia media = new WindowsMedia()) {
 			while (true) {
 				WindowsMedia.Command command = COMMANDS.poll(1, TimeUnit.SECONDS);
-				if (!wanted) {
+				if (System.nanoTime() - askedAt > KEPT_NANOS) {
 					track = null;
 					COMMANDS.clear();
 					continue;

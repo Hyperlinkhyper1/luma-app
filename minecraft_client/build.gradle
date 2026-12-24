@@ -73,9 +73,9 @@ subprojects {
 
 	// ./gradlew :mc26.2:runClientGameTest takes pictures of every screen at full
 	// size; -Ponly=menu leaves out the ones that need a world,
-	// -Ponly=settings opens only the settings and the resource packs, -Ponly=editor only the
+	// -Ponly=settings opens only the settings and the resource packs, -Ponly=packs only downloads packs from a made-up catalogue (-Ponly=modrinth from the real one), -Ponly=editor only the
 	// overlay editor, and -Ponly=seasons shows only the menu in every season and weather. -Ponly=stats
-	// opens only the stats of all instances. -Ponly=wardrobe
+	// opens only the stats of all instances, and -Ponly=song only what shows the song that is playing. -Ponly=screenshots takes one at every size. -Ponly=menus shows the game's own menus in their panel. -Ponly=wardrobe
 	// wears the launcher's outfits and does every emote. -Pmods=a.jar;b.jar adds mods to the game.
 	loom.runs.named('clientGameTest') {
 		programArgs '--width', findProperty('windowWidth') ?: '1920', '--height', findProperty('windowHeight') ?: '1080'

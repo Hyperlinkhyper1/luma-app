@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../../../app/widgets.dart';
@@ -7,7 +5,9 @@ import '../../../../../l10n/app_localizations.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/official_launcher.dart';
+import '../logic/other_launchers/hand_over.dart';
 import '../minecraft_launcher_repository.dart';
+import 'busy_dialog.dart';
 
 /// Sets [instance] up in the Minecraft Launcher and opens it there. The game
 /// is not luma's to follow then, so no session is recorded.
@@ -19,39 +19,21 @@ Future<void> playWithOfficialLauncher(
 }) async {
   final t = L.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final navigator = Navigator.of(context, rootNavigator: true);
-  final status = ValueNotifier(t.mcOfficialSettingUp(instance.name));
-  final busy = DialogRoute<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => AlertDialog(
-      content: Row(
-        children: [
-          const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: ValueListenableBuilder(
-              valueListenable: status,
-              builder: (_, text, _) => Text(text),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-  unawaited(navigator.push(busy));
+  final busy = BusyDialog.show(context, t.mcOfficialSettingUp(instance.name));
   String message;
   try {
+    // The Minecraft Launcher plays from luma's own folder.
+    final hand = LauncherHandOver(repository);
+    instance = await hand.bringBack(
+      instance,
+      onStatus: (text, _) => busy.status.value = text,
+    );
     final launches = await repository.watchLaunchHistory(instance.id).first;
     final opened = await (launcher ?? OfficialLauncher()).handOff(
       instance,
       launches: launches.length,
       totals: await repository.launcherTotals(),
-      onStatus: (text, _) => status.value = text,
+      onStatus: (text, _) => busy.status.value = text,
     );
     await repository.markLaunched(instance.id);
     message = opened
@@ -60,7 +42,7 @@ Future<void> playWithOfficialLauncher(
   } catch (e) {
     message = '$e';
   } finally {
-    if (busy.isActive) navigator.removeRoute(busy);
+    busy.close();
   }
   messenger.showSnackBar(
     SnackBar(content: Text(message), duration: const Duration(seconds: 8)),

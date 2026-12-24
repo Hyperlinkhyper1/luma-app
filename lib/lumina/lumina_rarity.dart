@@ -48,12 +48,11 @@ double luminaRarityGlowAlpha(LuminaRarity rarity) => switch (rarity) {
   LuminaRarity.legendary => 0.26,
 };
 
-/// A compact pill naming an item's rarity tier in its tier colour.
+/// A pill naming an item's rarity tier in its tier colour.
 class LuminaRarityBadge extends StatelessWidget {
-  const LuminaRarityBadge(this.rarity, {super.key, this.compact = false});
+  const LuminaRarityBadge(this.rarity, {super.key});
 
   final LuminaRarity rarity;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -61,10 +60,7 @@ class LuminaRarityBadge extends StatelessWidget {
     final color = luminaRarityColor(luma, rarity);
     final label = luminaRarityLabel(L.of(context), rarity);
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 7 : 9,
-        vertical: compact ? 2.5 : 3.5,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
       decoration: BoxDecoration(
         color: Color.alphaBlend(
           color.withValues(alpha: 0.16),
@@ -77,11 +73,11 @@ class LuminaRarityBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: compact ? 6 : 7,
-            height: compact ? 6 : 7,
+            width: 7,
+            height: 7,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          SizedBox(width: compact ? 4.5 : 6),
+          const SizedBox(width: 6),
           Flexible(
             child: Text(
               label,
@@ -89,7 +85,7 @@ class LuminaRarityBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: color,
-                fontSize: compact ? 10.5 : 12,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 height: 1.1,
               ),

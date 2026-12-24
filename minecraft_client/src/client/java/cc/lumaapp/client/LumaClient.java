@@ -4,6 +4,7 @@ import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.data.LauncherInfo;
 import cc.lumaapp.client.hud.HudOverlay;
 import cc.lumaapp.client.hud.Zoom;
+import cc.lumaapp.client.media.NowPlaying;
 import cc.lumaapp.client.menu.ClientSettingsScreen;
 import cc.lumaapp.client.menu.EmoteWheel;
 import cc.lumaapp.client.menu.LumaTitleScreen;
@@ -37,6 +38,9 @@ public final class LumaClient implements ClientModInitializer {
 	private static KeyMapping settingsKey;
 	private static KeyMapping zoomKey;
 	private static KeyMapping emotesKey;
+	private static KeyMapping songToggleKey;
+	private static KeyMapping songNextKey;
+	private static KeyMapping songPreviousKey;
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(ID, path);
@@ -59,6 +63,15 @@ public final class LumaClient implements ClientModInitializer {
 			new KeyMapping("key.luma_client.zoom", InputConstants.KEY_C, category));
 		emotesKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.luma_client.emotes", InputConstants.KEY_B, category));
+		songToggleKey = unbound("song_toggle", category);
+		songNextKey = unbound("song_next", category);
+		songPreviousKey = unbound("song_previous", category);
+	}
+
+	/** A key that does nothing until the player picks one. */
+	private static KeyMapping unbound(String name, KeyMapping.Category category) {
+		return KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.luma_client." + name, InputConstants.UNKNOWN.getValue(), category));
 	}
 
 	/** Runs once a frame while a world is on screen. */
@@ -72,6 +85,15 @@ public final class LumaClient implements ClientModInitializer {
 			if (minecraft.gui.screen() == null) {
 				minecraft.gui.setScreen(new EmoteWheel(emotesKey));
 			}
+		}
+		while (songToggleKey.consumeClick()) {
+			NowPlaying.toggle();
+		}
+		while (songNextKey.consumeClick()) {
+			NowPlaying.next();
+		}
+		while (songPreviousKey.consumeClick()) {
+			NowPlaying.previous();
 		}
 		Wardrobe.poll();
 		OtherPlayers.frame(minecraft);

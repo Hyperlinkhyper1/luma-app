@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -42,135 +41,63 @@ TextStyle mcPixelText(
       : null,
 );
 
-/// The outline of a panel in the game: corners cut by one pixel, a dark line
-/// around it, lit from the top left. [sunken] turns the light round, for a
-/// slot something lies in.
-class PixelBorder extends ShapeBorder {
-  const PixelBorder({
-    required this.pixel,
-    required this.line,
-    required this.light,
-    required this.dark,
-  });
+/// The heading of a panel on the Overview.
+TextStyle mcHeading(BuildContext context, {double size = 15}) =>
+    context.lumaDecor.applyDisplayFont(
+      TextStyle(
+        color: context.luma.textPrimary,
+        fontSize: size,
+        height: 1.25,
+        fontWeight: FontWeight.w600,
+      ),
+    )!;
 
-  factory PixelBorder.on(
-    BuildContext context,
-    Color fill, {
-    bool sunken = false,
-    Color? line,
-  }) {
-    final light = Color.lerp(fill, Colors.white, 0.13)!;
-    final dark = Color.lerp(fill, Colors.black, 0.28)!;
-    return PixelBorder(
-      pixel: mcPixel(context),
-      line: line ?? Color.lerp(fill, Colors.black, 0.62)!,
-      light: sunken ? dark : light,
-      dark: sunken ? light : dark,
-    );
-  }
+/// A figure, with digits of one width so it stays put while it changes.
+TextStyle mcFigure(BuildContext context, {double size = 20}) => TextStyle(
+  color: context.luma.textPrimary,
+  fontSize: size,
+  height: 1.15,
+  letterSpacing: size >= 28 ? -0.8 : -0.2,
+  fontWeight: FontWeight.w600,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
 
-  final double pixel;
-  final Color line;
-  final Color light;
-  final Color dark;
+/// The hairline around a panel or a button.
+BorderSide mcHairline(BuildContext context) => BorderSide(
+  color: context.luma.border.withValues(alpha: 0.7),
+  width: context.lumaDecor.borderWidth,
+);
 
-  @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.all(pixel * 2);
-
-  @override
-  ShapeBorder scale(double t) =>
-      PixelBorder(pixel: pixel * t, line: line, light: light, dark: dark);
-
-  @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
-      Path()..addRect(rect.deflate(pixel * 2));
-
-  @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
-    final p = pixel;
-    return Path()..addPolygon([
-      Offset(rect.left + p, rect.top),
-      Offset(rect.right - p, rect.top),
-      Offset(rect.right - p, rect.top + p),
-      Offset(rect.right, rect.top + p),
-      Offset(rect.right, rect.bottom - p),
-      Offset(rect.right - p, rect.bottom - p),
-      Offset(rect.right - p, rect.bottom),
-      Offset(rect.left + p, rect.bottom),
-      Offset(rect.left + p, rect.bottom - p),
-      Offset(rect.left, rect.bottom - p),
-      Offset(rect.left, rect.top + p),
-      Offset(rect.left + p, rect.top + p),
-    ], true);
-  }
-
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    final p = pixel;
-    void bar(double l, double t, double r, double b, Color color) =>
-        canvas.drawRect(
-          Rect.fromLTRB(l, t, r, b),
-          Paint()
-            ..color = color
-            ..isAntiAlias = false,
-        );
-    final Rect(:left, :top, :right, :bottom) = rect;
-    bar(left + p, top + p, right - p, top + p * 2, light);
-    bar(left + p, top + p, left + p * 2, bottom - p, light);
-    bar(left + p * 2, bottom - p * 2, right - p, bottom - p, dark);
-    bar(right - p * 2, top + p * 2, right - p, bottom - p, dark);
-    bar(left + p, top, right - p, top + p, line);
-    bar(left + p, bottom - p, right - p, bottom, line);
-    bar(left, top + p, left + p, bottom - p, line);
-    bar(right - p, top + p, right, bottom - p, line);
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is PixelBorder &&
-      other.pixel == pixel &&
-      other.line == line &&
-      other.light == light &&
-      other.dark == dark;
-
-  @override
-  int get hashCode => Object.hash(pixel, line, light, dark);
-}
-
-/// A raised panel, the way the game frames its screens.
+/// A flat panel with a hairline around it.
 class McPanel extends StatelessWidget {
   const McPanel({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(20),
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) {
-    final fill = context.luma.surface;
-    return Container(
-      padding: padding,
-      decoration: ShapeDecoration(
-        color: fill,
-        shape: PixelBorder.on(context, fill),
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: padding,
+    decoration: ShapeDecoration(
+      color: context.luma.surface,
+      shape: context.lumaDecor.cardShape(side: mcHairline(context)),
+    ),
+    child: child,
+  );
 }
 
-/// An inventory slot with an item in it: the game's own picture, or [icon]
-/// on a device that has no copy of the game yet.
-class McItemSlot extends StatelessWidget {
-  const McItemSlot({
+/// An item from the game: its own picture, or [icon] on a device that has no
+/// copy of the game yet.
+class McItemPicture extends StatelessWidget {
+  const McItemPicture({
     super.key,
     required this.item,
     required this.icon,
     this.scale = 2,
-    this.fill,
   });
 
   final String item;
@@ -178,35 +105,22 @@ class McItemSlot extends StatelessWidget {
 
   /// Pixels of the page per pixel of the picture, in steps of [mcPixel].
   final double scale;
-  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
-    final luma = context.luma;
-    final pixel = mcPixel(context);
-    final picture = 8 * pixel * scale;
-    final color = fill ?? Color.lerp(luma.background, Colors.black, 0.12)!;
-    return Container(
-      width: picture + pixel * 8,
-      height: picture + pixel * 8,
-      alignment: Alignment.center,
-      decoration: ShapeDecoration(
-        color: color,
-        shape: PixelBorder.on(context, color, sunken: true),
-      ),
+    final picture = 8 * mcPixel(context) * scale;
+    return SizedBox.square(
+      dimension: picture,
       child: ListenableBuilder(
         listenable: McTextures.instance,
         builder: (context, _) {
           final image = McTextures.instance.item(item);
           return image == null
-              ? Icon(icon, size: picture * 0.8, color: luma.accent)
-              : SizedBox.square(
-                  dimension: picture,
-                  child: RawImage(
-                    image: image,
-                    fit: BoxFit.fill,
-                    filterQuality: FilterQuality.none,
-                  ),
+              ? Icon(icon, size: picture * 0.8, color: context.luma.accent)
+              : RawImage(
+                  image: image,
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.none,
                 );
         },
       ),
@@ -214,156 +128,21 @@ class McItemSlot extends StatelessWidget {
   }
 }
 
-/// A block's texture laid side by side behind [child] and shaded, like the
-/// dirt behind the game's menus.
-class McBlockWall extends StatelessWidget {
-  const McBlockWall({
-    super.key,
-    required this.block,
-    required this.child,
-    this.padding = EdgeInsets.zero,
-    this.shade = 0.6,
-  });
-
-  final String block;
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-
-  /// How dark the wall is, from 0 to 1.
-  final double shade;
-
-  @override
-  Widget build(BuildContext context) {
-    final pixel = mcPixel(context);
-    return ListenableBuilder(
-      listenable: McTextures.instance,
-      builder: (context, child) => CustomPaint(
-        painter: _WallPainter(
-          McTextures.instance.block(block),
-          pixel: pixel,
-          shade: shade,
-        ),
-        child: child,
-      ),
-      child: Padding(padding: padding, child: child),
-    );
-  }
-}
-
-class _WallPainter extends CustomPainter {
-  const _WallPainter(this.image, {required this.pixel, required this.shade});
-  final ui.Image image;
-  final double pixel;
-  final double shade;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final border = PixelBorder(
-      pixel: pixel,
-      line: const Color(0xFF0D0A08),
-      light: Colors.white.withValues(alpha: 0.16),
-      dark: Colors.black.withValues(alpha: 0.35),
-    );
-    final scale = 16 / image.width * pixel;
-    canvas
-      ..save()
-      ..clipPath(border.getOuterPath(rect), doAntiAlias: false)
-      ..drawRect(
-        rect,
-        Paint()
-          ..shader = ImageShader(
-            image,
-            TileMode.repeated,
-            TileMode.repeated,
-            Matrix4.diagonal3Values(scale, scale, 1).storage,
-            filterQuality: FilterQuality.none,
-          ),
-      )
-      ..drawRect(
-        rect,
-        Paint()
-          ..shader = ui.Gradient.linear(Offset.zero, Offset(0, size.height), [
-            Colors.black.withValues(alpha: shade * 0.82),
-            Colors.black.withValues(alpha: math.min(1, shade * 1.12)),
-          ]),
-      )
-      ..restore();
-    border.paint(canvas, rect);
-  }
-
-  @override
-  bool shouldRepaint(_WallPainter old) =>
-      old.image != image || old.pixel != pixel || old.shade != shade;
-}
-
-/// The green experience bar, filled to [progress].
+/// A slim experience bar, filled to [progress].
 class McExperienceBar extends StatelessWidget {
   const McExperienceBar({super.key, required this.progress});
   final double progress;
 
-  @override
-  Widget build(BuildContext context) {
-    final pixel = mcPixel(context);
-    return SizedBox(
-      height: pixel * 7,
-      width: double.infinity,
-      child: CustomPaint(painter: _ExperiencePainter(progress, pixel)),
-    );
-  }
-}
-
-class _ExperiencePainter extends CustomPainter {
-  const _ExperiencePainter(this.progress, this.pixel);
-  final double progress;
-  final double pixel;
-
-  static const _notches = 20;
+  static const _green = Color(0xFF7CC83A);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final p = pixel;
-    final paint = Paint()..isAntiAlias = false;
-    void bar(double l, double t, double r, double b, int color) {
-      if (r > l) {
-        canvas.drawRect(Rect.fromLTRB(l, t, r, b), paint..color = Color(color));
-      }
-    }
-
-    void rows(double to, List<int> shades) {
-      for (var i = 0; i < 5; i++) {
-        bar(p, p * (i + 1), to, p * (i + 2), shades[i]);
-      }
-    }
-
-    final w = size.width;
-    bar(p, 0, w - p, size.height, 0xFF0A0F06);
-    bar(0, p, w, size.height - p, 0xFF0A0F06);
-    rows(w - p, const [
-      0xFF24301C,
-      0xFF33432A,
-      0xFF33432A,
-      0xFF2B3923,
-      0xFF1D2716,
-    ]);
-    final end = p + (w - p * 2) * progress.clamp(0.0, 1.0);
-    final filled = progress <= 0 ? 0.0 : math.max(p * 3, (end / p).round() * p);
-    rows(filled, const [
-      0xFFB6F05A,
-      0xFF8FDB2E,
-      0xFF80CC20,
-      0xFF63A816,
-      0xFF45790E,
-    ]);
-    for (var i = 1; i < _notches; i++) {
-      final x = (w * i / _notches / p).round() * p;
-      bar(x, p, x + p, p * 6, 0x66000000);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ExperiencePainter old) =>
-      old.progress != progress || old.pixel != pixel;
+  Widget build(BuildContext context) => LinearProgressIndicator(
+    value: progress.clamp(0.0, 1.0),
+    minHeight: 6,
+    borderRadius: BorderRadius.circular(3),
+    color: _green,
+    backgroundColor: context.luma.textPrimary.withValues(alpha: 0.08),
+  );
 }
 
 /// The five bars that say how far away a server is, or a red cross when it
@@ -444,38 +223,38 @@ class _PingPainter extends CustomPainter {
       old.cross != cross;
 }
 
-/// A button with the bevel of the game's own.
-class McPixelButton extends StatelessWidget {
-  const McPixelButton({
+/// A flat button. Without a [fill] it is see-through until it is hovered.
+class McFlatButton extends StatelessWidget {
+  const McFlatButton({
     super.key,
     required this.child,
     required this.onTap,
     this.fill,
-    this.pressed = false,
+    this.outlined = false,
     this.tooltip,
-    this.padding = const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+    this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     this.minSize = Size.zero,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final Color? fill;
-  final bool pressed;
+  final bool outlined;
   final String? tooltip;
   final EdgeInsetsGeometry padding;
   final Size minSize;
 
   @override
   Widget build(BuildContext context) {
-    final luma = context.luma;
-    final color = fill ?? luma.surfaceHover;
     final button = Material(
-      color: color,
-      shape: PixelBorder.on(context, color, sunken: pressed),
-      clipBehavior: Clip.hardEdge,
+      color: fill ?? Colors.transparent,
+      shape: context.lumaDecor.pillShape(
+        side: outlined ? mcHairline(context) : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        hoverColor: Colors.white.withValues(alpha: 0.10),
+        hoverColor: context.luma.textPrimary.withValues(alpha: 0.07),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: minSize.width,
@@ -495,67 +274,5 @@ class McPixelButton extends StatelessWidget {
             waitDuration: const Duration(milliseconds: 350),
             child: button,
           );
-  }
-}
-
-/// A wooden sign on its post, for telling the player there is nothing here
-/// yet. The planks look the same in every theme, so its text does too.
-class McSign extends StatelessWidget {
-  const McSign({super.key, required this.title, required this.subtitle});
-  final String title;
-  final String subtitle;
-
-  static const _ink = Color(0xFF20140A);
-
-  @override
-  Widget build(BuildContext context) {
-    final pixel = mcPixel(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 330),
-          child: McBlockWall(
-            block: 'oak_planks',
-            shade: 0,
-            padding: EdgeInsets.all(pixel * 5),
-            child: Container(
-              color: const Color(0xD9BD9862),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: mcPixelText(_ink, shadow: false, bold: true),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: _ink,
-                      fontSize: 12.5,
-                      height: 1.35,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        SizedBox(
-          width: pixel * 8,
-          height: pixel * 18,
-          child: const McBlockWall(
-            block: 'oak_log',
-            shade: 0.2,
-            child: SizedBox.expand(),
-          ),
-        ),
-      ],
-    );
   }
 }

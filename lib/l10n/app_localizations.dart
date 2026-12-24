@@ -9212,7 +9212,7 @@ abstract class L {
   /// No description provided for @pluginNameMinecraftLauncher.
   ///
   /// In en, this message translates to:
-  /// **'Minecraft Launcher'**
+  /// **'LumaMC Launcher'**
   String get pluginNameMinecraftLauncher;
 
   /// No description provided for @pluginNameMoodJournal.
@@ -10874,13 +10874,13 @@ abstract class L {
   /// No description provided for @luminaPacksBody.
   ///
   /// In en, this message translates to:
-  /// **'The moon coin that buys cosmetics and emotes in the Minecraft launcher. It never expires.'**
+  /// **'The moon coin that buys cosmetics and emotes in the LumaMC Launcher. It never expires.'**
   String get luminaPacksBody;
 
   /// No description provided for @luminaPacksBodyWithBalance.
   ///
   /// In en, this message translates to:
-  /// **'The moon coin that buys cosmetics and emotes in the Minecraft launcher. You have {balance}. It never expires.'**
+  /// **'The moon coin that buys cosmetics and emotes in the LumaMC Launcher. You have {balance}. It never expires.'**
   String luminaPacksBodyWithBalance(String balance);
 
   /// No description provided for @luminaPacksNotOpen.
@@ -17015,7 +17015,7 @@ abstract class L {
   /// No description provided for @homeCreateInstanceFirst.
   ///
   /// In en, this message translates to:
-  /// **'Create an instance in Minecraft Launcher first.'**
+  /// **'Create an instance in LumaMC Launcher first.'**
   String get homeCreateInstanceFirst;
 
   /// No description provided for @homeStockSymbolInput.
@@ -17105,7 +17105,7 @@ abstract class L {
   /// No description provided for @homeMinecraftAddAccount.
   ///
   /// In en, this message translates to:
-  /// **'Add an account in Minecraft Launcher first.'**
+  /// **'Add an account in LumaMC Launcher first.'**
   String get homeMinecraftAddAccount;
 
   /// No description provided for @homeLaunchFailed.
@@ -36424,8 +36424,116 @@ abstract class L {
   /// No description provided for @mcPlayWithHint.
   ///
   /// In en, this message translates to:
-  /// **'The Minecraft Launcher uses its own sign-in, so it works even when luma can’t sign you in. luma sets up the instance there and opens it, and you press Play. Play time, logs and joining a world or server straight away don’t work this way.'**
+  /// **'Choose which launcher signs you in and starts the game.'**
   String get mcPlayWithHint;
+
+  /// No description provided for @mcPlayWithLumaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'luma signs you in and starts the game itself.'**
+  String get mcPlayWithLumaHint;
+
+  /// No description provided for @mcPlayWithOfficialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The Minecraft Launcher uses its own sign-in, so it works even when luma can’t sign you in. luma sets up the instance there and opens it, and you press Play. Play time, logs and joining a world or server straight away don’t work this way.'**
+  String get mcPlayWithOfficialHint;
+
+  /// No description provided for @mcPlayWithHiddenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{launcher} starts the game with its own sign-in, and its own window stays closed. The first time you press Play, luma moves the instance’s files to {launcher}. Choose luma again and they move back, which can take a moment. luma doesn’t record play time or logs this way.'**
+  String mcPlayWithHiddenHint(String launcher);
+
+  /// No description provided for @mcPlayWithWindowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{launcher} starts the game with its own sign-in. Its window opens too, and the Luma Client doesn’t come along. The first time you press Play, luma moves the instance’s files to {launcher}. Choose luma again and they move back, which can take a moment. luma doesn’t record play time or logs this way.'**
+  String mcPlayWithWindowHint(String launcher);
+
+  /// No description provided for @mcPlayWithByHandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{launcher} can’t be started from outside with an instance. luma moves the instance’s files there and opens it, and you press Play. The Luma Client doesn’t come along. Choose luma again and the files move back, which can take a moment. luma doesn’t record play time or logs this way.'**
+  String mcPlayWithByHandHint(String launcher);
+
+  /// No description provided for @mcOtherSettingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up {name} in {launcher}…'**
+  String mcOtherSettingUp(String name, String launcher);
+
+  /// No description provided for @mcOtherStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{launcher} is starting {name}.'**
+  String mcOtherStarted(String name, String launcher);
+
+  /// No description provided for @mcOtherOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening {launcher}. Choose “{name} (luma)” there and press Play.'**
+  String mcOtherOpened(String name, String launcher);
+
+  /// No description provided for @mcOtherMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{launcher} isn’t installed or hasn’t been opened yet. Open it once and sign in, or choose another launcher in the launcher’s settings.'**
+  String mcOtherMissing(String launcher);
+
+  /// No description provided for @mcOtherStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The instance is ready, but luma couldn’t open {launcher}. Open it yourself and press Play.'**
+  String mcOtherStartFailed(String launcher);
+
+  /// No description provided for @mcOtherCloseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {launcher} completely, also next to the clock, and try again. While it’s open it doesn’t notice changes.'**
+  String mcOtherCloseFirst(String launcher);
+
+  /// No description provided for @mcOtherElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This instance plays from {path}, which isn’t a folder of {launcher}. Play it with luma, or with the launcher it came from.'**
+  String mcOtherElsewhere(String path, String launcher);
+
+  /// No description provided for @mcOtherInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'The files of {name} are still in use. Close the game and try again.'**
+  String mcOtherInUse(String name);
+
+  /// No description provided for @mcOtherWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {launcher} to install Minecraft. If it asks something, confirm it there.'**
+  String mcOtherWaiting(String launcher);
+
+  /// No description provided for @mcOtherNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{launcher} didn’t finish adding the instance, so nothing was moved. Check there what went wrong and press Play again.'**
+  String mcOtherNotAdded(String launcher);
+
+  /// No description provided for @mcOtherUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'luma couldn’t read the instances of {launcher}, so it changed nothing.'**
+  String mcOtherUnreadable(String launcher);
+
+  /// No description provided for @mcMovingBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving {name} back to luma…'**
+  String mcMovingBack(String name);
+
+  /// No description provided for @mcMovingBackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not back in luma yet: {names}. {reason} luma tries again when you press Play.'**
+  String mcMovingBackFailed(String names, String reason);
 
   /// No description provided for @mcOfficialMissing.
   ///
@@ -36652,7 +36760,7 @@ abstract class L {
   /// No description provided for @minecraftLauncherNotWindowsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Minecraft Launcher currently only supports Windows.'**
+  /// **'LumaMC Launcher currently only supports Windows.'**
   String get minecraftLauncherNotWindowsSubtitle;
 
   /// No description provided for @minecraftLauncherOfflineNeedsMicrosoft.
@@ -56461,7 +56569,7 @@ abstract class L {
   /// No description provided for @syncCollectionMinecraftLauncher.
   ///
   /// In en, this message translates to:
-  /// **'Minecraft launcher'**
+  /// **'LumaMC Launcher'**
   String get syncCollectionMinecraftLauncher;
 
   /// No description provided for @syncCollectionUsage.
@@ -84744,6 +84852,192 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Best day'**
   String get mcOverviewBestDay;
+
+  /// No description provided for @mcWorldManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage world'**
+  String get mcWorldManage;
+
+  /// No description provided for @mcWorldTabMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get mcWorldTabMap;
+
+  /// No description provided for @mcWorldTabManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get mcWorldTabManage;
+
+  /// No description provided for @mcWorldOverworld.
+  ///
+  /// In en, this message translates to:
+  /// **'Overworld'**
+  String get mcWorldOverworld;
+
+  /// No description provided for @mcWorldTheEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'The End'**
+  String get mcWorldTheEnd;
+
+  /// No description provided for @mcWorldMapSpawn.
+  ///
+  /// In en, this message translates to:
+  /// **'World spawn'**
+  String get mcWorldMapSpawn;
+
+  /// No description provided for @mcWorldMapYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get mcWorldMapYou;
+
+  /// No description provided for @mcWorldMapGoYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to where you are'**
+  String get mcWorldMapGoYou;
+
+  /// No description provided for @mcWorldMapGoSpawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the world spawn'**
+  String get mcWorldMapGoSpawn;
+
+  /// No description provided for @mcWorldMapDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing the map…'**
+  String get mcWorldMapDrawing;
+
+  /// No description provided for @mcWorldMapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No map yet'**
+  String get mcWorldMapEmpty;
+
+  /// No description provided for @mcWorldMapEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The map shows the places you have been. Play this world first.'**
+  String get mcWorldMapEmptyHint;
+
+  /// No description provided for @mcWorldGameMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Game mode'**
+  String get mcWorldGameMode;
+
+  /// No description provided for @mcWorldGameModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes the mode of the world and your own.'**
+  String get mcWorldGameModeHint;
+
+  /// No description provided for @mcWorldDifficulty.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficulty'**
+  String get mcWorldDifficulty;
+
+  /// No description provided for @mcWorldDifficultyPeaceful.
+  ///
+  /// In en, this message translates to:
+  /// **'Peaceful'**
+  String get mcWorldDifficultyPeaceful;
+
+  /// No description provided for @mcWorldDifficultyEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get mcWorldDifficultyEasy;
+
+  /// No description provided for @mcWorldDifficultyNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get mcWorldDifficultyNormal;
+
+  /// No description provided for @mcWorldDifficultyHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get mcWorldDifficultyHard;
+
+  /// No description provided for @mcWorldDifficultyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked in this world.'**
+  String get mcWorldDifficultyLocked;
+
+  /// No description provided for @mcWorldHardcore.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardcore'**
+  String get mcWorldHardcore;
+
+  /// No description provided for @mcWorldCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow commands'**
+  String get mcWorldCommands;
+
+  /// No description provided for @mcWorldCommandsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets you use commands such as /gamemode and /time.'**
+  String get mcWorldCommandsHint;
+
+  /// No description provided for @mcWorldAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About this world'**
+  String get mcWorldAbout;
+
+  /// No description provided for @mcWorldSeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Seed'**
+  String get mcWorldSeedLabel;
+
+  /// No description provided for @mcWorldVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Last opened with'**
+  String get mcWorldVersion;
+
+  /// No description provided for @mcWorldSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size on disk'**
+  String get mcWorldSize;
+
+  /// No description provided for @mcWorldLastPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last played'**
+  String get mcWorldLastPlayed;
+
+  /// No description provided for @mcWorldFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get mcWorldFolder;
+
+  /// No description provided for @mcWorldInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This world is open in the game. Leave it there first.'**
+  String get mcWorldInUse;
+
+  /// No description provided for @mcWorldUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings of this world could not be read.'**
+  String get mcWorldUnreadable;
 
   /// No description provided for @mcWorldSettings.
   ///

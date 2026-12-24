@@ -45,10 +45,10 @@ enum _DailyPreset {
 
 enum _BucketMode { hour, day, month }
 
-/// An instance's Overview tab, dressed as the game: total playtime as an
-/// experience bar, the other figures as items in slots, playtime per day as a
-/// landscape, playtime by hour/day/month as stacks of blocks, and the saved
-/// multiplayer servers for quick join.
+/// An instance's Overview tab: quiet, flat panels with the game's own pictures
+/// in them. Total playtime is an experience bar and playtime per day a
+/// landscape; playtime by hour/day/month and the saved multiplayer servers
+/// for quick join are below them.
 class InstanceOverviewSection extends StatefulWidget {
   const InstanceOverviewSection({
     super.key,
@@ -259,7 +259,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
           children: [
             Text(
               t.mcLauncherTabOverview,
-              style: mcPixelText(luma.textPrimary, size: 24),
+              style: mcHeading(context, size: 20),
             ),
             const SizedBox(height: 4),
             Text(
@@ -384,7 +384,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
                 children: [
                   Text(
                     t.mcOverviewDailyPlaytime,
-                    style: mcPixelText(luma.textPrimary),
+                    style: mcHeading(context),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -429,7 +429,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
           ),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 8,
+            spacing: 20,
             runSpacing: 6,
             children: [
               _LegendChip(
@@ -544,12 +544,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
         emptySubtitle = t.mcOverviewPlaytimeByMonthHint;
     }
 
-    final pixel = mcPixel(context);
-    final stacks = McChartLayout(
-      plotHeight: 160,
-      headroom: 8,
-      ground: pixel * 3,
-    );
+    const bars = McChartLayout(plotHeight: 160, headroom: 8, ground: 1);
 
     int? peakIndex;
     var best = Duration.zero;
@@ -595,7 +590,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: mcPixelText(luma.textPrimary)),
+                  Text(title, style: mcHeading(context)),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
@@ -621,26 +616,20 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
           Align(
             alignment: Alignment.centerLeft,
             child: _LegendChip(
-              block: onPeak ? 'gold_block' : 'white_wool',
-              tint: onPeak ? null : luma.accent,
+              color: PlaytimeBarsPainter.colorOf(luma.accent, best: onPeak),
               label: legendLabel,
               value: legendValue,
             ),
           ),
           const SizedBox(height: 12),
           McBlockChart(
-            layout: stacks,
+            layout: bars,
             format: formatCompactPlaytime,
-            scene: BlockStacksPainter(
-              layout: stacks,
+            scene: PlaytimeBarsPainter(
+              layout: bars,
               values: values,
-              pixel: pixel,
               accent: luma.accent,
-              well: Color.lerp(
-                luma.surface,
-                Colors.black,
-                Theme.of(context).brightness == Brightness.dark ? 0.16 : 0.07,
-              )!,
+              line: luma.border,
               peakIndex: peakIndex,
             ),
             values: values,
@@ -675,7 +664,7 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
                   children: [
                     Text(
                       t.minecraftLauncherTabServers,
-                      style: mcPixelText(luma.textPrimary),
+                      style: mcHeading(context),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -697,9 +686,27 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
             SizedBox(
               height: 190,
               child: Center(
-                child: McSign(
-                  title: t.mcOverviewNoServers,
-                  subtitle: t.mcOverviewNoServersHint,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.dns_outlined, size: 26, color: luma.textMuted),
+                    const SizedBox(height: 12),
+                    Text(
+                      t.mcOverviewNoServers,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      t.mcOverviewNoServersHint,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                    ),
+                  ],
                 ),
               ),
             )
@@ -744,34 +751,29 @@ class _InstanceOverviewSectionState extends State<InstanceOverviewSection> {
 }
 
 /// Total playtime as experience: a minute is a point, and the levels cost
-/// what they cost in the game. The wall is dark in every theme.
+/// what they cost in the game.
 class _LevelPanel extends StatelessWidget {
   const _LevelPanel({required this.playtime, required this.sessionCount});
 
   final Duration playtime;
   final int sessionCount;
 
-  static const _muted = Color(0xFFC9BDB3);
-  static const _green = Color(0xFF80FF20);
-
   @override
   Widget build(BuildContext context) {
     final t = L.of(context);
     final level = PlaytimeLevel.of(playtime);
-    const small = TextStyle(color: _muted, fontSize: 12.5);
-    return McBlockWall(
-      block: 'dirt',
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+    final luma = context.luma;
+    final small = TextStyle(color: luma.textMuted, fontSize: 12.5);
+    return McPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const McItemSlot(
+              const McItemPicture(
                 item: 'experience_bottle',
                 icon: Icons.auto_awesome_rounded,
-                scale: 4,
-                fill: Color(0xFF1C1410),
+                scale: 3,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -782,15 +784,15 @@ class _LevelPanel extends StatelessWidget {
                     const SizedBox(height: 2),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.end,
-                      spacing: 12,
+                      spacing: 10,
                       children: [
                         Text(
                           formatCompactPlaytime(playtime),
-                          style: mcPixelText(Colors.white, size: 40),
+                          style: mcFigure(context, size: 32),
                         ),
                         if (sessionCount > 0)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 9),
+                            padding: const EdgeInsets.only(bottom: 5),
                             child: Text(
                               t.mcOverviewOverSessions(sessionCount),
                               style: small,
@@ -803,13 +805,20 @@ class _LevelPanel extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.end,
             spacing: 12,
             children: [
-              Text(t.mcOverviewLevel(level.level), style: mcPixelText(_green)),
+              Text(
+                t.mcOverviewLevel(level.level),
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               Text(
                 t.mcOverviewToLevel(
                   formatCompactPlaytime(level.toNext),
@@ -819,7 +828,7 @@ class _LevelPanel extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           McExperienceBar(progress: level.progress),
         ],
       ),
@@ -919,28 +928,25 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     return McPanel(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
-          McItemSlot(item: item, icon: icon),
-          const SizedBox(width: 12),
+          McItemPicture(item: item, icon: icon),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    value,
-                    style: mcPixelText(luma.textPrimary, size: 24),
-                  ),
+                  child: Text(value, style: mcFigure(context)),
                 ),
                 const SizedBox(height: 1),
                 Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: luma.textSecondary, fontSize: 12),
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
                 ),
               ],
             ),
@@ -951,60 +957,65 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// What a kind of block in a chart stands for.
+/// What a block or a colour in a chart stands for.
 class _LegendChip extends StatelessWidget {
   const _LegendChip({
-    required this.block,
     required this.label,
     required this.value,
-    this.tint,
-  });
+    this.block,
+    this.color,
+  }) : assert(block != null || color != null);
 
-  final String block;
+  final String? block;
+  final Color? color;
   final String label;
   final String value;
-  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: ShapeDecoration(
-        color: luma.background,
-        shape: PixelBorder.on(context, luma.background, sunken: true),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListenableBuilder(
-            listenable: McTextures.instance,
-            builder: (context, _) => RawImage(
-              image: McTextures.instance.block(block),
-              width: mcPixel(context) * 8,
-              height: mcPixel(context) * 8,
-              fit: BoxFit.fill,
-              color: tint,
-              colorBlendMode: tint == null ? null : BlendMode.modulate,
-              filterQuality: FilterQuality.none,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (block case final String block)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: ListenableBuilder(
+              listenable: McTextures.instance,
+              builder: (context, _) => RawImage(
+                image: McTextures.instance.block(block),
+                width: mcPixel(context) * 8,
+                height: mcPixel(context) * 8,
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.none,
+              ),
             ),
+          )
+        else
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 8),
-          Text(
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
             label,
-            style: TextStyle(color: luma.textSecondary, fontSize: 11.5),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: luma.textSecondary, fontSize: 12),
           ),
-          const SizedBox(width: 6),
-          Text(
-            value,
-            style: TextStyle(
-              color: luma.textPrimary,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-            ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          value,
+          style: TextStyle(
+            color: luma.textPrimary,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -1023,7 +1034,7 @@ class _MiniIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return McPixelButton(
+    return McFlatButton(
       tooltip: tooltip,
       onTap: onTap,
       padding: EdgeInsets.zero,
@@ -1039,7 +1050,7 @@ class _MiniIconButton extends StatelessWidget {
   }
 }
 
-/// Buttons side by side, with the chosen one pushed in.
+/// Choices side by side on one track, with the chosen one filled in.
 class _SegmentedPill<T> extends StatelessWidget {
   const _SegmentedPill({
     required this.selected,
@@ -1052,16 +1063,22 @@ class _SegmentedPill<T> extends StatelessWidget {
   final ValueChanged<T> onSelect;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (final (value, label) in items)
-        _ToggleButton(
-          label: label,
-          active: selected == value,
-          onTap: () => onSelect(value),
-        ),
-    ],
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ShapeDecoration(
+      color: context.luma.background,
+      shape: context.lumaDecor.pillShape(),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (value, label) in items)
+          _ToggleButton(
+            label: label,
+            active: selected == value,
+            onTap: () => onSelect(value),
+          ),
+      ],
+    ),
   );
 }
 
@@ -1081,11 +1098,10 @@ class _ToggleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final color = active ? luma.onAccent : luma.textSecondary;
-    return McPixelButton(
+    final color = active ? luma.textPrimary : luma.textSecondary;
+    return McFlatButton(
       onTap: onTap,
-      pressed: active,
-      fill: active ? luma.accent : null,
+      fill: active ? luma.accentSubtle : null,
       minSize: const Size(0, 30),
       padding: const EdgeInsets.symmetric(horizontal: 11),
       child: Row(
@@ -1100,7 +1116,7 @@ class _ToggleButton extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: 12,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
         ],
@@ -1118,14 +1134,17 @@ class _SkyNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-    color: const Color(0xB3000000),
+    decoration: BoxDecoration(
+      color: const Color(0x99000000),
+      borderRadius: BorderRadius.circular(10),
+    ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           title,
           textAlign: TextAlign.center,
-          style: mcPixelText(Colors.white),
+          style: mcHeading(context).copyWith(color: Colors.white),
         ),
         const SizedBox(height: 4),
         Text(
@@ -1172,7 +1191,7 @@ class _ServerRow extends StatelessWidget {
         children: [
           McSquareImage(
             size: 36,
-            radius: 0,
+            radius: 8,
             seed: server.address,
             bytes: server.icon ?? status?.favicon,
             fallbackIcon: Icons.dns_rounded,
@@ -1226,7 +1245,7 @@ class _ServerRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          McPixelButton(
+          McFlatButton(
             onTap: disabled ? null : onJoin,
             fill: disabled ? luma.surfaceHover : luma.accent,
             minSize: const Size(0, 30),

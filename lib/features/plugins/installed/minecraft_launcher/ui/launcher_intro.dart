@@ -177,10 +177,7 @@ class _Cover extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          L
-                              .of(context)
-                              .pluginNameMinecraftLauncher
-                              .toUpperCase(),
+                          L.of(context).pluginNameMinecraftLauncher,
                           maxLines: 1,
                           style: TextStyle(
                             color: kOnArt,

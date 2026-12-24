@@ -1,7 +1,7 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../../../../l10n/current_l.dart';
+import 'nbt_bytes.dart';
 
 /// A tiny, read-only NBT (Named Binary Tag) parser — just enough to read
 /// `level.dat`'s world metadata. No package on pub covers this, so it's
@@ -113,6 +113,6 @@ class NbtReader {
     _pos += 2;
     final bytes = Uint8List.sublistView(_data, _pos, _pos + len);
     _pos += len;
-    return utf8.decode(bytes);
+    return decodeJavaUtf8(bytes);
   }
 }

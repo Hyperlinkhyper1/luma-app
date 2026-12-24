@@ -78,6 +78,23 @@ class WorldReader {
     return result;
   }
 
+  /// One world by its folder, or null when it is gone or can't be read.
+  static Future<McWorldInfo?> readWorld(
+    String instanceId,
+    String folderName,
+  ) async {
+    final savesDir = await McPaths.instanceSubDir(instanceId, 'saves');
+    final dir = Directory('${savesDir.path}${Platform.pathSeparator}$folderName');
+    try {
+      return await _parseWorld(
+        dir,
+        File('${dir.path}${Platform.pathSeparator}level.dat'),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<McWorldInfo> _parseWorld(
     Directory worldDir,
     File levelDat, {
@@ -95,6 +112,7 @@ class WorldReader {
     } else if (data['RandomSeed'] is int) {
       seed = data['RandomSeed'] as int;
     }
+    seed ??= await _separateSeed(worldDir);
 
     final gameType = data['GameType'] as int?;
     final lastPlayedMillis = data['LastPlayed'] as int?;
@@ -121,6 +139,24 @@ class WorldReader {
       sizeBytes: sizeBytes,
       iconPath: await icon.exists() ? icon.path : null,
     );
+  }
+
+  /// Since Minecraft 26.1 the seed has a file of its own.
+  static Future<int?> _separateSeed(Directory world) async {
+    final file = File(
+      [world.path, 'data', 'minecraft', 'world_gen_settings.dat'].join(
+        Platform.pathSeparator,
+      ),
+    );
+    try {
+      if (!await file.exists()) return null;
+      final raw = GZipDecoder().decodeBytes(await file.readAsBytes());
+      final data = NbtReader(Uint8List.fromList(raw)).parseRoot()['data'];
+      final seed = data is Map ? data['seed'] : null;
+      return seed is int ? seed : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<Map<String, dynamic>> _readLevel(File levelDat) async {
@@ -150,6 +186,17 @@ class WorldReader {
     final savesDir = await McPaths.instanceSubDir(instanceId, 'saves');
     final dir = Directory('${savesDir.path}${Platform.pathSeparator}$folderName');
     if (await dir.exists()) await dir.delete(recursive: true);
+    final maps = await mapFolder(instanceId, folderName);
+    if (await maps.exists()) await maps.delete(recursive: true);
+  }
+
+  /// Where luma keeps the drawn map of a world, outside the world itself.
+  static Future<Directory> mapFolder(
+    String instanceId,
+    String folderName,
+  ) async {
+    final maps = await McPaths.ownSubDir(instanceId, 'world_maps');
+    return Directory('${maps.path}${Platform.pathSeparator}$folderName');
   }
 
   static Future<void> duplicateWorld(String instanceId, String folderName) async {

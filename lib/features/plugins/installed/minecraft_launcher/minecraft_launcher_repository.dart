@@ -371,6 +371,15 @@ class MinecraftLauncherRepository {
     StorageGuard.instance.scheduleRefresh();
   }
 
+  /// Points an instance at a folder in another launcher, or with null back at
+  /// luma's own. The files have to be there already.
+  Future<void> setLinkedDir(String id, String? path) async {
+    McPaths.setLinkedFolder(id, path);
+    await (_db.update(_db.mcInstances)..where((t) => t.id.equals(id))).write(
+      McInstancesCompanion(linkedDir: Value(path)),
+    );
+  }
+
   /// Every group name in use, for the pickers.
   Future<List<String>> instanceGroups() async {
     final rows = await _db.select(_db.mcInstances).get();

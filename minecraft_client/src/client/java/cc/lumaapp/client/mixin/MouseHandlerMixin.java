@@ -3,6 +3,9 @@ package cc.lumaapp.client.mixin;
 import cc.lumaapp.client.hud.Clicks;
 import cc.lumaapp.client.hud.Zoom;
 import cc.lumaapp.client.mc.Game;
+import cc.lumaapp.client.widget.Compact;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -33,6 +36,17 @@ abstract class MouseHandlerMixin {
 			Zoom.scroll(y);
 			info.cancel();
 		}
+	}
+
+	/** Screens in a panel measure from its corner. */
+	@ModifyReturnValue(method = "getScaledXPos(Lcom/mojang/blaze3d/platform/Window;)D", at = @At("RETURN"))
+	private double luma$xInPanel(double x, Window window) {
+		return x - Compact.left();
+	}
+
+	@ModifyReturnValue(method = "getScaledYPos(Lcom/mojang/blaze3d/platform/Window;)D", at = @At("RETURN"))
+	private double luma$yInPanel(double y, Window window) {
+		return y - Compact.top();
 	}
 
 	/** Slows the mouse down by as much as the picture is enlarged. */

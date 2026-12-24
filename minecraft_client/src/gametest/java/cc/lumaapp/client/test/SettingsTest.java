@@ -7,6 +7,7 @@ import cc.lumaapp.client.menu.SettingsPage;
 import cc.lumaapp.client.menu.SettingsScreen;
 import cc.lumaapp.client.scene.Season;
 import cc.lumaapp.client.scene.Weather;
+import cc.lumaapp.client.screenshot.ScreenshotSize;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -86,6 +87,7 @@ final class SettingsTest {
 		slider(context);
 		keys(context);
 		village(context);
+		screenshotSize(context);
 		search(context);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(3);
@@ -151,6 +153,20 @@ final class SettingsTest {
 		click(context, "reset weather");
 		check(of(context, client -> ClientConfig.get().season == null && ClientConfig.get().weather == Weather.SEASON),
 			"The village did not go back to the season outside");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(3);
+	}
+
+	private static void screenshotSize(ClientGameTestContext context) {
+		context.getInput().typeChars("screenshot size");
+		context.waitTicks(8);
+		for (int i = 0; i < 4; i++) {
+			click(context, "screenshot size next");
+		}
+		check(of(context, client -> ClientConfig.get().screenshotSize) == ScreenshotSize.ULTRA_HD, "The screenshot size was not chosen");
+		context.takeScreenshot("settings-screenshot-size");
+		click(context, "reset screenshot size");
+		check(of(context, client -> ClientConfig.get().screenshotSize) == ScreenshotSize.WINDOW, "The screenshot size did not go back");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(3);
 	}

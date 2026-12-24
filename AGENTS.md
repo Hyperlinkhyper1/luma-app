@@ -162,10 +162,10 @@ setting has loaded. Every other page has the same art behind it, heavily blurred
 (`KeyArtBackdrop.blurred`), so a new launcher page leaves its own background
 transparent.
 
-**An instance's Overview** is drawn as the game: `playtime_landscape.dart` turns playtime
-per day into ground, `pixel_kit.dart` has the panels, slots and buttons. Its block and item
-pictures come out of the user's own jar at runtime (`McTextures`), with blocks luma paints
-itself when there is none, so the same rule holds: none go into the repo or a marketplace
+**An instance's Overview** is flat and quiet, with the game in its pictures only:
+`playtime_landscape.dart` turns playtime per day into ground, `pixel_kit.dart` has the panels
+and buttons. Its block and item pictures come out of the user's own jar at runtime
+(`McTextures`), with blocks luma paints itself when there is none, so the same rule holds: none go into the repo or a marketplace
 screenshot. The landscape does not move, and hovering must not draw it again.
 
 **The Luma Client** (`minecraft_client/`) is the in-game half of the Minecraft
@@ -204,15 +204,35 @@ release that adds an option then shows it by itself. A new client option goes on
 `SettingsPage.LUMA`. The packs go through the game's `PackSelectionModel`. Minecraft's
 own options stay reachable under More, because other mods add their buttons there; Sodium
 and Iris get a link (`Neighbours`). A new icon has to be added to `icons.otf` as well.
+The packs screen can download resource packs and shader packs (`DownloadPacksScreen`, `packs/`) straight from
+Modrinth, which is asked only while that screen is open. `Modrinth` takes files from Modrinth's own CDN only, with a
+plain `.zip` name, and `Downloads` gives a file its name once its SHA-512 is right and never replaces one that is
+there: keep it that way. A search's pictures are WebP, which Java can't read, so the originals come from `/projects`.
+Nothing is recorded for the launcher, which finds new files in the folders itself. `-Ponly=packs` tests it with a
+made-up catalogue, `-Ponly=modrinth` with the real one.
 The overlay editor (`ClientSettingsScreen`) edits the placements in place and saves when it
 closes; Cancel copies the old ones back. `-Ponly=editor` runs just that screen.
+The song that is playing (`media/`, Windows only) is on the menu's card and in the overlay part
+`HudModule.SONG`. It is only read while something asks for `NowPlaying.track()`, and never sent
+anywhere. `-Ponly=song` runs just that test, with made-up songs.
 `-Ponly=settings` runs just these screens, and `-Pmods=a.jar;b.jar` adds mods to that
 game.
+
+Screenshots can be larger than the window (`screenshot/`, `ClientConfig.screenshotSize`).
+`SizedScreenshot` gives the window another size for one frame, draws that off screen, saves it
+and puts the size back before the next frame shows. It has to do what `Minecraft.renderFrame`
+does, so compare the two for a new release. With Iris it draws a few frames, because shader
+packs start over at a new size. `-Ponly=screenshots` takes one at every size.
 
 The game's own buttons, sliders, switches, tabs and lists are restyled in `widget/`:
 `Skin` draws in place of Minecraft's widget sprites and `Labels` sets their text in
 Roboto (`font/ui_<gui scale>.json`), so screens of other mods change along. The
 client setting `widgets` turns both off.
+
+`widget/Compact` puts the game's own menus outside a world in a panel, at the size of luma's own
+screens (client setting `compactMenus`). It lists those screens by name, lowers the GUI scale while one
+is open and tells the screen that the panel is the whole window. In a world nothing changes, because the
+HUD behind the menu would shrink along. `-Ponly=menus` runs just that game test.
 
 **The Wardrobe** (`minecraft_launcher/ui/wardrobe/`, `logic/wardrobe/`) holds luma's own 3D
 clothes and emotes next to the skins. `assets/minecraft_cosmetics/` is generated: change a
@@ -284,6 +304,15 @@ keeps which project a file came from, in `world_data_packs.json` in `McPaths.own
 Modrinth one project can hold a mod and a data pack: always ask for the `datapack` loader
 and take the `.zip`. `test/minecraft_world_data_packs_test.dart` guards it.
 
+**The page of a world** (`ui/world_settings_page.dart`) has its map, its settings and its data packs.
+The map is drawn from the world's own region files (`logic/world_map/`): `region_painter.dart` reads
+chunks of every version, one pixel per block, and never writes in the world. Colours are averages of
+the textures in the player's own jar, worked out at runtime (`map_colors.dart`), so none go into the
+repo. Finished pieces are kept in `world_maps` in `McPaths.ownDir`; raise `MapColors._look` when the
+drawing changes. `WorldLevelFile` changes a setting by replacing only that value's bytes in
+`level.dat`, and refuses while the game has the world open: never write that file from a parsed
+tree, because mods keep things in it. `test/minecraft_world_map_test.dart` guards it.
+
 **Stats from other launchers.** "Import stats" (`logic/external_play_stats.dart`)
 reads the playtime the Modrinth App (seconds, `app.db`), Prism Launcher and MultiMC
 (seconds, `instance.cfg`) and CurseForge (milliseconds, `minecraftinstance.json`)
@@ -307,6 +336,21 @@ Mojang has not approved luma's Microsoft app. luma adds an installation to
 the player presses Play there. Never read that launcher's account files, change only
 luma's own entry in the list, and write nothing while the launcher is open: it saves its
 own list over ours. `test/minecraft_official_launcher_test.dart` guards it.
+
+**Playing through other launchers.** `LauncherPrefs.playWith` can also be Prism Launcher,
+MultiMC, ATLauncher, the Modrinth App or CurseForge (`logic/other_launchers/`, Windows only,
+and only the ones that are installed). Those only play from their own folders, so
+`LauncherHandOver` moves an instance's files there on the first Play and sets
+`McInstances.linkedDir`; choosing another launcher moves them back. `hand_over.json` in
+`McPaths.ownDir` tells such an instance from one that was imported as linked, which is started
+where it is and never moved. The record is written before the first file moves and the link
+after the last, so a move that was cut off can be undone: keep that order. Prism, MultiMC and
+ATLauncher start without their window (`--launch`). The Modrinth App's database is only read:
+luma opens an empty `.mrpack` with it, finds the instance by that pack's version, and starts it
+with the link its own shortcuts use. CurseForge can't be started with an instance, so the
+player presses Play there. Never read another launcher's accounts, change only instances luma
+added, and write nothing for a launcher that is open. `test/minecraft_other_launchers_test.dart`
+guards it.
 
 **Sharing a Minecraft instance.** "Share as Luma file" writes a `.luma` JSON file
 (`logic/instance_share.dart`) with the Minecraft version, the loader and the

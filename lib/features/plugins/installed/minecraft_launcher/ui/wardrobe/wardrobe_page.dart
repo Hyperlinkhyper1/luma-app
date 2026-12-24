@@ -97,6 +97,7 @@ class _WardrobePageState extends State<WardrobePage> {
   int _dressing = 0;
   EmotePlay? _play;
   AvatarTurn? _turn;
+  final _zoom = AvatarZoom();
 
   /// On the stand without being bought. It never reaches the outfit.
   (Cosmetic, WornItem)? _trying;
@@ -166,6 +167,7 @@ class _WardrobePageState extends State<WardrobePage> {
     _store.removeListener(_dress);
     _accountSub?.cancel();
     _search.dispose();
+    _zoom.dispose();
     for (final image in _capeImages.values) {
       image.dispose();
     }
@@ -209,6 +211,12 @@ class _WardrobePageState extends State<WardrobePage> {
       );
     });
   }
+
+  /// The cards show everything on the same skin as the stand.
+  Mannequin? get _mannequin => switch (_shown ?? _borrowed) {
+    final _ShownSkin skin => (skin: skin.model, slim: skin.slim),
+    null => null,
+  };
 
   void _show(_ShownSkin? skin) {
     setState(() => _shown = skin);
@@ -723,6 +731,7 @@ class _WardrobePageState extends State<WardrobePage> {
         trying: _trying?.$2,
         onTry: _try,
         padding: padding,
+        mannequin: _mannequin,
       ),
       WardrobeTab.emotes => EmotesView(
         catalogue: catalogue!,
@@ -731,6 +740,7 @@ class _WardrobePageState extends State<WardrobePage> {
         playing: _play?.emote.id,
         onPlay: _playEmote,
         padding: padding,
+        mannequin: _mannequin,
       ),
       WardrobeTab.skins => SmoothScroll(
         child: ListView(
@@ -761,6 +771,8 @@ class _WardrobePageState extends State<WardrobePage> {
                 right: 10,
                 child: Center(child: _tryingLabel(context, cosmetic)),
               ),
+            if (_avatar != null)
+              Positioned(right: 10, bottom: 10, child: _zoomButtons(context)),
           ],
         ),
       ),
@@ -855,6 +867,7 @@ class _WardrobePageState extends State<WardrobePage> {
                   turnable: true,
                   moving: true,
                   turn: _turn,
+                  zoom: _zoom,
                   play: _play,
                   onPlayed: () {
                     if (mounted) setState(() => _play = null);
@@ -862,6 +875,31 @@ class _WardrobePageState extends State<WardrobePage> {
                 );
               },
             ),
+    );
+  }
+
+  Widget _zoomButtons(BuildContext context) {
+    final t = L.of(context);
+    return ListenableBuilder(
+      listenable: _zoom,
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          McRoundIconButton(
+            icon: Icons.zoom_in_rounded,
+            tooltip: t.schemViewerZoomIn,
+            size: 32,
+            onTap: _zoom.canZoomIn ? _zoom.zoomIn : null,
+          ),
+          const SizedBox(height: 6),
+          McRoundIconButton(
+            icon: Icons.zoom_out_rounded,
+            tooltip: t.schemViewerZoomOut,
+            size: 32,
+            onTap: _zoom.canZoomOut ? _zoom.zoomOut : null,
+          ),
+        ],
+      ),
     );
   }
 

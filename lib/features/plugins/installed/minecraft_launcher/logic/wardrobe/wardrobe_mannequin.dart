@@ -12,9 +12,13 @@ const _stevePaths = [
   'assets/minecraft/textures/entity/steve.png',
 ];
 
-/// The mannequin skin shown on wardrobe cards. Starts as luma's procedural
-/// Steve look-alike so it paints immediately and never bundles Mojang art, then
-/// swaps in Steve from the user's own Minecraft jar when one is on disk.
+/// Who the wardrobe cards show things on: the player's own skin.
+typedef Mannequin = ({McSkin skin, bool slim});
+
+/// The figure on wardrobe cards while the player's own skin isn't known.
+/// Starts as luma's procedural Steve look-alike so it paints immediately and
+/// never bundles Mojang art, then swaps in Steve from the user's own Minecraft
+/// jar when one is on disk.
 final ValueNotifier<McSkin> wardrobeMannequin = ValueNotifier<McSkin>(
   mannequinSkin(),
 );

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -26,11 +27,32 @@ class AvatarTurn {
   final double yaw;
 }
 
+/// How close a turnable model is looked at: 1 is all of it, [closest] the
+/// nearest. The mouse wheel and a pinch change it as well.
+class AvatarZoom extends ValueNotifier<double> {
+  AvatarZoom() : super(1);
+
+  static const closest = 5.0;
+  static const _step = 1.4;
+
+  bool get canZoomIn => value < closest;
+  bool get canZoomOut => value > 1;
+
+  void zoomIn() => _to(value * _step);
+  void zoomOut() => _to(value / _step);
+
+  void _to(double zoom) {
+    final next = zoom.clamp(1.0, closest);
+    // Turning the wheel back can end a hair short of the whole model.
+    value = next < 1.02 ? 1 : next;
+  }
+}
+
 /// A player model in 3D.
 ///
 /// It only draws again when something changed. [moving] lets wings flap and
 /// pets float; an emote always plays. With [turnable] it can be dragged
-/// round, and it stands on a shadow.
+/// round, and it stands on a shadow. With a [zoom] it can be seen up close.
 class AvatarView extends StatefulWidget {
   const AvatarView({
     super.key,
@@ -42,6 +64,7 @@ class AvatarView extends StatefulWidget {
     this.onPlayed,
     this.turnable = false,
     this.turn,
+    this.zoom,
   });
 
   final AvatarModel model;
@@ -54,6 +77,7 @@ class AvatarView extends StatefulWidget {
   final VoidCallback? onPlayed;
   final bool turnable;
   final AvatarTurn? turn;
+  final AvatarZoom? zoom;
 
   @override
   State<AvatarView> createState() => _AvatarViewState();
@@ -79,6 +103,19 @@ class _AvatarViewState extends State<AvatarView>
   late double _pitch = widget.camera.pitch;
   double? _yawTarget;
 
+  /// How much of the whole view is shown, and how far its middle is from the
+  /// camera's: across the screen and up, in pixels of the model. Moved evenly
+  /// together, what is under the pointer stays there.
+  late double _part = 1 / (widget.zoom?.value ?? 1);
+  Offset _aside = Offset.zero;
+  late double _partTarget = _part;
+  Offset _asideTarget = Offset.zero;
+  Size _size = Size.zero;
+
+  /// Where the next zoom goes to, from the middle of the view.
+  Offset _focus = Offset.zero;
+  double _pinchedFrom = 1;
+
   EmotePlay? _play;
   double _playedFrom = 0;
   (Emote, double, double)? _leaving;
@@ -88,6 +125,7 @@ class _AvatarViewState extends State<AvatarView>
   @override
   void initState() {
     super.initState();
+    widget.zoom?.addListener(_zoomed);
     if (widget.play case final EmotePlay play) _begin(play);
   }
 
@@ -101,6 +139,11 @@ class _AvatarViewState extends State<AvatarView>
   @override
   void didUpdateWidget(AvatarView old) {
     super.didUpdateWidget(old);
+    if (!identical(widget.zoom, old.zoom)) {
+      old.zoom?.removeListener(_zoomed);
+      widget.zoom?.addListener(_zoomed);
+      _zoomed();
+    }
     if (!identical(widget.play, old.play)) {
       final play = widget.play;
       play == null ? _stop() : _begin(play);
@@ -119,6 +162,7 @@ class _AvatarViewState extends State<AvatarView>
 
   @override
   void dispose() {
+    widget.zoom?.removeListener(_zoomed);
     _ticker.dispose();
     _picture.value?.dispose();
     _picture.dispose();
@@ -142,7 +186,10 @@ class _AvatarViewState extends State<AvatarView>
       _play != null ||
       _leaving != null ||
       _yawTarget != null ||
+      _zooming ||
       widget.moving && widget.model.animated && !_still;
+
+  bool get _zooming => _part != _partTarget || _aside != _asideTarget;
 
   void _keepTicking() {
     if (_busy && !_ticker.isActive) {
@@ -155,11 +202,22 @@ class _AvatarViewState extends State<AvatarView>
 
   void _tick(Duration elapsed) {
     final before = _clock;
+    final moved = _zooming;
     _clock = _startedAt + elapsed.inMicroseconds / 1e6;
     if (_yawTarget case final double target) {
       final left = (target - _yaw + math.pi) % (2 * math.pi) - math.pi;
       _yaw += left * (1 - math.exp(-(_clock - before) * 9));
       if (left.abs() < 0.004) _yawTarget = null;
+    }
+    if (_zooming) {
+      final by = 1 - math.exp(-(_clock - before) * 16);
+      _part += (_partTarget - _part) * by;
+      _aside += (_asideTarget - _aside) * by;
+      if ((_partTarget - _part).abs() < 0.0005 &&
+          (_asideTarget - _aside).distance < 0.01) {
+        _part = _partTarget;
+        _aside = _asideTarget;
+      }
     }
     final play = _play;
     if (play != null &&
@@ -175,7 +233,8 @@ class _AvatarViewState extends State<AvatarView>
     ) when _clock - since > _easing) {
       _leaving = null;
     }
-    final fast = _play != null || _leaving != null || _yawTarget != null;
+    final fast =
+        _play != null || _leaving != null || _yawTarget != null || moved;
     if (fast || _clock - _drawnAt >= _idleStep) _draw();
     _keepTicking();
   }
@@ -244,16 +303,24 @@ class _AvatarViewState extends State<AvatarView>
     if (_stale) _draw();
   }
 
+  AvatarCamera _camera() => AvatarCamera(
+    yaw: _yaw,
+    pitch: _pitch,
+    lookAt:
+        widget.camera.lookAt +
+        Vec3(
+          _aside.dx * math.cos(_yaw),
+          _aside.dy,
+          _aside.dx * math.sin(_yaw),
+        ),
+    span: widget.camera.span * _part,
+  );
+
   Future<void> _render(AvatarRasterizer raster) async {
     _drawnAt = _clock;
     raster.draw(
       widget.model.faces(_pose(), _clock),
-      AvatarCamera(
-        yaw: _yaw,
-        pitch: _pitch,
-        lookAt: widget.camera.lookAt,
-        span: widget.camera.span,
-      ),
+      _camera(),
     );
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(
@@ -273,10 +340,64 @@ class _AvatarViewState extends State<AvatarView>
     old?.dispose();
   }
 
-  void _drag(DragUpdateDetails details) {
-    _yawTarget = null;
-    _yaw += details.delta.dx * 0.012;
-    _pitch = (_pitch + details.delta.dy * 0.008).clamp(-0.35, 1.1);
+  void _drag(ScaleUpdateDetails details) {
+    final delta = details.focalPointDelta;
+    if (delta != Offset.zero) {
+      _yawTarget = null;
+      _yaw += delta.dx * 0.012;
+      _pitch = (_pitch + delta.dy * 0.008).clamp(-0.35, 1.1);
+      _draw();
+    }
+    if (details.scale != 1) {
+      _zoomAt(details.localFocalPoint, _pinchedFrom * details.scale);
+    }
+  }
+
+  void _wheel(PointerSignalEvent event) {
+    final zoom = widget.zoom;
+    if (zoom == null) return;
+    final by = switch (event) {
+      PointerScrollEvent(:final scrollDelta) => math.exp(
+        -scrollDelta.dy.clamp(-200, 200) * 0.0025,
+      ),
+      PointerScaleEvent(:final scale) => scale,
+      _ => 1.0,
+    };
+    if (by == 1) return;
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      (_) => _zoomAt(event.localPosition, zoom.value * by),
+    );
+  }
+
+  void _zoomAt(Offset point, double zoom) {
+    _focus = point - _size.center(Offset.zero);
+    widget.zoom?._to(zoom);
+    _focus = Offset.zero;
+  }
+
+  void _zoomed() {
+    final part = 1 / (widget.zoom?.value ?? 1);
+    if (!_size.isEmpty) {
+      final span = widget.camera.span;
+      final by = (_partTarget - part) * span / _size.height;
+      final aside =
+          _asideTarget +
+          Offset(_focus.dx * by, -_focus.dy * by / math.cos(_pitch));
+      // Never past the edge of the whole view.
+      final up = (1 - part) * span / 2;
+      final across = up * _size.width / _size.height;
+      _asideTarget = Offset(
+        aside.dx.clamp(-across, across),
+        aside.dy.clamp(-up, up),
+      );
+    }
+    _partTarget = part;
+    if (_still) {
+      _part = _partTarget;
+      _aside = _asideTarget;
+    }
+    _keepTicking();
     _draw();
   }
 
@@ -285,14 +406,15 @@ class _AvatarViewState extends State<AvatarView>
     final ratio = MediaQuery.devicePixelRatioOf(context);
     final view = LayoutBuilder(
       builder: (context, constraints) {
-        _resized(constraints.biggest, ratio);
+        _size = constraints.biggest;
+        _resized(_size, ratio);
         return RepaintBoundary(
           child: CustomPaint(
             size: Size.infinite,
             painter: _AvatarPainter(
               _picture,
               shadow: widget.turnable
-                  ? (camera: widget.camera, pitch: () => _pitch)
+                  ? (camera: _camera, aside: () => _aside.dx)
                   : null,
             ),
           ),
@@ -302,7 +424,14 @@ class _AvatarViewState extends State<AvatarView>
     if (!widget.turnable) return view;
     return MouseRegion(
       cursor: SystemMouseCursors.grab,
-      child: GestureDetector(onPanUpdate: _drag, child: view),
+      child: Listener(
+        onPointerSignal: _wheel,
+        child: GestureDetector(
+          onScaleStart: (_) => _pinchedFrom = widget.zoom?.value ?? 1,
+          onScaleUpdate: _drag,
+          child: view,
+        ),
+      ),
     );
   }
 }
@@ -311,19 +440,20 @@ class _AvatarPainter extends CustomPainter {
   _AvatarPainter(this.picture, {this.shadow}) : super(repaint: picture);
 
   final ValueNotifier<ui.Image?> picture;
-  final ({AvatarCamera camera, double Function() pitch})? shadow;
+  final ({AvatarCamera Function() camera, double Function() aside})? shadow;
 
   @override
   void paint(Canvas canvas, Size size) {
     final image = picture.value;
     if (image == null) return;
-    if (shadow case (:final camera, :final pitch)) {
+    if (shadow case (camera: final cameraNow, :final aside)) {
+      final camera = cameraNow();
       final scale = size.height / camera.span;
-      final tilt = pitch();
+      final tilt = camera.pitch;
       if (tilt > -0.05) {
         final Vec3(:y) = camera.lookAt;
         final centre = Offset(
-          size.width / 2,
+          size.width / 2 - aside() * scale,
           size.height / 2 + y * scale * math.cos(tilt),
         );
         final spot = Rect.fromCenter(

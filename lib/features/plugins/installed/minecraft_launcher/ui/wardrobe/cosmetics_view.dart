@@ -30,6 +30,7 @@ class CosmeticsView extends StatefulWidget {
     required this.trying,
     required this.onTry,
     required this.padding,
+    this.mannequin,
   });
 
   final CosmeticCatalogue catalogue;
@@ -45,6 +46,9 @@ class CosmeticsView extends StatefulWidget {
   /// Tries something on, or with null stops.
   final ValueChanged<(Cosmetic, WornItem)?> onTry;
   final EdgeInsets padding;
+
+  /// The player, or null for [wardrobeMannequin].
+  final Mannequin? mannequin;
 
   @override
   State<CosmeticsView> createState() => _CosmeticsViewState();
@@ -107,6 +111,7 @@ class _CosmeticsViewState extends State<CosmeticsView> {
         cosmetic: cosmetic,
         variant: item.variant,
         hand: item.hand,
+        mannequin: widget.mannequin,
         moving: true,
       ),
     );
@@ -312,6 +317,7 @@ class _CosmeticsViewState extends State<CosmeticsView> {
             cosmetic: cosmetic,
             variant: variant,
             hand: hand,
+            mannequin: widget.mannequin,
             moving: hovering,
           ),
           bottom: cosmetic.slot != CosmeticSlot.gloves
@@ -523,7 +529,7 @@ class _RarityChip extends StatelessWidget {
   }
 }
 
-/// One cosmetic on the mannequin, from its best side.
+/// One cosmetic on the player or the mannequin, from its best side.
 class CosmeticPicture extends StatefulWidget {
   const CosmeticPicture({
     super.key,
@@ -531,12 +537,16 @@ class CosmeticPicture extends StatefulWidget {
     required this.cosmetic,
     required this.variant,
     this.hand,
+    this.mannequin,
     this.moving = false,
   });
   final CosmeticCatalogue catalogue;
   final Cosmetic cosmetic;
   final String variant;
   final GloveHand? hand;
+
+  /// The player, or null for [wardrobeMannequin].
+  final Mannequin? mannequin;
   final bool moving;
 
   @override
@@ -551,7 +561,7 @@ class _CosmeticPictureState extends State<CosmeticPicture> {
   @override
   void initState() {
     super.initState();
-    wardrobeMannequin.addListener(_rebuildModel);
+    wardrobeMannequin.addListener(_mannequinLoaded);
     _load();
   }
 
@@ -560,15 +570,20 @@ class _CosmeticPictureState extends State<CosmeticPicture> {
     super.didUpdateWidget(old);
     if (old.variant != widget.variant) {
       _load();
-    } else if (old.hand != widget.hand) {
+    } else if (old.hand != widget.hand ||
+        old.mannequin != widget.mannequin) {
       _rebuildModel();
     }
   }
 
   @override
   void dispose() {
-    wardrobeMannequin.removeListener(_rebuildModel);
+    wardrobeMannequin.removeListener(_mannequinLoaded);
     super.dispose();
+  }
+
+  void _mannequinLoaded() {
+    if (widget.mannequin == null) _rebuildModel();
   }
 
   void _rebuildModel() {
@@ -576,8 +591,8 @@ class _CosmeticPictureState extends State<CosmeticPicture> {
     if (!mounted || texture == null) return;
     setState(() {
       _model = AvatarModel(
-        skin: wardrobeMannequin.value,
-        slim: false,
+        skin: widget.mannequin?.skin ?? wardrobeMannequin.value,
+        slim: widget.mannequin?.slim ?? false,
         worn: [WornCosmetic(widget.cosmetic, texture, hand: widget.hand)],
       );
     });

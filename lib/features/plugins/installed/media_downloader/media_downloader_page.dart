@@ -221,7 +221,6 @@ class _MediaDownloaderPageState extends State<MediaDownloaderPage> {
         mode: _mode == DownloadMode.video ? 'Video' : 'Audio',
         detail: detail,
         completedAt: DateTime.now(),
-        source: 'YouTube',
       );
       await _historyStore.add(entry);
       await _loadHistory();

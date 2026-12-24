@@ -2,6 +2,6 @@
   "required": true,
   "package": "cc.lumaapp.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["AbstractStringWidgetMixin", "AbstractWidgetMixin", "AvatarRendererMixin", "AvatarRenderStateMixin", "CameraMixin", "ElytraModelMixin", "EmoteCameraMixin", "EmoteMouseMixin", "GuiGraphicsMixin", "GuiMixin", "GuiRendererMixin", "GuiTextMixin", "HudMixin", "HumanoidModelMixin", "KeyboardHandlerMixin", "MouseHandlerMixin", "PanoramaMixin", "SelectionListMixin", "StringWidgetMixin", "TabButtonMixin"],
+  "client": ["AbstractStringWidgetMixin", "AbstractWidgetMixin", "AvatarRendererMixin", "AvatarRenderStateMixin", "CameraMixin", "ElytraModelMixin", "EmoteCameraMixin", "EmoteMouseMixin", "GuiGraphicsMixin", "GuiMixin", "GuiRendererMixin", "GuiTextMixin", "HudMixin", "HumanoidModelMixin", "KeyboardHandlerMixin", "MinecraftMixin", "MouseHandlerMixin", "PanoramaMixin", "ScreenMixin", "ScreenshotMixin", "SelectionListMixin", "StringWidgetMixin", "TabButtonMixin", "TextInputManagerMixin"],
   "injectors": { "defaultRequire": 1 }
 }

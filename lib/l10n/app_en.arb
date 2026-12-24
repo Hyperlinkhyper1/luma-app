@@ -2757,7 +2757,7 @@
   "pluginNameGroceriesList": "Groceries List",
   "pluginNameMachineLearning": "Machine Learning",
   "pluginNameMindMap": "Mind Map",
-  "pluginNameMinecraftLauncher": "Minecraft Launcher",
+  "pluginNameMinecraftLauncher": "LumaMC Launcher",
   "pluginNameMoodJournal": "Mood Journal",
   "pluginNameNfcTagEditor": "NFC Tag Editor",
   "pluginNamePriceTracker": "Price Tracker",
@@ -3265,8 +3265,8 @@
   "luminaSignIn": "Sign in to your luma account to use Lumina.",
   "luminaUnavailable": "Your Lumina could not be loaded.",
   "luminaPacksHeader": "LUMINA",
-  "luminaPacksBody": "The moon coin that buys cosmetics and emotes in the Minecraft launcher. It never expires.",
-  "luminaPacksBodyWithBalance": "The moon coin that buys cosmetics and emotes in the Minecraft launcher. You have {balance}. It never expires.",
+  "luminaPacksBody": "The moon coin that buys cosmetics and emotes in the LumaMC Launcher. It never expires.",
+  "luminaPacksBodyWithBalance": "The moon coin that buys cosmetics and emotes in the LumaMC Launcher. You have {balance}. It never expires.",
   "@luminaPacksBodyWithBalance": {
     "placeholders": {
       "balance": {
@@ -6184,7 +6184,7 @@
   "homeChoosePlugin": "Choose a plugin",
   "homeInstallPluginFirst": "Install a plugin from the marketplace first.",
   "homeChooseInstance": "Choose an instance",
-  "homeCreateInstanceFirst": "Create an instance in Minecraft Launcher first.",
+  "homeCreateInstanceFirst": "Create an instance in LumaMC Launcher first.",
   "homeStockSymbolInput": "Stock symbol (blank for all holdings)",
   "homeTimerMinutesInput": "Timer minutes (1–1440)",
   "homeRepositoryInput": "Repository: owner/name (blank for all)",
@@ -6213,7 +6213,7 @@
       }
     }
   },
-  "homeMinecraftAddAccount": "Add an account in Minecraft Launcher first.",
+  "homeMinecraftAddAccount": "Add an account in LumaMC Launcher first.",
   "homeLaunchFailed": "Launch failed: {error}",
   "@homeLaunchFailed": {
     "placeholders": {
@@ -13868,7 +13868,152 @@
   "mcMsAuthNoMinecraft": "This Microsoft account does not own Minecraft.",
   "mcMsAuthAppNotApproved": "Mojang hasn’t approved this version of luma for Microsoft sign-in yet. Nothing is wrong with your account, and signing in again won’t help.",
   "mcPlayWithTitle": "Play with",
-  "mcPlayWithHint": "The Minecraft Launcher uses its own sign-in, so it works even when luma can’t sign you in. luma sets up the instance there and opens it, and you press Play. Play time, logs and joining a world or server straight away don’t work this way.",
+  "mcPlayWithHint": "Choose which launcher signs you in and starts the game.",
+  "mcPlayWithLumaHint": "luma signs you in and starts the game itself.",
+  "mcPlayWithOfficialHint": "The Minecraft Launcher uses its own sign-in, so it works even when luma can’t sign you in. luma sets up the instance there and opens it, and you press Play. Play time, logs and joining a world or server straight away don’t work this way.",
+  "mcPlayWithHiddenHint": "{launcher} starts the game with its own sign-in, and its own window stays closed. The first time you press Play, luma moves the instance’s files to {launcher}. Choose luma again and they move back, which can take a moment. luma doesn’t record play time or logs this way.",
+  "@mcPlayWithHiddenHint": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcPlayWithWindowHint": "{launcher} starts the game with its own sign-in. Its window opens too, and the Luma Client doesn’t come along. The first time you press Play, luma moves the instance’s files to {launcher}. Choose luma again and they move back, which can take a moment. luma doesn’t record play time or logs this way.",
+  "@mcPlayWithWindowHint": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcPlayWithByHandHint": "{launcher} can’t be started from outside with an instance. luma moves the instance’s files there and opens it, and you press Play. The Luma Client doesn’t come along. Choose luma again and the files move back, which can take a moment. luma doesn’t record play time or logs this way.",
+  "@mcPlayWithByHandHint": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherSettingUp": "Setting up {name} in {launcher}…",
+  "@mcOtherSettingUp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherStarted": "{launcher} is starting {name}.",
+  "@mcOtherStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherOpened": "Opening {launcher}. Choose “{name} (luma)” there and press Play.",
+  "@mcOtherOpened": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherMissing": "{launcher} isn’t installed or hasn’t been opened yet. Open it once and sign in, or choose another launcher in the launcher’s settings.",
+  "@mcOtherMissing": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherStartFailed": "The instance is ready, but luma couldn’t open {launcher}. Open it yourself and press Play.",
+  "@mcOtherStartFailed": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherCloseFirst": "Close {launcher} completely, also next to the clock, and try again. While it’s open it doesn’t notice changes.",
+  "@mcOtherCloseFirst": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherElsewhere": "This instance plays from {path}, which isn’t a folder of {launcher}. Play it with luma, or with the launcher it came from.",
+  "@mcOtherElsewhere": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherInUse": "The files of {name} are still in use. Close the game and try again.",
+  "@mcOtherInUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherWaiting": "Waiting for {launcher} to install Minecraft. If it asks something, confirm it there.",
+  "@mcOtherWaiting": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherNotAdded": "{launcher} didn’t finish adding the instance, so nothing was moved. Check there what went wrong and press Play again.",
+  "@mcOtherNotAdded": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcOtherUnreadable": "luma couldn’t read the instances of {launcher}, so it changed nothing.",
+  "@mcOtherUnreadable": {
+    "placeholders": {
+      "launcher": {
+        "type": "String"
+      }
+    }
+  },
+  "mcMovingBack": "Moving {name} back to luma…",
+  "@mcMovingBack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcMovingBackFailed": "Not back in luma yet: {names}. {reason} luma tries again when you press Play.",
+  "@mcMovingBackFailed": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "mcOfficialMissing": "The Minecraft Launcher isn’t installed or hasn’t been opened yet. Get it from minecraft.net, open it once and sign in.",
   "mcOfficialCloseFirst": "Close the Minecraft Launcher and press Play again. It only picks up changes when it starts.",
   "mcOfficialUnreadable": "luma couldn’t read the Minecraft Launcher’s list of installations, so it changed nothing.",
@@ -14032,7 +14177,7 @@
   "minecraftLauncherTabServers": "Servers",
   "minecraftLauncherTabSettings": "Settings",
   "minecraftLauncherNotWindowsTitle": "Not available on this platform",
-  "minecraftLauncherNotWindowsSubtitle": "Minecraft Launcher currently only supports Windows.",
+  "minecraftLauncherNotWindowsSubtitle": "LumaMC Launcher currently only supports Windows.",
   "minecraftLauncherOfflineNeedsMicrosoft": "Sign in with a Microsoft account that owns Minecraft first. Offline profiles are for playing without a connection afterwards, not a replacement for that.",
   "minecraftLauncherCloudBackups": "Cloud backups",
   "minecraftLauncherBackedUpCount": "{count} backed up",
@@ -22380,7 +22525,7 @@
   "syncCollectionSteamTools": "Steam Tools",
   "syncCollectionServerTycoon": "Server Tycoon",
   "syncCollectionRecipeBook": "Recipe book",
-  "syncCollectionMinecraftLauncher": "Minecraft launcher",
+  "syncCollectionMinecraftLauncher": "LumaMC Launcher",
   "syncCollectionUsage": "Usage",
   "syncCollectionFreeSketch": "Free Sketch",
   "syncCollectionSmartHomePresets": "Smart Home presets",
@@ -30623,6 +30768,37 @@
     }
   },
   "mcOverviewBestDay": "Best day",
+  "mcWorldManage": "Manage world",
+  "mcWorldTabMap": "Map",
+  "mcWorldTabManage": "Manage",
+  "mcWorldOverworld": "Overworld",
+  "mcWorldTheEnd": "The End",
+  "mcWorldMapSpawn": "World spawn",
+  "mcWorldMapYou": "You",
+  "mcWorldMapGoYou": "Go to where you are",
+  "mcWorldMapGoSpawn": "Go to the world spawn",
+  "mcWorldMapDrawing": "Drawing the map…",
+  "mcWorldMapEmpty": "No map yet",
+  "mcWorldMapEmptyHint": "The map shows the places you have been. Play this world first.",
+  "mcWorldGameMode": "Game mode",
+  "mcWorldGameModeHint": "Changes the mode of the world and your own.",
+  "mcWorldDifficulty": "Difficulty",
+  "mcWorldDifficultyPeaceful": "Peaceful",
+  "mcWorldDifficultyEasy": "Easy",
+  "mcWorldDifficultyNormal": "Normal",
+  "mcWorldDifficultyHard": "Hard",
+  "mcWorldDifficultyLocked": "Locked in this world.",
+  "mcWorldHardcore": "Hardcore",
+  "mcWorldCommands": "Allow commands",
+  "mcWorldCommandsHint": "Lets you use commands such as /gamemode and /time.",
+  "mcWorldAbout": "About this world",
+  "mcWorldSeedLabel": "Seed",
+  "mcWorldVersion": "Last opened with",
+  "mcWorldSize": "Size on disk",
+  "mcWorldLastPlayed": "Last played",
+  "mcWorldFolder": "Folder",
+  "mcWorldInUse": "This world is open in the game. Leave it there first.",
+  "mcWorldUnreadable": "The settings of this world could not be read.",
   "mcWorldSettings": "World settings",
   "mcWorldBrowseDataPacks": "Browse data packs",
   "mcWorldDataPacksFor": "Data packs for {world}",

@@ -8,13 +8,14 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 
 /** Makes any cover a small square PNG, the only kind of picture the game itself reads. */
-final class Covers {
+public final class Covers {
 	private static final int SIDE = 192;
 
 	private Covers() {
 	}
 
-	static byte[] small(byte[] encoded) {
+	/** Empty when it isn't a picture Java can read. */
+	public static byte[] small(byte[] encoded) {
 		try {
 			BufferedImage cover = ImageIO.read(new ByteArrayInputStream(encoded));
 			if (cover == null) {

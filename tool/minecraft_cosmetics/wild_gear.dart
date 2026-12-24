@@ -6,13 +6,6 @@ import 'studio.dart';
 
 const _head = AvatarBone.head;
 
-/// Leaves lying over each other, one tone for each.
-Paint _leaves(List<int> tones, {int seed = 0}) => (side, x, y, w, h) {
-  final leaf = noise((x + y ~/ 2) ~/ 2, y ~/ 2, seed + side.index * 5);
-  final fine = noise(x, y, seed + side.index);
-  return shade(oneOf(tones, leaf * 0.8 + fine * 0.2), 0.94 + fine * 0.12);
-};
-
 /// A flower that gives light: petals around a bright heart.
 Paint _bloom(int petals, int heart) => (side, x, y, w, h) {
   final dx = (x + 0.5 - w / 2).abs() / (w / 2);
@@ -215,87 +208,50 @@ final wildGear = [
     },
     build: (s, c) {
       final tones = [
-        shade(c[0], 0.6),
-        shade(c[0], 0.82),
-        c[0],
-        shade(c[0], 1.18),
+        shade(c[0], 0.5),
+        shade(c[0], 0.86),
+        mix(c[0], 0xFFC8FF8C, 0.14),
+        mix(c[0], 0xFFC8FF8C, 0.42),
         c[1],
-        shade(c[0], 0.94),
       ];
-      final cover = _leaves(tones, seed: 3);
+      // Leaves two texels long, lying either way.
+      int leaf(int x, int y, int seed) {
+        final along = noise(x ~/ 3, y ~/ 3, seed) > 0.5;
+        final n = noise(along ? x ~/ 2 : x, along ? y : y ~/ 2, seed + 1);
+        return n < 0.2
+            ? tones[0]
+            : n < 0.45
+            ? tones[1]
+            : n < 0.7
+            ? tones[2]
+            : n < 0.88
+            ? tones[3]
+            : tones[4];
+      }
+
       return [
         CosmeticPart(
           bone: _head,
-          pivot: const [0, 31, 0],
-          turn: const [-3, 0, 3],
           cubes: [
-            s.box(
-              -4.7,
-              30.8,
-              -4.7,
-              9.4,
-              3.4,
-              9.4,
-              layered(
-                cover,
-                (side, x, y, w, h) => around.contains(side) && y >= h - 3
-                    ? shade(c[2], (y == h - 3 ? 1.12 : 0.9) + (x % 3) * 0.06)
-                    : null,
-              ),
-              detail: 1.7,
-            ),
-            s.box(-3.4, 34.2, -3.4, 6.8, 0.8, 6.8, cover, detail: 1.7),
+            s.box(-5, 30.6, -5, 10, 2.7, 10, (side, x, y, w, h) {
+              if (side == Side.top) return leaf(x, y, 3);
+              if (side == Side.bottom) return clear;
+              if (y == h - 1) return shade(c[2], x.isEven ? 1 : 0.86);
+              final n = noise(girth(side, x, w, w), y, 5);
+              return n > 0.86 ? tones[4] : tones[n < 0.4 ? 1 : 2 + y % 2];
+            }),
             // The brim is nothing but leaves, so its edge is not straight.
-            s.box(-7.6, 30.4, -7.6, 15.2, 0.6, 15.2, (side, x, y, w, h) {
+            s.box(-8, 30.4, -8, 16, 0.4, 16, (side, x, y, w, h) {
               if (side != Side.top && side != Side.bottom) return clear;
-              final dx = (x + 0.5 - w / 2).abs(), dy = (y + 0.5 - h / 2).abs();
-              final out = math.max(dx, dy) + math.min(dx, dy) * 0.34;
-              final long = w / 2 + 0.6 + noise(x ~/ 2, y ~/ 2, 6) * 3.2;
-              if (out > long || math.max(dx, dy) > w / 2 - noise(x, y, 9)) {
+              final dx = math.max(x, w - 1 - x) - w ~/ 2;
+              final dy = math.max(y, h - 1 - y) - h ~/ 2;
+              final far = math.max(dx, dy), near = math.min(dx, dy);
+              if (far == 7 && (x + y).isEven) return clear;
+              if (far == 7 && near > 4 || near == 6 && (x + y).isOdd) {
                 return clear;
               }
-              final tone = side == Side.bottom ? 0.7 : 1.0;
-              return shade(cover(Side.top, x, y, w, h), tone);
-            }, detail: 1.4),
-          ],
-          parts: [
-            for (final (turn, out, dip) in const [
-              (20.0, 6.0, 16.0),
-              (95.0, 6.4, 22.0),
-              (150.0, 6.0, 12.0),
-              (215.0, 6.2, 24.0),
-              (300.0, 6.4, 14.0),
-            ])
-              CosmeticPart(
-                pivot: const [0, 30.8, 0],
-                turn: [0, turn, 0],
-                parts: [
-                  CosmeticPart(
-                    pivot: [0, 30.8, out],
-                    turn: [dip, 0, 0],
-                    waves: [wave(MotionAxis.rx, 5, 2.6, turn / 360)],
-                    cubes: [
-                      s.box(-1.1, 30.7, out, 2.2, 0.25, 2.8, (
-                        side,
-                        x,
-                        y,
-                        w,
-                        h,
-                      ) {
-                        if (side != Side.top && side != Side.bottom) {
-                          return clear;
-                        }
-                        final from = (x + 0.5 - w / 2).abs();
-                        if (from > (h - y) * 0.7) return clear;
-                        return shade(
-                          turn > 200 ? c[1] : c[0],
-                          from < 0.6 ? 0.8 : 1.12,
-                        );
-                      }, detail: 2),
-                    ],
-                  ),
-                ],
-              ),
+              return leaf(x, side == Side.top ? y : h - 1 - y, 9);
+            }),
           ],
         ),
       ];
@@ -318,103 +274,99 @@ final wildGear = [
       'rose': [0xFF5B8F4A, 0xFF5A3630, 0xFFF0659C, 0xFFFFE9B0],
     },
     build: (s, c) {
-      final tones = leafTones(c[0]);
+      final key = {
+        'g': shade(c[0], 0.72),
+        'G': c[0],
+        'L': mix(c[0], 0xFFC8D020, 0.28),
+        'b': shade(c[1], 0.72),
+        'B': c[1],
+      };
+      // High over the forehead, low at the temples.
+      const front = [
+        '....LG..',
+        '..LgLG..',
+        'gbGLb..G',
+        'g......L',
+        '........',
+      ];
+      const right = [
+        'g.......',
+        'GgGbBg.g',
+        'gLgGbLgG',
+        'LG.gLgGg',
+        'g...G..L',
+      ];
+      const left = ['.......G', 'gGLgbGgL', 'GgBbgLGg', 'LgG.Lg.G', '.G...g..'];
+      const back = ['..gG....', 'GgLGgbgG', 'gBbgLGgL', 'Lg.G..Gg', '...g....'];
+      final flame = {'o': shade(c[2], 0.72), 'O': c[2], 'y': c[3], 's': c[1]};
       return [
         CosmeticPart(
           bone: _head,
           cubes: [
             s.box(
               -4,
-              27.4,
+              26.9,
               -4,
               8,
-              4.4,
+              5,
               8,
-              (side, x, y, w, h) {
-                if (!around.contains(side)) return clear;
-                final a = girth(side, x, w, w);
-                // It dips over the forehead and hangs lower at the ears.
-                final low = side == Side.front ? 1 : 5;
-                final top = 1 + (blotches(a, 1, 4, 2) * 2.4).floor();
-                final end = top + 2 + noise(a ~/ 2, 5, 3) * low;
-                if (y < top || y > end) return clear;
-                if (y == top + 1 && noise(a, 2, 6) > 0.62) {
-                  return shade(c[1], 0.8 + noise(a, y, 2) * 0.5);
-                }
-                return oneOf(tones, noise(a, y, 4));
-              },
-              grow: 0.7,
-              detail: 2,
+              drawn(
+                const {
+                  Side.front: front,
+                  Side.right: right,
+                  Side.left: left,
+                  Side.back: back,
+                },
+                key,
+                (side, x, y, w, h) => clear,
+              ),
+              grow: 0.72,
             ),
           ],
           parts: [
-            // The flower at the temple lights up.
+            // The flower at the temple hangs down and gives light.
             CosmeticPart(
-              pivot: const [-5, 29.4, 1.6],
+              pivot: const [-5, 30, 0.5],
               waves: [wave(MotionAxis.rx, 6, 3.2)],
               cubes: [
-                s.box(-5.3, 28.2, 1.3, 0.6, 1.8, 0.6, cloth(c[1]), detail: 1.5),
                 s.box(
-                  -5.9,
-                  25.6,
-                  0.2,
-                  1.2,
-                  2.8,
-                  2.8,
-                  _bloom(c[2], c[3]),
-                  detail: 2,
-                  glow: true,
-                ),
-                s.box(
-                  -5.65,
-                  24.8,
-                  1.1,
+                  -5.5,
+                  25,
+                  -1,
                   0.7,
-                  0.9,
-                  1,
-                  (side, x, y, w, h) => shade(c[2], 0.8),
+                  5,
+                  3,
+                  (side, x, y, w, h) => side == Side.right || side == Side.left
+                      ? drawing(
+                              const ['.o.', '.y.', 'oyO', 'OOO', '.oo'],
+                              flame,
+                              x,
+                              y,
+                            ) ??
+                            clear
+                      : clear,
                   glow: true,
                 ),
               ],
             ),
-            for (final (x, y, z) in const [
-              (3.2, 29.6, 4.5),
-              (-2.2, 30.4, 4.6),
-              (4.5, 28.4, -1.6),
-              (0.6, 29.2, -5.3),
-            ])
-              CosmeticPart(
-                cubes: [
-                  s.box(
-                    x,
-                    y,
-                    z,
-                    0.9,
-                    0.9,
-                    0.9,
-                    (side, x, y, w, h) => shade(c[3], x + y == 0 ? 1.3 : 0.94),
-                    detail: 2,
-                    glow: true,
-                  ),
-                ],
-              ),
-            // A sprig stands up at the back.
-            for (final (x, tilt) in const [(2.2, -16.0), (3.2, -40.0)])
-              CosmeticPart(
-                pivot: [x, 31, -3.4],
-                turn: [-14, 0, tilt],
-                waves: [wave(MotionAxis.rz, 5, 2.9, tilt / 90)],
-                cubes: [
-                  s.box(x - 0.9, 31, -3.5, 1.8, 3.2, 0.3, (side, x, y, w, h) {
-                    final from = (x + 0.5 - w / 2).abs();
-                    if (side != Side.front && side != Side.back) return clear;
-                    if (from > math.min(y + 0.7, h - y + 0.3)) return clear;
-                    return from < 0.6
-                        ? shade(tilt < -20 ? c[2] : c[0], 0.74)
-                        : shade(tilt < -20 ? c[2] : c[0], 1.1);
-                  }, detail: 2),
-                ],
-              ),
+            // One more stands up at the back.
+            CosmeticPart(
+              pivot: const [2.6, 31.6, -4.4],
+              turn: const [-6, 0, -8],
+              waves: [wave(MotionAxis.rz, 4, 2.9)],
+              cubes: [
+                s.box(
+                  1.8,
+                  31.4,
+                  -4.6,
+                  2,
+                  2,
+                  0.5,
+                  (side, x, y, w, h) => flame[y == 0 && x == 0 ? 'O' : 'o']!,
+                  glow: true,
+                ),
+              ],
+            ),
           ],
         ),
       ];
@@ -437,63 +389,92 @@ final wildGear = [
       'coral': [0xFFD9523F, 0xFFFFE08A],
     },
     build: (s, c) {
-      Paint hide(int seed) => (side, x, y, w, h) {
-        final n = blotches(x, y, 2.6, seed + side.index);
-        final fine = noise(x, y, seed + side.index);
-        final tone = n < 0.3 ? 0.6 : (n < 0.62 ? 0.86 : 1.12);
-        return shade(c[0], tone + fine * 0.12 - y / h * 0.1);
+      final skin = [
+        shade(c[0], 0.5),
+        shade(c[0], 0.82),
+        mix(c[0], c[1], 0.2),
+        mix(c[0], c[1], 0.36),
+      ];
+      final key = {
+        'k': skin[0],
+        'd': skin[1],
+        's': skin[2],
+        'l': skin[3],
+        'm': c[1],
+        'c': mix(c[0], c[1], 0.55),
       };
-      // Spots of light, small and large.
-      int? spots(Side side, int x, int y) {
-        for (var i = 0; i < 6; i++) {
-          final sx = (noise(i, side.index, 3) * 13).floor();
-          final sy = (noise(i, side.index, 9) * 13).floor() + 1;
-          final size = i.isEven ? 2 : 1;
-          if (x >= sx && x < sx + size && y >= sy && y < sy + size + 1) {
-            return shade(c[1], y == sy ? 1.3 : 0.95);
-          }
-        }
-        return null;
-      }
-
-      final body = layered(hide(2), (side, x, y, w, h) {
-        if (side != Side.front) return null;
-        // Two big eyes, wide apart.
-        final from = x < w / 2 ? x - 1 : w - 2 - x;
-        final row = y - (h - 7);
-        if (from < 0 || from > 3 || row < 0 || row > 3) return null;
-        if ((from == 0 || from == 3) && (row == 0 || row == 3)) return null;
-        if (from == 1 && row == 1) return 0xFFFFFFFF;
-        return row == 3 || from == 0 ? shade(c[1], 0.8) : 0xFF10202C;
-      });
+      const front = [
+        'dsslllssls',
+        'ssllssslll',
+        'kkkslllkks',
+        'mmsslsldmm',
+        'mmdslssdmm',
+        'mmslssdsmm',
+        'ccsdssslcc',
+        'sdssdsssds',
+        'dssdssdssd',
+        'sdssssdssd',
+      ];
+      const right = [
+        'dmmddsdsdd',
+        'kmmdsddkds',
+        'ddsdkddsds',
+        'kddsddsskk',
+        'dkdddsdsdd',
+        'ddkdmdsdds',
+        'kddkmddsds',
+        'kkddddsdsd',
+        'dkkdddddds',
+        'kdkddkdsdd',
+      ];
+      const left = [
+        'sdsdsddmmd',
+        'dsddkddmmk',
+        'ssdsddsdkd',
+        'kkssddsddk',
+        'ddmdsdddkd',
+        'sdmddsddkd',
+        'dsddsdkddk',
+        'ddsdsdddkk',
+        'sddddddkkd',
+        'dsdkddkdkd',
+      ];
+      final glowing = {key['m'], key['c']};
+      final hide = drawn(
+        const {Side.front: front, Side.right: right, Side.left: left},
+        key,
+        patches([skin[0], skin[1], skin[2], skin[2]], seed: 4),
+      );
       CosmeticPart tentacle(int i) => CosmeticPart(
         pivot: const [0, 32, 0],
-        turn: [0, i * 45.0 + 22.5, 0],
+        turn: [0, i * 45.0 + 20, 0],
         parts: [
           CosmeticPart(
             pivot: const [0, 32, 4],
-            turn: [6 + (i % 3) * 5, 0, 0],
-            waves: [wave(MotionAxis.rx, 7, 3.4, i * 0.31)],
-            cubes: [s.box(-0.9, 31.1, 3.4, 1.8, 1.5, 4, hide(12), detail: 1.6)],
-            parts: [
-              CosmeticPart(
-                pivot: const [0, 32, 7.2],
-                turn: [i.isEven ? 16 : -12, 0, 0],
-                waves: [wave(MotionAxis.rx, 11, 3.4, i * 0.31 - 0.12)],
-                cubes: [
-                  s.box(-0.8, 31.2, 7.1, 1.6, 1.3, 1.8, hide(13), detail: 1.6),
-                  s.box(
-                    -0.95,
-                    31.05,
-                    8.7,
-                    1.9,
-                    1.6,
-                    1.6,
-                    light(c[1]),
-                    detail: 1.6,
-                    glow: true,
-                  ),
-                ],
+            turn: [6.0 + (i % 3) * 3, 0, 0],
+            waves: [wave(MotionAxis.rx, 6, 3.4, i * 0.31)],
+            cubes: [
+              s.box(-1.3, 31, 3.6, 2.6, 1.6, 5.4, (side, x, y, w, h) {
+                final out = switch (side) {
+                  Side.top => y,
+                  Side.bottom => h - 1 - y,
+                  Side.left => w - 1 - x,
+                  _ => x,
+                };
+                return skin[(out ~/ 2 + 1).clamp(0, 3)];
+              }),
+              s.box(
+                -1.3,
+                31,
+                9,
+                2.6,
+                1.6,
+                2,
+                (side, x, y, w, h) =>
+                    side == Side.front || side == Side.top && y == 1
+                    ? c[1]
+                    : mix(c[0], c[1], 0.75),
+                glow: true,
               ),
             ],
           ),
@@ -502,52 +483,24 @@ final wildGear = [
       return [
         CosmeticPart(
           bone: _head,
-          pivot: const [0, 31, 0],
-          turn: const [-3, 0, 0],
-          waves: [wave(MotionAxis.rz, 1.6, 3.8)],
           cubes: [
-            s.box(-4.6, 30.9, -4.6, 9.2, 2, 9.2, hide(5), detail: 1.6),
-            s.box(-4.2, 32.6, -4.2, 8.4, 8, 8.4, body, detail: 1.7),
-            s.box(-3.1, 40.6, -3.1, 6.2, 1.4, 6.2, hide(8), detail: 1.7),
+            s.box(-5, 31.4, -5, 10, 10, 10, hide),
             s.box(
-              -4.2,
-              32.6,
-              -4.2,
-              8.4,
-              8,
-              8.4,
-              (side, x, y, w, h) =>
-                  side == Side.front && y > h - 8 || side == Side.bottom
-                  ? clear
-                  : spots(side, x, y) ?? clear,
-              grow: 0.05,
-              detail: 1.7,
+              -5,
+              31.4,
+              -5,
+              10,
+              10,
+              10,
+              (side, x, y, w, h) {
+                final color = hide(side, x, y, w, h);
+                return glowing.contains(color) ? color : clear;
+              },
+              grow: 0.04,
               glow: true,
             ),
           ],
-          parts: [
-            for (var i = 0; i < 8; i++) tentacle(i),
-            // Fins at the top.
-            ...s.pair(
-              CosmeticPart(
-                pivot: const [3, 41, 0],
-                turn: const [0, 0, 14],
-                waves: [wave(MotionAxis.rz, 9, 2.6)],
-                cubes: [
-                  s.box(3, 38.4, -0.2, 3, 4.4, 0.5, (side, x, y, w, h) {
-                    if (side == Side.front || side == Side.back) {
-                      final out = side == Side.front ? x : w - 1 - x;
-                      if ((y - h * 0.45).abs() > (w - out) * 0.85) return clear;
-                      return out > w - 3
-                          ? shade(c[1], 0.9)
-                          : hide(4)(side, x, y, w, h);
-                    }
-                    return clear;
-                  }, detail: 2),
-                ],
-              ),
-            ),
-          ],
+          parts: [for (var i = 0; i < 8; i++) tentacle(i)],
         ),
       ];
     },
@@ -569,19 +522,50 @@ final wildGear = [
       'night': [0xFF3B3844, 0xFFB58AA6],
     },
     build: (s, c) {
-      Paint pelt(int seed) => (side, x, y, w, h) {
-        final n = blotches(x, y, 2, seed + side.index);
-        final fine = noise(x, y, seed + side.index);
-        final tone = side == Side.top ? 1.1 : 1.02 - y / h * 0.2;
-        return shade(c[0], tone + (n < 0.3 ? -0.14 : 0) + (fine - 0.5) * 0.12);
+      final pelt = [
+        mix(c[0], 0xFF5A4228, 0.4),
+        mix(c[0], 0xFF5A4228, 0.2),
+        c[0],
+        mix(c[0], c[1], 0.1),
+        mix(c[0], c[1], 0.22),
+      ];
+      Paint fluff(int seed) => (side, x, y, w, h) {
+        final n = noise(x, y, seed + side.index * 5);
+        if (side == Side.top) return pelt[n > 0.8 ? 1 : 3];
+        // Darker spots towards the bottom.
+        final low = h < 3 ? 0.0 : y / (h - 1);
+        if (n < 0.1 + low * 0.18) return pelt[low > 0.8 ? 0 : 1];
+        return pelt[n > 0.88 ? 4 : 2];
       };
-      Paint ear(int seed, {bool tip = false}) =>
-          layered(pelt(seed), (side, x, y, w, h) {
-            if (side != Side.front) return null;
-            final top = tip ? 1 : 0;
-            if (x == 0 || x == w - 1 || y < top) return null;
-            return shade(c[1], 1.02 - (x == 1 ? 0.12 : 0) - y * 0.01);
-          });
+      final inside = [
+        c[1],
+        mix(c[1], 0xFFFFFFFF, 0.3),
+        mix(c[1], 0xFFFFFFFF, 0.42),
+      ];
+      CosmeticPart ear(double x, bool left) => CosmeticPart(
+        pivot: [x + 1.5, 32.4, -0.4],
+        turn: [0, 0, left ? -2 : 2],
+        waves: [
+          wave(MotionAxis.rx, 3, 3.1, left ? 0.3 : 0),
+          wave(MotionAxis.rz, 1.6, 4.3, left ? 0.2 : 0),
+        ],
+        cubes: [
+          s.box(
+            x,
+            32.4,
+            -1.4,
+            3,
+            9,
+            2,
+            layered(fluff(left ? 12 : 11), (side, x, y, w, h) {
+              if (side != Side.front || y == 0) return null;
+              if (y == h - 1) return x == 0 ? null : inside[0];
+              if (x == (left ? 2 : 0)) return null;
+              return inside[noise(x, y, 3) > 0.75 ? 0 : 1 + y % 5 ~/ 4];
+            }),
+          ),
+        ],
+      );
       return [
         CosmeticPart(
           bone: _head,
@@ -593,71 +577,16 @@ final wildGear = [
               8,
               8,
               8,
-              layered(pelt(3), (side, x, y, w, h) {
+              layered(fluff(3), (side, x, y, w, h) {
                 if (side == Side.bottom) return clear;
                 if (side != Side.front) return null;
-                final rim = x == 0 || x == w - 1 || y <= 1 || y == h - 1;
+                final rim = x == 0 || x == w - 1 || y == 0 || y == h - 1;
                 return rim ? null : clear;
               }),
-              grow: 0.68,
-              detail: 1.6,
-            ),
-            // A fluffy edge around the face.
-            s.box(-4.9, 24, 4.3, 1.1, 7.4, 1, pelt(6), detail: 1.6),
-            s.box(3.8, 24, 4.3, 1.1, 7.4, 1, pelt(7), detail: 1.6),
-            s.box(-4.9, 31.2, 4.2, 9.8, 1.6, 1.2, pelt(8), detail: 1.6),
-          ],
-          parts: [
-            CosmeticPart(
-              pivot: const [-2.4, 32.4, -0.4],
-              turn: const [-5, 0, 5],
-              waves: [
-                wave(MotionAxis.rx, 3.4, 3.1),
-                wave(MotionAxis.rz, 2, 4.3),
-              ],
-              cubes: [
-                s.box(
-                  -3.8,
-                  32.4,
-                  -1.1,
-                  2.8,
-                  8.6,
-                  1.4,
-                  ear(11, tip: true),
-                  detail: 1.6,
-                ),
-              ],
-            ),
-            // This one never stays up.
-            CosmeticPart(
-              pivot: const [2.4, 32.4, -0.4],
-              turn: const [-3, 0, -8],
-              waves: [
-                wave(MotionAxis.rx, 3, 3.4, 0.3),
-                wave(MotionAxis.rz, 2, 4.7, 0.2),
-              ],
-              cubes: [s.box(1, 32.4, -1.1, 2.8, 5, 1.4, ear(12), detail: 1.6)],
-              parts: [
-                CosmeticPart(
-                  pivot: const [2.4, 37.3, 0.2],
-                  turn: const [58, 0, 0],
-                  waves: [wave(MotionAxis.rx, 7, 2.6, 0.4)],
-                  cubes: [
-                    s.box(
-                      1.05,
-                      37,
-                      -1.05,
-                      2.7,
-                      4,
-                      1.3,
-                      ear(13, tip: true),
-                      detail: 1.6,
-                    ),
-                  ],
-                ),
-              ],
+              grow: 0.72,
             ),
           ],
+          parts: [ear(-3.9, false), ear(0.9, true)],
         ),
       ];
     },
@@ -679,151 +608,122 @@ final wildGear = [
       'grey': [0xFFC4C6CF, 0xFF7E4BB0, 0xFF7FE0D0, 0xFFF08FB4, 0xFF7C5B3C],
     },
     build: (s, c) {
-      final wool = fur(c[0], seed: 5);
-      // Bands of diamonds, all the way over the head.
-      int woven(int along, int row) {
-        final band = row % 7;
-        if (band == 0) return c[3];
-        if (band == 1 || band == 6) return c[2];
-        final near = (along % 6 - 3).abs() + (band - 3.5).abs();
-        if (near < 1.6) return c[2];
-        return near < 2.7 ? c[3] : c[1];
-      }
-
-      Paint wicker() => (side, x, y, w, h) {
-        if (side == Side.top) {
-          final rim = x == 0 || y == 0 || x == w - 1 || y == h - 1;
-          return shade(c[4], rim ? 1.22 : 0.92 + (x + y) % 2 * 0.1);
+      final key = {
+        'w': c[0],
+        'W': mix(c[0], 0xFFFFFFFF, 0.24),
+        'v': shade(c[0], 0.84),
+        'n': mix(c[0], 0xFF6A3E1C, 0.55),
+        'p': mix(c[0], 0xFFC07850, 0.42),
+        'k': 0xFF241C1C,
+        'b': c[1],
+        'B': shade(c[1], 0.7),
+        'y': c[2],
+        'Y': shade(c[2], 0.8),
+        'r': c[3],
+        'R': shade(c[3], 0.6),
+        'o': mix(c[2], c[4], 0.6),
+      };
+      // The llama looks out over your eyes, its cheeks down beside them.
+      const face = [
+        'WwwwwwwW',
+        'wwwwwwww',
+        'wnnwwnnw',
+        'wkwwwwkw',
+        'wwwwwwww',
+        'w......w',
+        'p......p',
+        '........',
+      ];
+      // A blanket for the caravan, from the back of the head to the front.
+      const right = [
+        'yYboBbob',
+        'rRyoBBob',
+        'BYyobBBo',
+        'yBoYbByo',
+        'oywobByo',
+        'wpw.BbB.',
+        'wwp.yYo.',
+        '.w..Rrr.',
+      ];
+      const top = [
+        'ybbyybby',
+        'boYrrYob',
+        'oooooooo',
+        'bBbbbbBb',
+        'oyooooyo',
+        'bbBbbBbb',
+        'oooooooo',
+        'bbbbbbbb',
+      ];
+      const back = [
+        'ybYbbYby',
+        'rRrrrrRr',
+        'YBybbyBY',
+        'yoByyBoy',
+        'owwyywwo',
+        'wpwwwwpw',
+        'wwpwwpww',
+        '.w.ww.w.',
+      ];
+      Paint bag() => (side, x, y, w, h) {
+        if (side == Side.top) return mix(c[4], c[2], 0.1);
+        if (side == Side.front && x == w ~/ 2 && y > 0) {
+          return shade(c[4], 0.7);
         }
-        if (y == 1) return shade(c[4], 0.6);
-        if (side == Side.front && (x - (w - 1) / 2).abs() < 1 && y == 2) {
-          return shade(c[2], 1.1);
-        }
-        return shade(c[4], ((x ~/ 2 + y).isEven ? 1.06 : 0.82) - y * 0.02);
+        return shade(c[4], (x + side.index).isEven ? 0.94 : 0.86);
       };
       return [
         CosmeticPart(
           bone: _head,
           cubes: [
+            s.box(-4, 24, -4, 8, 8, 8, (side, x, y, w, h) {
+              final (rows, at) = switch (side) {
+                Side.right => (right, x),
+                Side.left => (right, w - 1 - x),
+                Side.top => (top, x),
+                Side.back => (back, x),
+                _ => (const <String>[], x),
+              };
+              return drawing(rows, key, at, y) ?? clear;
+            }, grow: 0.74),
             s.box(
               -4,
-              26,
-              -4,
+              24,
+              3.9,
               8,
-              6,
               8,
-              (side, x, y, w, h) {
-                if (side == Side.front || side == Side.bottom) return clear;
-                if (side == Side.top) {
-                  return cloth(woven(x, y), grain: 0.04)(side, x, y, w, h);
+              0.7,
+              drawn(const {Side.front: face}, key, (side, x, y, w, h) {
+                if (side == Side.bottom || side == Side.front) return clear;
+                if (side == Side.back) {
+                  return drawing(face, key, w - 1 - x, y) == null
+                      ? clear
+                      : key['v']!;
                 }
-                // Threads hang from the edge.
-                if (y >= h - 2) return x.isEven ? c[3] : clear;
-                return cloth(woven(x, y + 2), grain: 0.04)(side, x, y, w, h);
-              },
-              grow: 0.76,
-              detail: 1.7,
-            ),
-            // The llama looks out over your eyes.
-            s.box(
-              -4.5,
-              29.1,
-              3.5,
-              9,
-              4.6,
-              2.2,
-              layered(wool, (side, x, y, w, h) {
-                if (side != Side.front) return null;
-                final from = x < w / 2 ? x : w - 1 - x;
-                if (y == 3 && from >= 1 && from <= 4) return shade(c[0], 0.7);
-                if (y >= 4 && y <= 5 && from >= 2 && from <= 3) {
-                  return y == 4 && from == 2 ? 0xFFFFFFFF : 0xFF241A20;
-                }
-                return null;
+                if (y > 6) return clear;
+                return side == Side.top ? key['w']! : key['v']!;
               }),
-              detail: 1.9,
+              grow: 0.78,
             ),
             s.box(
-              -1.8,
-              28.9,
-              5.5,
-              3.6,
-              2.7,
-              2.2,
-              layered(cloth(shade(c[0], 1.12), grain: 0.03), (
-                side,
-                x,
-                y,
-                w,
-                h,
-              ) {
-                if (side != Side.front) return null;
-                final from = x < w / 2 ? x : w - 1 - x;
-                if (y == 1 && from == 1) return 0xFF4A3230;
-                if (y == 3 && from > 0) return shade(c[0], 0.55);
-                return y < 2 && from > 1 ? shade(c[0], 0.78) : null;
-              }),
-              detail: 1.9,
-            ),
-            // Curls on its forehead.
-            s.box(
-              -2.4,
-              33.2,
-              3.2,
-              4.8,
-              1.3,
-              2.2,
-              fur(shade(c[0], 1.1), seed: 9),
-              detail: 1.8,
+              -2,
+              27.4,
+              5.2,
+              4,
+              2.6,
+              3,
+              drawn(
+                const {
+                  Side.front: ['kWWk', 'WnnW', 'wnnW'],
+                },
+                key,
+                (side, x, y, w, h) => side == Side.top ? key['w']! : key['v']!,
+              ),
             ),
           ],
           parts: [
             ...s.pair(
-              CosmeticPart(
-                pivot: const [3.4, 33.2, 4],
-                turn: const [0, 0, -16],
-                waves: [wave(MotionAxis.rz, 5, 2.7)],
-                cubes: [
-                  s.box(
-                    2.7,
-                    33,
-                    3.6,
-                    1.5,
-                    2.8,
-                    1,
-                    layered(
-                      wool,
-                      (side, x, y, w, h) =>
-                          side == Side.front && x > 0 && x < w - 1 && y > 0
-                          ? 0xFFDCA79C
-                          : null,
-                    ),
-                    detail: 2,
-                  ),
-                ],
-              ),
-            ),
-            ...s.pair(
-              CosmeticPart(
-                cubes: [
-                  s.box(0.6, 32.6, -3.8, 3.8, 3, 4.6, wicker(), detail: 1.9),
-                ],
-              ),
-            ),
-            ...s.pair(
-              CosmeticPart(
-                pivot: const [5, 27.6, 1.6],
-                waves: [
-                  wave(MotionAxis.rx, 9, 2.4),
-                  wave(MotionAxis.rz, 4, 3.3),
-                ],
-                cubes: [
-                  s.box(4.75, 24.4, 1.1, 0.9, 2.9, 0.9, (side, x, y, w, h) {
-                    if (y == 0) return c[2];
-                    return shade(c[3], x.isEven ? 1.1 : 0.86);
-                  }, detail: 2),
-                ],
-              ),
+              CosmeticPart(cubes: [s.box(0.7, 32.6, -1.6, 3.4, 3, 3, bag())]),
             ),
           ],
         ),

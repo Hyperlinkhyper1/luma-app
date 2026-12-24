@@ -30,6 +30,7 @@ class EmotesView extends StatelessWidget {
     required this.playing,
     required this.onPlay,
     required this.padding,
+    this.mannequin,
   });
 
   final CosmeticCatalogue catalogue;
@@ -43,15 +44,21 @@ class EmotesView extends StatelessWidget {
   final ValueChanged<Emote?> onPlay;
   final EdgeInsets padding;
 
-  static McSkin? _cachedSkin;
+  /// The player, or null for [wardrobeMannequin].
+  final Mannequin? mannequin;
+
+  static Mannequin? _cachedFor;
   static AvatarModel? _cachedModel;
 
-  static AvatarModel _modelFor(McSkin skin) {
-    if (identical(_cachedSkin, skin) && _cachedModel != null) {
+  static AvatarModel _modelFor(Mannequin mannequin) {
+    if (_cachedFor == mannequin && _cachedModel != null) {
       return _cachedModel!;
     }
-    _cachedSkin = skin;
-    return _cachedModel = AvatarModel(skin: skin, slim: false);
+    _cachedFor = mannequin;
+    return _cachedModel = AvatarModel(
+      skin: mannequin.skin,
+      slim: mannequin.slim,
+    );
   }
 
   void _toggleOnWheel(BuildContext context, Emote emote, bool on) {
@@ -105,7 +112,7 @@ class EmotesView extends StatelessWidget {
     return ValueListenableBuilder<McSkin>(
       valueListenable: wardrobeMannequin,
       builder: (context, skin, _) {
-        final model = _modelFor(skin);
+        final model = _modelFor(mannequin ?? (skin: skin, slim: false));
         return ListenableBuilder(
           listenable: store,
           builder: (context, _) {

@@ -3,6 +3,7 @@ package cc.lumaapp.client.data;
 import cc.lumaapp.client.LumaClient;
 import cc.lumaapp.client.scene.Season;
 import cc.lumaapp.client.scene.Weather;
+import cc.lumaapp.client.screenshot.ScreenshotSize;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
@@ -30,6 +31,8 @@ public final class ClientConfig {
 	/** Sharing was switched off, and the server still has to hear it. */
 	public boolean takeBackOutfit = false;
 	public boolean widgets = true;
+	/** The game's own menus in a panel, rather than over the whole window. */
+	public boolean compactMenus = true;
 	public boolean multiplayerTab = false;
 	/** luma's settings in place of the game's, from the main menu and the pause menu. */
 	public boolean ownSettings = true;
@@ -37,6 +40,7 @@ public final class ClientConfig {
 	public @Nullable Season season;
 	public Weather weather = Weather.SEASON;
 	public float zoomStrength = 4;
+	public ScreenshotSize screenshotSize = ScreenshotSize.WINDOW;
 	public float hudSize = 1;
 	public float hudBackground = 0.55F;
 	public int hudColor = 0;
@@ -82,6 +86,9 @@ public final class ClientConfig {
 					}
 					if (read.weather == null) {
 						read.weather = Weather.SEASON;
+					}
+					if (read.screenshotSize == null) {
+						read.screenshotSize = ScreenshotSize.WINDOW;
 					}
 					read.hud.values().removeIf(java.util.Objects::isNull);
 					read.serversJoined.values().removeIf(java.util.Objects::isNull);

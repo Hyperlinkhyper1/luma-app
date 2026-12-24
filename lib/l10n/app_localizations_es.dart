@@ -5411,7 +5411,7 @@ class LEs extends L {
   String get pluginNameMindMap => 'Mapa mental';
 
   @override
-  String get pluginNameMinecraftLauncher => 'Lanzador de Minecraft';
+  String get pluginNameMinecraftLauncher => 'LumaMC Launcher';
 
   @override
   String get pluginNameMoodJournal => 'Diario de ánimo';
@@ -10469,7 +10469,7 @@ class LEs extends L {
 
   @override
   String get homeCreateInstanceFirst =>
-      'Crea primero una instancia en Lanzador de Minecraft.';
+      'Crea primero una instancia en LumaMC Launcher.';
 
   @override
   String get homeStockSymbolInput =>
@@ -10526,7 +10526,7 @@ class LEs extends L {
 
   @override
   String get homeMinecraftAddAccount =>
-      'Añade primero una cuenta en Lanzador de Minecraft.';
+      'Añade primero una cuenta en LumaMC Launcher.';
 
   @override
   String homeLaunchFailed(String error) {
@@ -22586,7 +22586,95 @@ class LEs extends L {
 
   @override
   String get mcPlayWithHint =>
+      'Elige qué launcher inicia tu sesión y abre el juego.';
+
+  @override
+  String get mcPlayWithLumaHint =>
+      'luma inicia tu sesión y abre el juego por sí mismo.';
+
+  @override
+  String get mcPlayWithOfficialHint =>
       'El Minecraft Launcher tiene su propio inicio de sesión, así que funciona aunque luma no pueda iniciar tu sesión. luma prepara allí la instancia y lo abre, y tú pulsas Jugar. El tiempo de juego, los registros y entrar directamente en un mundo o servidor no funcionan así.';
+
+  @override
+  String mcPlayWithHiddenHint(String launcher) {
+    return '$launcher abre el juego con su propio inicio de sesión y su ventana se queda cerrada. La primera vez que pulsas Jugar, luma mueve los archivos de la instancia a $launcher. Si vuelves a elegir luma, regresan, lo que puede tardar un momento. Así luma no registra el tiempo de juego ni los registros.';
+  }
+
+  @override
+  String mcPlayWithWindowHint(String launcher) {
+    return '$launcher abre el juego con su propio inicio de sesión. También se abre su ventana, y el Luma Client no se incluye. La primera vez que pulsas Jugar, luma mueve los archivos de la instancia a $launcher. Si vuelves a elegir luma, regresan, lo que puede tardar un momento. Así luma no registra el tiempo de juego ni los registros.';
+  }
+
+  @override
+  String mcPlayWithByHandHint(String launcher) {
+    return '$launcher no se puede abrir desde fuera con una instancia. luma mueve allí los archivos de la instancia y lo abre, y tú pulsas Jugar. El Luma Client no se incluye. Si vuelves a elegir luma, los archivos regresan, lo que puede tardar un momento. Así luma no registra el tiempo de juego ni los registros.';
+  }
+
+  @override
+  String mcOtherSettingUp(String name, String launcher) {
+    return 'Preparando $name en $launcher…';
+  }
+
+  @override
+  String mcOtherStarted(String name, String launcher) {
+    return '$launcher está iniciando $name.';
+  }
+
+  @override
+  String mcOtherOpened(String name, String launcher) {
+    return 'Abriendo $launcher. Elige allí «$name (luma)» y pulsa Jugar.';
+  }
+
+  @override
+  String mcOtherMissing(String launcher) {
+    return '$launcher no está instalado o nunca se ha abierto. Ábrelo una vez e inicia sesión, o elige otro launcher en los ajustes del launcher.';
+  }
+
+  @override
+  String mcOtherStartFailed(String launcher) {
+    return 'La instancia está lista, pero luma no pudo abrir $launcher. Ábrelo tú y pulsa Jugar.';
+  }
+
+  @override
+  String mcOtherCloseFirst(String launcher) {
+    return 'Cierra $launcher por completo, también junto al reloj, e inténtalo de nuevo. Mientras está abierto no detecta los cambios.';
+  }
+
+  @override
+  String mcOtherElsewhere(String path, String launcher) {
+    return 'Esta instancia se juega desde $path, que no es una carpeta de $launcher. Juégala con luma o con el launcher del que viene.';
+  }
+
+  @override
+  String mcOtherInUse(String name) {
+    return 'Los archivos de $name siguen en uso. Cierra el juego e inténtalo de nuevo.';
+  }
+
+  @override
+  String mcOtherWaiting(String launcher) {
+    return 'Esperando a que $launcher instale Minecraft. Si pregunta algo, confírmalo allí.';
+  }
+
+  @override
+  String mcOtherNotAdded(String launcher) {
+    return '$launcher no terminó de añadir la instancia, así que no se movió nada. Mira allí qué falló y pulsa Jugar otra vez.';
+  }
+
+  @override
+  String mcOtherUnreadable(String launcher) {
+    return 'luma no pudo leer las instancias de $launcher, así que no cambió nada.';
+  }
+
+  @override
+  String mcMovingBack(String name) {
+    return 'Devolviendo $name a luma…';
+  }
+
+  @override
+  String mcMovingBackFailed(String names, String reason) {
+    return 'Aún no han vuelto a luma: $names. $reason luma lo intentará de nuevo cuando pulses Jugar.';
+  }
 
   @override
   String get mcOfficialMissing =>
@@ -22745,7 +22833,7 @@ class LEs extends L {
 
   @override
   String get minecraftLauncherNotWindowsSubtitle =>
-      'Minecraft Launcher solo es compatible con Windows por el momento.';
+      'LumaMC Launcher solo es compatible con Windows por el momento.';
 
   @override
   String get minecraftLauncherOfflineNeedsMicrosoft =>
@@ -35314,7 +35402,7 @@ class LEs extends L {
   String get syncCollectionRecipeBook => 'Libro de recetas';
 
   @override
-  String get syncCollectionMinecraftLauncher => 'Lanzador de Minecraft';
+  String get syncCollectionMinecraftLauncher => 'LumaMC Launcher';
 
   @override
   String get syncCollectionUsage => 'Uso';
@@ -52045,6 +52133,103 @@ class LEs extends L {
 
   @override
   String get mcOverviewBestDay => 'Mejor día';
+
+  @override
+  String get mcWorldManage => 'Gestionar mundo';
+
+  @override
+  String get mcWorldTabMap => 'Mapa';
+
+  @override
+  String get mcWorldTabManage => 'Gestionar';
+
+  @override
+  String get mcWorldOverworld => 'Superficie';
+
+  @override
+  String get mcWorldTheEnd => 'El End';
+
+  @override
+  String get mcWorldMapSpawn => 'Punto de aparición del mundo';
+
+  @override
+  String get mcWorldMapYou => 'Tú';
+
+  @override
+  String get mcWorldMapGoYou => 'Ir a donde estás';
+
+  @override
+  String get mcWorldMapGoSpawn => 'Ir al punto de aparición';
+
+  @override
+  String get mcWorldMapDrawing => 'Dibujando el mapa…';
+
+  @override
+  String get mcWorldMapEmpty => 'Aún no hay mapa';
+
+  @override
+  String get mcWorldMapEmptyHint =>
+      'El mapa muestra los lugares en los que has estado. Juega primero en este mundo.';
+
+  @override
+  String get mcWorldGameMode => 'Modo de juego';
+
+  @override
+  String get mcWorldGameModeHint => 'Cambia el modo del mundo y el tuyo.';
+
+  @override
+  String get mcWorldDifficulty => 'Dificultad';
+
+  @override
+  String get mcWorldDifficultyPeaceful => 'Pacífico';
+
+  @override
+  String get mcWorldDifficultyEasy => 'Fácil';
+
+  @override
+  String get mcWorldDifficultyNormal => 'Normal';
+
+  @override
+  String get mcWorldDifficultyHard => 'Difícil';
+
+  @override
+  String get mcWorldDifficultyLocked => 'Bloqueada en este mundo.';
+
+  @override
+  String get mcWorldHardcore => 'Extremo';
+
+  @override
+  String get mcWorldCommands => 'Permitir comandos';
+
+  @override
+  String get mcWorldCommandsHint =>
+      'Permite usar comandos como /gamemode y /time.';
+
+  @override
+  String get mcWorldAbout => 'Sobre este mundo';
+
+  @override
+  String get mcWorldSeedLabel => 'Semilla';
+
+  @override
+  String get mcWorldVersion => 'Abierto por última vez con';
+
+  @override
+  String get mcWorldSize => 'Tamaño en disco';
+
+  @override
+  String get mcWorldLastPlayed => 'Última partida';
+
+  @override
+  String get mcWorldFolder => 'Carpeta';
+
+  @override
+  String get mcWorldInUse =>
+      'Este mundo está abierto en el juego. Sal de él primero.';
+
+  @override
+  String get mcWorldUnreadable =>
+      'No se pudieron leer los ajustes de este mundo.';
 
   @override
   String get mcWorldSettings => 'Ajustes del mundo';

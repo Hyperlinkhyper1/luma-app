@@ -2,12 +2,15 @@ package cc.lumaapp.client.test;
 
 import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.hud.HudModule;
+import cc.lumaapp.client.media.SongTest;
+import cc.lumaapp.client.packs.DownloadPacksTest;
 import cc.lumaapp.client.menu.ClientSettingsScreen;
 import cc.lumaapp.client.menu.GameMenu;
 import cc.lumaapp.client.menu.LumaTitleScreen;
 import cc.lumaapp.client.scene.Look;
 import cc.lumaapp.client.scene.SceneRenderer;
 import cc.lumaapp.client.scene.Season;
+import cc.lumaapp.client.screenshot.ScreenshotSize;
 import cc.lumaapp.client.wardrobe.WardrobeTest;
 import cc.lumaapp.client.scene.Weather;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -37,8 +40,28 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			SettingsTest.fromMenu(context);
 			return;
 		}
+		if (only.equals("packs")) {
+			DownloadPacksTest.fromMenu(context);
+			return;
+		}
+		if (only.equals("modrinth")) {
+			DownloadPacksTest.live(context);
+			return;
+		}
+		if (only.equals("menus")) {
+			MenusTest.fromMenu(context);
+			return;
+		}
 		if (only.equals("stats")) {
 			StatsTest.fromMenu(context);
+			return;
+		}
+		if (only.equals("screenshots")) {
+			ScreenshotsTest.fromMenu(context);
+			ScreenshotSizeTest.take(context, ScreenshotSize.ULTRA_HD, "size-menu");
+			try (var world = context.worldBuilder().create()) {
+				ScreenshotSizeTest.inWorld(context);
+			}
 			return;
 		}
 		if (only.equals("editor")) {
@@ -46,6 +69,13 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 				overlay(context);
 				context.runOnClient(client -> client.gui.setScreen(null));
 				context.waitTicks(5);
+			}
+			return;
+		}
+		if (only.equals("song")) {
+			SongTest.fromMenu(context);
+			try (var world = context.worldBuilder().create()) {
+				SongTest.inWorld(context);
 			}
 			return;
 		}
@@ -65,6 +95,7 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			picture(context, "menu-" + tabs[i]);
 		}
 		StatsTest.fromMenu(context);
+		ScreenshotsTest.fromMenu(context);
 		context.setScreen(TitleScreen::new);
 		context.waitTicks(5);
 		tipOverPanel(context);
@@ -76,11 +107,16 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		context.setScreen(TitleScreen::new);
 		context.waitTicks(5);
 		SettingsTest.fromMenu(context);
+		DownloadPacksTest.fromMenu(context);
+		MenusTest.fromMenu(context);
 		if (only.equals("menu")) {
 			return;
 		}
 		try (var world = context.worldBuilder().create()) {
 			overlay(context);
+			context.runOnClient(client -> client.gui.setScreen(null));
+			SongTest.inWorld(context);
+			ScreenshotSizeTest.inWorld(context);
 			context.setScreen(() -> new PauseScreen(true));
 			context.waitTicks(20);
 			picture(context, "pause");
