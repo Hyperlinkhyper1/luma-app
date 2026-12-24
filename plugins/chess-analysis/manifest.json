@@ -1,0 +1,38 @@
+{
+  "id": "chess-analysis",
+  "name": "Chess Analysis",
+  "description": "Paste a chess.com game link and Stockfish shows every mistake, the better move and how accurate both players were.",
+  "icon": "castle",
+  "category": "Games",
+  "tags": [
+    "Games",
+    "Chess",
+    "Education"
+  ],
+  "free": true,
+  "version": "1.0.0",
+  "details": "Paste the link of a finished chess.com game, live or daily, and luma puts it on the board. Stockfish then goes over every position and grades each move, from great to blunder.\n\nStep through the game with the buttons or the arrow keys. An arrow shows the best move, a graph shows where the game turned, and both players get an accuracy score. Choose a quick, normal or deep analysis. You can also paste a PGN, from any site.\n\nThe analysis runs on your own device, and only the game itself comes from chess.com. Analyzed games stay on this device, so you can open them again without a connection. On Linux, install Stockfish first.",
+  "screenshots": [],
+  "i18n": {
+    "nl": {
+      "name": "Schaakanalyse",
+      "description": "Plak een partijlink van chess.com en Stockfish toont elke fout, de betere zet en hoe nauwkeurig beide spelers waren.",
+      "details": "Plak de link van een afgelopen partij op chess.com, live of dagelijks, en luma zet hem op het bord. Stockfish bekijkt daarna elke stelling en beoordeelt elke zet, van geweldig tot blunder.\n\nLoop door de partij met de knoppen of de pijltjestoetsen. Een pijl toont de beste zet, een grafiek laat zien waar de partij kantelde en beide spelers krijgen een score voor nauwkeurigheid. Kies een snelle, normale of grondige analyse. Je kunt ook een PGN plakken, van elke site.\n\nDe analyse draait op je eigen apparaat en alleen de partij zelf komt van chess.com. Geanalyseerde partijen blijven op dit apparaat, zodat je ze zonder verbinding weer kunt openen. Installeer op Linux eerst Stockfish."
+    },
+    "fr": {
+      "name": "Analyse d’échecs",
+      "description": "Collez un lien de partie chess.com et Stockfish montre chaque erreur, le meilleur coup et la précision des deux joueurs.",
+      "details": "Collez le lien d’une partie chess.com terminée, en direct ou par correspondance, et luma la place sur l’échiquier. Stockfish examine ensuite chaque position et note chaque coup, de très bon à gaffe.\n\nParcourez la partie avec les boutons ou les flèches du clavier. Une flèche montre le meilleur coup, un graphique montre où la partie a basculé, et chaque joueur reçoit un score de précision. Choisissez une analyse rapide, normale ou approfondie. Vous pouvez aussi coller un PGN de n’importe quel site.\n\nL’analyse se fait sur votre appareil, et seule la partie vient de chess.com. Les parties analysées restent sur cet appareil et se rouvrent sans connexion. Sous Linux, installez d’abord Stockfish."
+    },
+    "es": {
+      "name": "Análisis de ajedrez",
+      "description": "Pega un enlace de partida de chess.com y Stockfish muestra cada error, la mejor jugada y la precisión de ambos jugadores.",
+      "details": "Pega el enlace de una partida terminada de chess.com, en vivo o diaria, y luma la pone en el tablero. Después, Stockfish revisa cada posición y valora cada jugada, de genial a error grave.\n\nRecorre la partida con los botones o las teclas de flecha. Una flecha muestra la mejor jugada, un gráfico muestra dónde cambió la partida y cada jugador recibe una puntuación de precisión. Elige un análisis rápido, normal o profundo. También puedes pegar un PGN de cualquier sitio.\n\nEl análisis se hace en tu dispositivo y solo la partida viene de chess.com. Las partidas analizadas se quedan en este dispositivo y se pueden abrir sin conexión. En Linux, instala antes Stockfish."
+    },
+    "zh": {
+      "name": "国际象棋分析",
+      "description": "粘贴 chess.com 对局链接，Stockfish 会显示每个失误、更好的着法以及双方的准确率。",
+      "details": "粘贴 chess.com 上已结束对局（实时或通信对局）的链接，luma 会将其摆上棋盘。随后 Stockfish 会检查每个局面并为每步棋评级，从妙着到漏着。\n\n用按钮或方向键逐步浏览对局。箭头显示最佳着法，曲线显示局势的转折点，双方都会得到准确率评分。可选择快速、标准或深入分析，也可以粘贴任意网站的 PGN。\n\n分析在你自己的设备上进行，只有对局本身来自 chess.com。分析过的对局保存在本设备上，无需联网即可再次打开。在 Linux 上请先安装 Stockfish。"
+    }
+  }
+}

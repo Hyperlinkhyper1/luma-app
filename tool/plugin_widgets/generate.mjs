@@ -35,6 +35,7 @@ const PLUGINS = [
   'calculator',
   'calendar',
   'card-wallet',
+  'chess-analysis',
   'city-planner',
   'cloud-files',
   'data-management',

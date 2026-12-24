@@ -26,6 +26,7 @@ import '../features/plugins/installed/calendar/calendar_page.dart';
 import '../features/plugins/installed/cloud_files/cloud_files_page.dart';
 import '../features/plugins/installed/card_wallet/card_wallet_page.dart';
 import '../features/plugins/installed/errands/errands_page.dart';
+import '../features/plugins/installed/chess_analysis/chess_analysis_page.dart';
 import '../features/plugins/installed/city_planner/city_planner_page.dart';
 import '../features/plugins/installed/file_tree/file_tree_page.dart';
 import '../features/plugins/installed/gallery/gallery_page.dart';
@@ -1089,6 +1090,7 @@ class _AppShellState extends State<AppShell> {
     'map-maker' => const MapMakerPage(),
     'transport-tracker' => const TransportTrackerPage(),
     'alerts-112' => const Alerts112Page(),
+    'chess-analysis' => const ChessAnalysisPage(),
     'city-planner' => const CityPlannerPage(),
     'mood-journal' => const MoodJournalPage(),
     'text-library' => const TextLibraryPage(),

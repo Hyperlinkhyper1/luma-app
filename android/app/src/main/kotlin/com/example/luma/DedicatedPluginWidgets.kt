@@ -13,6 +13,7 @@ class BulletinBoardPluginWidget : PluginWidgetProvider("bulletin-board")
 class CalculatorPluginWidget : PluginWidgetProvider("calculator")
 class CalendarPluginWidget : PluginWidgetProvider("calendar")
 class CardWalletPluginWidget : PluginWidgetProvider("card-wallet")
+class ChessAnalysisPluginWidget : PluginWidgetProvider("chess-analysis")
 class CityPlannerPluginWidget : PluginWidgetProvider("city-planner")
 class CloudFilesPluginWidget : PluginWidgetProvider("cloud-files")
 class DataManagementPluginWidget : PluginWidgetProvider("data-management")
@@ -68,6 +69,7 @@ internal object DedicatedPluginWidgets {
         "calculator" to CalculatorPluginWidget::class.java,
         "calendar" to CalendarPluginWidget::class.java,
         "card-wallet" to CardWalletPluginWidget::class.java,
+        "chess-analysis" to ChessAnalysisPluginWidget::class.java,
         "city-planner" to CityPlannerPluginWidget::class.java,
         "cloud-files" to CloudFilesPluginWidget::class.java,
         "data-management" to DataManagementPluginWidget::class.java,
@@ -122,6 +124,7 @@ internal object DedicatedPluginWidgets {
         "calculator" to R.drawable.plugin_widget_preview_calculator,
         "calendar" to R.drawable.plugin_widget_preview_calendar,
         "card-wallet" to R.drawable.plugin_widget_preview_card_wallet,
+        "chess-analysis" to R.drawable.plugin_widget_preview_chess_analysis,
         "city-planner" to R.drawable.plugin_widget_preview_city_planner,
         "cloud-files" to R.drawable.plugin_widget_preview_cloud_files,
         "data-management" to R.drawable.plugin_widget_preview_data_management,
@@ -176,6 +179,7 @@ internal object DedicatedPluginWidgets {
         "calculator" to R.string.plugin_widget_name_calculator,
         "calendar" to R.string.plugin_widget_name_calendar,
         "card-wallet" to R.string.plugin_widget_name_card_wallet,
+        "chess-analysis" to R.string.plugin_widget_name_chess_analysis,
         "city-planner" to R.string.plugin_widget_name_city_planner,
         "cloud-files" to R.string.plugin_widget_name_cloud_files,
         "data-management" to R.string.plugin_widget_name_data_management,

@@ -13,6 +13,7 @@
     <string name="plugin_widget_name_calculator">Calculator</string>
     <string name="plugin_widget_name_calendar">Calendar</string>
     <string name="plugin_widget_name_card_wallet">Card Wallet</string>
+    <string name="plugin_widget_name_chess_analysis">Chess Analysis</string>
     <string name="plugin_widget_name_city_planner">City Planner</string>
     <string name="plugin_widget_name_cloud_files">Cloud Files</string>
     <string name="plugin_widget_name_data_management">Data Management</string>

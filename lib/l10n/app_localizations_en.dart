@@ -51886,4 +51886,154 @@ class LEn extends L {
 
   @override
   String get robotArenaError => 'The fight could not be started';
+
+  @override
+  String get pluginNameChessAnalysis => 'Chess Analysis';
+
+  @override
+  String get chessTitle => 'Analyze a chess.com game';
+
+  @override
+  String get chessIntro =>
+      'Paste the link of a finished game. Stockfish checks every move on this device.';
+
+  @override
+  String get chessInputLabel => 'Game link or PGN';
+
+  @override
+  String get chessAnalyze => 'Analyze';
+
+  @override
+  String get chessAnalyzeAgain => 'Analyze again';
+
+  @override
+  String get chessDepthQuick => 'Quick';
+
+  @override
+  String get chessDepthNormal => 'Normal';
+
+  @override
+  String get chessDepthDeep => 'Deep';
+
+  @override
+  String get chessRecent => 'Analyzed games';
+
+  @override
+  String get chessRecentEmpty => 'Games you analyze are kept here.';
+
+  @override
+  String get chessFetching => 'Getting the game from chess.com…';
+
+  @override
+  String chessAnalyzing(int percent) {
+    return 'Analyzing: $percent%';
+  }
+
+  @override
+  String get chessAccuracy => 'Accuracy';
+
+  @override
+  String get chessWhite => 'White';
+
+  @override
+  String get chessBlack => 'Black';
+
+  @override
+  String get chessGradeGreat => 'Great';
+
+  @override
+  String get chessGradeBest => 'Best';
+
+  @override
+  String get chessGradeExcellent => 'Excellent';
+
+  @override
+  String get chessGradeGood => 'Good';
+
+  @override
+  String get chessGradeForced => 'Forced';
+
+  @override
+  String get chessGradeInaccuracy => 'Inaccuracy';
+
+  @override
+  String get chessGradeMistake => 'Mistake';
+
+  @override
+  String get chessGradeBlunder => 'Blunder';
+
+  @override
+  String chessBestWas(String move) {
+    return 'Best was $move';
+  }
+
+  @override
+  String get chessBestLine => 'Best line from here';
+
+  @override
+  String get chessStartPosition => 'Starting position';
+
+  @override
+  String get chessFirstMove => 'First position';
+
+  @override
+  String get chessPreviousMove => 'Previous move';
+
+  @override
+  String get chessNextMove => 'Next move';
+
+  @override
+  String get chessLastMove => 'Last position';
+
+  @override
+  String get chessFlip => 'Flip board';
+
+  @override
+  String get chessOpenOriginal => 'Open on chess.com';
+
+  @override
+  String chessBoardLabel(String move) {
+    return 'Chessboard, $move';
+  }
+
+  @override
+  String get chessGraphLabel => 'Evaluation over the game';
+
+  @override
+  String get chessErrorNotALink =>
+      'That is not a chess.com game link. It looks like chess.com/game/live/123456.';
+
+  @override
+  String get chessErrorBadPgn =>
+      'That PGN has no moves, or one that can’t be played.';
+
+  @override
+  String get chessErrorNotFound => 'chess.com has no game at that link.';
+
+  @override
+  String get chessErrorUnfinished =>
+      'This game is still being played. You can analyze it once it is over.';
+
+  @override
+  String get chessErrorVariant =>
+      'Only standard chess can be analyzed, not variants.';
+
+  @override
+  String get chessErrorRefused =>
+      'chess.com did not give the game. Copy its PGN from the Share menu there and paste that here.';
+
+  @override
+  String get chessErrorOffline =>
+      'chess.com could not be reached. Check your connection.';
+
+  @override
+  String get chessErrorUnreadable =>
+      'luma could not read this game. Copy its PGN on chess.com and paste that here.';
+
+  @override
+  String get chessErrorEngineMissing =>
+      'Stockfish is not installed. Install the “stockfish” package and try again.';
+
+  @override
+  String get chessErrorEngineFailed => 'The chess engine stopped. Try again.';
 }

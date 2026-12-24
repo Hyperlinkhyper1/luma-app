@@ -13,6 +13,7 @@
     <string name="plugin_widget_name_calculator">Rekenmachine</string>
     <string name="plugin_widget_name_calendar">Agenda</string>
     <string name="plugin_widget_name_card_wallet">Kaartportemonnee</string>
+    <string name="plugin_widget_name_chess_analysis">Schaakanalyse</string>
     <string name="plugin_widget_name_city_planner">Stadsplanner</string>
     <string name="plugin_widget_name_cloud_files">Cloudbestanden</string>
     <string name="plugin_widget_name_data_management">Gegevensbeheer</string>

@@ -85308,6 +85308,276 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The fight could not be started'**
   String get robotArenaError;
+
+  /// No description provided for @pluginNameChessAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Chess Analysis'**
+  String get pluginNameChessAnalysis;
+
+  /// No description provided for @chessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze a chess.com game'**
+  String get chessTitle;
+
+  /// No description provided for @chessIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link of a finished game. Stockfish checks every move on this device.'**
+  String get chessIntro;
+
+  /// No description provided for @chessInputLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Game link or PGN'**
+  String get chessInputLabel;
+
+  /// No description provided for @chessAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze'**
+  String get chessAnalyze;
+
+  /// No description provided for @chessAnalyzeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze again'**
+  String get chessAnalyzeAgain;
+
+  /// No description provided for @chessDepthQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick'**
+  String get chessDepthQuick;
+
+  /// No description provided for @chessDepthNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get chessDepthNormal;
+
+  /// No description provided for @chessDepthDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep'**
+  String get chessDepthDeep;
+
+  /// No description provided for @chessRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzed games'**
+  String get chessRecent;
+
+  /// No description provided for @chessRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Games you analyze are kept here.'**
+  String get chessRecentEmpty;
+
+  /// No description provided for @chessFetching.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the game from chess.com…'**
+  String get chessFetching;
+
+  /// No description provided for @chessAnalyzing.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing: {percent}%'**
+  String chessAnalyzing(int percent);
+
+  /// No description provided for @chessAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Accuracy'**
+  String get chessAccuracy;
+
+  /// No description provided for @chessWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get chessWhite;
+
+  /// No description provided for @chessBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get chessBlack;
+
+  /// No description provided for @chessGradeGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'Great'**
+  String get chessGradeGreat;
+
+  /// No description provided for @chessGradeBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get chessGradeBest;
+
+  /// No description provided for @chessGradeExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get chessGradeExcellent;
+
+  /// No description provided for @chessGradeGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get chessGradeGood;
+
+  /// No description provided for @chessGradeForced.
+  ///
+  /// In en, this message translates to:
+  /// **'Forced'**
+  String get chessGradeForced;
+
+  /// No description provided for @chessGradeInaccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Inaccuracy'**
+  String get chessGradeInaccuracy;
+
+  /// No description provided for @chessGradeMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Mistake'**
+  String get chessGradeMistake;
+
+  /// No description provided for @chessGradeBlunder.
+  ///
+  /// In en, this message translates to:
+  /// **'Blunder'**
+  String get chessGradeBlunder;
+
+  /// No description provided for @chessBestWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Best was {move}'**
+  String chessBestWas(String move);
+
+  /// No description provided for @chessBestLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Best line from here'**
+  String get chessBestLine;
+
+  /// No description provided for @chessStartPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting position'**
+  String get chessStartPosition;
+
+  /// No description provided for @chessFirstMove.
+  ///
+  /// In en, this message translates to:
+  /// **'First position'**
+  String get chessFirstMove;
+
+  /// No description provided for @chessPreviousMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous move'**
+  String get chessPreviousMove;
+
+  /// No description provided for @chessNextMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Next move'**
+  String get chessNextMove;
+
+  /// No description provided for @chessLastMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Last position'**
+  String get chessLastMove;
+
+  /// No description provided for @chessFlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip board'**
+  String get chessFlip;
+
+  /// No description provided for @chessOpenOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on chess.com'**
+  String get chessOpenOriginal;
+
+  /// No description provided for @chessBoardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Chessboard, {move}'**
+  String chessBoardLabel(String move);
+
+  /// No description provided for @chessGraphLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluation over the game'**
+  String get chessGraphLabel;
+
+  /// No description provided for @chessErrorNotALink.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a chess.com game link. It looks like chess.com/game/live/123456.'**
+  String get chessErrorNotALink;
+
+  /// No description provided for @chessErrorBadPgn.
+  ///
+  /// In en, this message translates to:
+  /// **'That PGN has no moves, or one that can’t be played.'**
+  String get chessErrorBadPgn;
+
+  /// No description provided for @chessErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'chess.com has no game at that link.'**
+  String get chessErrorNotFound;
+
+  /// No description provided for @chessErrorUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'This game is still being played. You can analyze it once it is over.'**
+  String get chessErrorUnfinished;
+
+  /// No description provided for @chessErrorVariant.
+  ///
+  /// In en, this message translates to:
+  /// **'Only standard chess can be analyzed, not variants.'**
+  String get chessErrorVariant;
+
+  /// No description provided for @chessErrorRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'chess.com did not give the game. Copy its PGN from the Share menu there and paste that here.'**
+  String get chessErrorRefused;
+
+  /// No description provided for @chessErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'chess.com could not be reached. Check your connection.'**
+  String get chessErrorOffline;
+
+  /// No description provided for @chessErrorUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'luma could not read this game. Copy its PGN on chess.com and paste that here.'**
+  String get chessErrorUnreadable;
+
+  /// No description provided for @chessErrorEngineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stockfish is not installed. Install the “stockfish” package and try again.'**
+  String get chessErrorEngineMissing;
+
+  /// No description provided for @chessErrorEngineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The chess engine stopped. Try again.'**
+  String get chessErrorEngineFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -185,6 +185,7 @@ flutter:
     - assets/subway_builder/
     - assets/subway_builder/vendor/
     - assets/alerts_112/
+    - assets/chess_analysis/engine/
     - assets/transport_tracker/
     - assets/transport_tracker/vendor/
     - assets/security/

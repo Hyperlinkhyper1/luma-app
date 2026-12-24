@@ -52520,4 +52520,156 @@ class LFr extends L {
 
   @override
   String get robotArenaError => 'Le combat n\'a pas pu démarrer';
+
+  @override
+  String get pluginNameChessAnalysis => 'Analyse d’échecs';
+
+  @override
+  String get chessTitle => 'Analysez une partie chess.com';
+
+  @override
+  String get chessIntro =>
+      'Collez le lien d’une partie terminée. Stockfish vérifie chaque coup sur cet appareil.';
+
+  @override
+  String get chessInputLabel => 'Lien de la partie ou PGN';
+
+  @override
+  String get chessAnalyze => 'Analyser';
+
+  @override
+  String get chessAnalyzeAgain => 'Analyser à nouveau';
+
+  @override
+  String get chessDepthQuick => 'Rapide';
+
+  @override
+  String get chessDepthNormal => 'Normal';
+
+  @override
+  String get chessDepthDeep => 'Approfondi';
+
+  @override
+  String get chessRecent => 'Parties analysées';
+
+  @override
+  String get chessRecentEmpty =>
+      'Les parties que vous analysez sont conservées ici.';
+
+  @override
+  String get chessFetching => 'Récupération de la partie sur chess.com…';
+
+  @override
+  String chessAnalyzing(int percent) {
+    return 'Analyse : $percent %';
+  }
+
+  @override
+  String get chessAccuracy => 'Précision';
+
+  @override
+  String get chessWhite => 'Blancs';
+
+  @override
+  String get chessBlack => 'Noirs';
+
+  @override
+  String get chessGradeGreat => 'Très bon';
+
+  @override
+  String get chessGradeBest => 'Meilleur';
+
+  @override
+  String get chessGradeExcellent => 'Excellent';
+
+  @override
+  String get chessGradeGood => 'Bon';
+
+  @override
+  String get chessGradeForced => 'Forcé';
+
+  @override
+  String get chessGradeInaccuracy => 'Imprécision';
+
+  @override
+  String get chessGradeMistake => 'Erreur';
+
+  @override
+  String get chessGradeBlunder => 'Gaffe';
+
+  @override
+  String chessBestWas(String move) {
+    return 'Le meilleur coup était $move';
+  }
+
+  @override
+  String get chessBestLine => 'Meilleure suite';
+
+  @override
+  String get chessStartPosition => 'Position de départ';
+
+  @override
+  String get chessFirstMove => 'Première position';
+
+  @override
+  String get chessPreviousMove => 'Coup précédent';
+
+  @override
+  String get chessNextMove => 'Coup suivant';
+
+  @override
+  String get chessLastMove => 'Dernière position';
+
+  @override
+  String get chessFlip => 'Retourner l’échiquier';
+
+  @override
+  String get chessOpenOriginal => 'Ouvrir sur chess.com';
+
+  @override
+  String chessBoardLabel(String move) {
+    return 'Échiquier, $move';
+  }
+
+  @override
+  String get chessGraphLabel => 'Évaluation au fil de la partie';
+
+  @override
+  String get chessErrorNotALink =>
+      'Ce n’est pas un lien de partie chess.com. Il ressemble à chess.com/game/live/123456.';
+
+  @override
+  String get chessErrorBadPgn =>
+      'Ce PGN ne contient aucun coup, ou un coup impossible.';
+
+  @override
+  String get chessErrorNotFound => 'chess.com n’a aucune partie à ce lien.';
+
+  @override
+  String get chessErrorUnfinished =>
+      'Cette partie est encore en cours. Vous pourrez l’analyser une fois terminée.';
+
+  @override
+  String get chessErrorVariant =>
+      'Seuls les échecs classiques peuvent être analysés, pas les variantes.';
+
+  @override
+  String get chessErrorRefused =>
+      'chess.com n’a pas fourni la partie. Copiez son PGN depuis le menu Partager et collez-le ici.';
+
+  @override
+  String get chessErrorOffline =>
+      'Impossible de joindre chess.com. Vérifiez votre connexion.';
+
+  @override
+  String get chessErrorUnreadable =>
+      'luma n’a pas pu lire cette partie. Copiez son PGN sur chess.com et collez-le ici.';
+
+  @override
+  String get chessErrorEngineMissing =>
+      'Stockfish n’est pas installé. Installez le paquet « stockfish » et réessayez.';
+
+  @override
+  String get chessErrorEngineFailed =>
+      'Le moteur d’échecs s’est arrêté. Réessayez.';
 }

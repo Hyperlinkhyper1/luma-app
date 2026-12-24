@@ -16,6 +16,7 @@ String pluginDisplayName(L t, String id, String fallback) => switch (id) {
   'calculator' => t.pluginNameCalculator,
   'calendar' => t.pluginNameCalendar,
   'card-wallet' => t.pluginNameCardWallet,
+  'chess-analysis' => t.pluginNameChessAnalysis,
   'city-planner' => t.pluginNameCityPlanner,
   'command-dashboard' => t.pluginNameCommandDashboard,
   'cloud-files' => t.pluginNameCloudFiles,

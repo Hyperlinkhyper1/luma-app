@@ -49441,4 +49441,146 @@ class LZh extends L {
 
   @override
   String get robotArenaError => '无法开始对战';
+
+  @override
+  String get pluginNameChessAnalysis => '国际象棋分析';
+
+  @override
+  String get chessTitle => '分析 chess.com 对局';
+
+  @override
+  String get chessIntro => '粘贴已结束对局的链接，Stockfish 会在本设备上检查每一步棋。';
+
+  @override
+  String get chessInputLabel => '对局链接或 PGN';
+
+  @override
+  String get chessAnalyze => '分析';
+
+  @override
+  String get chessAnalyzeAgain => '重新分析';
+
+  @override
+  String get chessDepthQuick => '快速';
+
+  @override
+  String get chessDepthNormal => '标准';
+
+  @override
+  String get chessDepthDeep => '深入';
+
+  @override
+  String get chessRecent => '已分析的对局';
+
+  @override
+  String get chessRecentEmpty => '你分析过的对局会保存在这里。';
+
+  @override
+  String get chessFetching => '正在从 chess.com 获取对局…';
+
+  @override
+  String chessAnalyzing(int percent) {
+    return '正在分析：$percent%';
+  }
+
+  @override
+  String get chessAccuracy => '准确率';
+
+  @override
+  String get chessWhite => '白方';
+
+  @override
+  String get chessBlack => '黑方';
+
+  @override
+  String get chessGradeGreat => '妙着';
+
+  @override
+  String get chessGradeBest => '最佳';
+
+  @override
+  String get chessGradeExcellent => '优秀';
+
+  @override
+  String get chessGradeGood => '良好';
+
+  @override
+  String get chessGradeForced => '唯一着';
+
+  @override
+  String get chessGradeInaccuracy => '失准';
+
+  @override
+  String get chessGradeMistake => '错误';
+
+  @override
+  String get chessGradeBlunder => '漏着';
+
+  @override
+  String chessBestWas(String move) {
+    return '最佳着法是 $move';
+  }
+
+  @override
+  String get chessBestLine => '后续最佳变化';
+
+  @override
+  String get chessStartPosition => '初始局面';
+
+  @override
+  String get chessFirstMove => '第一个局面';
+
+  @override
+  String get chessPreviousMove => '上一步';
+
+  @override
+  String get chessNextMove => '下一步';
+
+  @override
+  String get chessLastMove => '最后局面';
+
+  @override
+  String get chessFlip => '翻转棋盘';
+
+  @override
+  String get chessOpenOriginal => '在 chess.com 上打开';
+
+  @override
+  String chessBoardLabel(String move) {
+    return '棋盘，$move';
+  }
+
+  @override
+  String get chessGraphLabel => '全局评估曲线';
+
+  @override
+  String get chessErrorNotALink =>
+      '这不是 chess.com 对局链接。链接形如 chess.com/game/live/123456。';
+
+  @override
+  String get chessErrorBadPgn => '该 PGN 没有着法，或包含无法执行的着法。';
+
+  @override
+  String get chessErrorNotFound => '该链接在 chess.com 上没有对应的对局。';
+
+  @override
+  String get chessErrorUnfinished => '该对局仍在进行中，结束后才能分析。';
+
+  @override
+  String get chessErrorVariant => '只能分析标准国际象棋，不支持变体。';
+
+  @override
+  String get chessErrorRefused => 'chess.com 未提供该对局。请在其分享菜单中复制 PGN 并粘贴到这里。';
+
+  @override
+  String get chessErrorOffline => '无法连接 chess.com，请检查网络。';
+
+  @override
+  String get chessErrorUnreadable => 'luma 无法读取该对局。请在 chess.com 复制 PGN 并粘贴到这里。';
+
+  @override
+  String get chessErrorEngineMissing => '未安装 Stockfish。请安装 “stockfish” 软件包后重试。';
+
+  @override
+  String get chessErrorEngineFailed => '国际象棋引擎已停止，请重试。';
 }

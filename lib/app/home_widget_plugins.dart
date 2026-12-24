@@ -13,6 +13,7 @@ const kHomeWidgetPlugins = <({String id, String icon})>[
   (id: 'calculator', icon: 'functions'),
   (id: 'calendar', icon: 'calendar_month'),
   (id: 'card-wallet', icon: 'wallet'),
+  (id: 'chess-analysis', icon: 'castle'),
   (id: 'city-planner', icon: 'location_city'),
   (id: 'cloud-files', icon: 'cloud'),
   (id: 'data-management', icon: 'table_chart'),

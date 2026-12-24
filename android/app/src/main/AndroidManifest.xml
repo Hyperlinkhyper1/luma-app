@@ -258,6 +258,17 @@
                 android:resource="@xml/plugin_widget_card_wallet" />
         </receiver>
         <receiver
+            android:name=".ChessAnalysisPluginWidget"
+            android:label="@string/plugin_widget_name_chess_analysis"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_chess_analysis" />
+        </receiver>
+        <receiver
             android:name=".CityPlannerPluginWidget"
             android:label="@string/plugin_widget_name_city_planner"
             android:exported="false">

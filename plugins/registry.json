@@ -1550,6 +1550,38 @@
           "description": "在地图上实时查看荷兰各地的救护车、消防和警察出警通知。"
         }
       }
+    },
+    {
+      "id": "chess-analysis",
+      "name": "Chess Analysis",
+      "description": "Paste a chess.com game link and Stockfish shows every mistake, the better move and how accurate both players were.",
+      "icon": "castle",
+      "category": "Games",
+      "tags": [
+        "Games",
+        "Chess",
+        "Education"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Schaakanalyse",
+          "description": "Plak een partijlink van chess.com en Stockfish toont elke fout, de betere zet en hoe nauwkeurig beide spelers waren."
+        },
+        "fr": {
+          "name": "Analyse d’échecs",
+          "description": "Collez un lien de partie chess.com et Stockfish montre chaque erreur, le meilleur coup et la précision des deux joueurs."
+        },
+        "es": {
+          "name": "Análisis de ajedrez",
+          "description": "Pega un enlace de partida de chess.com y Stockfish muestra cada error, la mejor jugada y la precisión de ambos jugadores."
+        },
+        "zh": {
+          "name": "国际象棋分析",
+          "description": "粘贴 chess.com 对局链接，Stockfish 会显示每个失误、更好的着法以及双方的准确率。"
+        }
+      }
     }
   ]
 }

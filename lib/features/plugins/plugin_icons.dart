@@ -123,6 +123,8 @@ IconData pluginIconFor(String? name) {
       return Icons.lock_rounded;
     case 'sticky_note_2':
       return Icons.sticky_note_2_rounded;
+    case 'castle':
+      return Icons.castle_rounded;
     default:
       return Icons.extension_rounded;
   }

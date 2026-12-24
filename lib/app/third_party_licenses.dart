@@ -18,6 +18,16 @@ void registerThirdPartyLicenses() {
         'assets/airline_tycoon/scene/vendor/THREE-LICENSE.txt',
       ),
     );
+    yield LicenseEntryWithLineBreaks(
+      ['Stockfish.js 19.0.2'],
+      'Stockfish.js (c) 2026, Chess.com, LLC. Based on Stockfish (c) '
+      'T. Romstad, M. Costalba, J. Kiiski, G. Linscott and other '
+      'contributors.\n\n'
+      'The Chess Analysis plugin runs this engine unmodified, as a separate '
+      'program. Its source code is at '
+      'https://github.com/nmrugg/stockfish.js/tree/v19.0.2\n\n'
+      '${await rootBundle.loadString('assets/chess_analysis/engine/STOCKFISH-LICENSE.txt')}',
+    );
   });
 }
 

@@ -52260,4 +52260,157 @@ class LNl extends L {
 
   @override
   String get robotArenaError => 'Het gevecht kon niet starten';
+
+  @override
+  String get pluginNameChessAnalysis => 'Schaakanalyse';
+
+  @override
+  String get chessTitle => 'Analyseer een partij van chess.com';
+
+  @override
+  String get chessIntro =>
+      'Plak de link van een afgelopen partij. Stockfish controleert elke zet op dit apparaat.';
+
+  @override
+  String get chessInputLabel => 'Partijlink of PGN';
+
+  @override
+  String get chessAnalyze => 'Analyseren';
+
+  @override
+  String get chessAnalyzeAgain => 'Opnieuw analyseren';
+
+  @override
+  String get chessDepthQuick => 'Snel';
+
+  @override
+  String get chessDepthNormal => 'Normaal';
+
+  @override
+  String get chessDepthDeep => 'Grondig';
+
+  @override
+  String get chessRecent => 'Geanalyseerde partijen';
+
+  @override
+  String get chessRecentEmpty =>
+      'Partijen die je analyseert, blijven hier staan.';
+
+  @override
+  String get chessFetching => 'Partij ophalen van chess.com…';
+
+  @override
+  String chessAnalyzing(int percent) {
+    return 'Analyseren: $percent%';
+  }
+
+  @override
+  String get chessAccuracy => 'Nauwkeurigheid';
+
+  @override
+  String get chessWhite => 'Wit';
+
+  @override
+  String get chessBlack => 'Zwart';
+
+  @override
+  String get chessGradeGreat => 'Geweldig';
+
+  @override
+  String get chessGradeBest => 'Beste';
+
+  @override
+  String get chessGradeExcellent => 'Uitstekend';
+
+  @override
+  String get chessGradeGood => 'Goed';
+
+  @override
+  String get chessGradeForced => 'Gedwongen';
+
+  @override
+  String get chessGradeInaccuracy => 'Onnauwkeurigheid';
+
+  @override
+  String get chessGradeMistake => 'Fout';
+
+  @override
+  String get chessGradeBlunder => 'Blunder';
+
+  @override
+  String chessBestWas(String move) {
+    return 'Het beste was $move';
+  }
+
+  @override
+  String get chessBestLine => 'Beste voortzetting';
+
+  @override
+  String get chessStartPosition => 'Beginstelling';
+
+  @override
+  String get chessFirstMove => 'Eerste stelling';
+
+  @override
+  String get chessPreviousMove => 'Vorige zet';
+
+  @override
+  String get chessNextMove => 'Volgende zet';
+
+  @override
+  String get chessLastMove => 'Laatste stelling';
+
+  @override
+  String get chessFlip => 'Bord draaien';
+
+  @override
+  String get chessOpenOriginal => 'Openen op chess.com';
+
+  @override
+  String chessBoardLabel(String move) {
+    return 'Schaakbord, $move';
+  }
+
+  @override
+  String get chessGraphLabel => 'Beoordeling tijdens de partij';
+
+  @override
+  String get chessErrorNotALink =>
+      'Dat is geen link naar een partij op chess.com. Zo ziet die eruit: chess.com/game/live/123456.';
+
+  @override
+  String get chessErrorBadPgn =>
+      'Die PGN heeft geen zetten, of een zet die niet kan.';
+
+  @override
+  String get chessErrorNotFound =>
+      'Op chess.com staat geen partij achter die link.';
+
+  @override
+  String get chessErrorUnfinished =>
+      'Deze partij is nog bezig. Je kunt hem analyseren als hij is afgelopen.';
+
+  @override
+  String get chessErrorVariant =>
+      'Alleen gewoon schaak kan worden geanalyseerd, geen varianten.';
+
+  @override
+  String get chessErrorRefused =>
+      'chess.com gaf de partij niet. Kopieer daar de PGN via het deelmenu en plak die hier.';
+
+  @override
+  String get chessErrorOffline =>
+      'chess.com is niet bereikbaar. Controleer je verbinding.';
+
+  @override
+  String get chessErrorUnreadable =>
+      'luma kon deze partij niet lezen. Kopieer de PGN op chess.com en plak die hier.';
+
+  @override
+  String get chessErrorEngineMissing =>
+      'Stockfish is niet geïnstalleerd. Installeer het pakket “stockfish” en probeer het opnieuw.';
+
+  @override
+  String get chessErrorEngineFailed =>
+      'De schaakengine is gestopt. Probeer het opnieuw.';
 }
