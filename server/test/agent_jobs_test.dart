@@ -177,8 +177,10 @@ void main() {
     tearDown(() => dir.delete(recursive: true));
 
     test('hands a job over and reads its result back', () async {
+      expect(await folder.hasJob('abc123def'), isFalse);
       await folder.submit(
           id: 'abc123def', model: 'opencode', prompt: 'Build a pagoda.');
+      expect(await folder.hasJob('abc123def'), isTrue);
       final job = jsonDecode(
           await File('${dir.path}/abc123def.job.json').readAsString()) as Map;
       expect(job['model'], 'opencode');
@@ -197,6 +199,8 @@ void main() {
       await File('${dir.path}/abc123def.job.json')
           .rename('${dir.path}/abc123def.claimed.json');
       expect(await folder.claimed('abc123def'), isTrue);
+      expect(await folder.hasJob('abc123def'), isTrue);
+      await File('${dir.path}/abc123def.claimed.json').delete();
       await File('${dir.path}/abc123def.result.json').writeAsString(jsonEncode({
         'state': 'done',
         'html': '<!doctype html><html><body><canvas></canvas></body></html>',
@@ -214,9 +218,11 @@ void main() {
 
       await folder.stop('abc123def');
       expect(File('${dir.path}/abc123def.stop').existsSync(), isTrue);
+      expect(await folder.hasJob('abc123def'), isTrue);
       await folder.clear('abc123def');
       expect(File('${dir.path}/abc123def.result.json').existsSync(), isFalse);
       expect(File('${dir.path}/abc123def.stop').existsSync(), isFalse);
+      expect(await folder.hasJob('abc123def'), isFalse);
     });
 
     test('refuses ids and models that are not its own', () async {

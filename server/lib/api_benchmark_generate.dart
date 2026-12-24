@@ -1,8 +1,8 @@
 part of 'api.dart';
 
 /// One "Add benchmark" run: a model writing one test's scene on one of the
-/// server's keys, from the request to the saved roster entry. Held in
-/// memory while running; queued runs and submitted batches survive a restart.
+/// server's keys, from the request to the saved roster entry. Running, queued,
+/// and submitted batch runs are persisted so they survive a server restart.
 class BenchmarkGenJob {
   BenchmarkGenJob({
     required this.id,
@@ -31,20 +31,29 @@ class BenchmarkGenJob {
     this.partOneAnswer,
   });
 
-  /// Rebuilds a batch run saved by [toState] after a restart.
+  /// Rebuilds a run saved by [toState] after a restart.
   static BenchmarkGenJob? fromState(Map<String, dynamic> j) {
     final upstream = AiUpstream.parseAny(j['upstream'] as String?);
     final batchId = j['batchId'];
     final attempt = (j['compactAttempt'] as num?)?.toInt() ?? 0;
     final prompt = j['prompt'] as String? ?? '';
+    final status = j['status'] == 'failed' || j['status'] == 'stopped'
+        ? j['status'] as String
+        : 'running';
+    final running = status == 'running';
     if (upstream == null ||
         (batchId is! String &&
-            j['waiting'] != true &&
+            !(running && (j['waiting'] == true || prompt.isNotEmpty)) &&
             !((attempt > 0 || j['outputCapSent'] == false) &&
                 prompt.isNotEmpty)) ||
         (batchId is String && batchId.isEmpty)) return null;
     final effort = j['effort'] as String? ?? '';
-    return BenchmarkGenJob(
+    final priorInputTokens = (j['priorInputTokens'] as num?)?.toInt() ?? 0;
+    final priorOutputTokens = (j['priorOutputTokens'] as num?)?.toInt() ?? 0;
+    final priorTotalTokens = (j['priorTotalTokens'] as num?)?.toInt() ?? 0;
+    final priorCachedTokens = (j['priorCachedTokens'] as num?)?.toInt() ?? 0;
+    final resetInFlight = running && batchId == null;
+    final job = BenchmarkGenJob(
       id: j['id'] as String,
       kind: j['kind'] as String,
       sceneId: j['sceneId'] as String,
@@ -56,10 +65,10 @@ class BenchmarkGenJob {
       autoCompact: j['autoCompact'] == true && prompt.isNotEmpty,
       compactAttempt: attempt.clamp(0, benchmarkCompactAttemptLimit(upstream)),
       batchStartedAtMs: (j['batchStartedAtMs'] as num?)?.toInt(),
-      priorInputTokens: (j['priorInputTokens'] as num?)?.toInt() ?? 0,
-      priorOutputTokens: (j['priorOutputTokens'] as num?)?.toInt() ?? 0,
-      priorTotalTokens: (j['priorTotalTokens'] as num?)?.toInt() ?? 0,
-      priorCachedTokens: (j['priorCachedTokens'] as num?)?.toInt() ?? 0,
+      priorInputTokens: priorInputTokens,
+      priorOutputTokens: priorOutputTokens,
+      priorTotalTokens: priorTotalTokens,
+      priorCachedTokens: priorCachedTokens,
       maxTokens: (j['maxTokens'] as num?)?.toInt() ?? 0,
       startedAtMs: (j['startedAtMs'] as num).toInt(),
       batchId: batchId is String ? batchId : null,
@@ -74,28 +83,43 @@ class BenchmarkGenJob {
       ..retryEffort = j['retryEffort'] as String?
       ..overthought = j['overthought'] == true
       ..compactFeedback = j['compactFeedback'] as String?
+      ..resumeFrom = j['resumeFrom'] as String?
+      ..keptChars = (j['keptChars'] as num?)?.toInt() ?? 0
+      ..thoughtSummary = j['thoughtSummary'] as String? ?? ''
+      ..thoughtSummaries = (j['thoughtSummaries'] as num?)?.toInt() ?? 0
+      ..encryptedReasoning = j['encryptedReasoning'] as bool? ?? true
       ..idea = j['idea'] as String? ?? ''
       ..buildFixes = (j['buildFixes'] as num?)?.toInt() ?? 0
       ..fixPrompt = j['fixPrompt'] as String?
-      ..status = j['status'] == 'failed' || j['status'] == 'stopped'
-          ? j['status'] as String
-          : 'running'
-      ..error = j['error'] as String?
-      ..resultStatus = j['resultStatus'] as String?
-      ..resultReason = j['resultReason'] as String?
-      ..validation = j['validation'] as String?
-      ..finishReason = j['finishReason'] as String?
-      ..nativeFinishReason = j['nativeFinishReason'] as String?
-      ..httpStatus = (j['httpStatus'] as num?)?.toInt()
-      ..chars = (j['chars'] as num?)?.toInt() ?? 0
-      ..tokens = (j['tokens'] as num?)?.toInt() ?? 0
-      ..outputTokens = (j['outputTokens'] as num?)?.toInt() ?? 0
-      ..inputTokens = (j['inputTokens'] as num?)?.toInt() ?? 0
-      ..cachedTokens = (j['cachedTokens'] as num?)?.toInt() ?? 0
+      ..status = status
+      ..error = resetInFlight ? null : j['error'] as String?
+      ..resultStatus = resetInFlight ? null : j['resultStatus'] as String?
+      ..resultReason = resetInFlight ? null : j['resultReason'] as String?
+      ..validation = resetInFlight ? null : j['validation'] as String?
+      ..finishReason = resetInFlight ? null : j['finishReason'] as String?
+      ..nativeFinishReason =
+          resetInFlight ? null : j['nativeFinishReason'] as String?
+      ..httpStatus = resetInFlight ? null : (j['httpStatus'] as num?)?.toInt()
+      ..chars = resetInFlight ? 0 : (j['chars'] as num?)?.toInt() ?? 0
+      ..tokens = resetInFlight
+          ? priorTotalTokens
+          : (j['tokens'] as num?)?.toInt() ?? 0
+      ..outputTokens = resetInFlight
+          ? priorOutputTokens
+          : (j['outputTokens'] as num?)?.toInt() ?? 0
+      ..inputTokens = resetInFlight
+          ? priorInputTokens
+          : (j['inputTokens'] as num?)?.toInt() ?? 0
+      ..cachedTokens = resetInFlight
+          ? priorCachedTokens
+          : (j['cachedTokens'] as num?)?.toInt() ?? 0
       ..outputCapSent = j['outputCapSent'] as bool? ?? true
-      ..hasOutput = j['hasOutput'] == true
-      ..finishedAtMs = (j['finishedAtMs'] as num?)?.toInt()
+      ..hasOutput = resetInFlight ? false : j['hasOutput'] == true
+      ..finishedAtMs =
+          resetInFlight ? null : (j['finishedAtMs'] as num?)?.toInt()
       ..batchStatus = j['batchStatus'] as String?;
+    if (j['responsesApi'] case final bool v) job.responsesApi = v;
+    return job;
   }
 
   final String id;
@@ -388,6 +412,12 @@ class BenchmarkGenJob {
         'retryEffort': retryEffort,
         'overthought': overthought,
         'compactFeedback': compactFeedback,
+        if (resumeFrom != null) 'resumeFrom': resumeFrom,
+        if (keptChars > 0) 'keptChars': keptChars,
+        if (thoughtSummary.isNotEmpty) 'thoughtSummary': thoughtSummary,
+        if (thoughtSummaries > 0) 'thoughtSummaries': thoughtSummaries,
+        'responsesApi': responsesApi,
+        'encryptedReasoning': encryptedReasoning,
         if (idea.isNotEmpty) 'idea': idea,
         if (buildFixes > 0) 'buildFixes': buildFixes,
         if (fixPrompt != null) 'fixPrompt': fixPrompt,
@@ -716,9 +746,8 @@ extension BenchmarkGenerateApi on Api {
     }
   }
 
-  /// Picks back up the batches that were still out when the server last
-  /// stopped. A batch keeps running at OpenRouter either way; without this
-  /// its scene would be paid for and never added.
+  /// Picks back up the runs and batches that were active or queued when the
+  /// server last stopped so they keep going after a restart.
   Future<void> resumeBenchmarkBatches() async {
     List<dynamic> saved;
     try {
@@ -747,12 +776,12 @@ extension BenchmarkGenerateApi on Api {
     _scheduleBenchmarkGen();
   }
 
-  /// Saves queued runs and submitted batches that may still finish at
-  /// OpenRouter. Dismissing a card drops it.
+  /// Saves active and queued runs, plus submitted batches that may still
+  /// finish at OpenRouter. Dismissing a card drops it.
   Future<void> _saveBenchmarkBatches() async {
     final pending = [
       for (final j in _benchmarkGenJobs)
-        if ((j.status == 'running' && !j.active) ||
+        if (j.status == 'running' ||
             (j.batch &&
                 (j.batchId != null ||
                     j.compactAttempt > 0 ||
@@ -1515,18 +1544,37 @@ extension BenchmarkGenerateApi on Api {
   /// its own; nothing here reaches it but the prompt.
   Future<void> _runBenchmarkAgent(
       BenchmarkGenJob job, ContinuedStreamAccumulator acc) async {
-    final refusal = await _agentRunRefusal(job.route.model);
-    if (refusal != null) {
+    final dir = config.agentJobsDir;
+    if (dir == null) {
       job.resultStatus = 'AGENT_UNAVAILABLE';
-      throw AgentRunnerException(refusal);
+      throw const AgentRunnerException(
+          'The agent runner isn\'t set up (LUMA_AGENT_JOBS_DIR).');
     }
-    final folder = AgentJobFolder(config.agentJobsDir!);
-    job.phase = 'submitting';
-    await folder.submit(
-        id: job.id,
-        model: job.route.model,
-        prompt: job.prompt,
-        effort: job.route.reasoningEffort ?? '');
+    final folder = AgentJobFolder(dir);
+    var alreadyDone = await folder.result(job.id);
+    if (alreadyDone != null &&
+        alreadyDone.state == 'failed' &&
+        alreadyDone.error == 'The agent runner restarted during this run.') {
+      await folder.clear(job.id);
+      alreadyDone = null;
+    }
+    final alreadySubmitted =
+        alreadyDone != null || await folder.hasJob(job.id);
+    if (alreadyDone == null) {
+      final refusal = await _agentRunRefusal(job.route.model);
+      if (refusal != null) {
+        job.resultStatus = 'AGENT_UNAVAILABLE';
+        throw AgentRunnerException(refusal);
+      }
+      if (!alreadySubmitted) {
+        job.phase = 'submitting';
+        await folder.submit(
+            id: job.id,
+            model: job.route.model,
+            prompt: job.prompt,
+            effort: job.route.reasoningEffort ?? '');
+      }
+    }
     final deadline = DateTime.now().add(kAgentRunTimeout + kAgentQueueGrace);
     DateTime? stopSentAt;
     AgentRunResult? result;
@@ -1674,7 +1722,7 @@ extension BenchmarkGenerateApi on Api {
       }
       await _logBenchmarkRun(job);
       await _saveBenchmarkGenResult(job, acc);
-      if (job.batch) await _saveBenchmarkBatches();
+      await _saveBenchmarkBatches();
       job.active = false;
       _scheduleBenchmarkGen();
     }
@@ -1756,8 +1804,8 @@ extension BenchmarkGenerateApi on Api {
         ..batchId = null
         ..batchStatus = null
         ..batchStartedAtMs = null;
-      await _saveBenchmarkBatches();
     }
+    await _saveBenchmarkBatches();
     if (job.stopRequested) {
       job.status = 'stopped';
       return false;
@@ -2149,6 +2197,7 @@ extension BenchmarkGenerateApi on Api {
     job.reasoningChars = 0;
     job.httpStatus = null;
     acc.reset();
+    await _saveBenchmarkBatches();
     return true;
   }
 

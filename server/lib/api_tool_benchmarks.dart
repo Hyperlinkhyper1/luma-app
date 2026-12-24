@@ -100,7 +100,14 @@ extension ToolBenchmarkApi on Api {
         }
       },
     );
-    if (!agent && job.resumeRun != null) await _resumeToolRun(job, run);
+    if (!agent) {
+      if (await _toolRuns.state(job.id) case final saved?) {
+        job.phase = 'resuming';
+        run.restore(saved);
+      } else if (job.resumeRun != null) {
+        await _resumeToolRun(job, run);
+      }
+    }
     try {
       await _finishToolBenchmark(job, run, acc: acc, agent: agent);
     } catch (e) {
@@ -126,6 +133,19 @@ extension ToolBenchmarkApi on Api {
       throw AgentRunnerException(refusal);
     }
     final folder = AgentJobFolder(config.agentJobsDir!);
+    if (await folder.hasJob(job.id)) {
+      // A previous server process submitted this tool-bridged run before
+      // restarting; stop and clear it before starting fresh with a clean
+      // workspace.
+      await folder.stop(job.id);
+      final waitUntil = DateTime.now().add(const Duration(seconds: 15));
+      while (DateTime.now().isBefore(waitUntil) &&
+          await folder.result(job.id) == null &&
+          await folder.hasJob(job.id)) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      await folder.clear(job.id);
+    }
     job.phase = 'submitting';
     await folder.submit(
       id: job.id,

@@ -601,6 +601,21 @@ class AgentJobFolder {
     return !await _file('$id.job.json').exists();
   }
 
+  /// Whether the runner still has this run (queued, running, or finished
+  /// and waiting to be collected).
+  Future<bool> hasJob(String id) async {
+    _checkId(id);
+    for (final name in [
+      '$id.job.json',
+      '$id.claimed.json',
+      '$id.state.json',
+      '$id.result.json',
+    ]) {
+      if (await _file(name).exists()) return true;
+    }
+    return false;
+  }
+
   Future<AgentRunResult?> result(String id) async {
     _checkId(id);
     final j = await _readJson('$id.result.json');
