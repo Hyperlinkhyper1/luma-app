@@ -382,6 +382,7 @@
   "teamDiscordWholeWordHint": "Para que «culo» no bloquee «calculo».",
   "teamDiscordWarnLabel": "Advertencia (opcional)",
   "teamDiscordWarnHint": "Se publica en el canal mencionando al autor",
+  "teamDiscordAutomodWarnHint": "Se añade al aviso privado que recibe el autor",
   "teamDiscordWarns": "Advierte",
   "teamDiscordTimeoutLabel": "Aislamiento",
   "teamDiscordTimeoutNone": "Sin aislamiento",

@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -689,6 +689,15 @@ More details:
       directory.deleteSync(recursive: true);
     });
     FlutterSecureStorage.setMockInitialValues({});
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final sounds = <Object?>[];
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemSound.play') sounds.add(call.arguments);
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: LumaTheme.dark,
@@ -716,6 +725,19 @@ More details:
     await settle();
     expect(tester.takeException(), isNull);
     expect(find.text('Top Hat'), findsOneWidget);
+
+    Rect tab(String label) => tester.getRect(
+      find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first,
+    );
+    final gap = Rect.fromPoints(
+      tab('Emotes').centerRight,
+      tab('Skins').centerLeft,
+    );
+    expect(gap.width, greaterThan(0));
+    await tester.tapAt(gap.center);
+    await tester.pump();
+    expect(sounds, isNot(contains('SystemSoundType.alert')));
+
     await tester.tap(find.text('Skins'));
     await settle();
     expect(tester.takeException(), isNull);
@@ -727,7 +749,7 @@ More details:
     expect(find.text('Measuring…'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
-  }, skip: !Platform.isWindows);
+  }, skip: !Platform.isWindows, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('the crash dialog explains and offers its one-click fix', (
     tester,

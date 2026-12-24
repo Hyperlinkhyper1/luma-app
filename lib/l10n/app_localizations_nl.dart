@@ -1445,6 +1445,10 @@ class LNl extends L {
       'Geplaatst in het kanaal, met een vermelding van de afzender';
 
   @override
+  String get teamDiscordAutomodWarnHint =>
+      'Komt in de privémelding die de afzender krijgt';
+
+  @override
   String get teamDiscordWarns => 'Waarschuwt';
 
   @override

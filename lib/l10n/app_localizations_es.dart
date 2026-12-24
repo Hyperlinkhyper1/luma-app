@@ -1446,6 +1446,10 @@ class LEs extends L {
       'Se publica en el canal mencionando al autor';
 
   @override
+  String get teamDiscordAutomodWarnHint =>
+      'Se añade al aviso privado que recibe el autor';
+
+  @override
   String get teamDiscordWarns => 'Advierte';
 
   @override

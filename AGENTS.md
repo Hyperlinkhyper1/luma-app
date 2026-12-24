@@ -232,7 +232,8 @@ client setting `widgets` turns both off.
 `widget/Compact` puts the game's own menus outside a world in a panel, at the size of luma's own
 screens (client setting `compactMenus`). It lists those screens by name, lowers the GUI scale while one
 is open and tells the screen that the panel is the whole window. In a world nothing changes, because the
-HUD behind the menu would shrink along. `-Ponly=menus` runs just that game test.
+HUD behind the menu would shrink along. The worlds and servers in such a panel are cards (`Compact.isCard`), and `CardListMixin`,
+`ListEntryMixin` and `WorldEntryMixin` make room for them. `-Ponly=menus` runs just that game test, with a few worlds of its own.
 
 **The Wardrobe** (`minecraft_launcher/ui/wardrobe/`, `logic/wardrobe/`) holds luma's own 3D
 clothes and emotes next to the skins. `assets/minecraft_cosmetics/` is generated: change a
@@ -330,8 +331,9 @@ spectator with creative). Only the launcher's own accounts count, because a worl
 the statistics of everyone who joined it. `-Ponly=stats` runs just that game test.
 
 **Playing through the Minecraft Launcher.** `LauncherPrefs.playWith` can hand an
-instance to Mojang's own launcher (`logic/official_launcher.dart`), for as long as
-Mojang has not approved luma's Microsoft app. luma adds an installation to
+instance to Mojang's own launcher (`logic/official_launcher.dart`). It is optional: Mojang
+approved luma's Microsoft app in December 2026, so luma can sign in by itself. That approval
+belongs to the client ID, so keep the same one. luma adds an installation to
 `.minecraft/launcher_profiles.json` plus a `versions/luma-<instance id>-…` folder, and
 the player presses Play there. Never read that launcher's account files, change only
 luma's own entry in the list, and write nothing while the launcher is open: it saves its
@@ -438,6 +440,11 @@ undisguising live on the server only. A team lead (not just anyone with
 `botSettings`) can put an OpenRouter decision model behind the swear filter, so
 only swearing aimed at a person goes; when the model can't answer, the message
 stays.
+
+**Automod notices** (`server/lib/team_discord_notices.dart`). Automod tells the author
+about a removal in a DM and in the channel. Discord shows a message to one person only in
+answer to a click or a command, so the channel gets a ping with a button, and the button
+shows the reason. The ping itself is public: never put the reason in it.
 
 **Honeypot.** The Team Clipboard's Discord bot times out, kicks or bans whoever
 posts in a trap channel (`server/lib/team_discord_honeypot.dart`). It must never

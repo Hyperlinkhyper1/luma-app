@@ -53,6 +53,9 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
       widget.navigatorKey ?? GlobalKey<NavigatorState>();
   late final SectionSlide _slide;
   final _artBehindBar = ValueNotifier(true);
+
+  /// Whether Home's art is on screen, which is the last thing to load.
+  final _artShown = ValueNotifier(false);
   bool _still = false;
   final _featuredId = ValueNotifier<String?>(null);
   final _stack = _RouteStack();
@@ -80,6 +83,7 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
   void dispose() {
     _slide.dispose();
     _artBehindBar.dispose();
+    _artShown.dispose();
     _featuredId.dispose();
     _stack.dispose();
     super.dispose();
@@ -136,6 +140,7 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
       newInstance: _newInstance,
       featuredId: _featuredId,
       child: LauncherIntro(
+        ready: _artShown,
         builder: (context, reveal) => ListenableBuilder(
           listenable: Listenable.merge([_slide.section, _artBehindBar, _stack]),
           builder: (context, navigator) {
@@ -160,6 +165,7 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
                         child: _Backdrop(
                           instances: _artInstances,
                           featuredId: _featuredId,
+                          onShown: () => _artShown.value = true,
                         ),
                       ),
                     ),
@@ -172,18 +178,23 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
                     children: [
                       SlideTransition(
                         position: reveal.drive(_barDrop),
-                        child: LauncherTopBar(
-                          key: const ValueKey('minecraft-launcher-top-bar'),
-                          section: _slide.section.value,
-                          trail: [for (final info in _stack.trail) info.title],
-                          canPop: _stack.canPop,
-                          onArt: _artBehindBar.value && !_stack.canPop,
-                          instances: _pillInstances,
-                          repository: MinecraftLauncherScope.of(context),
-                          onSection: _openSection,
-                          onBack: () => _navigatorKey.currentState?.maybePop(),
-                          onSearch: () =>
-                              _push(const GlobalSearchPage(), t.commonSearch),
+                        child: RepaintBoundary(
+                          child: LauncherTopBar(
+                            key: const ValueKey('minecraft-launcher-top-bar'),
+                            section: _slide.section.value,
+                            trail: [
+                              for (final info in _stack.trail) info.title,
+                            ],
+                            canPop: _stack.canPop,
+                            onArt: _artBehindBar.value && !_stack.canPop,
+                            instances: _pillInstances,
+                            repository: MinecraftLauncherScope.of(context),
+                            onSection: _openSection,
+                            onBack: () =>
+                                _navigatorKey.currentState?.maybePop(),
+                            onSearch: () =>
+                                _push(const GlobalSearchPage(), t.commonSearch),
+                          ),
                         ),
                       ),
                       Expanded(
@@ -235,6 +246,9 @@ Widget _sectionPage(BuildContext context, LauncherSection section) =>
 
 /// The page underneath is gone before the next one shows. Pages here are
 /// see-through, so the usual transition would show one through the other.
+///
+/// A page also catches the clicks that land on nothing. They would otherwise
+/// reach the route's barrier, which answers with the Windows alert sound.
 class _FadeThrough extends PageTransitionsBuilder {
   const _FadeThrough();
 
@@ -261,7 +275,10 @@ class _FadeThrough extends PageTransitionsBuilder {
     opacity: secondaryAnimation.drive(_leave),
     child: FadeTransition(
       opacity: animation.drive(_arrive),
-      child: SlideTransition(position: animation.drive(_rise), child: child),
+      child: SlideTransition(
+        position: animation.drive(_rise),
+        child: MetaData(behavior: HitTestBehavior.opaque, child: child),
+      ),
     ),
   );
 }
@@ -298,10 +315,12 @@ class _Backdrop extends StatelessWidget {
     required this.instances,
     required this.featuredId,
     this.blurred = false,
+    this.onShown,
   });
   final Stream<List<McInstance>> instances;
   final ValueNotifier<String?> featuredId;
   final bool blurred;
+  final VoidCallback? onShown;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<List<McInstance>>(
@@ -317,6 +336,7 @@ class _Backdrop extends StatelessWidget {
           file: loaded == null ? null : keyArtFile(instance),
           seed: instance?.id ?? 'luma',
           blurred: blurred,
+          onShown: onShown,
         );
       },
     ),

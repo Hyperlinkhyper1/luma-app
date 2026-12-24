@@ -3,9 +3,16 @@ package cc.lumaapp.client.test;
 import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.mc.Game;
 import cc.lumaapp.client.widget.Compact;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.tabs.MenuTabBar;
@@ -15,7 +22,13 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
+import org.apache.commons.io.FileUtils;
 
 /** The game's own menus in their panel: what they look like, and whether the mouse still finds everything. */
 final class MenusTest {
@@ -25,8 +38,8 @@ final class MenusTest {
 	static void fromMenu(ClientGameTestContext context) {
 		int usual = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		createWorld(context);
-		show(context, "compact-worlds", client -> new SelectWorldScreen(new TitleScreen()));
-		show(context, "compact-servers", client -> new JoinMultiplayerScreen(new TitleScreen()));
+		worlds(context);
+		servers(context);
 		show(context, "compact-options", client -> Game.options(new TitleScreen()));
 		for (String page : new String[] {"sounds", "video", "language"}) {
 			context.clickScreenButton("options." + page);
@@ -52,6 +65,85 @@ final class MenusTest {
 		});
 		context.setScreen(TitleScreen::new);
 		context.waitTicks(5);
+	}
+
+	/** Without a world the game opens Create New World instead of the list. */
+	private static void worlds(ClientGameTestContext context) {
+		try (var world = context.worldBuilder().create()) {
+			context.waitTicks(5);
+		}
+		Path saves = context.computeOnClient(client -> client.getLevelSource().getBaseDir());
+		List<Path> made = new ArrayList<>();
+		try {
+			Path first;
+			try (var found = Files.list(saves)) {
+				first = found.filter(world -> Files.exists(world.resolve("level.dat"))).findFirst().orElseThrow();
+			}
+			String[] names = {"Survival with friends", "A world with a name that is much too long to fit on one line of its card, whatever the font", "Skyblock", "Redstone", "Castle", "Island"};
+			for (int i = 0; i < names.length; i++) {
+				Path copy = saves.resolve("luma-test-" + i);
+				made.add(copy);
+				Files.createDirectories(copy);
+				CompoundTag level = NbtIo.readCompressed(first.resolve("level.dat"), NbtAccounter.unlimitedHeap());
+				level.getCompoundOrEmpty("Data").putString("LevelName", names[i]);
+				NbtIo.writeCompressed(level, copy.resolve("level.dat"));
+			}
+			show(context, "compact-worlds", client -> new SelectWorldScreen(new TitleScreen()));
+			context.runOnClient(client -> {
+				if (!(client.gui.screen() instanceof SelectWorldScreen)) {
+					throw new AssertionError("The list of worlds did not open, but " + client.gui.screen());
+				}
+			});
+			LumaClientGameTest.click(context, context.computeOnClient(client -> row(client, 1)));
+			context.waitTicks(20);
+			context.takeScreenshot("compact-worlds-chosen");
+			context.runOnClient(client -> {
+				if (list(client).getSelected() != list(client).children().get(1)) {
+					throw new AssertionError("A click on the second world did not choose it");
+				}
+			});
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		} finally {
+			for (Path copy : made) {
+				try {
+					FileUtils.deleteDirectory(copy.toFile());
+				} catch (IOException e) {
+					throw new UncheckedIOException(e);
+				}
+			}
+		}
+	}
+
+	private static void servers(ClientGameTestContext context) {
+		ServerData server = new ServerData("A server of friends", "127.0.0.1:1", ServerData.Type.OTHER);
+		context.runOnClient(client -> {
+			ServerList servers = new ServerList(client);
+			servers.load();
+			servers.add(server, false);
+			servers.save();
+		});
+		show(context, "compact-servers", client -> new JoinMultiplayerScreen(new TitleScreen()));
+		context.runOnClient(client -> {
+			ServerList servers = new ServerList(client);
+			servers.load();
+			servers.remove(servers.get(servers.size() - 1));
+			servers.save();
+		});
+	}
+
+	private static AbstractSelectionList<?> list(Minecraft client) {
+		return (AbstractSelectionList<?>) client.gui.screen().children().stream().filter(AbstractSelectionList.class::isInstance).findFirst().orElseThrow();
+	}
+
+	/** The middle of a row, in window pixels. */
+	private static float[] row(Minecraft client, int index) {
+		AbstractSelectionList<?> list = list(client);
+		int scale = client.getWindow().getGuiScale();
+		return new float[] {
+			(Compact.left() + list.getX() + list.getWidth() / 2.0F) * scale,
+			(Compact.top() + (list.getRowTop(index) + list.getRowBottom(index)) / 2.0F) * scale
+		};
 	}
 
 	private static void createWorld(ClientGameTestContext context) {

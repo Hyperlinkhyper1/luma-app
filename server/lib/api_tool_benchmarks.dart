@@ -467,7 +467,11 @@ extension ToolBenchmarkApi on Api {
         if (toolContextFull(HttpStatus.badRequest, turn.error!, chars: 0)) {
           throw ToolContextFull(turn.error!);
         }
-        throw ToolTurnRetry(turn.error!, garbled: toolCallGarbled(turn.error!));
+        final limited = turn.errorCode == HttpStatus.tooManyRequests;
+        throw ToolTurnRetry(turn.error!,
+            garbled: toolCallGarbled(turn.error!),
+            rateLimited: limited,
+            wait: limited ? kBenchmarkRateLimitBackoff.first : null);
       }
       if (ended == null && !turn.done) {
         throw const ToolTurnRetry('The stream stopped before the reply finished');
@@ -595,7 +599,9 @@ extension ToolBenchmarkApi on Api {
     }
     if (benchmarkFailureIsTransient(
         httpStatus: status, error: providerErrorMessage(text) ?? text)) {
-      throw ToolTurnRetry(message, wait: _toolRetryWait(res, text));
+      throw ToolTurnRetry(message,
+          wait: _toolRetryWait(res, text),
+          rateLimited: status == HttpStatus.tooManyRequests);
     }
     throw ToolModelRefused(message);
   }

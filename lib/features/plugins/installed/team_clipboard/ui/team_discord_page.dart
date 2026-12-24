@@ -2585,7 +2585,7 @@ class _AutomodEditorState extends State<_AutomodEditor> {
           maxLength: 500,
           decoration: InputDecoration(
             labelText: t.teamDiscordWarnLabel,
-            hintText: t.teamDiscordWarnHint,
+            hintText: t.teamDiscordAutomodWarnHint,
           ),
         ),
         const SizedBox(height: 8),

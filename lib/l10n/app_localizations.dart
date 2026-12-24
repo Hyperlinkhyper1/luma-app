@@ -2395,6 +2395,12 @@ abstract class L {
   /// **'Posted in the channel, mentioning the author'**
   String get teamDiscordWarnHint;
 
+  /// No description provided for @teamDiscordAutomodWarnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the private notice the author gets'**
+  String get teamDiscordAutomodWarnHint;
+
   /// No description provided for @teamDiscordWarns.
   ///
   /// In en, this message translates to:

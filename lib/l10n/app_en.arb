@@ -813,6 +813,7 @@
   "teamDiscordWholeWordHint": "So \"ass\" doesn't catch \"class\".",
   "teamDiscordWarnLabel": "Warning (optional)",
   "teamDiscordWarnHint": "Posted in the channel, mentioning the author",
+  "teamDiscordAutomodWarnHint": "Added to the private notice the author gets",
   "teamDiscordWarns": "Warns",
   "teamDiscordTimeoutLabel": "Timeout",
   "teamDiscordTimeoutNone": "No timeout",

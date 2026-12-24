@@ -1362,6 +1362,9 @@ class LZh extends L {
   String get teamDiscordWarnHint => '在频道中发布并提及发送者';
 
   @override
+  String get teamDiscordAutomodWarnHint => '附在发送者收到的私密通知中';
+
+  @override
   String get teamDiscordWarns => '发送警告';
 
   @override

@@ -151,11 +151,15 @@ class KeyArtBackdrop extends StatefulWidget {
     required this.file,
     required this.seed,
     this.blurred = false,
+    this.onShown,
   });
 
   final File? file;
   final String seed;
   final bool blurred;
+
+  /// Called when a picture has been decoded and starts to fade in.
+  final VoidCallback? onShown;
 
   @override
   State<KeyArtBackdrop> createState() => _KeyArtBackdropState();
@@ -201,7 +205,9 @@ class _KeyArtBackdropState extends State<KeyArtBackdrop> {
     ).then((_) {
       if (!mounted || _pending != next.path) return;
       _pending = null;
-      if (!failed) setState(() => _shown = next);
+      if (failed) return;
+      setState(() => _shown = next);
+      widget.onShown?.call();
     });
   }
 

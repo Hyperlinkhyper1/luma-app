@@ -14,6 +14,7 @@ part 'team_discord_board_updates.dart';
 part 'team_discord_forums.dart';
 part 'team_discord_honeypot.dart';
 part 'team_discord_metrics.dart';
+part 'team_discord_notices.dart';
 part 'team_discord_presets.dart';
 part 'team_discord_schedules.dart';
 part 'team_discord_spam.dart';
@@ -21,9 +22,10 @@ part 'team_discord_spam.dart';
 /// The Team Clipboard's Discord bot: a bot the team's leads link from the
 /// app, which then sits in the team's Discord server and
 ///
-///  * removes messages that use a banned word (automod), optionally warning
-///    the author or putting them in timeout, with ready-made filters for
-///    slurs and swearing (`team_discord_presets.dart`),
+///  * removes messages that use a banned word (automod), tells the author
+///    privately (`team_discord_notices.dart`) and can put them in timeout,
+///    with ready-made filters for slurs and swearing
+///    (`team_discord_presets.dart`),
 ///  * removes spam: invite links, unwanted links, mass mentions, shouting,
 ///    floods and repeats (`team_discord_spam.dart`),
 ///  * times out, kicks or bans whoever posts in a honeypot channel
@@ -129,8 +131,7 @@ class DiscordAutomodRule {
   final List<String> words;
   final bool wholeWord;
 
-  /// Posted in the channel, mentioning the author, after a removal. Empty
-  /// for a silent removal.
+  /// Added to the private notice the author gets after a removal.
   final String warn;
 
   /// 0 for none.
@@ -513,6 +514,12 @@ class TeamDiscordBot {
   final List<DiscordLogEntry> _log = [];
   final Map<String, DateTime> _replyCooldown = {};
   final Map<String, DateTime> _spamCooldown = {};
+
+  /// Who automod just told about a removal, and until when it stays quiet.
+  final Map<String, DateTime> _noticeCooldown = {};
+
+  /// Removal notices nobody read yet, by the key in their button.
+  final Map<String, String> _privateNotices = {};
   final DiscordSpamMemory _spamMemory = DiscordSpamMemory();
   final Map<String, DiscordGuildStaff> _staff = {};
 
@@ -747,6 +754,8 @@ class TeamDiscordBot {
         for (final e in _log) e.toJson(),
         _replyCooldown,
         _spamCooldown,
+        _noticeCooldown,
+        _privateNotices,
         _scheduleSent,
         for (final r in automod) r.toJson(),
         for (final r in replies) r.toJson(),
@@ -1110,25 +1119,27 @@ class TeamDiscordBot {
           reason: 'luma automod');
       if (!removed.ok) return fail('Could not remove a message', removed);
       note('automod', word);
-      if (warn.isNotEmpty) {
-        final warned =
-            await rest(token, 'POST', '/channels/$channelId/messages', body: {
-          'content': '<@$userId> $warn',
-          'allowed_mentions': {
-            'parse': <String>[],
-            'users': [userId],
-          },
-        });
-        if (!warned.ok) fail('Could not post the warning', warned);
-      }
+      var timedOutFor = 0;
       if (timeoutMinutes > 0) {
         final until = now.toUtc().add(Duration(minutes: timeoutMinutes));
         final timedOut = await rest(
             token, 'PATCH', '/guilds/$guildId/members/$userId',
             body: {'communication_disabled_until': until.toIso8601String()},
             reason: 'luma automod');
-        if (!timedOut.ok) fail('Could not time out the author', timedOut);
+        if (timedOut.ok) {
+          timedOutFor = timeoutMinutes;
+        } else {
+          fail('Could not time out the author', timedOut);
+        }
       }
+      await _tellAuthor(
+          token: token,
+          guildId: guildId,
+          channelId: channelId,
+          userId: userId,
+          warn: warn,
+          timeoutMinutes: timedOutFor,
+          fail: fail);
     }
 
     switch (action) {
@@ -1211,6 +1222,7 @@ class TeamDiscordBot {
   }
 
   Future<void> _onInteraction(Map d, String token) async {
+    if (await _onNoticeButton(d, token)) return;
     final id = d['id'], interactionToken = d['token'];
     final data = d['data'];
     if (id is! String || interactionToken is! String || data is! Map) return;

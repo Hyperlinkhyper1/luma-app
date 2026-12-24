@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../l10n/app_localizations.dart';
@@ -12,10 +14,14 @@ import 'key_art_view.dart';
 /// A click skips to the break-up, and from there on clicks reach the
 /// launcher. It waits for its tab to be in view, and does not play at all
 /// when the system asks for no animations.
+///
+/// With [ready] the first block waits until the launcher behind the cover has
+/// loaded, at most [longestWait], so that loading doesn't make it stutter.
 class LauncherIntro extends StatefulWidget {
-  const LauncherIntro({super.key, required this.builder});
+  const LauncherIntro({super.key, required this.builder, this.ready});
 
   static const duration = Duration(milliseconds: 1750);
+  static const longestWait = Duration(milliseconds: 500);
 
   /// Where in [duration] the cover starts to break up.
   static const revealAt = 0.6;
@@ -23,6 +29,7 @@ class LauncherIntro extends StatefulWidget {
   /// Builds the launcher. The animation goes from 0 to 1 while the cover
   /// breaks up, for the parts that move into place along with it.
   final Widget Function(BuildContext context, Animation<double> reveal) builder;
+  final ValueListenable<bool>? ready;
 
   @override
   State<LauncherIntro> createState() => _LauncherIntroState();
@@ -47,9 +54,13 @@ class _LauncherIntroState extends State<LauncherIntro>
     ),
   );
   _BlockArt? _art;
+  Timer? _wait;
   bool _started = false;
-  bool _revealing = false;
-  bool _done = false;
+
+  /// Only the cover listens to these: building the launcher again right when
+  /// the cover breaks up would cost a frame.
+  final _revealing = ValueNotifier(false);
+  final _done = ValueNotifier(false);
 
   @override
   void didChangeDependencies() {
@@ -57,7 +68,7 @@ class _LauncherIntroState extends State<LauncherIntro>
     if (_started) return;
     if (MediaQuery.disableAnimationsOf(context)) {
       _started = true;
-      _done = true;
+      _done.value = true;
       _controller.value = 1;
       return;
     }
@@ -67,19 +78,37 @@ class _LauncherIntroState extends State<LauncherIntro>
     // The first frame builds the whole launcher. Starting after it keeps
     // that from eating the first blocks.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _controller.forward();
+      if (!mounted) return;
+      final ready = widget.ready;
+      if (ready == null || ready.value) {
+        _play();
+        return;
+      }
+      ready.addListener(_onReady);
+      _wait = Timer(LauncherIntro.longestWait, _play);
     });
   }
 
+  /// The frame that shows what was loaded is drawn first.
+  void _onReady() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _play())
+      ..ensureVisualUpdate();
+  }
+
+  void _play() {
+    _wait?.cancel();
+    widget.ready?.removeListener(_onReady);
+    if (mounted && _controller.isDismissed) _controller.forward();
+  }
+
   void _onTick() {
-    if (_revealing || _controller.value < LauncherIntro.revealAt) return;
-    _revealing = true;
-    if (!_done) setState(() {});
+    if (_controller.value >= LauncherIntro.revealAt) _revealing.value = true;
   }
 
   void _onStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed || _done) return;
-    setState(() => _done = true);
+    if (status != AnimationStatus.completed || _done.value) return;
+    _done.value = true;
     _art?.dispose();
     _art = null;
   }
@@ -92,6 +121,10 @@ class _LauncherIntroState extends State<LauncherIntro>
 
   @override
   void dispose() {
+    _wait?.cancel();
+    widget.ready?.removeListener(_onReady);
+    _revealing.dispose();
+    _done.dispose();
     _reveal.dispose();
     _settle.dispose();
     _controller.dispose();
@@ -100,31 +133,40 @@ class _LauncherIntroState extends State<LauncherIntro>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final art = _art;
-    return ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          widget.builder(context, _settle),
-          if (!_done && art != null)
-            IgnorePointer(
-              key: const ValueKey('minecraft-launcher-intro'),
-              ignoring: _revealing,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _skip,
-                child: ExcludeSemantics(
-                  child: RepaintBoundary(
-                    child: _Cover(time: _controller, reveal: _reveal, art: art),
-                  ),
+  Widget build(BuildContext context) => ClipRect(
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        widget.builder(context, _settle),
+        ListenableBuilder(
+          listenable: Listenable.merge([_revealing, _done]),
+          builder: (context, cover) => _done.value
+              ? const SizedBox.shrink()
+              : IgnorePointer(
+                  key: const ValueKey('minecraft-launcher-intro'),
+                  ignoring: _revealing.value,
+                  child: cover,
                 ),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _skip,
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: switch (_art) {
+                  null => null,
+                  final art => _Cover(
+                    time: _controller,
+                    reveal: _reveal,
+                    art: art,
+                  ),
+                },
               ),
             ),
-        ],
-      ),
-    );
-  }
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Cover extends StatelessWidget {
@@ -162,6 +204,7 @@ class _Cover extends StatelessWidget {
                   time: time,
                   reveal: reveal,
                   art: art,
+                  pixelRatio: MediaQuery.devicePixelRatioOf(context),
                   fall: size.height / 2 + block * 2,
                 ),
               ),
@@ -209,24 +252,30 @@ double _noise(int x, int y) {
 }
 
 /// The dark cover, which shrinks away square by square from the middle out.
+/// All squares go to the graphics card as one mesh; as a path they would have
+/// to be cut into triangles again every frame.
 class _CoverPainter extends CustomPainter {
   _CoverPainter(this.reveal) : super(repaint: reveal);
   final Animation<double> reveal;
 
   static const _squareTime = 0.3;
+  static const _glow = 0.9;
+  static const _inner = Color(0xFF22262B);
+  static const _outer = Color(0xFF101015);
 
   @override
   void paint(Canvas canvas, Size size) {
     final area = Offset.zero & size;
-    final paint = Paint()
-      ..isAntiAlias = false
-      ..shader = const RadialGradient(
-        radius: 0.9,
-        colors: [Color(0xFF22262B), Color(0xFF101015)],
-      ).createShader(area);
     final t = reveal.value;
     if (t == 0) {
-      canvas.drawRect(area, paint);
+      canvas.drawRect(
+        area,
+        Paint()
+          ..shader = const RadialGradient(
+            radius: _glow,
+            colors: [_inner, _outer],
+          ).createShader(area),
+      );
       return;
     }
     final side = (size.shortestSide / 13).clamp(24.0, 72.0);
@@ -234,7 +283,17 @@ class _CoverPainter extends CustomPainter {
     final rows = (size.height / side).ceil();
     final middle = area.center;
     final reach = middle.distance;
-    final left = Path();
+    final glow = size.shortestSide * _glow;
+    final corners = Float32List(rows * columns * 12);
+    final colours = Int32List(rows * columns * 6);
+    var n = 0;
+    void corner(double x, double y) {
+      final far = (Offset(x, y) - middle).distance / glow;
+      corners[n * 2] = x;
+      corners[n * 2 + 1] = y;
+      colours[n++] = Color.lerp(_inner, _outer, math.min(1, far))!.toARGB32();
+    }
+
     for (var y = 0; y < rows; y++) {
       for (var x = 0; x < columns; x++) {
         final centre = Offset((x + 0.5) * side, (y + 0.5) * side);
@@ -242,13 +301,24 @@ class _CoverPainter extends CustomPainter {
         final start = (distance * 0.7 + _noise(x, y) * 0.3) * (1 - _squareTime);
         final gone = ((t - start) / _squareTime).clamp(0.0, 1.0);
         if (gone == 1) continue;
-        final width = side * (1 - gone * gone);
-        left.addRect(
-          Rect.fromCenter(center: centre, width: width, height: width),
-        );
+        final half = side * (1 - gone * gone) / 2;
+        final Offset(:dx, :dy) = centre;
+        corner(dx - half, dy - half);
+        corner(dx + half, dy - half);
+        corner(dx - half, dy + half);
+        corner(dx + half, dy - half);
+        corner(dx + half, dy + half);
+        corner(dx - half, dy + half);
       }
     }
-    canvas.drawPath(left, paint);
+    if (n == 0) return;
+    final left = ui.Vertices.raw(
+      VertexMode.triangles,
+      Float32List.sublistView(corners, 0, n * 2),
+      colors: Int32List.sublistView(colours, 0, n),
+    );
+    canvas.drawVertices(left, BlendMode.dst, Paint());
+    left.dispose();
   }
 
   @override
@@ -262,12 +332,14 @@ class _BlocksPainter extends CustomPainter {
     required this.time,
     required this.reveal,
     required this.art,
+    required this.pixelRatio,
     required this.fall,
   }) : super(repaint: time);
 
   final Animation<double> time;
   final Animation<double> reveal;
   final _BlockArt art;
+  final double pixelRatio;
 
   /// How far above its place a block starts.
   final double fall;
@@ -297,6 +369,9 @@ class _BlocksPainter extends CustomPainter {
     final apart = Curves.easeIn.transform((reveal.value / 0.5).clamp(0.0, 1.0));
     if (apart == 1) return;
     final middle = size.center(Offset.zero);
+    art.prepare((block * pixelRatio).ceil());
+    final whole = Offset.zero & Size.square(art.pixels.toDouble());
+    final paint = Paint()..filterQuality = FilterQuality.medium;
 
     for (final (i, (x, y, z)) in _places.indexed) {
       final since = t - i * _stagger;
@@ -311,13 +386,12 @@ class _BlocksPainter extends CustomPainter {
       final centre =
           middle + place * (1 + apart * 2.4) - Offset(0, lift + apart * block);
       final scale = block * (1 - apart);
-      canvas
-        ..save()
-        ..translate(centre.dx, centre.dy)
-        ..scale(scale)
-        ..translate(0, -0.5)
-        ..drawPicture(z == 1 ? art.grass : art.dirt)
-        ..restore();
+      canvas.drawImageRect(
+        z == 1 ? art.grass : art.dirt,
+        whole,
+        Rect.fromCenter(center: centre, width: scale, height: scale),
+        paint,
+      );
     }
     _paintDust(canvas, middle + Offset(0, block * 0.75), block, t);
   }
@@ -347,25 +421,43 @@ class _BlocksPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BlocksPainter oldDelegate) =>
-      oldDelegate.fall != fall || oldDelegate.art != art;
+      oldDelegate.fall != fall ||
+      oldDelegate.pixelRatio != pixelRatio ||
+      oldDelegate.art != art;
 }
 
-/// The two kinds of block, recorded once. Each is one wide and one high with
-/// the middle of its top edge at the origin, in the shape of the launcher's
-/// other block glyphs. The pixels are luma's own, none are Mojang's.
+/// The two kinds of block, in the shape of the launcher's other block glyphs.
+/// The pixels are luma's own, none are Mojang's.
+///
+/// Each is drawn into a picture once, at the size it has on screen: a block is
+/// some two hundred polygons, too many to draw eight times every frame.
 class _BlockArt {
-  _BlockArt() : grass = _record(true), dirt = _record(false);
+  ui.Image? _grass;
+  ui.Image? _dirt;
 
-  final ui.Picture grass;
-  final ui.Picture dirt;
+  ui.Image get grass => _grass!;
+  ui.Image get dirt => _dirt!;
+
+  /// Width and height of both pictures.
+  int pixels = 0;
+
+  void prepare(int size) {
+    if (size == pixels) return;
+    dispose();
+    pixels = size;
+    _grass = _draw(true, size);
+    _dirt = _draw(false, size);
+  }
 
   static const _pixels = 8;
   static const _green = Color(0xFF6FB243);
   static const _brown = Color(0xFF8A6242);
 
-  static ui.Picture _record(bool grassy) {
+  static ui.Image _draw(bool grassy, int size) {
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
+    final canvas = Canvas(recorder)
+      ..scale(size.toDouble())
+      ..translate(0.5, 0);
 
     void face(int seed, Offset corner, Offset across, Offset down, double lit) {
       Path square(double x, double y, double size) => Path()
@@ -405,11 +497,16 @@ class _BlockArt {
     face(0, Offset.zero, right, left, 1.12);
     face(1, left, right, down, 0.86);
     face(2, right + left, const Offset(0.5, -0.25), down, 0.62);
-    return recorder.endRecording();
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(size, size);
+    picture.dispose();
+    return image;
   }
 
   void dispose() {
-    grass.dispose();
-    dirt.dispose();
+    _grass?.dispose();
+    _dirt?.dispose();
+    _grass = _dirt = null;
+    pixels = 0;
   }
 }

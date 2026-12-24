@@ -383,6 +383,11 @@ class JudgeConversation {
 
   static const maxTurns = 8;
   static const _maxRetries = 6;
+
+  /// How long one request may wait out a rate limit. Free models are often
+  /// busy for many minutes, which says nothing about the run itself.
+  static const rateLimitPatience = Duration(hours: 1);
+  static const _maxRateLimitWait = Duration(minutes: 5);
   static const _maxPromptChars = 2500;
 
   final messages = <Map<String, dynamic>>[];
@@ -518,23 +523,63 @@ class JudgeConversation {
     }
   }
 
+  /// Waits in short steps, so a stopped run doesn't sit out the rest.
+  Future<void> _pause(Duration time) async {
+    const step = Duration(seconds: 1);
+    for (var left = time; left > Duration.zero && !stopped(); left -= step) {
+      await wait(left < step ? left : step);
+    }
+  }
+
+  /// The wait before the next try after a rate limit: what the upstream asked
+  /// for, but longer each time it turns out to be too short.
+  static Duration _rateLimitWait(Duration asked, int limits) {
+    final own = Duration(seconds: 10 << math.min(limits, 5));
+    final time = asked > own ? asked : own;
+    return time > _maxRateLimitWait && asked <= _maxRateLimitWait
+        ? _maxRateLimitWait
+        : time;
+  }
+
   Future<ToolTurn> _turn() async {
-    for (var tries = 0;; tries++) {
+    var tries = 0;
+    var limits = 0;
+    var waited = Duration.zero;
+    while (true) {
       final turn = ToolTurnAccumulator(_recorder);
       try {
         await ask(messages, judgeToolDefinitions(), turn);
         if (stopped()) return const ToolTurn();
         final reply = turn.turn;
         if (turn.error != null && reply.calls.isEmpty && reply.content.isEmpty) {
-          throw ToolTurnRetry(turn.error!);
+          final limited = turn.errorCode == 429;
+          throw ToolTurnRetry(turn.error!,
+              rateLimited: limited,
+              wait: limited ? const Duration(seconds: 20) : null);
         }
         requests++;
         return reply;
       } on ToolTurnRetry catch (e) {
         if (stopped()) return const ToolTurn();
-        if (tries >= _maxRetries) throw ToolModelRefused(e.message);
-        onProgress?.call('waiting: ${e.message}');
-        await wait(e.wait ?? Duration(seconds: math.min(120, 5 << tries)));
+        if (e.rateLimited) {
+          final asked = e.wait;
+          if (asked == null) throw ToolModelRefused(e.message);
+          final time = _rateLimitWait(asked, limits++);
+          if (waited + time > rateLimitPatience) {
+            throw ToolModelRefused(
+                'Still rate-limited after ${waited.inMinutes} minutes of waiting. '
+                'The votes so far are kept, and a new run goes on with other pairs. '
+                '${e.message}');
+          }
+          waited += time;
+          onProgress?.call('rate-limited, next try in ${time.inSeconds < 120 ? '${time.inSeconds} s' : '${(time.inSeconds / 60).round()} min'}');
+          await _pause(time);
+        } else {
+          if (tries >= _maxRetries) throw ToolModelRefused(e.message);
+          onProgress?.call('waiting: ${e.message}');
+          await _pause(e.wait ?? Duration(seconds: math.min(120, 5 << tries)));
+          tries++;
+        }
         if (stopped()) return const ToolTurn();
         onProgress?.call('thinking');
       }

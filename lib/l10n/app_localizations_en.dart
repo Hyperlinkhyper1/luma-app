@@ -1436,6 +1436,10 @@ class LEn extends L {
       'Posted in the channel, mentioning the author';
 
   @override
+  String get teamDiscordAutomodWarnHint =>
+      'Added to the private notice the author gets';
+
+  @override
   String get teamDiscordWarns => 'Warns';
 
   @override

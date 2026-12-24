@@ -255,7 +255,7 @@ class _PresetEditorState extends State<_PresetEditor> {
           maxLength: 500,
           decoration: InputDecoration(
             labelText: t.teamDiscordWarnLabel,
-            hintText: t.teamDiscordWarnHint,
+            hintText: t.teamDiscordAutomodWarnHint,
           ),
         ),
         const SizedBox(height: 8),

@@ -382,6 +382,7 @@
   "teamDiscordWholeWordHint": "Zodat \"ass\" niet in \"class\" wordt gevonden.",
   "teamDiscordWarnLabel": "Waarschuwing (optioneel)",
   "teamDiscordWarnHint": "Geplaatst in het kanaal, met een vermelding van de afzender",
+  "teamDiscordAutomodWarnHint": "Komt in de privémelding die de afzender krijgt",
   "teamDiscordWarns": "Waarschuwt",
   "teamDiscordTimeoutLabel": "Time-out",
   "teamDiscordTimeoutNone": "Geen time-out",

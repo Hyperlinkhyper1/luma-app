@@ -861,6 +861,101 @@ void main() {
       expect(asked.length, lessThan(kDiscordMaxJudgementsPerMinute));
     });
 
+    test('automod tells the author in a DM and privately in the channel',
+        () async {
+      final lead = await register('lead@example.com', role: 'lead');
+      final calls = <(String, Map?)>[];
+      var dmsClosed = false;
+      final bot = api.teamDiscord
+        ..rest = (token, method, path, {body, reason}) async {
+          calls.add(('$method $path', body as Map?));
+          if (path == '/users/@me/channels') {
+            return DiscordRestResult(200, {'id': '77'});
+          }
+          if (path == '/channels/77/messages' && dmsClosed) {
+            return DiscordRestResult(403, {'code': 50007, 'message': 'no'});
+          }
+          return DiscordRestResult(200, {'id': '901'});
+        };
+      await call('PUT', '/api/v1/team-board/discord/token',
+          token: lead, json: {'token': _token});
+      await call('PUT', '/api/v1/team-board/discord', token: lead, json: {
+        'automodOn': true,
+        'automod': [
+          {
+            'words': ['badword'],
+            'warn': 'Keep it friendly.',
+            'timeoutMinutes': 60,
+          },
+        ],
+      });
+      Future<void> say(String userId) {
+        calls.clear();
+        return bot.handleGatewayEvent('MESSAGE_CREATE', {
+          'id': '900',
+          'guild_id': '1',
+          'channel_id': '5',
+          'content': 'badword',
+          'author': {'id': userId, 'username': 'steve'},
+        });
+      }
+
+      Map? sent(String what) =>
+          calls.where((c) => c.$1 == what).firstOrNull?.$2;
+
+      await say('42');
+      expect(sent('POST /users/@me/channels'), {'recipient_id': '42'});
+      final dm = sent('POST /channels/77/messages')!['content'] as String;
+      expect(dm, contains('<#5>'));
+      expect(dm, contains('Keep it friendly.'));
+      expect(dm, contains('timeout for 1 hour.'));
+      final ping = sent('POST /channels/5/messages')!;
+      expect(ping['content'], startsWith('<@42> '));
+      expect(jsonEncode(ping), isNot(contains('Keep it friendly.')),
+          reason: 'everyone can read the ping');
+      final button = ((ping['components'] as List).single['components'] as List)
+          .single as Map;
+
+      Future<Map> press(String userId) async {
+        calls.clear();
+        await bot.handleGatewayEvent('INTERACTION_CREATE', {
+          'id': '55',
+          'token': 'tok',
+          'type': 3,
+          'channel_id': '5',
+          'message': {'id': '901'},
+          'member': {
+            'user': {'id': userId}
+          },
+          'data': {'component_type': 2, 'custom_id': button['custom_id']},
+        });
+        final data = sent('POST /interactions/55/tok/callback')!['data'] as Map;
+        expect(data['flags'], 64);
+        return data;
+      }
+
+      expect((await press('43'))['content'], contains('someone else'));
+      expect(calls, hasLength(1), reason: 'the notice stays for its reader');
+      expect((await press('42'))['content'], contains('Keep it friendly.'));
+      expect(calls.last.$1, 'DELETE /channels/5/messages/901');
+      expect((await press('42'))['content'], contains('expired'));
+
+      await say('42');
+      expect(
+          calls.map((c) => c.$1),
+          [
+            'DELETE /channels/5/messages/900',
+            'PATCH /guilds/1/members/42',
+          ],
+          reason: 'told a moment ago, so only removed');
+
+      dmsClosed = true;
+      await say('44');
+      expect(sent('POST /channels/5/messages'), isNotNull);
+      expect(bot.log.any((e) => e.kind == 'error'), isFalse,
+          reason: 'closed DMs are their choice, not a fault');
+    });
+
     test('/mentiontask answers with the numbered entry', () async {
       final lead = await register('lead@example.com', role: 'lead');
       final posted = <String, Object?>{};

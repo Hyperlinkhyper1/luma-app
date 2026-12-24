@@ -6,6 +6,8 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -24,6 +26,11 @@ public final class Compact {
 	private static final float RADIUS = 11;
 	/** Window height at which one GUI unit is one pixel, so that a button is as tall as one of luma's. */
 	private static final float HEIGHT_PER_SCALE = 540;
+	/** A world or server is a card of its own, with room between it and the next. */
+	private static final int ROW_HEIGHT = 46;
+	private static final int ROW_GAP = 2;
+	private static final int CARD_PADDING = 5;
+	private static final int ROW_MARGIN = 24;
 	private static final String SCREENS = "net.minecraft.client.gui.screens.";
 
 	/** A few buttons, or a message with an answer. */
@@ -97,6 +104,37 @@ public final class Compact {
 
 	public static boolean shows(Screen screen) {
 		return of(screen) != null;
+	}
+
+	/** Whether the worlds and servers are cards. */
+	public static boolean cards() {
+		return panel != null && ClientConfig.get().widgets;
+	}
+
+	public static boolean isCard(Object row) {
+		return cards() && (row instanceof WorldSelectionList.WorldListEntry
+			|| row instanceof ServerSelectionList.OnlineServerEntry || row instanceof ServerSelectionList.NetworkServerEntry);
+	}
+
+	public static int rowHeight(int usual) {
+		return cards() ? ROW_HEIGHT : usual;
+	}
+
+	public static int rowWidth(int usual) {
+		return cards() ? panel.width - ROW_MARGIN * 2 : usual;
+	}
+
+	public static int cardGap() {
+		return ROW_GAP;
+	}
+
+	/** From the edge of the row to what is on its card. */
+	public static int cardInsetX() {
+		return CARD_PADDING;
+	}
+
+	public static int cardInsetY() {
+		return ROW_GAP + CARD_PADDING;
 	}
 
 	/** How wide the screen may be, where the window has {@code full}. */

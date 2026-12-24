@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/launcher_intro.dart';
@@ -8,7 +9,11 @@ void main() {
   late Animation<double> reveal;
   late int taps;
 
-  Widget app({bool inView = true, bool still = false}) => MaterialApp(
+  Widget app({
+    bool inView = true,
+    bool still = false,
+    ValueListenable<bool>? ready,
+  }) => MaterialApp(
     localizationsDelegates: L.localizationsDelegates,
     supportedLocales: L.supportedLocales,
     home: Builder(
@@ -17,6 +22,7 @@ void main() {
         child: TickerMode(
           enabled: inView,
           child: LauncherIntro(
+            ready: ready,
             builder: (context, animation) {
               reveal = animation;
               return GestureDetector(
@@ -66,6 +72,33 @@ void main() {
     expect(reveal.value, greaterThan(0));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump();
+    expect(cover, findsNothing);
+  });
+
+  testWidgets('starts once the launcher has loaded, or after a while', (
+    tester,
+  ) async {
+    Future<bool> playing() async {
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(LauncherIntro.duration * 0.8);
+      return reveal.value > 0;
+    }
+
+    final ready = ValueNotifier(false);
+    addTearDown(ready.dispose);
+    await tester.pumpWidget(app(ready: ready));
+    await tester.pump(LauncherIntro.longestWait * 0.8);
+    expect(tester.hasRunningAnimations, isFalse);
+    ready.value = true;
+    expect(await playing(), isTrue);
+    await tester.pumpWidget(const SizedBox());
+
+    ready.value = false;
+    await tester.pumpWidget(app(ready: ready));
+    await tester.pump(LauncherIntro.longestWait);
+    expect(await playing(), isTrue);
+    await tester.pumpAndSettle();
     expect(cover, findsNothing);
   });
 

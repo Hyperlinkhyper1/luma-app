@@ -56,7 +56,7 @@ String _sse(Map<String, Object?> delta) => 'data: ${jsonEncode({
 
 /// A conversation with a scripted model: each reply is a delta or an error.
 ({JudgeConversation talk, List<(JudgeMatch, JudgeVerdict)> votes, List<String> looked}) _talk(
-    List<JudgeMatch> matches, List<Object Function(List<Map<String, dynamic>>)> replies, {int maxPictures = kJudgeMaxPictures}) {
+    List<JudgeMatch> matches, List<Object Function(List<Map<String, dynamic>>)> replies, {int maxPictures = kJudgeMaxPictures, void Function(Duration)? onWait, bool Function()? stopped}) {
   final votes = <(JudgeMatch, JudgeVerdict)>[];
   final looked = <String>[];
   var at = 0;
@@ -68,8 +68,8 @@ String _sse(Map<String, Object?> delta) => 'data: ${jsonEncode({
       views: {for (final m in matches) ...{m.left.id: _look, m.right.id: _look}},
       briefs: {'pagoda': (label: 'Pagoda', prompt: 'Build a pagoda. ' * 400)},
       maxPictures: maxPictures,
-      wait: (_) async {},
-      stopped: () => false,
+      wait: (d) async => onWait?.call(d),
+      stopped: stopped ?? () => false,
       onVote: (m, v) async => votes.add((m, v)),
       look: (m, e, steps) async {
         looked.add('${e.id}:${steps.length}');
@@ -207,6 +207,48 @@ void main() {
       await t.talk.run();
       expect(t.votes, isEmpty);
       expect(t.talk.requests, 3);
+    });
+
+    test('sits out a long rate limit, longer each time', () async {
+      const busy = ToolTurnRetry('HTTP 429', rateLimited: true, wait: Duration(seconds: 2));
+      var waited = Duration.zero;
+      final t = _talk(_matches(1), [
+        for (var i = 0; i < 12; i++) (_) => busy,
+        (_) => _looks([1]),
+        (_) => _votes([1]),
+      ], onWait: (d) => waited += d);
+      await t.talk.run();
+      expect(t.votes, hasLength(1));
+      expect(t.talk.requests, 2);
+      expect(waited.inMinutes, inInclusiveRange(20, 60));
+    });
+
+    test('gives up on a rate limit that never lifts or lasts until tomorrow', () async {
+      Future<(Duration, String)> refused(ToolTurnRetry error) async {
+        var waited = Duration.zero;
+        final t = _talk(_matches(1), [for (var i = 0; i < 100; i++) (_) => error], onWait: (d) => waited += d);
+        try {
+          await t.talk.run();
+        } on ToolModelRefused catch (e) {
+          return (waited, e.message);
+        }
+        fail('It went on.');
+      }
+
+      final (long, why) = await refused(const ToolTurnRetry('HTTP 429', rateLimited: true, wait: Duration(seconds: 2)));
+      expect(long, lessThanOrEqualTo(JudgeConversation.rateLimitPatience));
+      expect(long.inMinutes, greaterThan(50));
+      expect(why, contains('votes so far are kept'));
+      expect((await refused(const ToolTurnRetry('HTTP 429', rateLimited: true))).$1, Duration.zero);
+    });
+
+    test('stopping ends a wait right away', () async {
+      var steps = 0;
+      final t = _talk(_matches(1), [
+        (_) => const ToolTurnRetry('HTTP 429', rateLimited: true, wait: Duration(minutes: 5)),
+      ], onWait: (_) => steps++, stopped: () => steps >= 3);
+      await t.talk.run();
+      expect(steps, 3);
     });
 
     test('says when the model can not take it, and how much it does take', () async {

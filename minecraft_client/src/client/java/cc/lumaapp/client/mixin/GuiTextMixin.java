@@ -1,5 +1,6 @@
 package cc.lumaapp.client.mixin;
 
+import cc.lumaapp.client.ui.Palette;
 import cc.lumaapp.client.widget.Compact;
 import cc.lumaapp.client.widget.Labels;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
@@ -22,6 +23,15 @@ abstract class GuiTextMixin {
 	)
 	private FormattedCharSequence luma$row(FormattedCharSequence text) {
 		return Labels.row(text);
+	}
+
+	/** The game's grey is hard to read on luma's dark panels. */
+	@ModifyVariable(
+		method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V",
+		at = @At("HEAD"), argsOnly = true, ordinal = 2
+	)
+	private int luma$rowColor(int color) {
+		return Labels.inList() && color == 0xFF808080 ? Palette.TEXT_SECONDARY : color;
 	}
 
 	@ModifyVariable(

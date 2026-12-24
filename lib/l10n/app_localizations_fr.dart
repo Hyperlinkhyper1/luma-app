@@ -1452,6 +1452,10 @@ class LFr extends L {
       'Publié dans le salon en mentionnant l\'auteur';
 
   @override
+  String get teamDiscordAutomodWarnHint =>
+      'Ajouté à l\'avis privé que reçoit l\'auteur';
+
+  @override
   String get teamDiscordWarns => 'Avertit';
 
   @override

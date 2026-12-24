@@ -382,6 +382,7 @@
   "teamDiscordWholeWordHint": "Pour que « con » ne bloque pas « contrat ».",
   "teamDiscordWarnLabel": "Avertissement (facultatif)",
   "teamDiscordWarnHint": "Publié dans le salon en mentionnant l'auteur",
+  "teamDiscordAutomodWarnHint": "Ajouté à l'avis privé que reçoit l'auteur",
   "teamDiscordWarns": "Avertit",
   "teamDiscordTimeoutLabel": "Exclusion temporaire",
   "teamDiscordTimeoutNone": "Aucune exclusion",

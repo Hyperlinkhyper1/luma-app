@@ -382,6 +382,7 @@
   "teamDiscordWholeWordHint": "这样 \"ass\" 不会误伤 \"class\"。",
   "teamDiscordWarnLabel": "警告（可选）",
   "teamDiscordWarnHint": "在频道中发布并提及发送者",
+  "teamDiscordAutomodWarnHint": "附在发送者收到的私密通知中",
   "teamDiscordWarns": "发送警告",
   "teamDiscordTimeoutLabel": "禁言",
   "teamDiscordTimeoutNone": "不禁言",

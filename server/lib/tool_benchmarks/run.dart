@@ -29,9 +29,13 @@ class ToolTurn {
 
 /// The upstream failed on its own end; the same turn is asked for again.
 class ToolTurnRetry implements Exception {
-  const ToolTurnRetry(this.message, {this.wait, this.garbled = false});
+  const ToolTurnRetry(this.message, {this.wait, this.garbled = false, this.rateLimited = false});
   final String message;
   final Duration? wait;
+
+  /// The upstream answered 429. Without a [wait] it asked for more time than
+  /// is worth waiting, such as until tomorrow's free requests.
+  final bool rateLimited;
 
   /// The model's own tool call came out broken, so it can be told.
   final bool garbled;

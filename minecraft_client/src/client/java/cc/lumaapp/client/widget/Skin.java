@@ -204,6 +204,16 @@ public final class Skin {
 			Palette.mix(Palette.TEXT_SECONDARY, Palette.ON_ACCENT, state));
 	}
 
+	/** What a world or server in a list lies on. */
+	public static void card(GuiGraphicsExtractor onto, int x, int y, int w, int h, boolean lit) {
+		var pose = onto.pose();
+		Canvas c = Canvas.inGui(onto);
+		float left = x + pose.m20();
+		float top = y + pose.m21();
+		c.rounded(left, top, w, h, RADIUS, lit ? 0xFF2C273B : 0xFF221E2E);
+		c.outline(left, top, w, h, RADIUS, 0.5F, lit ? 0x66B49DF5 : 0x1FECEAF4);
+	}
+
 	/** The row of a list that is chosen or pointed at. */
 	public static boolean selection(GuiGraphicsExtractor onto, int x, int y, int w, int h, boolean strong) {
 		if (!ClientConfig.get().widgets) {
@@ -218,8 +228,11 @@ public final class Skin {
 		return true;
 	}
 
-	/** The lines above and below a list: one hairline each instead of two thick ones. */
+	/** The lines above and below a list: one hairline each instead of two thick ones. In a panel its dark background goes too. */
 	public static boolean separator(GuiGraphicsExtractor onto, Identifier texture, int x, int y, int w, int h) {
+		if (Compact.cards() && texture.getPath().equals("textures/gui/menu_list_background.png")) {
+			return true;
+		}
 		if (!ClientConfig.get().widgets || !texture.getNamespace().equals("minecraft")
 			|| !texture.getPath().endsWith("header_separator.png") && !texture.getPath().endsWith("footer_separator.png")) {
 			return false;
