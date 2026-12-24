@@ -9617,6 +9617,22 @@
   "aiTestMedievalBattleFilmBlurb": "A 30–45 second real-time short film of an epic medieval battle, shot and edited like a trailer.",
   "aiTestSpaceBattleFilmTitle": "Space Battle Short Film",
   "aiTestSpaceBattleFilmBlurb": "A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.",
+  "adoptMeRarityCommon": "Common",
+  "adoptMeRarityUncommon": "Uncommon",
+  "adoptMeRarityRare": "Rare",
+  "adoptMeRarityUltraRare": "Ultra-rare",
+  "adoptMeRarityEpic": "Epic",
+  "adoptMeRarityLegendary": "Legendary",
+  "adoptMeFormNormal": "Normal",
+  "adoptMeFormNeon": "Neon",
+  "adoptMeFormMega": "Mega neon",
+  "adoptMeSortValueDesc": "Value: high to low",
+  "adoptMeSortValueAsc": "Value: low to high",
+  "adoptMeSortName": "Name",
+  "aiTestTransportHubTitle": "Transport Hub City",
+  "aiTestTransportHubBlurb": "A harbour city with an airport, nine real ships, a multi-level station, metro and tram, all running to a timetable.",
+  "aiTestAsciiAnimationsTitle": "ASCII Animations",
+  "aiTestAsciiAnimationsBlurb": "Three animations made only of ASCII characters: Christmas, a rollercoaster and a golden hour view.",
   "aiTestNightDriveFilmTitle": "Cyberpunk Night Drive",
   "aiTestNightDriveFilmBlurb": "A code-to-video test: at most 30 seconds from a car window, past the lit shops of a cyberpunk city in a thunderstorm.",
   "aiTestCyberpunkSvgTitle": "Cyberpunk SVG",
@@ -30061,6 +30077,20 @@
     }
   },
   "mcContentRescan": "Look for new files",
+  "mcCategoryNew": "New category",
+  "mcCategoryEdit": "Edit category",
+  "mcCategoryRemove": "Remove category",
+  "mcCategoryRemoved": "{name} removed. What was in it is still installed.",
+  "@mcCategoryRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcCategoryNone": "No category",
+  "mcCategoryHint": "For example: Performance",
+  "mcCategoryMoveTo": "Move to category",
   "mcCrashTitle": "{name} crashed",
   "@mcCrashTitle": {
     "placeholders": {

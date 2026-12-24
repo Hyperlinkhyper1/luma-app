@@ -479,8 +479,8 @@ async function shootSvgScene(page) {
 const SCORED_TASK_KINDS = new Set(['bug_fixing', 'data_analysis', 'document_understanding', 'planning_optimization', 'security_review']);
 const DOCUMENT_KINDS = new Set(['excel_workbook', 'powerpoint_deck', 'word_document', 'transit_launch', 'scaledown_transit']);
 const SCENE_KINDS = [...DOCUMENT_KINDS, 'engine', 'pc', 'cathedral', 'keyboard', 'cruise_ship', 'server_rack', ...SCORED_TASK_KINDS,
-  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'website_3d_showcase', 'website_luma', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'minecraft_clone', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'night_drive_film', 'cyberpunk_svg', 'robot_battles', 'asset_threejs', 'asset_blender'];
-const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'minecraft_models', 'minecraft_clone', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'night_drive_film', 'robot_battles', 'asset_threejs']);
+  'sports_car', 'train_world', 'world_timeline', 'fluid_sim', 'galaxy', 'cruise_port', 'website_landing_page', 'website_3d_showcase', 'website_luma', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'transport_hub', 'minecraft_models', 'minecraft_clone', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'night_drive_film', 'ascii_animations', 'cyberpunk_svg', 'robot_battles', 'asset_threejs', 'asset_blender'];
+const CANVAS_SCENE_KINDS = new Set(['sports_car', 'train_world', 'fluid_sim', 'galaxy', 'cruise_port', 'butterfly_knife', 'weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin', 'motherboard_pcb', 'lego_scene', 'transport_hub', 'minecraft_models', 'minecraft_clone', 'fighter_jet', 'weather_sim', 'medieval_battle_film', 'space_battle_film', 'night_drive_film', 'robot_battles', 'asset_threejs']);
 
 const WEAPON_SKIN_KINDS = new Set(['weapon_skin', 'deagle_skin', 'm4a1s_skin', 'xm1014_skin']);
 
@@ -516,6 +516,24 @@ async function shootDocument(page) {
     await page.evaluate((at) => document.querySelectorAll('nav [role="tab"]')[at].click(), i);
     await sleep(500);
   }
+}
+
+// The characters may be text or drawn on a canvas, so neither is waited for. The
+// last of the three, golden hour, makes the banner.
+async function shootAsciiAnimations(page) {
+  step(0.2, 'waiting for the animations');
+  await page.waitForFunction(() => document.readyState === 'complete', { timeout: 60000, polling: 250 });
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  await sleep(3000);
+  const sought = await page.evaluate(() => {
+    const film = window.FILM;
+    if (typeof film?.seek !== 'function' || !(film.duration > 0)) return false;
+    film.pause?.();
+    film.seek(film.duration * 0.85);
+    return true;
+  });
+  step(0.6, sought ? 'showing golden hour' : 'letting it animate');
+  await sleep(sought ? 1000 : 5000);
 }
 
 async function shootWebsiteLandingPage(page, settleMs = 2000) {
@@ -1160,6 +1178,7 @@ async function main() {
         else if (kind === 'keyboard') await shootKeyboard(page);
         else if (kind === 'cruise_ship') await shootCruiseShip(page);
         else if (kind === 'world_timeline' || kind === 'cyberpunk_svg') await shootSvgScene(page);
+        else if (kind === 'ascii_animations') await shootAsciiAnimations(page);
         else if (kind === 'website_landing_page') await shootWebsiteLandingPage(page);
         // Its opening animation runs up to six seconds before it holds still.
         else if (kind === 'website_luma') await shootWebsiteLandingPage(page, 8000);

@@ -82,4 +82,41 @@ void main() {
   testWidgets('the art on Home stays sharp', (tester) async {
     expect(await sharpest(tester, blurred: false), greaterThan(40));
   });
+
+  testWidgets('art that arrives under a cover is there at once, and the next '
+      'one still fades', (tester) async {
+    final first = (await tester.runAsync(() => _stripes(directory)))!;
+    final second = first.copySync('${directory.path}/other.png');
+    var covered = true;
+    Widget app(File file) => MaterialApp(
+      theme: LumaTheme.dark,
+      home: KeyArtBackdrop(file: file, seed: 'a', covered: () => covered),
+    );
+    final pictures = find.descendant(
+      of: find.byType(KeyArtBackdrop),
+      matching: find.byType(RawImage),
+    );
+    Future<void> waitFor(int count) async {
+      for (var i = 0; i < 100 && pictures.evaluate().length < count; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(pictures, findsNWidgets(count));
+    }
+
+    await tester.pumpWidget(app(first));
+    await waitFor(1);
+    expect(find.byType(KeyArtPlaceholder), findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    covered = false;
+    await tester.pumpWidget(app(second));
+    await waitFor(2);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(pictures, findsNWidgets(2), reason: 'the old one is still leaving');
+    await tester.pumpAndSettle();
+    expect(pictures, findsOneWidget);
+  });
 }

@@ -125,9 +125,9 @@ void main() {
   });
 
   test('allocationAmountText shows the direction', () {
-    expect(allocationAmountText(5000), startsWith('→'));
-    expect(allocationAmountText(-5000), startsWith('←'));
-    expect(allocationAmountText(-5000), isNot(contains('-')));
+    expect(const FinanceMoney().allocationAmountText(5000), startsWith('→'));
+    expect(const FinanceMoney().allocationAmountText(-5000), startsWith('←'));
+    expect(const FinanceMoney().allocationAmountText(-5000), isNot(contains('-')));
   });
 
   group('repository', () {

@@ -152,6 +152,7 @@ class KeyArtBackdrop extends StatefulWidget {
     required this.seed,
     this.blurred = false,
     this.onShown,
+    this.covered,
   });
 
   final File? file;
@@ -161,6 +162,10 @@ class KeyArtBackdrop extends StatefulWidget {
   /// Called when a picture has been decoded and starts to fade in.
   final VoidCallback? onShown;
 
+  /// Whether something lies over all of this. A picture that arrives then is
+  /// there at once: nobody would see it fade in.
+  final bool Function()? covered;
+
   @override
   State<KeyArtBackdrop> createState() => _KeyArtBackdropState();
 }
@@ -168,6 +173,10 @@ class KeyArtBackdrop extends StatefulWidget {
 class _KeyArtBackdropState extends State<KeyArtBackdrop> {
   File? _shown;
   String? _pending;
+
+  /// Counts the pictures that arrived under a cover. Each gets a switcher of
+  /// its own, because the first thing in one does not fade.
+  int _coveredChanges = 0;
 
   @override
   void didChangeDependencies() {
@@ -206,7 +215,10 @@ class _KeyArtBackdropState extends State<KeyArtBackdrop> {
       if (!mounted || _pending != next.path) return;
       _pending = null;
       if (failed) return;
-      setState(() => _shown = next);
+      setState(() {
+        _shown = next;
+        if (widget.covered?.call() ?? false) _coveredChanges++;
+      });
       widget.onShown?.call();
     });
   }
@@ -239,6 +251,7 @@ class _KeyArtBackdropState extends State<KeyArtBackdrop> {
         children: [
           ColoredBox(color: widget.blurred ? luma.background : Colors.black),
           AnimatedSwitcher(
+            key: ValueKey(_coveredChanges),
             duration: still ? Duration.zero : const Duration(milliseconds: 420),
             layoutBuilder: (current, previous) =>
                 Stack(fit: StackFit.expand, children: [...previous, ?current]),

@@ -509,6 +509,8 @@ back in the queue. Looks run in the isolated renderer (`POST /look`,
 carries out its steps. Entries' names must never reach the model. Votes and their
 reasons are in `<data>/benchmark_judge/judge.sqlite`; the vote itself goes into
 `BenchmarkVoteStore` as user `ai:<model>`, and deleting a run takes both out.
+An entry the judge marks as not working at all (`a_broken`, `b_broken`) gets a benchmark report in
+the Inbox by itself, one per scene (`BenchmarkReportStore.file` with `automatic`).
 
 **Scored text tests** (`server/lib/benchmark_tasks.dart`: bug fixing, data
 analysis, document understanding, planning, security review). Each has a part one

@@ -416,6 +416,39 @@ extension BenchmarkJudgeApi on Api {
       atMs: at,
     ));
     run.votes++;
+    if (verdict.leftBroken) {
+      await _reportFromJudge(run, match.kind, match.left, verdict.leftNotes,
+          verdict.reason);
+    }
+    if (verdict.rightBroken) {
+      await _reportFromJudge(run, match.kind, match.right, verdict.rightNotes,
+          verdict.reason);
+    }
+  }
+
+  /// Puts a scene the judge found broken in the Inbox's benchmark reports. A
+  /// report that can't be saved never costs the run its votes.
+  Future<void> _reportFromJudge(JudgeRun run, String kind, JudgeEntry entry,
+      String notes, String reason) async {
+    if (benchmarkReports.hiddenIn(kind).contains(entry.id)) return;
+    try {
+      final (report, _) = await benchmarkReports.file(
+        userId: run.voter,
+        email: 'AI judge ${run.model}',
+        kind: kind,
+        contestant: entry.id,
+        model: entry.model,
+        reason: 'broken',
+        note: _judgeClip(notes.isEmpty ? reason : notes,
+            BenchmarkReportStore.maxNoteLength - 1),
+        automatic: true,
+      );
+      if (report == null) return;
+      await store.logActivity('benchmark_report',
+          'AI judge ${run.model} reported ${entry.id} in the $kind arena');
+    } catch (e) {
+      stderr.writeln('[luma] benchmark judge report not saved: $e');
+    }
   }
 
   /// Fills [views] with the opening sheets [matches] still need, two at a

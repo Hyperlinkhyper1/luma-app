@@ -15982,6 +15982,56 @@ class LEs extends L {
       'Un cortometraje en tiempo real de 30 a 45 segundos en el que naves MEGA y enjambres de cazas chocan en el espacio.';
 
   @override
+  String get adoptMeRarityCommon => 'Común';
+
+  @override
+  String get adoptMeRarityUncommon => 'Poco común';
+
+  @override
+  String get adoptMeRarityRare => 'Raro';
+
+  @override
+  String get adoptMeRarityUltraRare => 'Ultrarraro';
+
+  @override
+  String get adoptMeRarityEpic => 'Épico';
+
+  @override
+  String get adoptMeRarityLegendary => 'Legendario';
+
+  @override
+  String get adoptMeFormNormal => 'Normal';
+
+  @override
+  String get adoptMeFormNeon => 'Neón';
+
+  @override
+  String get adoptMeFormMega => 'Mega neón';
+
+  @override
+  String get adoptMeSortValueDesc => 'Valor: de mayor a menor';
+
+  @override
+  String get adoptMeSortValueAsc => 'Valor: de menor a mayor';
+
+  @override
+  String get adoptMeSortName => 'Nombre';
+
+  @override
+  String get aiTestTransportHubTitle => 'Ciudad nudo de transportes';
+
+  @override
+  String get aiTestTransportHubBlurb =>
+      'Una ciudad portuaria con aeropuerto, nueve barcos reales, una estación de varios niveles, metro y tranvía, todo según un horario.';
+
+  @override
+  String get aiTestAsciiAnimationsTitle => 'Animaciones ASCII';
+
+  @override
+  String get aiTestAsciiAnimationsBlurb =>
+      'Tres animaciones hechas solo con caracteres ASCII: Navidad, una montaña rusa y un paisaje en la hora dorada.';
+
+  @override
   String get aiTestNightDriveFilmTitle => 'Paseo nocturno cyberpunk';
 
   @override
@@ -50604,6 +50654,29 @@ class LEs extends L {
 
   @override
   String get mcContentRescan => 'Buscar archivos nuevos';
+
+  @override
+  String get mcCategoryNew => 'Nueva categoría';
+
+  @override
+  String get mcCategoryEdit => 'Editar categoría';
+
+  @override
+  String get mcCategoryRemove => 'Quitar categoría';
+
+  @override
+  String mcCategoryRemoved(String name) {
+    return '$name quitada. Lo que contenía sigue instalado.';
+  }
+
+  @override
+  String get mcCategoryNone => 'Sin categoría';
+
+  @override
+  String get mcCategoryHint => 'Por ejemplo: Rendimiento';
+
+  @override
+  String get mcCategoryMoveTo => 'Mover a una categoría';
 
   @override
   String mcCrashTitle(String name) {

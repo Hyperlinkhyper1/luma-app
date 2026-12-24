@@ -121,10 +121,22 @@ List<SceneTest> sceneTestsOf(L t) => [
     document: (app: 'Word', extension: 'docx'),
   ),
   SceneTest(
+    kind: 'transport_hub',
+    title: t.aiTestTransportHubTitle,
+    blurb: t.aiTestTransportHubBlurb,
+    icon: Icons.connecting_airports_rounded,
+  ),
+  SceneTest(
     kind: 'cyberpunk_svg',
     title: t.aiTestCyberpunkSvgTitle,
     blurb: t.aiTestCyberpunkSvgBlurb,
     icon: Icons.location_city_rounded,
+  ),
+  SceneTest(
+    kind: 'ascii_animations',
+    title: t.aiTestAsciiAnimationsTitle,
+    blurb: t.aiTestAsciiAnimationsBlurb,
+    icon: Icons.terminal_rounded,
   ),
   SceneTest(
     kind: 'robot_battles',

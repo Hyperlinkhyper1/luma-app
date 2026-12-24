@@ -37,7 +37,7 @@ void main() {
               localizationsDelegates: L.localizationsDelegates,
               supportedLocales: L.supportedLocales,
               theme: LumaTheme.dark,
-              home: const Scaffold(body: AccountPage()),
+              home: Scaffold(body: AccountPage(onOpenFamily: () {})),
             ),
           ),
         ),

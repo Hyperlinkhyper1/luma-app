@@ -15866,6 +15866,56 @@ class LEn extends L {
       'A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.';
 
   @override
+  String get adoptMeRarityCommon => 'Common';
+
+  @override
+  String get adoptMeRarityUncommon => 'Uncommon';
+
+  @override
+  String get adoptMeRarityRare => 'Rare';
+
+  @override
+  String get adoptMeRarityUltraRare => 'Ultra-rare';
+
+  @override
+  String get adoptMeRarityEpic => 'Epic';
+
+  @override
+  String get adoptMeRarityLegendary => 'Legendary';
+
+  @override
+  String get adoptMeFormNormal => 'Normal';
+
+  @override
+  String get adoptMeFormNeon => 'Neon';
+
+  @override
+  String get adoptMeFormMega => 'Mega neon';
+
+  @override
+  String get adoptMeSortValueDesc => 'Value: high to low';
+
+  @override
+  String get adoptMeSortValueAsc => 'Value: low to high';
+
+  @override
+  String get adoptMeSortName => 'Name';
+
+  @override
+  String get aiTestTransportHubTitle => 'Transport Hub City';
+
+  @override
+  String get aiTestTransportHubBlurb =>
+      'A harbour city with an airport, nine real ships, a multi-level station, metro and tram, all running to a timetable.';
+
+  @override
+  String get aiTestAsciiAnimationsTitle => 'ASCII Animations';
+
+  @override
+  String get aiTestAsciiAnimationsBlurb =>
+      'Three animations made only of ASCII characters: Christmas, a rollercoaster and a golden hour view.';
+
+  @override
   String get aiTestNightDriveFilmTitle => 'Cyberpunk Night Drive';
 
   @override
@@ -50098,6 +50148,29 @@ class LEn extends L {
 
   @override
   String get mcContentRescan => 'Look for new files';
+
+  @override
+  String get mcCategoryNew => 'New category';
+
+  @override
+  String get mcCategoryEdit => 'Edit category';
+
+  @override
+  String get mcCategoryRemove => 'Remove category';
+
+  @override
+  String mcCategoryRemoved(String name) {
+    return '$name removed. What was in it is still installed.';
+  }
+
+  @override
+  String get mcCategoryNone => 'No category';
+
+  @override
+  String get mcCategoryHint => 'For example: Performance';
+
+  @override
+  String get mcCategoryMoveTo => 'Move to category';
 
   @override
   String mcCrashTitle(String name) {

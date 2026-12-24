@@ -8,19 +8,22 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
+import '../logic/content_categories.dart';
 import '../logic/content_folder.dart';
 import '../logic/mod_icon_extractor.dart';
 import '../logic/mod_installer.dart';
 import '../minecraft_launcher_repository.dart';
 import 'browse_content_tab.dart';
+import 'content_category_dialog.dart';
 import 'instance_actions.dart';
 import 'launcher_kit.dart';
 import 'mod_updates_dialog.dart';
 import 'modrinth_ui.dart';
 
 /// An instance's mods, resource packs and shaders: searchable, filtered by
-/// kind, switched on and off one by one or all at once. Files can be dropped
-/// onto it, and ones already put in the folders by hand are picked up.
+/// kind, grouped in the user's own categories, switched on and off one by one
+/// or all at once. Files can be dropped onto it, and ones already put in the
+/// folders by hand are picked up.
 class ContentSection extends StatefulWidget {
   const ContentSection({
     super.key,
@@ -44,6 +47,10 @@ class _ContentSectionState extends State<ContentSection> {
   late final Stream<List<McInstalledMod>> _content = widget.repository
       .watchInstalledContent(widget.instance.id);
   final _search = TextEditingController();
+
+  /// The folded categories of every list, so they are still folded after a
+  /// look at another tab.
+  static final _folded = <(String, String?, String?)>{};
   String? _kind;
   bool _dragging = false;
   bool _busy = false;
@@ -148,8 +155,33 @@ class _ContentSectionState extends State<ContentSection> {
     ),
   );
 
-  static String _title(McInstalledMod item) =>
-      item.projectName ?? item.fileName;
+  void _fold(String? category) => setState(() {
+    final key = (widget.instance.id, widget.fixedKind, category);
+    if (!_folded.remove(key)) _folded.add(key);
+  });
+
+  Future<void> _removeCategory(
+    String category,
+    List<McInstalledMod> content,
+  ) async {
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = widget.repository;
+    final ids = [
+      for (final item in content)
+        if (item.category == category) item.id,
+    ];
+    await repository.setContentCategory(ids, null);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(t.mcCategoryRemoved(category)),
+        action: SnackBarAction(
+          label: t.commonUndo,
+          onPressed: () => repository.setContentCategory(ids, category),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -211,10 +243,16 @@ class _ContentSectionState extends State<ContentSection> {
       for (final item in content)
         if ((kind == null || item.kind == kind) &&
             (needle.isEmpty ||
-                _title(item).toLowerCase().contains(needle) ||
-                item.fileName.toLowerCase().contains(needle)))
+                contentTitle(item).toLowerCase().contains(needle) ||
+                item.fileName.toLowerCase().contains(needle) ||
+                (item.category?.toLowerCase().contains(needle) ?? false)))
           item,
-    ]..sort((a, b) => _title(a).toLowerCase().compareTo(_title(b).toLowerCase()));
+    ]..sort(
+      (a, b) => contentTitle(
+        a,
+      ).toLowerCase().compareTo(contentTitle(b).toLowerCase()),
+    );
+    final categories = contentCategories(content);
     final buttons = McButtonWrap(
       children: [
         LumaGhostButton(
@@ -306,6 +344,17 @@ class _ContentSectionState extends State<ContentSection> {
                         onTap: () => setState(() => _kind = k),
                       ),
                   ],
+                  IntrinsicWidth(
+                    child: LumaGhostButton(
+                      label: t.mcCategoryNew,
+                      icon: Icons.create_new_folder_outlined,
+                      onTap: () => editContentCategory(
+                        context,
+                        repository: widget.repository,
+                        items: content,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -362,27 +411,192 @@ class _ContentSectionState extends State<ContentSection> {
             ),
           )
         else
-          Container(
-            decoration: BoxDecoration(
-              color: luma.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: luma.border.withValues(alpha: 0.6)),
+          for (final (:category, :items) in groupByCategory(visible))
+            Padding(
+              key: ValueKey('category:${category ?? ''}'),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _group(
+                luma,
+                category: category,
+                items: items,
+                content: content,
+                categories: categories,
+                searching: needle.isNotEmpty,
+              ),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (var i = 0; i < visible.length; i++)
-                  _ContentRow(
-                    key: ValueKey(visible[i].id),
-                    instance: widget.instance,
-                    repository: widget.repository,
-                    item: visible[i],
-                    first: i == 0,
-                  ),
-              ],
-            ),
-          ),
       ],
+    );
+  }
+
+  /// One category's items under its header. Without any category there is
+  /// nothing to tell apart, and the list has no header at all.
+  Widget _group(
+    LumaPalette luma, {
+    required String? category,
+    required List<McInstalledMod> items,
+    required List<McInstalledMod> content,
+    required List<String> categories,
+    required bool searching,
+  }) {
+    final headed = categories.isNotEmpty;
+    // A search shows what it found, also in a folded category.
+    final folded =
+        headed &&
+        !searching &&
+        _folded.contains((widget.instance.id, widget.fixedKind, category));
+    return Container(
+      decoration: BoxDecoration(
+        color: luma.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: luma.border.withValues(alpha: 0.6)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          if (headed)
+            _CategoryHeader(
+              category: category,
+              items: items,
+              folded: folded,
+              onFold: searching ? null : () => _fold(category),
+              onEnabled: _busy ? null : (v) => _setAll(items, v),
+              onEdit: category == null
+                  ? null
+                  : () => editContentCategory(
+                      context,
+                      repository: widget.repository,
+                      items: content,
+                      category: category,
+                    ),
+              onRemove: category == null
+                  ? null
+                  : () => _removeCategory(category, content),
+            ),
+          if (!folded)
+            for (var i = 0; i < items.length; i++)
+              _ContentRow(
+                key: ValueKey(items[i].id),
+                instance: widget.instance,
+                repository: widget.repository,
+                item: items[i],
+                first: i == 0 && !headed,
+                categories: categories,
+                onNewCategory: () => editContentCategory(
+                  context,
+                  repository: widget.repository,
+                  items: content,
+                  initial: items[i],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A category's name and size, which folds it, with a switch for everything
+/// in it. [onEdit] and [onRemove] are null for what has no category.
+class _CategoryHeader extends StatelessWidget {
+  const _CategoryHeader({
+    required this.category,
+    required this.items,
+    required this.folded,
+    required this.onFold,
+    required this.onEnabled,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final String? category;
+  final List<McInstalledMod> items;
+  final bool folded;
+  final VoidCallback? onFold;
+  final ValueChanged<bool>? onEnabled;
+  final VoidCallback? onEdit;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final brand = launcherBrand(luma);
+    return Material(
+      color: luma.surfaceHover.withValues(alpha: 0.6),
+      child: InkWell(
+        onTap: onFold,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+          child: Row(
+            children: [
+              Icon(
+                folded
+                    ? Icons.chevron_right_rounded
+                    : Icons.expand_more_rounded,
+                size: 22,
+                color: luma.textSecondary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        category ?? t.mcCategoryNone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: category == null
+                              ? luma.textSecondary
+                              : luma.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${items.length}',
+                      style: TextStyle(color: luma.textMuted, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                activeTrackColor: brand.fill,
+                activeThumbColor: brand.onFill,
+                value: items.every((item) => item.enabled),
+                onChanged: onEnabled,
+              ),
+              if (onEdit == null)
+                const SizedBox(width: 48)
+              else
+                PopupMenuButton<VoidCallback?>(
+                  tooltip: t.commonMore,
+                  color: luma.surface,
+                  position: PopupMenuPosition.under,
+                  icon: Icon(Icons.more_horiz_rounded, color: luma.textMuted),
+                  onSelected: (action) => action?.call(),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: onEdit,
+                      child: LauncherMenuRow(
+                        icon: Icons.edit_outlined,
+                        label: t.mcCategoryEdit,
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: onRemove,
+                      child: LauncherMenuRow(
+                        icon: Icons.folder_off_outlined,
+                        label: t.mcCategoryRemove,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -394,12 +608,16 @@ class _ContentRow extends StatelessWidget {
     required this.repository,
     required this.item,
     required this.first,
+    required this.categories,
+    required this.onNewCategory,
   });
 
   final McInstance instance;
   final MinecraftLauncherRepository repository;
   final McInstalledMod item;
   final bool first;
+  final List<String> categories;
+  final VoidCallback onNewCategory;
 
   Future<void> _change(
     BuildContext context,
@@ -440,7 +658,7 @@ class _ContentRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.projectName ?? item.fileName,
+                  contentTitle(item),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -458,6 +676,45 @@ class _ContentRow extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          PopupMenuButton<VoidCallback>(
+            tooltip: t.mcCategoryMoveTo,
+            color: luma.surface,
+            position: PopupMenuPosition.under,
+            icon: Icon(
+              Icons.drive_file_move_outline,
+              size: 20,
+              color: luma.textMuted,
+            ),
+            onSelected: (action) => action(),
+            itemBuilder: (context) => [
+              for (final category in categories)
+                PopupMenuItem(
+                  value: () =>
+                      repository.setContentCategory([item.id], category),
+                  child: LauncherMenuRow(
+                    icon: category == item.category
+                        ? Icons.check_rounded
+                        : Icons.folder_outlined,
+                    label: category,
+                  ),
+                ),
+              if (item.category != null)
+                PopupMenuItem(
+                  value: () => repository.setContentCategory([item.id], null),
+                  child: LauncherMenuRow(
+                    icon: Icons.folder_off_outlined,
+                    label: t.mcCategoryNone,
+                  ),
+                ),
+              PopupMenuItem(
+                value: onNewCategory,
+                child: LauncherMenuRow(
+                  icon: Icons.create_new_folder_outlined,
+                  label: t.mcCategoryNew,
+                ),
+              ),
+            ],
           ),
           Switch(
             activeTrackColor: brand.fill,

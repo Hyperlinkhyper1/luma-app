@@ -170,6 +170,11 @@ class ModInstallFlow {
           project: project,
           version: version,
           kind: kind,
+          category: before
+              .where((item) => item.projectId == project.id)
+              .map((item) => item.category)
+              .nonNulls
+              .firstOrNull,
         );
         for (final item in before) {
           if (item.versionId == version.id && item.enabled) {

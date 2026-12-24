@@ -656,6 +656,7 @@ class MinecraftLauncherRepository {
     required String fileName,
     String? sha1,
     String kind = 'mod',
+    String? category,
   }) {
     final future = _db
         .into(_db.mcInstalledMods)
@@ -669,6 +670,7 @@ class MinecraftLauncherRepository {
             fileName: fileName,
             sha1: Value(sha1),
             kind: Value(kind),
+            category: Value(category),
           ),
         );
     StorageGuard.instance.scheduleRefresh();
@@ -684,6 +686,12 @@ class MinecraftLauncherRepository {
     return (_db.update(_db.mcInstalledMods)..where((t) => t.id.equals(id)))
         .write(McInstalledModsCompanion(enabled: Value(enabled)));
   }
+
+  /// Puts these items under [category], or under none with null.
+  Future<void> setContentCategory(Iterable<int> ids, String? category) =>
+      (_db.update(_db.mcInstalledMods)..where((t) => t.id.isIn(ids))).write(
+        McInstalledModsCompanion(category: Value(category)),
+      );
 
   Future<void> deleteInstalledContent(int id) =>
       (_db.delete(_db.mcInstalledMods)..where((t) => t.id.equals(id))).go();

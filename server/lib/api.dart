@@ -13360,7 +13360,7 @@ syncToolbar();
         'role="region" aria-labelledby="benchmark-reports-title">'
         '<h2 id="benchmark-reports-title">Benchmark reports</h2>'
         '<div class="maint-desc">Filed using Report on a scene in the app\'s '
-        'arena. Hiding a scene takes it out of every account\'s '
+        'arena, or by the AI judge when a scene doesn\'t work. Hiding a scene takes it out of every account\'s '
         'arena and stops its votes counting; clearing also deletes those '
         'votes. Dismissing leaves the scene in play.</div>'
         '${reportCards.isEmpty ? '<div class="empty">No reports waiting. New ones show up here.</div>' : '<div class="inbox-list">$reportCards</div>'}'
@@ -16730,6 +16730,7 @@ window.lumaAskLumina = function (form) {
     'xm1014_skin': 'XM1014 Skin (.html)',
     'motherboard_pcb': 'Motherboard PCB (.html)',
     'lego_scene': 'LEGO Scene (.html)',
+    'transport_hub': 'Transport Hub City (.html)',
     'minecraft_models': 'Minecraft Models (.html)',
     'minecraft_clone': 'Minecraft Clone (.html)',
     'fighter_jet': 'Sixth-Generation Fighter Jet (.html)',
@@ -16737,6 +16738,7 @@ window.lumaAskLumina = function (form) {
     'medieval_battle_film': 'Medieval Battle Short Film (.html)',
     'space_battle_film': 'Space Battle Short Film (.html)',
     'night_drive_film': 'Cyberpunk Night Drive (.html)',
+    'ascii_animations': 'ASCII Animations (.html)',
     'cyberpunk_svg': 'Cyberpunk SVG (SVG, .html)',
     'excel_workbook': 'Excel Workbook (.xlsx, or .html with its script)',
     'powerpoint_deck': 'PowerPoint Deck (.pptx, or .html with its script)',
@@ -16789,6 +16791,7 @@ window.lumaAskLumina = function (form) {
     'xm1014_skin': 'XM1014 Skin',
     'motherboard_pcb': 'Motherboard PCB',
     'lego_scene': 'LEGO Scene',
+    'transport_hub': 'Transport Hub City',
     'minecraft_models': 'Minecraft Models',
     'minecraft_clone': 'Minecraft Clone',
     'fighter_jet': 'Fighter Jet',
@@ -16796,6 +16799,7 @@ window.lumaAskLumina = function (form) {
     'medieval_battle_film': 'Medieval Battle Film',
     'space_battle_film': 'Space Battle Film',
     'night_drive_film': 'Cyberpunk Night Drive',
+    'ascii_animations': 'ASCII Animations',
     'cyberpunk_svg': 'Cyberpunk SVG',
     'excel_workbook': 'Excel',
     'powerpoint_deck': 'PowerPoint',
@@ -17395,7 +17399,7 @@ window.lumaAskLumina = function (form) {
   let maxBytes = 60 * 1024 * 1024;
   let entries = [];
   const OFFICE_EXT = { excel_workbook: 'xlsx', powerpoint_deck: 'pptx', word_document: 'docx' };
-  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', website_3d_showcase: '3D Showcase Website', website_luma: 'luma Website', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', deagle_skin: 'Desert Eagle Skin', m4a1s_skin: 'M4A1-S Skin', xm1014_skin: 'XM1014 Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', minecraft_models: 'Minecraft Models', minecraft_clone: 'Minecraft Clone', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', medieval_battle_film: 'Medieval Battle Film', space_battle_film: 'Space Battle Film', night_drive_film: 'Cyberpunk Night Drive', cyberpunk_svg: 'Cyberpunk SVG', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', transit_launch: 'Longitude Launch Package', scaledown_transit: 'Longitude (ScaleDown tools)', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
+  const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', website_3d_showcase: '3D Showcase Website', website_luma: 'luma Website', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', deagle_skin: 'Desert Eagle Skin', m4a1s_skin: 'M4A1-S Skin', xm1014_skin: 'XM1014 Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', transport_hub: 'Transport Hub City', minecraft_models: 'Minecraft Models', minecraft_clone: 'Minecraft Clone', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', medieval_battle_film: 'Medieval Battle Film', space_battle_film: 'Space Battle Film', night_drive_film: 'Cyberpunk Night Drive', ascii_animations: 'ASCII Animations', cyberpunk_svg: 'Cyberpunk SVG', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', transit_launch: 'Longitude Launch Package', scaledown_transit: 'Longitude (ScaleDown tools)', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
 
   function editing() {
     return entries.find(function (e) { return e.id === entryPick.value; }) || null;
@@ -18610,7 +18614,7 @@ window.lumaAskLumina = function (form) {
     const selCount = $('bnSelCount');
     const renderSel = $('bnRenderSelected');
     const countLine = $('bnCatalogCount');
-    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', website_3d_showcase: '3D Showcase Website', website_luma: 'luma Website', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', deagle_skin: 'Desert Eagle Skin', m4a1s_skin: 'M4A1-S Skin', xm1014_skin: 'XM1014 Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', minecraft_models: 'Minecraft Models', minecraft_clone: 'Minecraft Clone', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', medieval_battle_film: 'Medieval Battle Film', space_battle_film: 'Space Battle Film', night_drive_film: 'Cyberpunk Night Drive', cyberpunk_svg: 'Cyberpunk SVG', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', transit_launch: 'Longitude Launch Package', scaledown_transit: 'Longitude (ScaleDown tools)', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
+    const KIND_LABEL = { pagoda: 'Pagoda', engine: 'Engine', pc: 'PC', cathedral: 'Cathedral', keyboard: 'Keyboard', cruise_ship: 'Cruise Ship', server_rack: 'Server Rack', sports_car: 'Sports Car', train_world: 'Train World', world_timeline: 'World Timeline', fluid_sim: 'Fluid Sim', galaxy: 'Galaxy', cruise_port: 'Cruise Port', website_landing_page: 'Website landing page', website_3d_showcase: '3D Showcase Website', website_luma: 'luma Website', butterfly_knife: 'Butterfly Knife', weapon_skin: 'Weapon Skin', deagle_skin: 'Desert Eagle Skin', m4a1s_skin: 'M4A1-S Skin', xm1014_skin: 'XM1014 Skin', motherboard_pcb: 'Motherboard PCB', lego_scene: 'LEGO Scene', transport_hub: 'Transport Hub City', minecraft_models: 'Minecraft Models', minecraft_clone: 'Minecraft Clone', fighter_jet: 'Fighter Jet', weather_sim: 'Weather Simulation', medieval_battle_film: 'Medieval Battle Film', space_battle_film: 'Space Battle Film', night_drive_film: 'Cyberpunk Night Drive', ascii_animations: 'ASCII Animations', cyberpunk_svg: 'Cyberpunk SVG', asset_threejs: '3D Model', asset_blender: 'Blender Model', excel_workbook: 'Excel Workbook', powerpoint_deck: 'PowerPoint Deck', word_document: 'Word Document', transit_launch: 'Longitude Launch Package', scaledown_transit: 'Longitude (ScaleDown tools)', bug_fixing: 'Bug Fixing', data_analysis: 'Data Analysis', document_understanding: 'Document Understanding', planning_optimization: 'Planning and Optimization', security_review: 'Security Review' };
     let scenes = [];
     let kind = 'all';
     const selected = new Set();

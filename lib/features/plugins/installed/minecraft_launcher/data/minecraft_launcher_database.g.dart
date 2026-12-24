@@ -2302,6 +2302,17 @@ class $McInstalledModsTable extends McInstalledMods
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2315,6 +2326,7 @@ class $McInstalledModsTable extends McInstalledMods
     enabled,
     kind,
     installedAt,
+    category,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2404,6 +2416,12 @@ class $McInstalledModsTable extends McInstalledMods
         ),
       );
     }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
     return context;
   }
 
@@ -2457,6 +2475,10 @@ class $McInstalledModsTable extends McInstalledMods
         DriftSqlType.dateTime,
         data['${effectivePrefix}installed_at'],
       )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
     );
   }
 
@@ -2478,6 +2500,10 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
   final bool enabled;
   final String kind;
   final DateTime installedAt;
+
+  /// The user's own heading for this item in the instance's list, null for
+  /// none. A category exists as long as something is in it.
+  final String? category;
   const McInstalledMod({
     required this.id,
     required this.instanceId,
@@ -2490,6 +2516,7 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
     required this.enabled,
     required this.kind,
     required this.installedAt,
+    this.category,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2515,6 +2542,9 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
     map['enabled'] = Variable<bool>(enabled);
     map['kind'] = Variable<String>(kind);
     map['installed_at'] = Variable<DateTime>(installedAt);
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
     return map;
   }
 
@@ -2539,6 +2569,9 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
       enabled: Value(enabled),
       kind: Value(kind),
       installedAt: Value(installedAt),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
     );
   }
 
@@ -2559,6 +2592,7 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
       enabled: serializer.fromJson<bool>(json['enabled']),
       kind: serializer.fromJson<String>(json['kind']),
       installedAt: serializer.fromJson<DateTime>(json['installedAt']),
+      category: serializer.fromJson<String?>(json['category']),
     );
   }
   @override
@@ -2576,6 +2610,7 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
       'enabled': serializer.toJson<bool>(enabled),
       'kind': serializer.toJson<String>(kind),
       'installedAt': serializer.toJson<DateTime>(installedAt),
+      'category': serializer.toJson<String?>(category),
     };
   }
 
@@ -2591,6 +2626,7 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
     bool? enabled,
     String? kind,
     DateTime? installedAt,
+    Value<String?> category = const Value.absent(),
   }) => McInstalledMod(
     id: id ?? this.id,
     instanceId: instanceId ?? this.instanceId,
@@ -2605,6 +2641,7 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
     enabled: enabled ?? this.enabled,
     kind: kind ?? this.kind,
     installedAt: installedAt ?? this.installedAt,
+    category: category.present ? category.value : this.category,
   );
   McInstalledMod copyWithCompanion(McInstalledModsCompanion data) {
     return McInstalledMod(
@@ -2627,6 +2664,7 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
       installedAt: data.installedAt.present
           ? data.installedAt.value
           : this.installedAt,
+      category: data.category.present ? data.category.value : this.category,
     );
   }
 
@@ -2643,7 +2681,8 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
           ..write('sha1: $sha1, ')
           ..write('enabled: $enabled, ')
           ..write('kind: $kind, ')
-          ..write('installedAt: $installedAt')
+          ..write('installedAt: $installedAt, ')
+          ..write('category: $category')
           ..write(')'))
         .toString();
   }
@@ -2661,6 +2700,7 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
     enabled,
     kind,
     installedAt,
+    category,
   );
   @override
   bool operator ==(Object other) =>
@@ -2676,7 +2716,8 @@ class McInstalledMod extends DataClass implements Insertable<McInstalledMod> {
           other.sha1 == this.sha1 &&
           other.enabled == this.enabled &&
           other.kind == this.kind &&
-          other.installedAt == this.installedAt);
+          other.installedAt == this.installedAt &&
+          other.category == this.category);
 }
 
 class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
@@ -2691,6 +2732,7 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
   final Value<bool> enabled;
   final Value<String> kind;
   final Value<DateTime> installedAt;
+  final Value<String?> category;
   const McInstalledModsCompanion({
     this.id = const Value.absent(),
     this.instanceId = const Value.absent(),
@@ -2703,6 +2745,7 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
     this.enabled = const Value.absent(),
     this.kind = const Value.absent(),
     this.installedAt = const Value.absent(),
+    this.category = const Value.absent(),
   });
   McInstalledModsCompanion.insert({
     this.id = const Value.absent(),
@@ -2716,6 +2759,7 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
     this.enabled = const Value.absent(),
     this.kind = const Value.absent(),
     this.installedAt = const Value.absent(),
+    this.category = const Value.absent(),
   }) : instanceId = Value(instanceId),
        fileName = Value(fileName);
   static Insertable<McInstalledMod> custom({
@@ -2730,6 +2774,7 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
     Expression<bool>? enabled,
     Expression<String>? kind,
     Expression<DateTime>? installedAt,
+    Expression<String>? category,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2743,6 +2788,7 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
       if (enabled != null) 'enabled': enabled,
       if (kind != null) 'kind': kind,
       if (installedAt != null) 'installed_at': installedAt,
+      if (category != null) 'category': category,
     });
   }
 
@@ -2758,6 +2804,7 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
     Value<bool>? enabled,
     Value<String>? kind,
     Value<DateTime>? installedAt,
+    Value<String?>? category,
   }) {
     return McInstalledModsCompanion(
       id: id ?? this.id,
@@ -2771,6 +2818,7 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
       enabled: enabled ?? this.enabled,
       kind: kind ?? this.kind,
       installedAt: installedAt ?? this.installedAt,
+      category: category ?? this.category,
     );
   }
 
@@ -2810,6 +2858,9 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
     if (installedAt.present) {
       map['installed_at'] = Variable<DateTime>(installedAt.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     return map;
   }
 
@@ -2826,7 +2877,8 @@ class McInstalledModsCompanion extends UpdateCompanion<McInstalledMod> {
           ..write('sha1: $sha1, ')
           ..write('enabled: $enabled, ')
           ..write('kind: $kind, ')
-          ..write('installedAt: $installedAt')
+          ..write('installedAt: $installedAt, ')
+          ..write('category: $category')
           ..write(')'))
         .toString();
   }
@@ -4621,6 +4673,7 @@ typedef $$McInstalledModsTableCreateCompanionBuilder =
       Value<bool> enabled,
       Value<String> kind,
       Value<DateTime> installedAt,
+      Value<String?> category,
     });
 typedef $$McInstalledModsTableUpdateCompanionBuilder =
     McInstalledModsCompanion Function({
@@ -4635,6 +4688,7 @@ typedef $$McInstalledModsTableUpdateCompanionBuilder =
       Value<bool> enabled,
       Value<String> kind,
       Value<DateTime> installedAt,
+      Value<String?> category,
     });
 
 final class $$McInstalledModsTableReferences
@@ -4729,6 +4783,11 @@ class $$McInstalledModsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$McInstancesTableFilterComposer get instanceId {
     final $$McInstancesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -4812,6 +4871,11 @@ class $$McInstalledModsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$McInstancesTableOrderingComposer get instanceId {
     final $$McInstancesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4881,6 +4945,9 @@ class $$McInstalledModsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
   $$McInstancesTableAnnotationComposer get instanceId {
     final $$McInstancesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -4946,6 +5013,7 @@ class $$McInstalledModsTableTableManager
                 Value<bool> enabled = const Value.absent(),
                 Value<String> kind = const Value.absent(),
                 Value<DateTime> installedAt = const Value.absent(),
+                Value<String?> category = const Value.absent(),
               }) => McInstalledModsCompanion(
                 id: id,
                 instanceId: instanceId,
@@ -4958,6 +5026,7 @@ class $$McInstalledModsTableTableManager
                 enabled: enabled,
                 kind: kind,
                 installedAt: installedAt,
+                category: category,
               ),
           createCompanionCallback:
               ({
@@ -4972,6 +5041,7 @@ class $$McInstalledModsTableTableManager
                 Value<bool> enabled = const Value.absent(),
                 Value<String> kind = const Value.absent(),
                 Value<DateTime> installedAt = const Value.absent(),
+                Value<String?> category = const Value.absent(),
               }) => McInstalledModsCompanion.insert(
                 id: id,
                 instanceId: instanceId,
@@ -4984,6 +5054,7 @@ class $$McInstalledModsTableTableManager
                 enabled: enabled,
                 kind: kind,
                 installedAt: installedAt,
+                category: category,
               ),
           withReferenceMapper: (p0) => p0
               .map(

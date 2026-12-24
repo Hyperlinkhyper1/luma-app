@@ -246,7 +246,7 @@ test('a stopped Longitude run can be resumed from its card or from the list', as
   assert.equal(html.match(/data-act="discard"/g).length, 1);
   assert.match(html, /<b>1<\/b> unfinished Longitude run /);
   assert.match(html, /&lt;b&gt;Old/);
-  assert.match(html, /Server restarted · 1 of 5 files started · 7 calls made/);
+  assert.match(html, /Server restarted · 1 file started · 7 calls made/);
   assert.doesNotMatch(await render([job]), /data-act="resume"/);
   assert.match(await render([{ ...job, status: 'done', resultStatus: 'INCOMPLETE' }]), /badge warn">INCOMPLETE/);
 });

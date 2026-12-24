@@ -25788,6 +25788,102 @@ abstract class L {
   /// **'A 30–45 second real-time short film of MEGA capital ships and swarms of fighters clashing in space.'**
   String get aiTestSpaceBattleFilmBlurb;
 
+  /// No description provided for @adoptMeRarityCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Common'**
+  String get adoptMeRarityCommon;
+
+  /// No description provided for @adoptMeRarityUncommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncommon'**
+  String get adoptMeRarityUncommon;
+
+  /// No description provided for @adoptMeRarityRare.
+  ///
+  /// In en, this message translates to:
+  /// **'Rare'**
+  String get adoptMeRarityRare;
+
+  /// No description provided for @adoptMeRarityUltraRare.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultra-rare'**
+  String get adoptMeRarityUltraRare;
+
+  /// No description provided for @adoptMeRarityEpic.
+  ///
+  /// In en, this message translates to:
+  /// **'Epic'**
+  String get adoptMeRarityEpic;
+
+  /// No description provided for @adoptMeRarityLegendary.
+  ///
+  /// In en, this message translates to:
+  /// **'Legendary'**
+  String get adoptMeRarityLegendary;
+
+  /// No description provided for @adoptMeFormNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get adoptMeFormNormal;
+
+  /// No description provided for @adoptMeFormNeon.
+  ///
+  /// In en, this message translates to:
+  /// **'Neon'**
+  String get adoptMeFormNeon;
+
+  /// No description provided for @adoptMeFormMega.
+  ///
+  /// In en, this message translates to:
+  /// **'Mega neon'**
+  String get adoptMeFormMega;
+
+  /// No description provided for @adoptMeSortValueDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Value: high to low'**
+  String get adoptMeSortValueDesc;
+
+  /// No description provided for @adoptMeSortValueAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Value: low to high'**
+  String get adoptMeSortValueAsc;
+
+  /// No description provided for @adoptMeSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get adoptMeSortName;
+
+  /// No description provided for @aiTestTransportHubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport Hub City'**
+  String get aiTestTransportHubTitle;
+
+  /// No description provided for @aiTestTransportHubBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A harbour city with an airport, nine real ships, a multi-level station, metro and tram, all running to a timetable.'**
+  String get aiTestTransportHubBlurb;
+
+  /// No description provided for @aiTestAsciiAnimationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ASCII Animations'**
+  String get aiTestAsciiAnimationsTitle;
+
+  /// No description provided for @aiTestAsciiAnimationsBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Three animations made only of ASCII characters: Christmas, a rollercoaster and a golden hour view.'**
+  String get aiTestAsciiAnimationsBlurb;
+
   /// No description provided for @aiTestNightDriveFilmTitle.
   ///
   /// In en, this message translates to:
@@ -82344,6 +82440,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Look for new files'**
   String get mcContentRescan;
+
+  /// No description provided for @mcCategoryNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get mcCategoryNew;
+
+  /// No description provided for @mcCategoryEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit category'**
+  String get mcCategoryEdit;
+
+  /// No description provided for @mcCategoryRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove category'**
+  String get mcCategoryRemove;
+
+  /// No description provided for @mcCategoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed. What was in it is still installed.'**
+  String mcCategoryRemoved(String name);
+
+  /// No description provided for @mcCategoryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get mcCategoryNone;
+
+  /// No description provided for @mcCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Performance'**
+  String get mcCategoryHint;
+
+  /// No description provided for @mcCategoryMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to category'**
+  String get mcCategoryMoveTo;
 
   /// No description provided for @mcCrashTitle.
   ///

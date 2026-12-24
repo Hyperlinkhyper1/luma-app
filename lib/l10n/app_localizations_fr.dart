@@ -16033,6 +16033,56 @@ class LFr extends L {
       'Un court métrage en temps réel de 30 à 45 secondes où des vaisseaux MEGA et des essaims de chasseurs s’affrontent dans l’espace.';
 
   @override
+  String get adoptMeRarityCommon => 'Commun';
+
+  @override
+  String get adoptMeRarityUncommon => 'Peu commun';
+
+  @override
+  String get adoptMeRarityRare => 'Rare';
+
+  @override
+  String get adoptMeRarityUltraRare => 'Ultra-rare';
+
+  @override
+  String get adoptMeRarityEpic => 'Épique';
+
+  @override
+  String get adoptMeRarityLegendary => 'Légendaire';
+
+  @override
+  String get adoptMeFormNormal => 'Normal';
+
+  @override
+  String get adoptMeFormNeon => 'Néon';
+
+  @override
+  String get adoptMeFormMega => 'Méga-néon';
+
+  @override
+  String get adoptMeSortValueDesc => 'Valeur : décroissante';
+
+  @override
+  String get adoptMeSortValueAsc => 'Valeur : croissante';
+
+  @override
+  String get adoptMeSortName => 'Nom';
+
+  @override
+  String get aiTestTransportHubTitle => 'Ville carrefour des transports';
+
+  @override
+  String get aiTestTransportHubBlurb =>
+      'Une ville portuaire avec un aéroport, neuf vrais navires, une gare à plusieurs niveaux, un métro et un tram, tous réglés sur un horaire.';
+
+  @override
+  String get aiTestAsciiAnimationsTitle => 'Animations ASCII';
+
+  @override
+  String get aiTestAsciiAnimationsBlurb =>
+      'Trois animations faites uniquement de caractères ASCII : Noël, des montagnes russes et un paysage à l’heure dorée.';
+
+  @override
   String get aiTestNightDriveFilmTitle => 'Virée nocturne cyberpunk';
 
   @override
@@ -50719,6 +50769,29 @@ class LFr extends L {
 
   @override
   String get mcContentRescan => 'Chercher de nouveaux fichiers';
+
+  @override
+  String get mcCategoryNew => 'Nouvelle catégorie';
+
+  @override
+  String get mcCategoryEdit => 'Modifier la catégorie';
+
+  @override
+  String get mcCategoryRemove => 'Supprimer la catégorie';
+
+  @override
+  String mcCategoryRemoved(String name) {
+    return '$name supprimée. Son contenu est toujours installé.';
+  }
+
+  @override
+  String get mcCategoryNone => 'Sans catégorie';
+
+  @override
+  String get mcCategoryHint => 'Par exemple : Performances';
+
+  @override
+  String get mcCategoryMoveTo => 'Déplacer vers une catégorie';
 
   @override
   String mcCrashTitle(String name) {

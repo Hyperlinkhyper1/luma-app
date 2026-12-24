@@ -62,6 +62,9 @@ class _LauncherIntroState extends State<LauncherIntro>
   final _revealing = ValueNotifier(false);
   final _done = ValueNotifier(false);
 
+  /// Whether [_Rehearsal] is still under the cover.
+  final _rehearsing = ValueNotifier(true);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -89,17 +92,30 @@ class _LauncherIntroState extends State<LauncherIntro>
     });
   }
 
-  /// The frame that shows what was loaded is drawn first.
+  /// The frame that shows what was loaded is drawn first. Flutter works on
+  /// two frames at a time, so by the third that one is on the screen.
   void _onReady() {
+    widget.ready?.removeListener(_onReady);
+    _playAfter(3);
+  }
+
+  void _playAfter(int frames) {
+    if (!mounted) return;
+    if (frames == 0) {
+      _play();
+      return;
+    }
     WidgetsBinding.instance
-      ..addPostFrameCallback((_) => _play())
-      ..ensureVisualUpdate();
+      ..addPostFrameCallback((_) => _playAfter(frames - 1))
+      ..scheduleFrame();
   }
 
   void _play() {
     _wait?.cancel();
     widget.ready?.removeListener(_onReady);
-    if (mounted && _controller.isDismissed) _controller.forward();
+    if (!mounted || !_controller.isDismissed) return;
+    _rehearsing.value = false;
+    _controller.forward();
   }
 
   void _onTick() {
@@ -115,6 +131,7 @@ class _LauncherIntroState extends State<LauncherIntro>
 
   void _skip() {
     if (_controller.value < LauncherIntro.revealAt) {
+      _rehearsing.value = false;
       _controller.forward(from: LauncherIntro.revealAt);
     }
   }
@@ -125,6 +142,7 @@ class _LauncherIntroState extends State<LauncherIntro>
     widget.ready?.removeListener(_onReady);
     _revealing.dispose();
     _done.dispose();
+    _rehearsing.dispose();
     _reveal.dispose();
     _settle.dispose();
     _controller.dispose();
@@ -151,21 +169,51 @@ class _LauncherIntroState extends State<LauncherIntro>
             behavior: HitTestBehavior.opaque,
             onTap: _skip,
             child: ExcludeSemantics(
-              child: RepaintBoundary(
-                child: switch (_art) {
-                  null => null,
-                  final art => _Cover(
-                    time: _controller,
-                    reveal: _reveal,
-                    art: art,
-                  ),
-                },
-              ),
+              child: switch (_art) {
+                null => null,
+                final art => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _Rehearsal(showing: _rehearsing, art: art),
+                    RepaintBoundary(
+                      child: _Cover(
+                        time: _controller,
+                        reveal: _reveal,
+                        art: art,
+                      ),
+                    ),
+                  ],
+                ),
+              },
             ),
           ),
         ),
       ],
     ),
+  );
+}
+
+/// One moment of the animation with everything in it, drawn where the cover
+/// hides it. The graphics card prepares each kind of drawing the first time it
+/// is used, which takes longer than a frame: here that happens before the
+/// blocks move instead of while they do.
+class _Rehearsal extends StatelessWidget {
+  const _Rehearsal({required this.showing, required this.art});
+  final ValueListenable<bool> showing;
+  final _BlockArt art;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: showing,
+    builder: (context, showing, _) => showing
+        ? RepaintBoundary(
+            child: _Cover(
+              time: const AlwaysStoppedAnimation(0.5),
+              reveal: const AlwaysStoppedAnimation(0.1),
+              art: art,
+            ),
+          )
+        : const SizedBox.shrink(),
   );
 }
 

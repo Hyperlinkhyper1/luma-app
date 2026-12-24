@@ -416,6 +416,7 @@ More details:
         INSERT INTO mc_launch_history (instance_id, started_at, ended_at, log_file_path) VALUES
           ('played', 1000, 4600, 'a.log'), ('played', 9000, 9060, 'b.log'),
           ('played', 20000, 90000, NULL), ('played', 95000, NULL, NULL);
+        INSERT INTO mc_installed_mods (instance_id, file_name) VALUES ('played', 'a.jar');
         PRAGMA user_version = 2;
       ''');
       old.close();
@@ -425,8 +426,10 @@ More details:
           row.id: row,
       };
       final imported = await upgraded.select(upgraded.mcImportedStats).get();
+      final mods = await upgraded.select(upgraded.mcInstalledMods).get();
       await upgraded.close();
       expect(imported, isEmpty);
+      expect(mods.single.category, isNull);
       expect(rows['played']!.totalPlayTimeSeconds, 3660);
       expect(rows['never']!.totalPlayTimeSeconds, 0);
       expect(rows['played']!.pinned, isFalse);

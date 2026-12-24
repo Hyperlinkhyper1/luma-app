@@ -148,7 +148,7 @@ AdoptMePet _p(
 /// The bundled catalogue: a representative slice of Adopt Me pets across
 /// rarities and eggs. Values are approximate relative trade values for a
 /// normal copy — a compass for comparing pets, not an official price list.
-const List<AdoptMePet> kAdoptMePets = [
+final List<AdoptMePet> kAdoptMePets = [
   _p('Dog', AdoptMeRarity.common, 3, egg: 'Starter Egg', flyable: true),
   _p('Cat', AdoptMeRarity.common, 3, egg: 'Starter Egg', rideable: true),
   _p('Puma', AdoptMeRarity.common, 2, egg: 'Garden Egg'),

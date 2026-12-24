@@ -112,7 +112,7 @@ class UciEngine {
     _transport.send(
       'position fen $startFen${moves.isEmpty ? '' : ' moves ${moves.join(' ')}'}',
     );
-    await _ask('go depth $depth', 'bestmove', _searchTimeout);
+    await _ask('go depth $depth movetime 5000', 'bestmove', _searchTimeout);
     final best = _infos[1];
     if (best == null) throw const EngineStoppedException('no verdict');
     Score forWhite(Score score) => whiteToMove ? score : score.flipped;

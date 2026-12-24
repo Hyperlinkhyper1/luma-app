@@ -85,6 +85,10 @@ class McInstalledMods extends Table {
   TextColumn get kind =>
       text().withDefault(const Constant('mod'))(); // mod|resourcepack|shaderpack|datapack
   DateTimeColumn get installedAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// The user's own heading for this item in the instance's list, null for
+  /// none. A category exists as long as something is in it.
+  TextColumn get category => text().nullable()();
 }
 
 /// Playtime another launcher recorded for one of its own instances. It only
@@ -124,7 +128,7 @@ class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
             ));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -156,6 +160,10 @@ class MinecraftLauncherDatabase extends _$MinecraftLauncherDatabase {
           }
           if (from < 5) {
             await m.createTable(mcImportedStats);
+          }
+          // Version 1 had no such table: it was just made with the column.
+          if (from >= 2 && from < 6) {
+            await m.addColumn(mcInstalledMods, mcInstalledMods.category);
           }
         },
       );

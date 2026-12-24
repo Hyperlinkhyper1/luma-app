@@ -70,7 +70,7 @@ void main() {
     expect(account.accessToken, 'minecraft-access');
     expect(account.refreshToken, 'microsoft-refresh');
     expect((await reopened.watchActiveAccount().first)?.id, id);
-    expect(db.schemaVersion, 5);
+    expect(db.schemaVersion, 6);
   });
 
   test(

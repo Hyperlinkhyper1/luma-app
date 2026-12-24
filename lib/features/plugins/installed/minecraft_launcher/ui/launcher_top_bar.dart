@@ -164,7 +164,7 @@ class LauncherTopBar extends StatelessWidget {
     if (!wide) return const SizedBox.shrink();
     return Row(
       children: [
-        Icon(Icons.view_in_ar_rounded, size: 24, color: strong),
+        _LauncherMark(size: 24, color: strong),
         const SizedBox(width: 12),
         Flexible(
           child: Text(
@@ -184,6 +184,96 @@ class LauncherTopBar extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A monochrome, modern version of luma's moon-and-stars mark.
+class _LauncherMark extends StatelessWidget {
+  const _LauncherMark({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _LauncherMarkPainter(color),
+    ),
+  );
+}
+
+class _LauncherMarkPainter extends CustomPainter {
+  const _LauncherMarkPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.shortestSide / 24;
+    final paint = Paint()
+      ..color = color
+      ..isAntiAlias = true;
+
+    // Crescent matches luma's logo (see minecraft_client/.../Textures.java).
+    final moonCenter = Offset(11 * u, 13 * u);
+    final moonRadius = 9 * u;
+    final moon = Path.combine(
+      PathOperation.difference,
+      Path()..addOval(Rect.fromCircle(center: moonCenter, radius: moonRadius)),
+      Path()..addOval(
+        Rect.fromCircle(
+          center: moonCenter + Offset(moonRadius * 0.44, -moonRadius * 0.34),
+          radius: moonRadius * 0.83,
+        ),
+      ),
+    );
+    canvas.drawPath(moon, paint);
+
+    _drawSparkle(canvas, Offset(17.2 * u, 6.2 * u), 3.3 * u, 0.16, paint);
+    _drawSparkle(canvas, Offset(20.6 * u, 10.6 * u), 1.9 * u, 0.18, paint);
+  }
+
+  static void _drawSparkle(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    double curve,
+    Paint paint,
+  ) {
+    final k = radius * curve;
+    final star = Path()
+      ..moveTo(center.dx, center.dy - radius)
+      ..quadraticBezierTo(
+        center.dx + k,
+        center.dy - k,
+        center.dx + radius,
+        center.dy,
+      )
+      ..quadraticBezierTo(
+        center.dx + k,
+        center.dy + k,
+        center.dx,
+        center.dy + radius,
+      )
+      ..quadraticBezierTo(
+        center.dx - k,
+        center.dy + k,
+        center.dx - radius,
+        center.dy,
+      )
+      ..quadraticBezierTo(
+        center.dx - k,
+        center.dy - k,
+        center.dx,
+        center.dy - radius,
+      )
+      ..close();
+    canvas.drawPath(star, paint);
+  }
+
+  @override
+  bool shouldRepaint(_LauncherMarkPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _Tab extends StatefulWidget {

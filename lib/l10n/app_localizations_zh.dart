@@ -14969,6 +14969,56 @@ class LZh extends L {
   String get aiTestSpaceBattleFilmBlurb => '一部30–45秒的实时渲染短片，巨型主力舰与成群的战机在太空中激战。';
 
   @override
+  String get adoptMeRarityCommon => '普通';
+
+  @override
+  String get adoptMeRarityUncommon => '罕见';
+
+  @override
+  String get adoptMeRarityRare => '稀有';
+
+  @override
+  String get adoptMeRarityUltraRare => '超稀有';
+
+  @override
+  String get adoptMeRarityEpic => '史诗';
+
+  @override
+  String get adoptMeRarityLegendary => '传说';
+
+  @override
+  String get adoptMeFormNormal => '普通';
+
+  @override
+  String get adoptMeFormNeon => '霓虹';
+
+  @override
+  String get adoptMeFormMega => '超级霓虹';
+
+  @override
+  String get adoptMeSortValueDesc => '价值从高到低';
+
+  @override
+  String get adoptMeSortValueAsc => '价值从低到高';
+
+  @override
+  String get adoptMeSortName => '名称';
+
+  @override
+  String get aiTestTransportHubTitle => '交通枢纽城市';
+
+  @override
+  String get aiTestTransportHubBlurb =>
+      '一座港口城市，有机场、九艘真实船只、多层车站、地铁和有轨电车，全部按时刻表运行。';
+
+  @override
+  String get aiTestAsciiAnimationsTitle => 'ASCII 动画';
+
+  @override
+  String get aiTestAsciiAnimationsBlurb =>
+      '只用 ASCII 字符制作的三段动画：圣诞节、过山车和黄金时刻的美景。';
+
+  @override
   String get aiTestNightDriveFilmTitle => '赛博朋克夜驾';
 
   @override
@@ -47762,6 +47812,29 @@ class LZh extends L {
 
   @override
   String get mcContentRescan => '查找新文件';
+
+  @override
+  String get mcCategoryNew => '新建类别';
+
+  @override
+  String get mcCategoryEdit => '编辑类别';
+
+  @override
+  String get mcCategoryRemove => '移除类别';
+
+  @override
+  String mcCategoryRemoved(String name) {
+    return '已移除“$name”，其中的内容仍已安装。';
+  }
+
+  @override
+  String get mcCategoryNone => '无类别';
+
+  @override
+  String get mcCategoryHint => '例如：性能';
+
+  @override
+  String get mcCategoryMoveTo => '移动到类别';
 
   @override
   String mcCrashTitle(String name) {

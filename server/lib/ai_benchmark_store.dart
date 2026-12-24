@@ -177,6 +177,7 @@ class AiBenchmarkStore {
     'xm1014_skin',
     'motherboard_pcb',
     'lego_scene',
+    'transport_hub',
     'minecraft_models',
     'minecraft_clone',
     'fighter_jet',
@@ -184,6 +185,7 @@ class AiBenchmarkStore {
     'medieval_battle_film',
     'space_battle_film',
     'night_drive_film',
+    'ascii_animations',
     'cyberpunk_svg',
     'bug_fixing',
     'data_analysis',
@@ -661,6 +663,8 @@ class AiBenchmarkStore {
     'xm1014_skin': 'Original CS2 XM1014 weapon skin',
     'motherboard_pcb': 'Mini-ITX motherboard engineering workbench with '
         'analysis maps and heat prediction',
+    'transport_hub': 'Harbour city with a three-runway airport, a port with nine '
+        'real ships, a multi-level station, metro and tram',
     'lego_scene': 'Huge brick-built LEGO diorama with working mechanisms and '
         'walking minifigures',
     'minecraft_models': 'Ten textured Minecraft block models, from a crate to '
@@ -677,6 +681,8 @@ class AiBenchmarkStore {
         'battle between MEGA ships and swarms of smaller craft',
     'night_drive_film': 'Code-to-video clip of at most 30 seconds, looking '
         'into the shops of a cyberpunk city from a car in a thunderstorm',
+    'ascii_animations': 'Three animations made of ASCII characters: Christmas, a '
+        'rollercoaster and a golden hour view',
     'cyberpunk_svg': 'Hyperdetailed cyberpunk city illustration built entirely '
         'in SVG code',
     'excel_workbook': 'Excel business review with a dashboard, charts and '
@@ -770,6 +776,7 @@ class AiBenchmarkStore {
     'xm1014_skin',
     'motherboard_pcb',
     'lego_scene',
+    'transport_hub',
     'minecraft_models',
     'minecraft_clone',
     'fighter_jet',

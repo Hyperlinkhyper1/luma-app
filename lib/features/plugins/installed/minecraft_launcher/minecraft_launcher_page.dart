@@ -43,7 +43,12 @@ class MinecraftLauncherPage extends StatefulWidget {
 class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
     with SingleTickerProviderStateMixin {
   static final _artZoom = Tween(begin: 1.14, end: 1.0);
-  static final _barDrop = Tween(begin: const Offset(0, -1), end: Offset.zero);
+
+  /// In place for as long as the cover hides it, so that it has been drawn
+  /// once before it drops in.
+  static final _barDrop = Animatable<Offset>.fromCallback(
+    (t) => Offset(0, t == 0 ? 0 : t - 1),
+  );
   static final _pageRise = Tween(
     begin: const Offset(0, 0.06),
     end: Offset.zero,
@@ -54,8 +59,11 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
   late final SectionSlide _slide;
   final _artBehindBar = ValueNotifier(true);
 
-  /// Whether Home's art is on screen, which is the last thing to load.
+  /// Whether the art is on screen, both sharp and blurred: the last things to
+  /// load.
   final _artShown = ValueNotifier(false);
+  bool _sharpShown = false;
+  bool _blurShown = false;
   bool _still = false;
   final _featuredId = ValueNotifier<String?>(null);
   final _stack = _RouteStack();
@@ -152,6 +160,11 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
                     instances: _blurInstances,
                     featuredId: _featuredId,
                     blurred: true,
+                    covered: () => reveal.value == 0,
+                    onShown: () {
+                      _blurShown = true;
+                      _artShown.value = _sharpShown;
+                    },
                   ),
                 ),
                 AnimatedOpacity(
@@ -165,7 +178,11 @@ class _MinecraftLauncherPageState extends State<MinecraftLauncherPage>
                         child: _Backdrop(
                           instances: _artInstances,
                           featuredId: _featuredId,
-                          onShown: () => _artShown.value = true,
+                          covered: () => reveal.value == 0,
+                          onShown: () {
+                            _sharpShown = true;
+                            _artShown.value = _blurShown;
+                          },
                         ),
                       ),
                     ),
@@ -316,11 +333,13 @@ class _Backdrop extends StatelessWidget {
     required this.featuredId,
     this.blurred = false,
     this.onShown,
+    this.covered,
   });
   final Stream<List<McInstance>> instances;
   final ValueNotifier<String?> featuredId;
   final bool blurred;
   final VoidCallback? onShown;
+  final bool Function()? covered;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<List<McInstance>>(
@@ -337,6 +356,7 @@ class _Backdrop extends StatelessWidget {
           seed: instance?.id ?? 'luma',
           blurred: blurred,
           onShown: onShown,
+          covered: covered,
         );
       },
     ),

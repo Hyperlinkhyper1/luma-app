@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -214,6 +215,35 @@ void main() {
           c.fileName: c.enabled,
       };
       expect(content, {'sodium-2.jar': true, 'old.jar': true});
+    });
+
+    test('a mod the other launcher updates keeps its category', () async {
+      final instance = await link();
+      Future<void> put(String name) => File(
+        '${profile.path}${sep}mods${sep}$name',
+      ).writeAsBytes(
+        ZipEncoder().encodeBytes(
+          Archive()
+            ..addFile(ArchiveFile.string('fabric.mod.json', '{"name":"Iris"}')),
+        ),
+      );
+      Future<McInstalledMod> look() async {
+        await ContentFolder.pickUpNewFiles(
+          repository: repository,
+          instance: instance,
+        );
+        return (await repository.installedContent(
+          instance.id,
+        )).singleWhere((c) => c.projectName == 'Iris');
+      }
+
+      await put('iris-1.jar');
+      await repository.setContentCategory([(await look()).id], 'Visuals');
+      await File('${profile.path}${sep}mods${sep}iris-1.jar').delete();
+      await put('iris-2.jar');
+      final updated = await look();
+      expect(updated.fileName, 'iris-2.jar');
+      expect(updated.category, 'Visuals');
     });
 
     test('a folder that is gone is reported, not created again', () async {

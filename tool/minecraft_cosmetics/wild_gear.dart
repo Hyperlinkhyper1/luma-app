@@ -6,16 +6,6 @@ import 'studio.dart';
 
 const _head = AvatarBone.head;
 
-/// A flower that gives light: petals around a bright heart.
-Paint _bloom(int petals, int heart) => (side, x, y, w, h) {
-  final dx = (x + 0.5 - w / 2).abs() / (w / 2);
-  final dy = (y + 0.5 - h / 2).abs() / (h / 2);
-  if (dx > 0.6 && dy > 0.6) return clear;
-  final near = math.max(dx, dy);
-  if (near < 0.42) return shade(heart, 1.15);
-  return shade(petals, near < 0.75 ? 1.2 : 0.86);
-};
-
 /// The branches of [_canopy], on a sheet of 38 by 36 texels.
 const _branches = <(double, double, double, double, double)>[
   (0, 15, 9, 7, 1.7),
@@ -65,6 +55,16 @@ Paint _canopy(List<int> tones, int bark, {bool twigs = true, int seed = 0}) =>
       final near = branch < 1.4 ? -0.2 : 0.0;
       return oneOf(tones, clump * 0.72 + n * 0.28 + near);
     };
+
+/// A ripe berry: round by its light, with a leafy cap where the stalk is.
+Paint _berry(int skin, int shine, List<int> leaves) => (side, x, y, w, h) {
+  if (side == Side.top) return leaves[(x + y).isEven ? 3 : 2];
+  if (side == Side.bottom) return shade(skin, 0.6);
+  if (y == 0) return x.isEven ? leaves[2] : shade(skin, 0.86);
+  if (x == 1 && y == 1) return mix(skin, shine, 0.8);
+  if (y == h - 1) return shade(skin, x == w - 1 ? 0.62 : 0.76);
+  return shade(skin, x == w - 1 ? 0.84 : 1.04);
+};
 
 final wildGear = [
   Design(
@@ -741,7 +741,7 @@ final wildGear = [
       '林冠之翼',
     ],
     looks: {
-      // Leaves, bark, petals, heart.
+      // Leaves, bark, berries, the light on them.
       'summer': [0xFF5E8F30, 0xFF6A431A, 0xFFF08422, 0xFFFFE46A],
       'autumn': [0xFFC7622A, 0xFF4F3222, 0xFFF7C23A, 0xFFFFF6C0],
       'blossom': [0xFFEC8FBC, 0xFF5B3A3E, 0xFF9AF0D8, 0xFFFFFFFF],
@@ -749,24 +749,41 @@ final wildGear = [
     build: (s, c) {
       final tones = leafTones(c[0]);
       final shadow = [for (final tone in tones) shade(tone, 0.76)];
-      // Where a flower opens, in texels of the wing.
-      CosmeticPart flower(double x, double y, double size, double at) {
+      // Berries on their stalks, from a place on the wing in texels. Each has
+      // how far it is to the side, how long its stalk is and its size.
+      CosmeticPart bunch(
+        double x,
+        double y,
+        double at,
+        List<(double, double, double)> hanging,
+      ) {
         final px = 0.8 + x / 2, py = 24 - y / 2;
         return CosmeticPart(
-          pivot: [px, py + size / 2, -2.9],
+          pivot: [px, py, -2.9],
           waves: [wave(MotionAxis.rz, 6, 3.1, at)],
           cubes: [
-            s.box(
-              px - size / 2,
-              py - size / 2,
-              -3.4,
-              size,
-              size,
-              1,
-              _bloom(c[2], c[3]),
-              detail: 2,
-              glow: true,
-            ),
+            for (final (aside, stalk, size) in hanging) ...[
+              s.box(
+                px + aside - 0.25,
+                py - stalk,
+                -3.15,
+                0.5,
+                stalk,
+                0.5,
+                cloth(shade(c[1], 1.1)),
+                detail: 2,
+              ),
+              s.box(
+                px + aside - size / 2,
+                py - stalk - size,
+                -2.9 - size / 2,
+                size,
+                size,
+                size,
+                _berry(c[2], c[3], tones),
+                detail: 2,
+              ),
+            ],
           ],
         );
       }
@@ -799,10 +816,14 @@ final wildGear = [
                 ),
               ],
             ),
-            flower(14, 14, 3, 0),
-            flower(27, 21, 2.5, 0.3),
-            flower(7, 21, 2, 0.6),
-            flower(32, 12, 2, 0.8),
+            bunch(14, 12, 0, const [
+              (-1.1, 1, 2),
+              (1, 1.5, 1.5),
+              (0.1, 3, 1.5),
+            ]),
+            bunch(27, 16, 0.3, const [(-0.8, 1, 1.5), (0.8, 2, 1.5)]),
+            bunch(6, 19, 0.6, const [(0, 1, 1.5)]),
+            bunch(33, 10, 0.8, const [(0, 1, 1.5)]),
           ],
         ),
       );

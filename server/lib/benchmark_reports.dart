@@ -130,6 +130,9 @@ class BenchmarkReportStore {
 
   static const maxNoteLength = 500;
 
+  /// How the user id of an AI judge starts; accounts never have a colon.
+  static const judgePrefix = 'ai:';
+
   /// Open reports one account may have at once.
   static const maxPendingPerUser = 30;
 
@@ -224,6 +227,10 @@ class BenchmarkReportStore {
       .length;
 
   /// Files a report, or says why it was refused.
+  ///
+  /// An [automatic] one comes from the AI judge. It has no limit on open
+  /// reports, and a scene gets only one: not another while one from any judge
+  /// is open, nor after the operator dismissed one.
   Future<(BenchmarkReport?, BenchmarkReportRejection?)> file({
     required String userId,
     required String email,
@@ -232,8 +239,17 @@ class BenchmarkReportStore {
     required String model,
     required String reason,
     required String note,
+    bool automatic = false,
   }) =>
       _lock.synchronized(() async {
+        if (automatic &&
+            _reports.any((r) =>
+                r.userId.startsWith(judgePrefix) &&
+                r.kind == kind &&
+                r.contestant == contestant &&
+                r.status != BenchmarkReport.statusHidden)) {
+          return (null, BenchmarkReportRejection.duplicate);
+        }
         var open = 0;
         for (final r in _reports) {
           if (!r.isPending || r.userId != userId) continue;
@@ -242,7 +258,7 @@ class BenchmarkReportStore {
           }
           open++;
         }
-        if (open >= maxPendingPerUser) {
+        if (!automatic && open >= maxPendingPerUser) {
           return (null, BenchmarkReportRejection.tooMany);
         }
         final report = BenchmarkReport(

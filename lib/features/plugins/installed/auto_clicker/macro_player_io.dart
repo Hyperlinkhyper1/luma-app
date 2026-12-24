@@ -136,7 +136,7 @@ class _TimerMacroClock implements MacroClock {
   @override
   bool get isCancelled => _completer == null;
 
- ous @override
+  @override
   Future<void> wait(Duration duration) {
     final completer = Completer<void>();
     _completer = completer;

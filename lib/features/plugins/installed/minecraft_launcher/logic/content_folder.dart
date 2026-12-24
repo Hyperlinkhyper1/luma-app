@@ -143,7 +143,9 @@ class ContentFolder {
     required MinecraftLauncherRepository repository,
     required McInstance instance,
   }) async {
-    if (instance.linkedDir != null) await _followFolder(repository, instance);
+    final categories = instance.linkedDir == null
+        ? const <String, String>{}
+        : await _followFolder(repository, instance);
     final known = {
       for (final item in await repository.installedContent(instance.id))
         '${item.kind}/${item.fileName.toLowerCase()}',
@@ -168,6 +170,7 @@ class ContentFolder {
           name,
           kind,
           !disabled,
+          categories: categories,
         );
         added++;
       }
@@ -175,10 +178,13 @@ class ContentFolder {
     return added;
   }
 
-  static Future<void> _followFolder(
+  /// Returns the categories of what is gone, by kind and name: a mod the
+  /// other launcher updated comes back as a file with another name.
+  static Future<Map<String, String>> _followFolder(
     MinecraftLauncherRepository repository,
     McInstance instance,
   ) async {
+    final categories = <String, String>{};
     for (final item in await repository.installedContent(instance.id)) {
       if (!_scannedKinds.contains(item.kind)) continue;
       final dir = await McPaths.instanceSubDir(
@@ -189,10 +195,17 @@ class ContentFolder {
       final enabled = await File(path).exists();
       if (!enabled && !await File('$path.disabled').exists()) {
         await repository.deleteInstalledContent(item.id);
+        if ((item.projectName, item.category) case (
+          final String name,
+          final String category,
+        )) {
+          categories['${item.kind}/$name'] = category;
+        }
       } else if (enabled != item.enabled) {
         await repository.setContentEnabled(item.id, enabled);
       }
     }
+    return categories;
   }
 
   static Future<void> _record(
@@ -201,8 +214,9 @@ class ContentFolder {
     File file,
     String fileName,
     String kind,
-    bool enabled,
-  ) async {
+    bool enabled, {
+    Map<String, String> categories = const {},
+  }) async {
     final path = file.path;
     final (name, hash) = await Isolate.run(
       () async => (
@@ -216,6 +230,7 @@ class ContentFolder {
       fileName: fileName,
       sha1: hash,
       kind: kind,
+      category: categories['$kind/$name'],
     );
     if (!enabled) await repository.setContentEnabled(id, false);
   }

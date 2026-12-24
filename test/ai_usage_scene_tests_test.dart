@@ -28,10 +28,11 @@ Widget _app(AiBenchmarkRepository repository) => AiBenchmarkScope(
 
 void main() {
   test('every scene test is a kind the server knows and has a prompt for', () {
-    final store = File('server/lib/ai_benchmark_store.dart').readAsStringSync();
-    final prompts = File(
-      'server/lib/benchmark_prompts.dart',
-    ).readAsStringSync();
+    String source(String path) => File(
+      path,
+    ).readAsStringSync().replaceAll('kRobotBattlesKind', "'robot_battles'");
+    final store = source('server/lib/ai_benchmark_store.dart');
+    final prompts = source('server/lib/benchmark_prompts.dart');
     final tasks = File('server/lib/benchmark_tasks.dart').readAsStringSync();
     final documents = File(
       'server/lib/document_benchmarks.dart',

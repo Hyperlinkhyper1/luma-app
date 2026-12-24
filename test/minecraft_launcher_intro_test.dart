@@ -79,8 +79,9 @@ void main() {
     tester,
   ) async {
     Future<bool> playing() async {
-      await tester.pump();
-      await tester.pump();
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump();
+      }
       await tester.pump(LauncherIntro.duration * 0.8);
       return reveal.value > 0;
     }
@@ -98,6 +99,20 @@ void main() {
     await tester.pumpWidget(app(ready: ready));
     await tester.pump(LauncherIntro.longestWait);
     expect(await playing(), isTrue);
+    await tester.pumpAndSettle();
+    expect(cover, findsNothing);
+  });
+
+  testWidgets('its first frame is rehearsed under the cover only until it '
+      'moves', (tester) async {
+    final title = find.descendant(of: cover, matching: find.byType(Text));
+    final ready = ValueNotifier(false);
+    addTearDown(ready.dispose);
+    await tester.pumpWidget(app(ready: ready));
+    expect(title, findsNWidgets(2));
+    await tester.tapAt(const Offset(400, 300));
+    await tester.pump();
+    expect(title, findsOneWidget);
     await tester.pumpAndSettle();
     expect(cover, findsNothing);
   });

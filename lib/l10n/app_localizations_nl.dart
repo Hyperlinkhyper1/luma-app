@@ -15979,6 +15979,56 @@ class LNl extends L {
       'Een realtime korte film van 30–45 seconden waarin MEGA-ruimteschepen en zwermen jagers in de ruimte botsen.';
 
   @override
+  String get adoptMeRarityCommon => 'Gewoon';
+
+  @override
+  String get adoptMeRarityUncommon => 'Ongewoon';
+
+  @override
+  String get adoptMeRarityRare => 'Zeldzaam';
+
+  @override
+  String get adoptMeRarityUltraRare => 'Ultrazeldzaam';
+
+  @override
+  String get adoptMeRarityEpic => 'Episch';
+
+  @override
+  String get adoptMeRarityLegendary => 'Legendarisch';
+
+  @override
+  String get adoptMeFormNormal => 'Normaal';
+
+  @override
+  String get adoptMeFormNeon => 'Neon';
+
+  @override
+  String get adoptMeFormMega => 'Mega-neon';
+
+  @override
+  String get adoptMeSortValueDesc => 'Waarde: hoog naar laag';
+
+  @override
+  String get adoptMeSortValueAsc => 'Waarde: laag naar hoog';
+
+  @override
+  String get adoptMeSortName => 'Naam';
+
+  @override
+  String get aiTestTransportHubTitle => 'Vervoersknooppunt';
+
+  @override
+  String get aiTestTransportHubBlurb =>
+      'Een havenstad met een luchthaven, negen echte schepen, een station met meerdere niveaus, metro en tram, allemaal volgens dienstregeling.';
+
+  @override
+  String get aiTestAsciiAnimationsTitle => 'ASCII-animaties';
+
+  @override
+  String get aiTestAsciiAnimationsBlurb =>
+      'Drie animaties van alleen ASCII-tekens: kerst, een achtbaan en een uitzicht tijdens het gouden uur.';
+
+  @override
   String get aiTestNightDriveFilmTitle => 'Cyberpunk-nachtrit';
 
   @override
@@ -50465,6 +50515,29 @@ class LNl extends L {
 
   @override
   String get mcContentRescan => 'Zoek naar nieuwe bestanden';
+
+  @override
+  String get mcCategoryNew => 'Nieuwe categorie';
+
+  @override
+  String get mcCategoryEdit => 'Categorie bewerken';
+
+  @override
+  String get mcCategoryRemove => 'Categorie verwijderen';
+
+  @override
+  String mcCategoryRemoved(String name) {
+    return '$name verwijderd. Wat erin zat, is nog geïnstalleerd.';
+  }
+
+  @override
+  String get mcCategoryNone => 'Geen categorie';
+
+  @override
+  String get mcCategoryHint => 'Bijvoorbeeld: Prestaties';
+
+  @override
+  String get mcCategoryMoveTo => 'Naar categorie verplaatsen';
 
   @override
   String mcCrashTitle(String name) {

@@ -47,6 +47,7 @@ class ModInstaller {
     required ModrinthProject project,
     required ModrinthVersion version,
     required String kind,
+    String? category,
   }) async {
     final file = version.primaryFile;
     if (file.url.isEmpty) {
@@ -80,6 +81,7 @@ class ModInstaller {
       fileName: file.filename,
       sha1: file.sha1.isEmpty ? null : file.sha1,
       kind: kind,
+      category: category,
     );
   }
 
@@ -101,6 +103,7 @@ class ModInstaller {
       project: project,
       version: newVersion,
       kind: current.kind,
+      category: current.category,
     );
   }
 

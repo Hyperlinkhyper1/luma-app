@@ -837,6 +837,7 @@ void main() {
         'butterfly_knife',
         'motherboard_pcb',
         'lego_scene',
+        'transport_hub',
         'minecraft_models',
         'fighter_jet',
         'weather_sim',
@@ -859,6 +860,38 @@ void main() {
           reason: kind,
         );
       }
+    });
+
+    test('the transport hub names every ship and place', () {
+      final p = benchmarkPromptFor('transport_hub');
+      for (final part in [
+        'MSC Preziosa', 'MSC Grandiosa', 'Icon of the Seas', 'Rotterdam', //
+        'Celebrity Edge', 'MSC Irina', 'MSC Gülsün', 'MSC Oscar',
+        'MSC Daniela', 'Berlin Hauptbahnhof', 'Schiphol', 'THREE runways',
+        'high-speed', 'metro', 'tram', 'timetable', 'WALK', 'FLY',
+        'window.HUB_STATS',
+      ]) {
+        expect(p, contains(part));
+      }
+    });
+
+    test('the ASCII animations may be plain text and can be scrubbed', () {
+      final p = benchmarkPromptFor('ascii_animations');
+      expect(p, contains('Christmas'));
+      expect(p, contains('rollercoaster'));
+      expect(p, contains('golden hour'));
+      expect(p, contains('window.FILM'));
+      expect(
+        () => AiBenchmarkStore.validateUpload(
+          kind: 'ascii_animations',
+          id: 'ascii_animations_demo',
+          model: 'Demo',
+          vendor: '',
+          description: '',
+          bytes: utf8.encode('<!doctype html><pre>/\\</pre>'),
+        ),
+        returnsNormally,
+      );
     });
 
     test('the cathedral prompt asks for a Blender script', () {

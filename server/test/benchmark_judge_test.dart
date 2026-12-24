@@ -9,6 +9,7 @@ import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
 import 'package:luma_sync_server/benchmark_judge.dart';
 import 'package:luma_sync_server/benchmark_repair.dart';
+import 'package:luma_sync_server/benchmark_reports.dart';
 import 'package:luma_sync_server/chat_store.dart';
 import 'package:luma_sync_server/family_store.dart';
 import 'package:luma_sync_server/mail.dart';
@@ -409,6 +410,36 @@ void main() {
       expect((await request('POST', '/runs/${run['id']}/delete'))['ok'], isTrue);
       expect(api.benchmarkVotes.board('pagoda', 'someone')['total'], 3);
       expect((await request('GET', '/votes'))['total'], 3);
+    });
+
+    test('a broken scene gets one report, with what is wrong with it', () async {
+      Map<String, Object?> broken(int from, int to, {String winner = 'A', Object a = false, Object b = false}) => _call('submit_votes', {
+            'votes': [
+              for (var m = from; m <= to; m++)
+                {'match': m, 'winner': winner, 'reason': 'B shows nothing', 'a_notes': 'crisp',
+                 'b_notes': 'Black screen, no rendering.', 'a_broken': a, 'b_broken': b, 'confidence': 'high'},
+            ],
+          });
+      replies = [(_) => _sse(_looks([1])), (_) => _sse(broken(1, 1, a: true))];
+      expect((await vote({'votes': 1, 'kinds': ['pagoda'], 'counted': false}))['votes'], 1);
+      expect(api.benchmarkReports.pending, isEmpty, reason: 'an entry that wins from a working one works');
+
+      replies = [(_) => _sse(_looks([1])), (_) => _sse(broken(1, 1, b: 'true'))];
+      expect((await vote({'votes': 1, 'kinds': ['pagoda'], 'counted': false}))['votes'], 1);
+      final report = api.benchmarkReports.pending.single;
+      final kept = ((await request('GET', '/votes'))['votes'] as List).first as Map;
+      expect(report.contestant, kept['rightId']);
+      expect((report.kind, report.reason, report.note, report.model, report.email),
+          ('pagoda', 'broken', 'Black screen, no rendering.', kept['rightModel'], 'AI judge demo/judge-1'));
+
+      // Once dismissed, no judge brings the same scene up again.
+      await api.benchmarkReports.decide(report.id, BenchmarkReportDecision.dismiss);
+      replies = [(_) => _sse(_looks([1, 2, 3, 4])), (_) => _sse(broken(1, 4, a: true, b: true))];
+      expect((await vote({'votes': 4, 'kinds': ['pagoda']}))['votes'], 4);
+      final scenes = [for (final r in api.benchmarkReports.pending) r.contestant];
+      expect(scenes, hasLength(3));
+      expect(scenes.toSet(), hasLength(3));
+      expect(scenes, isNot(contains(report.contestant)));
     });
 
     test('a model that takes few pictures gets fewer votes a conversation', () async {
