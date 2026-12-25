@@ -4291,7 +4291,8 @@ const _bgScript = r'''
     ['kimi', 'moonshotai'], ['glm', 'z-ai'], ['minimax', 'minimax'], ['gemma', 'google'],
     ['gemini', 'google'], ['llama', 'meta-llama'], ['mistral', 'mistralai'], ['ministral', 'mistralai'],
     ['devstral', 'mistralai'], ['magistral', 'mistralai'], ['phi', 'microsoft'],
-    ['cogito', 'deepcogito'], ['nemotron', 'nvidia']];
+    ['cogito', 'deepcogito'], ['nemotron', 'nvidia'], ['cohere-', 'cohere'],
+    ['command-', 'cohere']];
   function ollamaVendor(id) {
     const f = OLLAMA_FAMILIES.find(([p]) => id.toLowerCase().startsWith(p));
     return f ? f[1] : '';

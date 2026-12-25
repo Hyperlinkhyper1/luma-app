@@ -337,13 +337,17 @@ void main() {
     });
 
     test('Azure deployments name their company', () {
-      const known = {'openai', 'deepseek', 'x-ai', 'microsoft'};
+      const known = {'openai', 'deepseek', 'x-ai', 'microsoft', 'cohere'};
       expect(
           benchmarkVendorFor(AiUpstream.azure, 'gpt-5-mini', known), 'openai');
       expect(benchmarkVendorFor(AiUpstream.azure, 'DeepSeek-R1', known),
           'deepseek');
       expect(benchmarkVendorFor(AiUpstream.azure, 'grok-4', known), 'x-ai');
       expect(benchmarkVendorFor(AiUpstream.azure, 'Phi-4', known), 'microsoft');
+      expect(benchmarkVendorFor(AiUpstream.azure, 'cohere-command-a', known),
+          'cohere');
+      expect(benchmarkVendorFor(AiUpstream.azure, 'command-r-plus', known),
+          'cohere');
       expect(benchmarkVendorFor(AiUpstream.azure, 'my-deploy', known), '');
     });
 

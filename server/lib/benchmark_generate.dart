@@ -840,6 +840,8 @@ const _ollamaFamilies = {
   'phi': 'microsoft',
   'cogito': 'deepcogito',
   'nemotron': 'nvidia',
+  'cohere-': 'cohere',
+  'command-': 'cohere',
 };
 
 String _ollamaVendorOf(String modelId) {
