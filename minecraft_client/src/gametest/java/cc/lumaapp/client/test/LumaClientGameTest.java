@@ -79,6 +79,10 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			}
 			return;
 		}
+		if (only.equals("clothes")) {
+			WardrobeTest.fromMenu(context);
+			return;
+		}
 		if (only.equals("wardrobe")) {
 			wardrobe(context);
 			return;

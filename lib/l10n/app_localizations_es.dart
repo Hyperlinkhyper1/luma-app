@@ -22485,6 +22485,9 @@ class LEs extends L {
   String get mcLaunchAssetLabel => 'recurso';
 
   @override
+  String get mcLaunchCheckingFiles => 'Comprobando los archivos del juego…';
+
+  @override
   String get mcLaunchDownloadingGame => 'Descargando los archivos del juego…';
 
   @override

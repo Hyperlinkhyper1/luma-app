@@ -10,32 +10,22 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
-/** The player's own statistics, added up over singleplayer worlds. */
+/**
+ * The player's own statistics, added up over singleplayer worlds. {@code counts}
+ * has every one Minecraft wrote down, by its kind and then by what it is about:
+ * {@code minecraft:mined} and {@code minecraft:stone}.
+ */
 public record WorldStats(
-	int worlds, long ticks, long centimetres, long mined, long crafted, long kills, long deaths, long jumps, long bred, long fish
+	int worlds, long ticks, long centimetres, long mined, long crafted, long kills, long deaths, long jumps, long bred, long fish,
+	Map<String, Map<String, Long>> counts
 ) {
-	public static final WorldStats NONE = new WorldStats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-
-	/** Every world of this instance. */
-	public static CompletableFuture<WorldStats> load() {
-		Minecraft minecraft = Minecraft.getInstance();
-		Path saves = minecraft.getLevelSource().getBaseDir();
-		List<UUID> player = List.of(minecraft.getUser().getProfileId());
-		return CompletableFuture.supplyAsync(() -> {
-			WorldStats[] sum = {NONE};
-			eachWorld(saves, world -> sum[0] = sum[0].plus(of(world, player)));
-			return sum[0];
-		}, Util.ioPool());
-	}
+	public static final WorldStats NONE = new WorldStats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Map.of());
 
 	static void eachWorld(Path saves, Consumer<Path> action) {
 		if (!Files.isDirectory(saves)) {
@@ -54,7 +44,7 @@ public record WorldStats(
 
 	/** One world, with what each of the players did in it. */
 	static WorldStats of(Path world, Collection<UUID> players) {
-		WorldStats sum = new WorldStats(1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		WorldStats sum = new WorldStats(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, Map.of());
 		for (UUID player : players) {
 			for (String place : new String[] {"stats", "players/stats"}) {
 				Path file = world.resolve(place).resolve(player + ".json");
@@ -71,7 +61,25 @@ public record WorldStats(
 		return new WorldStats(
 			worlds + other.worlds, ticks + other.ticks, centimetres + other.centimetres, mined + other.mined,
 			crafted + other.crafted, kills + other.kills, deaths + other.deaths, jumps + other.jumps,
-			bred + other.bred, fish + other.fish);
+			bred + other.bred, fish + other.fish, merged(counts, other.counts));
+	}
+
+	private static Map<String, Map<String, Long>> merged(Map<String, Map<String, Long>> a, Map<String, Map<String, Long>> b) {
+		if (a.isEmpty() || b.isEmpty()) {
+			return a.isEmpty() ? b : a;
+		}
+		Map<String, Map<String, Long>> sum = new HashMap<>();
+		a.forEach((kind, values) -> sum.put(kind, new HashMap<>(values)));
+		b.forEach((kind, values) -> {
+			Map<String, Long> into = sum.computeIfAbsent(kind, key -> new HashMap<>());
+			values.forEach((id, value) -> into.merge(id, value, Long::sum));
+		});
+		return sum;
+	}
+
+	/** Everything of one kind, such as {@code minecraft:mined}. */
+	public Map<String, Long> of(String kind) {
+		return counts.getOrDefault(kind, Map.of());
 	}
 
 	private static WorldStats read(Path file) {
@@ -94,11 +102,23 @@ public record WorldStats(
 				0, value(custom, "play_time") + value(custom, "play_one_minute"), distance,
 				sum(stats.getAsJsonObject("minecraft:mined")), sum(stats.getAsJsonObject("minecraft:crafted")),
 				value(custom, "mob_kills"), value(custom, "deaths"), value(custom, "jump"),
-				value(custom, "animals_bred"), value(custom, "fish_caught"));
+				value(custom, "animals_bred"), value(custom, "fish_caught"), counts(stats));
 		} catch (IOException | RuntimeException e) {
 			LumaClient.LOGGER.warn("Could not read {}", file, e);
 			return NONE;
 		}
+	}
+
+	private static Map<String, Map<String, Long>> counts(JsonObject stats) {
+		Map<String, Map<String, Long>> counts = new HashMap<>();
+		stats.asMap().forEach((kind, values) -> {
+			Map<String, Long> of = new HashMap<>();
+			values.getAsJsonObject().asMap().forEach((id, value) ->
+				// The name the time played had before Minecraft 1.17.
+				of.merge(id.equals("minecraft:play_one_minute") ? "minecraft:play_time" : id, value.getAsLong(), Long::sum));
+			counts.put(kind, of);
+		});
+		return counts;
 	}
 
 	private static long value(JsonObject custom, String name) {

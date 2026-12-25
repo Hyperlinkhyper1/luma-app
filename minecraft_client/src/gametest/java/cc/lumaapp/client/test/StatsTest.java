@@ -4,6 +4,7 @@ import cc.lumaapp.client.data.LauncherInfo;
 import cc.lumaapp.client.data.LauncherStats;
 import cc.lumaapp.client.data.WorldStats;
 import cc.lumaapp.client.menu.LumaTitleScreen;
+import cc.lumaapp.client.menu.StatsScreen;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -43,11 +44,13 @@ final class StatsTest {
 			LauncherStats all = context.computeOnClient(client -> LauncherStats.load(launcher)).join();
 			expect(2, all.survival().worlds() - own[0], "survival worlds");
 			expect(1, all.creative().worlds() - own[1], "creative worlds");
-			expect(4_000_200, all.survival().mined() - without.survival().mined(), "blocks mined in survival");
-			expect(70_000, all.creative().mined() - without.creative().mined(), "blocks mined in creative");
+			expect(4_000_334, all.survival().mined() - without.survival().mined(), "blocks mined in survival");
+			expect(70_067, all.creative().mined() - without.creative().mined(), "blocks mined in creative");
 			WorldStats total = all.total();
-			expect(4_070_200, total.mined() - without.total().mined(), "blocks mined");
+			expect(4_070_401, total.mined() - without.total().mined(), "blocks mined");
 			expect(6, total.fish() - without.total().fish(), "fish");
+			expect(4_070_200, count(total, "minecraft:mined", "minecraft:stone") - count(without.total(), "minecraft:mined", "minecraft:stone"), "stone");
+			expect(9, count(total, "minecraft:killed_by", "minecraft:creeper") - count(without.total(), "minecraft:killed_by", "minecraft:creeper"), "creepers");
 			expect(3 * 2500, total.centimetres() - without.total().centimetres(), "distance");
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
@@ -60,6 +63,19 @@ final class StatsTest {
 		LumaClientGameTest.click(context, context.computeOnClient(client -> ((LumaTitleScreen) client.gui.screen()).middleOf("stats all")));
 		context.waitTicks(30);
 		context.takeScreenshot("stats-all");
+		LumaClientGameTest.click(context, context.computeOnClient(client -> ((LumaTitleScreen) client.gui.screen()).middleOf("stats more")));
+		context.waitTicks(30);
+		context.takeScreenshot("stats-expanded");
+		for (String section : List.of("distance", "mined", "crafted", "killed_by")) {
+			LumaClientGameTest.click(context, context.computeOnClient(client -> ((StatsScreen) client.gui.screen()).middleOf("section " + section)));
+			context.waitTicks(20);
+			context.takeScreenshot("stats-expanded-" + section);
+		}
+		LumaClientGameTest.click(context, context.computeOnClient(client -> ((StatsScreen) client.gui.screen()).middleOf("stats scope next")));
+		context.waitTicks(20);
+		context.takeScreenshot("stats-expanded-instance");
+		LumaClientGameTest.click(context, context.computeOnClient(client -> ((StatsScreen) client.gui.screen()).middleOf("done")));
+		context.waitForScreen(LumaTitleScreen.class);
 		context.runOnClient(client -> LauncherInfo.get().launcher = before);
 	}
 
@@ -72,11 +88,15 @@ final class StatsTest {
 		level.put("Data", data);
 		NbtIo.writeCompressed(level, world.resolve("level.dat"));
 		String stats = """
-			{"stats":{"minecraft:mined":{"minecraft:stone":%d},"minecraft:custom":{
+			{"stats":{"minecraft:mined":{"minecraft:stone":%d,"minecraft:oak_log":64,"somemod:odd_ore":3},"minecraft:killed_by":{"minecraft:creeper":3},"minecraft:custom":{
 			"minecraft:play_time":9000000,"minecraft:walk_one_cm":2000,"minecraft:swim_one_cm":500,
 			"minecraft:fall_one_cm":900,"minecraft:fish_caught":2,"minecraft:jump":7}}}""".formatted(mined);
 		Files.writeString(world.resolve(place).resolve(PLAYER + ".json"), stats);
 		Files.writeString(world.resolve(place).resolve(FRIEND + ".json"), stats);
+	}
+
+	private static long count(WorldStats stats, String kind, String id) {
+		return stats.of(kind).getOrDefault(id, 0L);
 	}
 
 	private static void expect(long wanted, long got, String what) {

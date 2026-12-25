@@ -21176,6 +21176,9 @@ class LZh extends L {
   String get mcLaunchAssetLabel => '资源';
 
   @override
+  String get mcLaunchCheckingFiles => '正在检查游戏文件…';
+
+  @override
   String get mcLaunchDownloadingGame => '正在下载游戏文件…';
 
   @override

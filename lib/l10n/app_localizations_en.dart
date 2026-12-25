@@ -22305,6 +22305,9 @@ class LEn extends L {
   String get mcLaunchAssetLabel => 'asset';
 
   @override
+  String get mcLaunchCheckingFiles => 'Checking game files…';
+
+  @override
   String get mcLaunchDownloadingGame => 'Downloading game files…';
 
   @override

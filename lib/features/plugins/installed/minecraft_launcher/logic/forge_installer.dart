@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../../../../../l10n/current_l.dart';
 import '../../../../../security/guarded_download.dart';
+import 'forge_style_install.dart';
 import 'forge_style_profile_merger.dart';
 import 'mc_paths.dart';
 import 'piston_meta_client.dart';
@@ -44,65 +46,54 @@ class ForgeInstaller {
     return (json['promos'] as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String));
   }
 
-  /// Downloads the installer for [mcVersion]/[forgeVersion] and runs it in
-  /// client-install mode against luma's own `minecraft/` root (which mirrors
-  /// the vanilla launcher's directory layout closely enough for Forge's
-  /// installer to find the vanilla client jar and write its own
-  /// `versions/<id>/<id>.json` + libraries into the same tree), then merges
-  /// that profile onto [vanilla].
+  /// Installs [mcVersion]/[forgeVersion] unless that was done before (see
+  /// [ForgeStyleInstall]): downloads its installer and runs it in
+  /// client-install mode against luma's own `minecraft/` root, which mirrors
+  /// the vanilla launcher's directory layout closely enough for the installer
+  /// to find the vanilla client jar and write its own
+  /// `versions/<id>/<id>.json` + libraries into the same tree. That profile
+  /// is then merged onto [vanilla].
   static Future<VersionDetail> installAndMerge({
     required String mcVersion,
     required String forgeVersion,
     required VersionDetail vanilla,
     required String javawPath,
     void Function(String status, double? fraction)? onStatus,
+    @visibleForTesting InstallerRun? run,
   }) async {
-    final root = await McPaths.root();
-    final before = await _listVersionDirs(root);
-
-    onStatus?.call(currentL.mcForgeDownloadingInstaller, null);
-    final installerJar = await downloadInstaller(mcVersion, forgeVersion);
-
-    onStatus?.call(currentL.mcForgeRunningInstaller, null);
-    final javaExe = javawPath.toLowerCase().endsWith('javaw.exe')
-        ? '${javawPath.substring(0, javawPath.length - 10)}java.exe'
-        : javawPath;
-    final result = await Process.run(
-      javaExe,
-      ['-jar', installerJar.path, '--installClient', root.path],
-      workingDirectory: root.path,
+    final install = ForgeStyleInstall(
+      root: await McPaths.root(),
+      folder: await _folder(mcVersion, forgeVersion),
     );
-    if (result.exitCode != 0) {
-      throw ForgeInstallerException(
-        currentL.mcForgeInstallerFailed('${result.stdout}\n${result.stderr}'.trim()),
+    var profile = await install.installedProfile();
+    if (profile == null) {
+      onStatus?.call(currentL.mcForgeDownloadingInstaller, null);
+      final installer = await downloadInstaller(mcVersion, forgeVersion);
+      onStatus?.call(currentL.mcForgeRunningInstaller, null);
+      profile = await install.install(
+        installer,
+        java: javawPath,
+        run: run,
+        failed: (output) => ForgeInstallerException(currentL.mcForgeInstallerFailed(output)),
+        unknownVersion: () => ForgeInstallerException(currentL.mcForgeInstallerNoNewProfile),
+        noProfile: (id) => ForgeInstallerException(currentL.mcForgeInstallerNoProfile(id)),
       );
     }
-
-    final after = await _listVersionDirs(root);
-    final newDirs = after.difference(before);
-    final versionId = newDirs.isNotEmpty
-        ? newDirs.first
-        : after.where((d) => d.toLowerCase().contains('forge')).lastOrNull;
-    if (versionId == null) {
-      throw ForgeInstallerException(currentL.mcForgeInstallerNoNewProfile);
-    }
-
-    final profileFile =
-        File('${root.path}${Platform.pathSeparator}versions${Platform.pathSeparator}$versionId${Platform.pathSeparator}$versionId.json');
-    if (!await profileFile.exists()) {
-      throw ForgeInstallerException(currentL.mcForgeInstallerNoProfile(versionId));
-    }
-    final profile = jsonDecode(await profileFile.readAsString()) as Map<String, dynamic>;
     return mergeForgeStyleProfile(vanilla, profile);
   }
 
-  static Future<File> downloadInstaller(String mcVersion, String forgeVersion) async {
+  static Future<Directory> _folder(String mcVersion, String forgeVersion) {
     final coord = '$mcVersion-$forgeVersion';
     if (!_coordinate.hasMatch(coord)) {
       throw ForgeInstallerException(currentL.mcForgeInstallerDownloadFailed(forgeVersion));
     }
+    return McPaths.versionDir('forge-$coord');
+  }
+
+  static Future<File> downloadInstaller(String mcVersion, String forgeVersion) async {
+    final dir = await _folder(mcVersion, forgeVersion);
+    final coord = '$mcVersion-$forgeVersion';
     final url = '$_mavenBase/$coord/forge-$coord-installer.jar';
-    final dir = await McPaths.versionDir('forge-$coord');
     final file = File('${dir.path}${Platform.pathSeparator}installer.jar');
     if (await file.exists()) return file;
 
@@ -124,17 +115,4 @@ class ForgeInstaller {
   static final _coordinate = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._+-]*$');
 
   static const _maxInstallerBytes = 128 * 1024 * 1024;
-
-  static Future<Set<String>> _listVersionDirs(Directory root) async {
-    final versionsDir = Directory('${root.path}${Platform.pathSeparator}versions');
-    if (!await versionsDir.exists()) return {};
-    return {
-      await for (final entity in versionsDir.list())
-        if (entity is Directory) entity.path.split(Platform.pathSeparator).last,
-    };
-  }
-}
-
-extension _LastOrNull<T> on Iterable<T> {
-  T? get lastOrNull => isEmpty ? null : last;
 }

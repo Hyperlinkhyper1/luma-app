@@ -920,6 +920,8 @@ class _LumaAppState extends State<LumaApp> {
     CosmeticsPass.instance.attach(_sync);
     WardrobeStore.instance.ownership = () =>
         _luminaRepository.confirmed ? _luminaRepository.owns : null;
+    WardrobeStore.instance.owned = () => _luminaRepository.wallet?.owned;
+    _luminaRepository.addListener(WardrobeStore.instance.ownedChanged);
     final syncInit = _sync.init();
     unawaited(_syncAiUsageOnOpen(syncInit));
     _peerSync.init();

@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.util.LightCoordsUtil;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -22,19 +23,23 @@ import org.jspecify.annotations.Nullable;
 public final class Cosmetic {
 	private static final float SLIM = 0.75F;
 
-	final String id;
-	final Slot slot;
+	public final String id;
+	public final Slot slot;
+	private final Map<String, String> names;
 	/** Lets what is behind it show through. */
 	final boolean translucent;
 	/** How many pictures its textures hold, one below the other, shown in turn. */
 	final int frames;
 	private final float frameTime;
-	final List<String> variants = new ArrayList<>();
+	public final List<String> variants = new ArrayList<>();
+	/** The colour that stands for each variant. */
+	public final List<Integer> swatches = new ArrayList<>();
 	final List<Part> parts = new ArrayList<>();
 
-	private Cosmetic(String id, Slot slot, boolean translucent, int frames, float frameTime) {
+	private Cosmetic(String id, Slot slot, Map<String, String> names, boolean translucent, int frames, float frameTime) {
 		this.id = id;
 		this.slot = slot;
+		this.names = names;
 		this.translucent = translucent;
 		this.frames = frames;
 		this.frameTime = frameTime;
@@ -44,16 +49,22 @@ public final class Cosmetic {
 		Cosmetic cosmetic = new Cosmetic(
 			json.get("id").getAsString(),
 			Slot.valueOf(json.get("slot").getAsString().toUpperCase(Locale.ROOT)),
+			Catalogue.names(json),
 			json.has("translucent") && json.get("translucent").getAsBoolean(),
 			json.has("frames") ? json.get("frames").getAsInt() : 1,
 			json.has("frameTime") ? json.get("frameTime").getAsFloat() : 0);
 		for (JsonElement variant : json.getAsJsonArray("variants")) {
 			cosmetic.variants.add(variant.getAsJsonObject().get("id").getAsString());
+			cosmetic.swatches.add(0xFF000000 | Integer.parseInt(variant.getAsJsonObject().get("swatch").getAsString(), 16));
 		}
 		for (JsonElement part : json.getAsJsonArray("parts")) {
 			cosmetic.parts.add(Part.read(part.getAsJsonObject(), Bone.ROOT));
 		}
 		return cosmetic;
+	}
+
+	public String name() {
+		return Catalogue.inOwnLanguage(names);
 	}
 
 	/** {@code variant} when there is such a one, else the first. */
@@ -135,7 +146,8 @@ public final class Cosmetic {
 			draw(place, normals, out, texels, below, slim, motion, light, overlay);
 		}
 
-		private void draw(
+		/** Draws it with {@code parent} as the catalogue's own space. */
+		void draw(
 			Matrix4f parent, Matrix3f parentNormals, VertexConsumer out, int[] texels, int below, boolean slim, Motion motion, int light,
 			int overlay
 		) {

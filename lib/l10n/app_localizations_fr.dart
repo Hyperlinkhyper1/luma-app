@@ -22554,6 +22554,9 @@ class LFr extends L {
   String get mcLaunchAssetLabel => 'ressource';
 
   @override
+  String get mcLaunchCheckingFiles => 'Vérification des fichiers du jeu…';
+
+  @override
   String get mcLaunchDownloadingGame => 'Téléchargement des fichiers du jeu…';
 
   @override

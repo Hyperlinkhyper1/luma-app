@@ -36309,6 +36309,12 @@ abstract class L {
   /// **'asset'**
   String get mcLaunchAssetLabel;
 
+  /// No description provided for @mcLaunchCheckingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking game files…'**
+  String get mcLaunchCheckingFiles;
+
   /// No description provided for @mcLaunchDownloadingGame.
   ///
   /// In en, this message translates to:

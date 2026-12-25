@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:archive/archive.dart';
-
 import '../../../../../l10n/current_l.dart';
 import '../data/minecraft_launcher_database.dart';
 import 'fabric_installer.dart';
 import 'forge_installer.dart';
+import 'forge_style_install.dart';
 import 'java_runtime_manager.dart';
 import 'launcher_process.dart';
 import 'launcher_totals.dart';
@@ -258,21 +257,10 @@ class OfficialLauncher {
   }
 
   /// The version a Forge or NeoForge installer adds, from the installer itself.
-  static Future<String?> installedVersionId(File installer) async {
-    final archive = ZipDecoder().decodeBytes(await installer.readAsBytes());
-    final entry = archive.findFile('install_profile.json');
-    if (entry == null) return null;
-    final json = jsonDecode(utf8.decode(entry.content as List<int>));
-    final id = switch (json) {
-      {'version': final String id} => id,
-      {'versionInfo': {'id': final String id}} => id,
-      _ => null,
-    };
-    // It becomes part of a path.
-    return id != null && RegExp(r'^[A-Za-z0-9][A-Za-z0-9._+-]*$').hasMatch(id)
-        ? id
-        : null;
-  }
+  static Future<String?> installedVersionId(File installer) async =>
+      ForgeStyleInstall.versionIdOf(
+        await ForgeStyleInstall.readInstallProfile(installer),
+      );
 
   static String _versionPrefix(String instanceId) => 'luma-$instanceId-';
 

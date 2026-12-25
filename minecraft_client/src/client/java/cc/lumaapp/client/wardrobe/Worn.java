@@ -51,13 +51,18 @@ public record Worn(Cosmetic cosmetic, String variant, @Nullable Bone hand, Ident
 		};
 	}
 
+	/** Which hands gloves are on: both, left or right. */
+	public String hands() {
+		return hand == null ? "both" : hand == Bone.LEFT_ARM ? "left" : "right";
+	}
+
 	/** How it is saved and sent. */
 	JsonObject toJson() {
 		JsonObject item = new JsonObject();
 		item.addProperty("id", cosmetic.id);
 		item.addProperty("variant", variant);
 		if (hand != null) {
-			item.addProperty("hand", hand == Bone.LEFT_ARM ? "left" : "right");
+			item.addProperty("hand", hands());
 		}
 		return item;
 	}

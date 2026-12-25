@@ -15,7 +15,7 @@ final class Limbs {
 	private static final float GAP = 0.75F;
 	/** What is this much higher or lower still counts as being at its height. */
 	private static final float LEVEL = 1.5F;
-	private static final Bone[] BONES = {Bone.HEAD, Bone.BODY, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_LEG, Bone.LEFT_LEG};
+	static final Bone[] BONES = {Bone.HEAD, Bone.BODY, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_LEG, Bone.LEFT_LEG};
 
 	/** Eight for each limb: right or left, plus 2 for the upper ones, plus 4 for those in front. */
 	private final Vector3f[] corners = new Vector3f[BONES.length * 8];
@@ -41,7 +41,7 @@ final class Limbs {
 		return limbs;
 	}
 
-	private static float[] box(Bone bone, float arm) {
+	static float[] box(Bone bone, float arm) {
 		return switch (bone) {
 			case HEAD -> new float[] {-4, 24, -4, 4, 32, 4};
 			case RIGHT_ARM -> new float[] {-4 - arm, 12, -2, -4, 24, 2};

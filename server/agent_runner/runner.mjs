@@ -28,6 +28,7 @@ import {
   REPAIR_INSTRUCTION,
   TOOL_INSTRUCTION,
   harnessEnv,
+  parseClineFree,
   parseModelList,
   parseModelNames,
   parseUsage,
@@ -198,14 +199,20 @@ export async function refreshHarnessModels(h, prev, { signedIn, force = false, n
   let modelsNextAt = prev.modelsNextAt ?? 0;
   const authChanged = signedIn !== prev.signedIn;
   const due = force || now >= modelsNextAt || authChanged;
-  if (!h.models || !due) {
+  if (!(h.models || h.modelFeed) || !due) {
     return { models, modelsAt, modelsNextAt, refreshed: false, added: [], removed: [] };
   }
-  const primary = h.refreshModels ?? h.models;
-  const r = await run(primary);
+  const primary = h.modelFeed ?? h.refreshModels ?? h.models;
+  let r = await run(primary);
+  let next = [];
   if (r.code === 0) {
-    const next = parseModelList(r.stdout.toString('utf8'));
-    if (next.length > 0 || models.length === 0 || authChanged) {
+    const text = r.stdout.toString('utf8');
+    next = h.modelFeed ? parseClineFree(text) : parseModelList(text);
+    if (!next) r = { ...r, code: -1 };
+  }
+  if (r.code === 0) {
+    // A feed that lists nothing is believed: those models stopped being free.
+    if (h.modelFeed || next.length > 0 || models.length === 0 || authChanged) {
       const before = new Set(models);
       const after = new Set(next);
       const added = modelsAt > 0 ? next.filter((m) => !before.has(m)) : [];
@@ -239,6 +246,15 @@ export async function refreshHarnessModels(h, prev, { signedIn, force = false, n
   };
 }
 
+async function fetchFeed(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    return { code: res.ok ? 0 : res.status, stdout: Buffer.from(await res.text()) };
+  } catch {
+    return { code: -1, stdout: Buffer.alloc(0) };
+  }
+}
+
 async function refreshHarness(h, { models = false } = {}) {
   const prev = status.harnesses.get(h.id) ?? {};
   const which = await runRoot('sh', ['-c', `command -v ${h.bin}`]);
@@ -259,11 +275,11 @@ async function refreshHarness(h, { models = false } = {}) {
   let modelsAt = prev.modelsAt ?? 0;
   let modelsNextAt = prev.modelsNextAt ?? 0;
   let freebuff = prev.freebuff ?? null;
-  if (installed && h.models && !running.has(h.id)) {
+  if (installed && (h.models || h.modelFeed) && !running.has(h.id)) {
     const res = await refreshHarnessModels(h, prev, {
       signedIn,
       force: models,
-      run: (args) => runAs(h, h.bin, args, { timeoutMs: 90000 }),
+      run: (args) => (h.modelFeed ? fetchFeed(args) : runAs(h, h.bin, args, { timeoutMs: 90000 })),
     });
     list = res.models;
     modelsAt = res.modelsAt;
@@ -354,7 +370,7 @@ function publishHeartbeat() {
         models: s.models ?? [],
         modelNames: s.modelNames ?? {},
         modelsUpdatedAtMs: s.modelsAt || 0,
-        listsModels: !!h.models || !!h.modelCache || h.id === 'freebuff',
+        listsModels: !!h.models || !!h.modelFeed || !!h.modelCache || h.id === 'freebuff',
         ...(s.freebuff ? { freebuff: s.freebuff } : {}),
         free: h.free,
         busy: running.get(h.id)?.job.id ?? null,

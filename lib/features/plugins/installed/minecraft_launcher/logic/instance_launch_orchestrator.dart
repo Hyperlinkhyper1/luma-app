@@ -20,6 +20,7 @@ import 'piston_meta_client.dart';
 import 'quick_play.dart';
 import 'quilt_installer.dart';
 import 'safe_path.dart';
+import 'verified_files.dart';
 
 class LaunchOrchestratorException implements Exception {
   LaunchOrchestratorException(this.message);
@@ -88,14 +89,20 @@ class InstanceLaunchOrchestrator {
         ),
     ];
 
-    onStatus(currentL.mcLaunchDownloadingGame, 0);
-    await DownloadManager.instance.downloadAll(
-      baseDownloadItems,
-      onProgress: (p) => onStatus(
-        currentL.mcLaunchDownloadingGameProgress('${p.filesDone}', '${p.filesTotal}'),
-        p.fraction,
-      ),
-    );
+    onStatus(currentL.mcLaunchCheckingFiles, null);
+    final verified = await VerifiedFiles.open();
+    final missingItems = await verified.missing(baseDownloadItems);
+    if (missingItems.isNotEmpty) {
+      onStatus(currentL.mcLaunchDownloadingGame, 0);
+      await DownloadManager.instance.downloadAll(
+        missingItems,
+        onProgress: (p) => onStatus(
+          currentL.mcLaunchDownloadingGameProgress('${p.filesDone}', '${p.filesTotal}'),
+          p.fraction,
+        ),
+      );
+      await verified.remember(missingItems);
+    }
 
     final javaPath = instance.javaPath ??
         await JavaRuntimeManager.instance.ensureRuntime(
@@ -131,10 +138,10 @@ class InstanceLaunchOrchestrator {
 
       final mergedLibraries = resolveLibraries(detail);
       final vanillaPaths = vanillaLibraries.map((l) => l.mavenPath).toSet();
-      final extraItems = [
+      final extraItems = await verified.missing([
         for (final lib in mergedLibraries)
           if (!vanillaPaths.contains(lib.mavenPath)) _libraryDownloadItem(librariesDir, lib),
-      ];
+      ]);
       if (extraItems.isNotEmpty) {
         final loaderName = _loaderDisplayName(loader);
         onStatus(currentL.mcLaunchDownloadingLoaderLibraries(loaderName), 0);
@@ -149,6 +156,7 @@ class InstanceLaunchOrchestrator {
             p.fraction,
           ),
         );
+        await verified.remember(extraItems);
       }
     }
 

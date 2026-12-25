@@ -228,6 +228,96 @@ public final class WardrobeTest {
 		context.runOnClient(client -> ((LumaTitleScreen) client.gui.screen()).showTab(1));
 		context.waitTicks(40);
 		context.takeScreenshot("wardrobe-menu");
+		changeInMenu(context);
+	}
+
+	private static void click(ClientGameTestContext context, String id) {
+		float[] at = context.computeOnClient(client -> ((LumaTitleScreen) client.gui.screen()).middleOf(id));
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.waitTicks(3);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
+	}
+
+	/** What the file says is worn in a place of the outfit that is on, or null. */
+	private static @Nullable JsonObject saved(String slot) {
+		try {
+			JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+			check(json.getAsJsonArray("outfits").get(0).getAsJsonObject().getAsJsonObject("worn").has("hat"), "The other outfit changed");
+			check(json.getAsJsonArray("wheel").size() == Wardrobe.WHEEL_SIZE, "The wheel is gone");
+			return json.getAsJsonArray("outfits").get(1).getAsJsonObject().getAsJsonObject("worn").getAsJsonObject(slot);
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static boolean wears(String slot, String id, String key, String value) {
+		JsonObject item = saved(slot);
+		return item != null && item.get("id").getAsString().equals(id) && item.has(key) && item.get(key).getAsString().equals(value);
+	}
+
+	private static void showPlace(ClientGameTestContext context, int steps, String picture) {
+		for (int i = 0; i < steps; i++) {
+			click(context, "clothes place next");
+		}
+		context.waitTicks(50);
+		context.takeScreenshot(picture);
+	}
+
+	/** Puts clothes on, recolours them and takes them off in the main menu, and finds that back in the launcher's file. */
+	private static void changeInMenu(ClientGameTestContext context) {
+		int worn = context.computeOnClient(client -> Wardrobe.choices().size());
+		check(worn == EVERYTHING.size(), "Without a list there are " + worn + " things to wear");
+		JsonArray ids = new JsonArray();
+		context.runOnClient(client -> Catalogue.get().cosmetics.keySet().stream().filter(id -> !id.equals("cap")).forEach(ids::add));
+		JsonObject list = new JsonObject();
+		list.add("owned", ids);
+		Path owned = file.resolveSibling("wardrobe-owned.json");
+		try {
+			Files.writeString(owned, list.toString());
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+		context.runOnClient(client -> LauncherInfo.get().wardrobeOwned = owned.toString());
+		context.waitFor(client -> Wardrobe.choices().size() == ids.size(), PATIENT);
+		context.waitTicks(60);
+		context.takeScreenshot("wardrobe-clothes");
+		check(context.computeOnClient(client -> Wardrobe.choices().stream().noneMatch(c -> c.id.equals("cap"))), "Shows what is not owned");
+
+		click(context, "wear crown");
+		context.waitFor(client -> saved("hat") != null && saved("hat").get("id").getAsString().equals("crown"), PATIENT);
+		click(context, "wear crown");
+		context.waitFor(client -> saved("hat") == null, PATIENT);
+		check(saved("top") != null, "The rest came off too");
+		String last = context.computeOnClient(client -> Catalogue.get().cosmetics.get("top_hat").variants.getLast());
+		click(context, "color top_hat " + last);
+		context.waitFor(client -> wears("hat", "top_hat", "variant", last), PATIENT);
+
+		context.runOnClient(client -> {
+			Cosmetic hat = Catalogue.get().cosmetics.get("top_hat");
+			for (int i = 0; i < 20; i++) {
+				Wardrobe.takeOff(Slot.HAT);
+				Wardrobe.wear(hat, "black");
+			}
+			check(Wardrobe.wornOn(Slot.HAT).variant().equals("black"), "A change does not show at once");
+		});
+		context.waitFor(client -> wears("hat", "top_hat", "variant", "black"), PATIENT);
+		context.waitTicks(40);
+		check(context.computeOnClient(client -> Wardrobe.wornOn(Slot.HAT).variant().equals("black")), "An older change came back");
+
+		showPlace(context, 1 + Slot.GLOVES.ordinal(), "wardrobe-clothes-gloves");
+		click(context, "hands");
+		context.waitFor(client -> wears("gloves", "boxing_gloves", "hand", "right"), PATIENT);
+		showPlace(context, Slot.WINGS.ordinal() - Slot.GLOVES.ordinal(), "wardrobe-clothes-wings");
+		click(context, "wear canopy_wings");
+		context.waitFor(client -> saved("wings").get("id").getAsString().equals("canopy_wings"), PATIENT);
+		context.waitTicks(40);
+		context.takeScreenshot("wardrobe-clothes-behind");
+		showPlace(context, Slot.PET.ordinal() - Slot.WINGS.ordinal(), "wardrobe-clothes-pets");
+		showPlace(context, 1, "wardrobe-clothes-auras");
+		click(context, "wardrobe skin");
+		context.waitTicks(20);
+		context.takeScreenshot("wardrobe-skin");
 	}
 
 	private static void look(ClientGameTestContext context, CameraType from, String picture) {

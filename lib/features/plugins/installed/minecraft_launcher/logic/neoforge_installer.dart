@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../../../../../l10n/current_l.dart';
+import 'forge_style_install.dart';
 import 'forge_style_profile_merger.dart';
 import 'mc_paths.dart';
 import 'piston_meta_client.dart';
@@ -55,49 +57,35 @@ class NeoForgeInstaller {
     required VersionDetail vanilla,
     required String javawPath,
     void Function(String status, double? fraction)? onStatus,
+    @visibleForTesting InstallerRun? run,
   }) async {
-    final root = await McPaths.root();
-    final before = await _listVersionDirs(root);
-
-    onStatus?.call(currentL.mcNeoForgeDownloadingInstaller, null);
-    final installerJar = await downloadInstaller(neoForgeVersion);
-
-    onStatus?.call(currentL.mcNeoForgeRunningInstaller, null);
-    final javaExe = javawPath.toLowerCase().endsWith('javaw.exe')
-        ? '${javawPath.substring(0, javawPath.length - 10)}java.exe'
-        : javawPath;
-    final result = await Process.run(
-      javaExe,
-      ['-jar', installerJar.path, '--installClient', root.path],
-      workingDirectory: root.path,
+    final install = ForgeStyleInstall(
+      root: await McPaths.root(),
+      folder: await _folder(neoForgeVersion),
     );
-    if (result.exitCode != 0) {
-      throw NeoForgeInstallerException(
-        currentL.mcNeoForgeInstallerFailed('${result.stdout}\n${result.stderr}'.trim()),
+    var profile = await install.installedProfile();
+    if (profile == null) {
+      onStatus?.call(currentL.mcNeoForgeDownloadingInstaller, null);
+      final installer = await downloadInstaller(neoForgeVersion);
+      onStatus?.call(currentL.mcNeoForgeRunningInstaller, null);
+      profile = await install.install(
+        installer,
+        java: javawPath,
+        run: run,
+        failed: (output) => NeoForgeInstallerException(currentL.mcNeoForgeInstallerFailed(output)),
+        unknownVersion: () => NeoForgeInstallerException(currentL.mcNeoForgeInstallerNoNewProfile),
+        noProfile: (id) => NeoForgeInstallerException(currentL.mcNeoForgeInstallerNoProfile(id)),
       );
     }
-
-    final after = await _listVersionDirs(root);
-    final newDirs = after.difference(before);
-    final versionId = newDirs.isNotEmpty
-        ? newDirs.first
-        : after.where((d) => d.toLowerCase().contains('neoforge')).lastOrNull;
-    if (versionId == null) {
-      throw NeoForgeInstallerException(currentL.mcNeoForgeInstallerNoNewProfile);
-    }
-
-    final profileFile =
-        File('${root.path}${Platform.pathSeparator}versions${Platform.pathSeparator}$versionId${Platform.pathSeparator}$versionId.json');
-    if (!await profileFile.exists()) {
-      throw NeoForgeInstallerException(currentL.mcNeoForgeInstallerNoProfile(versionId));
-    }
-    final profile = jsonDecode(await profileFile.readAsString()) as Map<String, dynamic>;
     return mergeForgeStyleProfile(vanilla, profile);
   }
 
+  static Future<Directory> _folder(String neoForgeVersion) =>
+      McPaths.versionDir('neoforge-$neoForgeVersion');
+
   static Future<File> downloadInstaller(String neoForgeVersion) async {
     final url = '$_mavenBase/$neoForgeVersion/neoforge-$neoForgeVersion-installer.jar';
-    final dir = await McPaths.versionDir('neoforge-$neoForgeVersion');
+    final dir = await _folder(neoForgeVersion);
     final file = File('${dir.path}${Platform.pathSeparator}installer.jar');
     if (await file.exists()) return file;
 
@@ -108,17 +96,4 @@ class NeoForgeInstaller {
     await file.writeAsBytes(res.bodyBytes);
     return file;
   }
-
-  static Future<Set<String>> _listVersionDirs(Directory root) async {
-    final versionsDir = Directory('${root.path}${Platform.pathSeparator}versions');
-    if (!await versionsDir.exists()) return {};
-    return {
-      await for (final entity in versionsDir.list())
-        if (entity is Directory) entity.path.split(Platform.pathSeparator).last,
-    };
-  }
-}
-
-extension _LastOrNull<T> on Iterable<T> {
-  T? get lastOrNull => isEmpty ? null : last;
 }

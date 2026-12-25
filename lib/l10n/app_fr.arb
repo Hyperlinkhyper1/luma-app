@@ -5817,6 +5817,7 @@
   "mcLaunchVersionNotListed": "Minecraft {version} n'est plus listé par Mojang.",
   "mcLaunchResolvingFiles": "Résolution des fichiers de base du jeu…",
   "mcLaunchAssetLabel": "ressource",
+  "mcLaunchCheckingFiles": "Vérification des fichiers du jeu…",
   "mcLaunchDownloadingGame": "Téléchargement des fichiers du jeu…",
   "mcLaunchDownloadingGameProgress": "Téléchargement des fichiers du jeu ({done}/{total})…",
   "mcLaunchNoLoaderVersion": "Cette instance n'a aucune version de {loader} sélectionnée.",

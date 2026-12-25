@@ -20,9 +20,14 @@ import org.jspecify.annotations.Nullable;
  * does not keep in which game mode something was done, so a world counts as a
  * whole, under the game mode it is set to.
  */
-public record LauncherStats(WorldStats survival, WorldStats creative) {
+public record LauncherStats(WorldStats survival, WorldStats creative, WorldStats total) {
 	private static final int CREATIVE = 1;
 	private static final int SPECTATOR = 3;
+
+	/** Only the worlds of this instance. */
+	public static CompletableFuture<LauncherStats> loadInstance() {
+		return load(new LauncherInfo.Everything());
+	}
 
 	public static CompletableFuture<LauncherStats> load(LauncherInfo.Everything launcher) {
 		Minecraft minecraft = Minecraft.getInstance();
@@ -57,7 +62,7 @@ public record LauncherStats(WorldStats survival, WorldStats creative) {
 				sums[mode] = sums[mode].plus(WorldStats.of(world, players));
 			});
 		}
-		return new LauncherStats(sums[0], sums[1]);
+		return new LauncherStats(sums[0], sums[1], sums[0].plus(sums[1]));
 	}
 
 	private static void addFolder(Set<Path> folders, Path saves) {
@@ -91,9 +96,5 @@ public record LauncherStats(WorldStats survival, WorldStats creative) {
 			}
 		}
 		return false;
-	}
-
-	public WorldStats total() {
-		return survival.plus(creative);
 	}
 }

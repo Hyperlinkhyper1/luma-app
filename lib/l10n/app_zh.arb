@@ -5817,6 +5817,7 @@
   "mcLaunchVersionNotListed": "Mojang 已不再列出 Minecraft {version}。",
   "mcLaunchResolvingFiles": "正在解析游戏基础文件…",
   "mcLaunchAssetLabel": "资源",
+  "mcLaunchCheckingFiles": "正在检查游戏文件…",
   "mcLaunchDownloadingGame": "正在下载游戏文件…",
   "mcLaunchDownloadingGameProgress": "正在下载游戏文件（{done}/{total}）…",
   "mcLaunchNoLoaderVersion": "此实例未选择 {loader} 版本。",

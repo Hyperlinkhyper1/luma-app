@@ -130,6 +130,9 @@ export const HARNESSES = [
     ],
     efforts: { none: 'Off', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Xhigh' },
     models: null,
+    // The CLI can't list models. Cline publishes its list; only the free
+    // group of it is offered, so picking a model here never costs credits.
+    modelFeed: 'https://api.cline.bot/api/v1/ai/cline/recommended-models',
     defaultModel: '',
     credentials: ['.cline'],
     needsLogin: true,
@@ -251,6 +254,19 @@ export const HARNESSES = [
 export const byId = new Map(HARNESSES.map((h) => [h.id, h]));
 
 const modelPattern = /^[A-Za-z0-9._:/@+-]{1,200}$/;
+
+/** The free models in Cline's published list, or null when the reply is not
+ * that list. An empty list means nothing is free right now. */
+export function parseClineFree(text) {
+  let feed;
+  try {
+    feed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(feed?.free)) return null;
+  return feed.free.map((m) => m?.id).filter((id) => typeof id === 'string' && modelPattern.test(id));
+}
 
 /** Splits the dashboard's `harness:model` id. The model may be empty (the
  * harness's own default). Null when the id names no known harness. */

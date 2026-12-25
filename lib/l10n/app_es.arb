@@ -5817,6 +5817,7 @@
   "mcLaunchVersionNotListed": "Mojang ya no incluye Minecraft {version} en su lista.",
   "mcLaunchResolvingFiles": "Resolviendo los archivos base del juego…",
   "mcLaunchAssetLabel": "recurso",
+  "mcLaunchCheckingFiles": "Comprobando los archivos del juego…",
   "mcLaunchDownloadingGame": "Descargando los archivos del juego…",
   "mcLaunchDownloadingGameProgress": "Descargando los archivos del juego ({done}/{total})…",
   "mcLaunchNoLoaderVersion": "Esta instancia no tiene ninguna versión de {loader} seleccionada.",

@@ -17,6 +17,7 @@ import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
 import cc.lumaapp.client.ui.Palette;
+import cc.lumaapp.client.wardrobe.Slot;
 import com.mojang.realmsclient.RealmsMainScreen;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -79,12 +80,16 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	private final Supplier<PlayerSkin> skin;
 	private final long openedAt = Util.getMillis();
 	private ModList mods = new ModList();
-	private @Nullable CompletableFuture<WorldStats> stats;
+	private @Nullable CompletableFuture<LauncherStats> stats;
 	private @Nullable CompletableFuture<LauncherStats> launcherStats;
 	private boolean allInstances;
 	private Tab tab = Tab.PLAY;
 	private int selected;
 	private float turned;
+	/** Where the player turns to by themself, to show what was just put on. */
+	private @Nullable Float turnTo;
+	private final ClothesPanel clothes = new ClothesPanel(ui, this::turnFor);
+	private boolean skinParts;
 	private boolean turning;
 	private float scroll;
 	private float scrollRoom;
@@ -105,7 +110,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	@Override
 	public void added() {
 		targets.load();
-		stats = WorldStats.load();
+		stats = LauncherStats.loadInstance();
 		LauncherInfo.Everything launcher = LauncherInfo.get().launcher;
 		launcherStats = launcher == null ? null : LauncherStats.load(launcher);
 		selected = 0;
@@ -115,6 +120,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	public void removed() {
 		targets.close();
 		mods.close();
+		clothes.close();
 	}
 
 	@Override
@@ -134,6 +140,9 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	protected void draw(GuiGraphicsExtractor graphics) {
 		Canvas c = new Canvas(graphics);
 		ui.begin(c);
+		if (turnTo != null) {
+			turned += (turnTo - turned) * (1 - (float) Math.exp(-ui.seconds() * 7));
+		}
 		SceneState scene = Backdrop.draw(
 			c, width, height, tab == Tab.WARDROBE ? 1 : 0, tab == Tab.PLAY ? 0 : 1, turned);
 		if (scene != null) {
@@ -237,6 +246,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		scroll = 0;
 		if (next != Tab.WARDROBE) {
 			turned = 0;
+			turnTo = null;
 		}
 	}
 
@@ -363,7 +373,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		c.icon(icon, x, y, 24, can ? Palette.mix(Palette.TEXT_SECONDARY, Palette.TEXT, hover) : 0x4DB6B0C9);
 	}
 
-	private static String duration(long seconds) {
+	static String duration(long seconds) {
 		return seconds >= 3600
 			? t("time.hours", seconds / 3600, seconds / 60 % 60)
 			: t("time.minutes", seconds / 60);
@@ -385,8 +395,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		PlayTarget target = blocked != null || list.isEmpty() ? null : list.get(selected);
 		float middle = y + 128;
 		if (target != null) {
-			c.rounded(x + 14, y + 74, 108, 108, 14, 0x66100D18);
-			c.image(target.icon(), x + 22, y + 82, 92, 92);
+			c.roundedImage(target.icon(), x + 14, y + 74, 108, 108, 14);
 			c.outline(x + 14, y + 74, 108, 108, 14, 1.5F, 0x33ECEAF4);
 			float room = CARD_WIDTH - 154;
 			c.text(Face.MEDIUM, 25, c.fit(Face.MEDIUM, 25, target.name(), room), x + 138, middle - 17, Palette.TEXT);
@@ -503,7 +512,15 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		float x = p[0] + 24;
 		float y = p[1] + 98;
 		float w = p[2] - 48;
-		float step = Math.min(58, (p[3] - 98 - 92) / 8);
+		float slide = slider(c, "wardrobe tab", x, y, w, skinParts);
+		segment(c, "wardrobe clothes", t("wardrobe.clothes"), x, y, w / 2, 1 - slide, () -> skinParts = false);
+		segment(c, "wardrobe skin", t("wardrobe.skin"), x + w / 2, y, w / 2, slide, () -> skinParts = true);
+		y += 56;
+		if (!skinParts) {
+			clothes.draw(c, x, y, w, p[1] + p[3] - 20 - y);
+			return;
+		}
+		float step = Math.min(58, (p[1] + p[3] - 20 - y) / 8);
 		for (PlayerModelPart part : PlayerModelPart.values()) {
 			boolean on = minecraft.options.isModelPartEnabled(part);
 			ui.toggle("part " + part.getId(), part == PlayerModelPart.HAT ? Icon.HEART : Icon.WARDROBE, part.getName().getString(), x, y, w, on, () -> {
@@ -517,7 +534,12 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 			minecraft.options.mainHand().set(left ? HumanoidArm.RIGHT : HumanoidArm.LEFT);
 			minecraft.options.save();
 		});
-		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, t("wardrobe.hint"), w), x + 4, p[1] + p[3] - 32, Palette.TEXT_MUTED);
+	}
+
+	/** Turns the player round to the side a place is on, the short way. */
+	private void turnFor(Slot slot) {
+		float goal = slot.behind() ? 155 : 0;
+		turnTo = goal + 360 * Math.round((turned - goal) / 360);
 	}
 
 	private void mods(Canvas c) {
@@ -584,6 +606,8 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 			? t(launcher.instances == 1 ? "stats.instances.one" : "stats.instances", number(launcher.instances))
 			: info.instanceName.isBlank() ? "Minecraft " + version() : info.instanceName;
 		float[] p = sidePanel(c, t("tab.stats"), subtitle, SIDE_PANEL + 60);
+		ui.button("stats more", t("stats.more"), p[0] + p[2] - 24 - 190, p[1] + 20, 190, 38, false,
+			() -> open(new StatsScreen(this, stats, launcherStats, everything)));
 		float x = p[0] + 24;
 		float y = p[1] + 98;
 		float w = (p[2] - 48 - 14) / 2;
@@ -606,7 +630,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		y += 134;
 		c.text(Face.MEDIUM, 18, t("stats.worlds_title"), x + 4, y + 6, Palette.TEXT);
 		y += 30;
-		WorldStats all = stats != null && stats.isDone() && !stats.isCompletedExceptionally() ? stats.join() : null;
+		WorldStats all = stats != null && stats.isDone() && !stats.isCompletedExceptionally() ? stats.join().total() : null;
 		if (all == null) {
 			c.text(Face.REGULAR, 16, t("play.loading"), x + 4, y + 14, Palette.TEXT_SECONDARY);
 			return;
@@ -696,11 +720,11 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		c.text(Face.BOLD, 28, c.fit(Face.BOLD, 28, value, w - 34), x + 18, y + 71, Palette.TEXT);
 	}
 
-	private static String number(long value) {
+	static String number(long value) {
 		return java.text.NumberFormat.getIntegerInstance().format(value);
 	}
 
-	private static String distance(long centimetres) {
+	static String distance(long centimetres) {
 		return centimetres < 100_000
 			? number(centimetres / 100) + " m"
 			: String.format("%.1f km", centimetres / 100_000.0);
@@ -742,6 +766,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		if (turning) {
+			turnTo = null;
 			turned -= ui.c.toDesign(dx) * 0.5F;
 		}
 		return turning;
@@ -749,6 +774,10 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (tab == Tab.WARDROBE) {
+			clothes.scroll((float) -scrollY * 92);
+			return true;
+		}
 		scroll = Math.clamp(scroll - (float) scrollY * 74, 0, scrollRoom);
 		return true;
 	}

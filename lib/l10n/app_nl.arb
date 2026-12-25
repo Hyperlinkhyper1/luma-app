@@ -6047,6 +6047,7 @@
   "mcLaunchVersionNotListed": "Minecraft {version} staat niet meer in de lijst van Mojang.",
   "mcLaunchResolvingFiles": "Basisbestanden van het spel zoeken…",
   "mcLaunchAssetLabel": "asset",
+  "mcLaunchCheckingFiles": "Spelbestanden controleren…",
   "mcLaunchDownloadingGame": "Spelbestanden downloaden…",
   "mcLaunchDownloadingGameProgress": "Spelbestanden downloaden ({done}/{total})…",
   "mcLaunchNoLoaderVersion": "Deze instantie heeft geen {loader}-versie geselecteerd.",

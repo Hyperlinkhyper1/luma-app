@@ -165,7 +165,8 @@ class Wardrobe {
 
 /// Keeps the [Wardrobe] in `minecraft/wardrobe.json`. A running game reads
 /// the same file and changes clothes when it changes, so it is always
-/// replaced whole.
+/// replaced whole. The game's main menu changes clothes too: every change here
+/// starts from what is on disk by then.
 class WardrobeStore extends ChangeNotifier {
   WardrobeStore();
   static final WardrobeStore instance = WardrobeStore();
@@ -173,6 +174,12 @@ class WardrobeStore extends ChangeNotifier {
   Wardrobe _value = const Wardrobe();
   Future<Wardrobe>? _loading;
   Future<void> _pendingWrite = Future.value();
+  int _writes = 0;
+  File? _saved;
+
+  /// What the file held when this store last read or wrote it.
+  String? _onDisk;
+  String? _ownedOnDisk;
 
   Wardrobe get value => _value;
 
@@ -186,9 +193,10 @@ class WardrobeStore extends ChangeNotifier {
 
   Future<Wardrobe> load() => _loading ??= () async {
     try {
-      final saved = await file();
+      final saved = _saved = await file();
       if (await saved.exists()) {
-        final json = jsonDecode(await saved.readAsString());
+        final content = _onDisk = await saved.readAsString();
+        final json = jsonDecode(content);
         if (json is Map<String, dynamic>) _value = Wardrobe.fromJson(json);
       }
     } catch (_) {
@@ -198,6 +206,68 @@ class WardrobeStore extends ChangeNotifier {
     return _value;
   }();
 
+  /// Takes over what the game changed.
+  Future<void> refresh() async {
+    await load();
+    _catchUp();
+  }
+
+  void _catchUp() {
+    final saved = _saved;
+    if (saved == null || _writes > 0) return;
+    try {
+      final content = saved.readAsStringSync();
+      if (content == _onDisk) return;
+      final json = jsonDecode(content);
+      if (json is! Map<String, dynamic>) return;
+      _onDisk = content;
+      _value = Wardrobe.fromJson(json);
+      notifyListeners();
+    } on FileSystemException {
+      // The game is just replacing it.
+    } on FormatException {
+      // What was known stays.
+    }
+  }
+
+  /// The ids the account owns as far as this device knows, or null when it
+  /// doesn't.
+  Set<String>? Function()? owned;
+
+  static Future<File> ownedFile() async {
+    final root = await McPaths.root();
+    return File('${root.path}${Platform.pathSeparator}wardrobe-owned.json');
+  }
+
+  /// The list of what the player can put on in the game itself.
+  Future<File> ownedForGame() async {
+    final target = await ownedFile();
+    await _saveOwned(target, create: true);
+    return target;
+  }
+
+  /// Tells a running game what was bought. Without a game ever started there
+  /// is no list to keep.
+  Future<void> ownedChanged() async => _saveOwned(await ownedFile());
+
+  Future<void> _saveOwned(File target, {bool create = false}) =>
+      _pendingWrite = _pendingWrite.then((_) async {
+        try {
+          final exists = await target.exists();
+          if (!exists && !create) return;
+          final ids = owned?.call();
+          if (exists && ids == null) return;
+          final json = jsonEncode({'owned': [...?ids]..sort()});
+          if (exists && json == _ownedOnDisk) return;
+          final fresh = File('${target.path}.tmp');
+          await fresh.writeAsString(json, flush: true);
+          await fresh.rename(target.path);
+          _ownedOnDisk = json;
+        } on FileSystemException {
+          // The game keeps showing what was owned before.
+        }
+      });
+
   /// Tells what the account owns, or null while the server has not said so.
   bool Function(String id)? Function()? ownership;
 
@@ -206,7 +276,7 @@ class WardrobeStore extends ChangeNotifier {
   /// nothing was changed yet, so what a new player has is decided here and
   /// not in the game as well.
   Future<File> fileForGame() async {
-    await load();
+    await refresh();
     if (ownership?.call() case final owned?) keepOnly(owned);
     await saved;
     final target = await file();
@@ -221,14 +291,19 @@ class WardrobeStore extends ChangeNotifier {
     _value = wardrobe;
     notifyListeners();
     final json = jsonEncode(wardrobe.toJson());
+    _writes++;
     _pendingWrite = _pendingWrite.then((_) async {
       try {
         final target = await file();
         final fresh = File('${target.path}.tmp');
         await fresh.writeAsString(json, flush: true);
         await fresh.rename(target.path);
+        _saved = target;
+        _onDisk = json;
       } on FileSystemException {
         // The change still holds until luma closes.
+      } finally {
+        _writes--;
       }
     });
   }
@@ -241,6 +316,7 @@ class WardrobeStore extends ChangeNotifier {
 
   /// [hand] is the only one to put gloves on, both when left out.
   void wear(Cosmetic cosmetic, String variant, {GloveHand? hand}) {
+    _catchUp();
     final active = _value.active;
     _setActive(
       active.copyWith(
@@ -257,16 +333,20 @@ class WardrobeStore extends ChangeNotifier {
   }
 
   void takeOff(CosmeticSlot slot) {
+    _catchUp();
     final active = _value.active;
     _setActive(active.copyWith(worn: {...active.worn}..remove(slot)));
   }
 
-  void takeEverythingOff() =>
-      _setActive(_value.active.copyWith(worn: const {}));
+  void takeEverythingOff() {
+    _catchUp();
+    _setActive(_value.active.copyWith(worn: const {}));
+  }
 
   /// Drops everything the account does not own, from every outfit and the
   /// wheel. Only for an answer the server gave: nothing brings it back.
   void keepOnly(bool Function(String id) owned) {
+    _catchUp();
     final keeps =
         _value.outfits.every((o) => o.worn.values.every((i) => owned(i.id))) &&
         _value.wheel.nonNulls.every(owned);
@@ -287,9 +367,13 @@ class WardrobeStore extends ChangeNotifier {
     );
   }
 
-  void rename(String name) => _setActive(_value.active.copyWith(name: name));
+  void rename(String name) {
+    _catchUp();
+    _setActive(_value.active.copyWith(name: name));
+  }
 
   void select(String outfitId) {
+    _catchUp();
     if (outfitId == _value.activeId) return;
     if (!_value.outfits.any((o) => o.id == outfitId)) return;
     _set(_value.copyWith(activeId: outfitId));
@@ -297,6 +381,7 @@ class WardrobeStore extends ChangeNotifier {
 
   /// The outfit [by] places further, going round at the ends.
   void step(int by) {
+    _catchUp();
     final outfits = _value.outfits;
     select(outfits[(_value.activeIndex + by) % outfits.length].id);
   }
@@ -304,6 +389,7 @@ class WardrobeStore extends ChangeNotifier {
   /// Adds an outfit after the others and puts it on: empty, or like the
   /// current one with [copy].
   void add({bool copy = false}) {
+    _catchUp();
     if (_value.outfits.length >= Wardrobe.mostOutfits) return;
     final id = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
     final outfit = Outfit(id: id, worn: copy ? _value.active.worn : const {});
@@ -312,6 +398,7 @@ class WardrobeStore extends ChangeNotifier {
 
   /// Removes the worn outfit. The last one is emptied instead.
   void removeActive() {
+    _catchUp();
     final index = _value.activeIndex;
     final rest = [..._value.outfits]..removeAt(index);
     if (rest.isEmpty) {
@@ -328,6 +415,7 @@ class WardrobeStore extends ChangeNotifier {
 
   /// Puts [emote] in the first free place on the wheel. False when it is full.
   bool addToWheel(String emote) {
+    _catchUp();
     if (_value.wheel.contains(emote)) return true;
     final free = _value.wheel.indexOf(null);
     if (free < 0) return false;
@@ -335,13 +423,17 @@ class WardrobeStore extends ChangeNotifier {
     return true;
   }
 
-  void removeFromWheel(String emote) => _set(
-    _value.copyWith(
-      wheel: [for (final e in _value.wheel) e == emote ? null : e],
-    ),
-  );
+  void removeFromWheel(String emote) {
+    _catchUp();
+    _set(
+      _value.copyWith(
+        wheel: [for (final e in _value.wheel) e == emote ? null : e],
+      ),
+    );
+  }
 
   void swapOnWheel(int a, int b) {
+    _catchUp();
     final wheel = [..._value.wheel];
     final moved = wheel[a];
     wheel[a] = wheel[b];

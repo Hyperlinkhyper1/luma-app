@@ -179,6 +179,7 @@ void main() {
       'playTimeSeconds': 60,
       'launches': 4,
       'wardrobe': (await WardrobeStore.file()).path,
+      'wardrobeOwned': (await WardrobeStore.ownedFile()).path,
       'cosmeticsPass': (await CosmeticsPass.file()).path,
     });
     expect(

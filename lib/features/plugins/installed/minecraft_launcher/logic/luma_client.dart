@@ -145,6 +145,7 @@ class LumaClient {
           'launches': launches,
           'launcher': ?totals?.toJson(),
           'wardrobe': (await WardrobeStore.instance.fileForGame()).path,
+          'wardrobeOwned': (await WardrobeStore.instance.ownedForGame()).path,
           'cosmeticsPass': (await CosmeticsPass.file()).path,
         }),
       );

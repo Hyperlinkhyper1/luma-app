@@ -363,6 +363,26 @@ public final class Canvas {
 		flush(Texture.setup(texture, smooth ? FilterMode.LINEAR : FilterMode.NEAREST));
 	}
 
+	/** A picture with rounded corners, cut row by row. An outline over it smooths the steps. */
+	public void roundedImage(Identifier texture, float x, float y, float w, float h, float radius) {
+		int x0 = px(x);
+		int y0 = px(y);
+		int x1 = px(x + w);
+		int y1 = px(y + h);
+		int r = Math.min(px(radius), Math.min(x1 - x0, y1 - y0) / 2);
+		float width = x1 - x0;
+		float height = y1 - y0;
+		for (int row = 0; row < r; row++) {
+			float rise = r - row - 0.5F;
+			int inset = Math.round(r - (float) Math.sqrt(r * r - rise * rise));
+			float u = inset / width;
+			quad(x0 + inset, y0 + row, x1 - inset, y0 + row + 1, u, row / height, 1 - u, (row + 1) / height, -1, -1);
+			quad(x0 + inset, y1 - row - 1, x1 - inset, y1 - row, u, 1 - (row + 1) / height, 1 - u, 1 - row / height, -1, -1);
+		}
+		quad(x0, y0 + r, x1, y1 - r, 0, r / height, 1, 1 - r / height, -1, -1);
+		flush(Texture.setup(texture, FilterMode.NEAREST));
+	}
+
 	public void face(Identifier skin, float x, float y, float size) {
 		image(skin, x, y, size, size, 8 / 64.0F, 8 / 64.0F, 16 / 64.0F, 16 / 64.0F, false);
 		image(skin, x, y, size, size, 40 / 64.0F, 8 / 64.0F, 48 / 64.0F, 16 / 64.0F, false);

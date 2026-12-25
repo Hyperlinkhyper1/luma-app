@@ -24,6 +24,8 @@ public final class LauncherInfo {
 	public @Nullable Everything launcher;
 	/** The file the launcher's wardrobe is saved in. */
 	public String wardrobe = "";
+	/** The file that lists which cosmetics the launcher's user owns. */
+	public String wardrobeOwned = "";
 	/** The file with the pass for luma's server, there only while the launcher's user may use it. */
 	public String cosmeticsPass = "";
 

@@ -13,6 +13,7 @@ import {
   TOOL_INSTRUCTION,
   harnessEnv,
   parseAgentModel,
+  parseClineFree,
   parseModelList,
   parseModelNames,
   parseUsage,
@@ -224,6 +225,34 @@ test('refreshes CLI model catalogs with --refresh every 12 hours and retries aft
   assert.deepEqual(coldCalls, [['models', '--refresh'], ['models']]);
   assert.deepEqual(cold.models, ['opencode/big-pickle']);
   assert.equal(cold.modelsNextAt, t0 + MODELS_RETRY_MS);
+});
+
+test('Cline offers only the free models of its published list', async () => {
+  const feed = JSON.stringify({
+    recommended: [{ id: 'anthropic/claude-opus-5.5' }],
+    free: [{ id: 'cline-free/nemotron-3.5-super-vl' }, { id: 'bad id' }, {}],
+    clinePass: [{ id: 'cline-pass/kimi-k3' }],
+  });
+  assert.deepEqual(parseClineFree(feed), ['cline-free/nemotron-3.5-super-vl']);
+  assert.equal(parseClineFree('<html>'), null);
+  assert.equal(parseClineFree('{"error":"x"}'), null);
+
+  const cline = HARNESSES.find((h) => h.id === 'cline');
+  const fetched = (body, prev) => refreshHarnessModels(cline, prev, {
+    signedIn: true,
+    force: true,
+    run: async (url) => {
+      assert.equal(url, cline.modelFeed);
+      return { code: 0, stdout: Buffer.from(body) };
+    },
+  });
+  const first = await fetched(feed, { signedIn: true });
+  assert.deepEqual(first.models, ['cline-free/nemotron-3.5-super-vl']);
+  const broken = await fetched('<html>', { ...first, signedIn: true });
+  assert.deepEqual(broken.models, first.models);
+  assert.equal(broken.failedCode, -1);
+  const gone = await fetched('{"free":[]}', { ...first, signedIn: true });
+  assert.deepEqual(gone.models, []);
 });
 
 test('Freebuff uses the account catalog and reported hourly session prices', () => {

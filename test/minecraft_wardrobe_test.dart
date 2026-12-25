@@ -497,6 +497,59 @@ void main() {
       expect(await worn(), isEmpty);
     });
 
+    test('take over what was put on in the game', () async {
+      final store = WardrobeStore();
+      await store.load();
+      store.wear(hat, '');
+      await store.saved;
+
+      Future<void> wearInGame(Map<String, Object> worn) async {
+        final file = await WardrobeStore.file();
+        final json = jsonDecode(file.readAsStringSync()) as Map;
+        (json['outfits'] as List).first['worn'] = worn;
+        file.writeAsStringSync(jsonEncode(json));
+      }
+
+      final capeInGame = {
+        'cape': {'id': cape.id, 'variant': cape.variants.first.id},
+      };
+      await wearInGame(capeInGame);
+      store.wear(otherHat, '');
+      expect(store.value.active.worn[CosmeticSlot.cape]?.id, cape.id);
+      expect(store.value.active.worn[CosmeticSlot.hat]?.id, otherHat.id);
+      await store.saved;
+
+      await wearInGame(capeInGame);
+      var told = 0;
+      store.addListener(() => told++);
+      await store.refresh();
+      expect(store.value.active.worn.keys, [CosmeticSlot.cape]);
+      await store.refresh();
+      expect(told, 1);
+
+      (await WardrobeStore.file()).writeAsStringSync('{');
+      await store.refresh();
+      expect(store.value.active.worn.keys, [CosmeticSlot.cape]);
+    });
+
+    test('come with a list of what is owned once a game starts', () async {
+      Set<String>? owned = {'b', 'a'};
+      final store = WardrobeStore()..owned = () => owned;
+      final file = await WardrobeStore.ownedFile();
+      Object? listed() => (jsonDecode(file.readAsStringSync()) as Map)['owned'];
+
+      await store.ownedChanged();
+      expect(file.existsSync(), isFalse);
+      await store.ownedForGame();
+      expect(listed(), ['a', 'b']);
+      owned = {'a', 'c'};
+      await store.ownedChanged();
+      expect(listed(), ['a', 'c']);
+      owned = null;
+      await store.ownedForGame();
+      expect(listed(), ['a', 'c'], reason: 'signed out, or not known yet');
+    });
+
     test('lose only what the account does not own', () async {
       final store = WardrobeStore();
       _fill(store);

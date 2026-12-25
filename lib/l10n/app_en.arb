@@ -13726,6 +13726,7 @@
   },
   "mcLaunchResolvingFiles": "Resolving base game files…",
   "mcLaunchAssetLabel": "asset",
+  "mcLaunchCheckingFiles": "Checking game files…",
   "mcLaunchDownloadingGame": "Downloading game files…",
   "mcLaunchDownloadingGameProgress": "Downloading game files ({done}/{total})…",
   "@mcLaunchDownloadingGameProgress": {

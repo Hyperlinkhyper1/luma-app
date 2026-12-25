@@ -254,6 +254,11 @@ goes all the way round): it moves out while a limb reaches that far, so no emote
 sum is in `AvatarModel._reach` and `Limbs.java`.
 Outfits and the emote wheel are in `<app support>/minecraft/wardrobe.json`, which a running
 game reads again within a second, so it is only ever replaced whole.
+The client's Wardrobe tab (`menu/ClothesPanel.java`) changes the worn outfit in that same file. Both sides
+read it again right before they change it (`WardrobeStore._catchUp`, `Wardrobe.save`), so a new way to change
+it has to do that too. The client only offers what `wardrobe-owned.json` lists, which the launcher writes at
+launch and after a purchase; buying stays in the app. Its pictures (`CosmeticPicture.java`) use the views of
+`wardrobe_views.dart`: change both. `-Ponly=clothes` runs just that tab.
 `-Ponly=wardrobe` runs just that game test; `test/minecraft_wardrobe_test.dart` guards the rest.
 
 **Seeing each other's outfits and emotes** (`wardrobe/OtherPlayers.java`, `SharingServer.java`,
@@ -286,6 +291,13 @@ the generated catalogue. A new cosmetic or emote needs one there. Something not 
 tried on the launcher's stand but never reaches `wardrobe.json`, and the server leaves it out
 of what other players see (`mayWearCosmetic`). `test/lumina_test.dart` and
 `server/test/lumina_test.dart` guard this.
+
+**Starting an instance checks as little as it can.** `VerifiedFiles` (`logic/verified_files.dart`)
+keeps the size and date of every shared game file whose hash was right, in `minecraft/verified_files.json`,
+and only hashes one again when those changed. The Forge and NeoForge installers only run when
+`ForgeStyleInstall` (`logic/forge_style_install.dart`) has no record of a finished install, or a file it
+made is gone. A version JSON alone is no proof: the installer writes it first.
+`test/minecraft_verified_files_test.dart` and `test/minecraft_forge_install_test.dart` guard both.
 
 **Linked Minecraft instances.** An instance imported with "Play from the original
 folder" has `McInstances.linkedDir` and runs in another launcher's folder.
@@ -328,7 +340,8 @@ folder and its accounts' ids in `.luma-client.json` (`LauncherTotals`), and
 `data/LauncherStats.java` reads the worlds. Minecraft doesn't record in which game mode
 something was done, so a world counts as a whole under its own mode (adventure with survival,
 spectator with creative). Only the launcher's own accounts count, because a world also keeps
-the statistics of everyone who joined it. `-Ponly=stats` runs just that game test.
+the statistics of everyone who joined it. "See all stats" opens `StatsScreen` with every
+statistic Minecraft kept (`WorldStats.counts`), one kind at a time. `-Ponly=stats` runs just that game test.
 
 **Playing through the Minecraft Launcher.** `LauncherPrefs.playWith` can hand an
 instance to Mojang's own launcher (`logic/official_launcher.dart`). It is optional: Mojang

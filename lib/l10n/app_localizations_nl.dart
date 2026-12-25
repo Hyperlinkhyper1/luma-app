@@ -22467,6 +22467,9 @@ class LNl extends L {
   String get mcLaunchAssetLabel => 'asset';
 
   @override
+  String get mcLaunchCheckingFiles => 'Spelbestanden controleren…';
+
+  @override
   String get mcLaunchDownloadingGame => 'Spelbestanden downloaden…';
 
   @override

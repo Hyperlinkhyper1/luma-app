@@ -88,6 +88,9 @@ class WardrobePage extends StatefulWidget {
 class _WardrobePageState extends State<WardrobePage> {
   final _client = SkinProfileClient();
   late final _store = widget.store ?? WardrobeStore.instance;
+
+  /// Someone who comes back from the game may have changed clothes there.
+  late final AppLifecycleListener _lifecycle;
   final _search = TextEditingController();
   StreamSubscription<McAccount?>? _accountSub;
 
@@ -129,6 +132,7 @@ class _WardrobePageState extends State<WardrobePage> {
   void initState() {
     super.initState();
     _store.addListener(_dress);
+    _lifecycle = AppLifecycleListener(onResume: _store.refresh);
     unawaited(_openCatalogue());
     unawaited(loadWardrobeMannequin());
     _openLibrary();
@@ -165,6 +169,7 @@ class _WardrobePageState extends State<WardrobePage> {
   @override
   void dispose() {
     _store.removeListener(_dress);
+    _lifecycle.dispose();
     _accountSub?.cancel();
     _search.dispose();
     _zoom.dispose();
@@ -175,7 +180,7 @@ class _WardrobePageState extends State<WardrobePage> {
   }
 
   Future<void> _openCatalogue() async {
-    await _store.load();
+    await _store.refresh();
     final catalogue = await CosmeticCatalogue.load();
     if (!mounted) return;
     setState(() => _catalogue = catalogue);
