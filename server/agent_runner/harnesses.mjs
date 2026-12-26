@@ -184,22 +184,26 @@ export const HARNESSES = [
     name: 'Kimi CLI',
     uid: 2106,
     bin: 'kimi',
-    args: (model, instruction, effort) => [
-      '--print',
+    args: (model, instruction) => [
       '-p',
       instruction,
       '--output-format',
       'stream-json',
       ...(model ? ['--model', model] : []),
-      ...(effort === 'none' ? ['--no-thinking'] : effort ? ['--thinking'] : []),
     ],
-    efforts: { none: 'Thinking off', high: 'Thinking on' },
     models: null,
     defaultModel: '',
-    credentials: ['.kimi/credentials', '.kimi/config.toml'],
+    // OAuth tokens live under credentials/: kimi-code.json for mainland-cn
+    // (kimi.com) and the scoped hash for global (kimi.ai). config.toml is
+    // created before sign-in so it must not count as signed in.
+    credentials: [
+      '.kimi-code/credentials/kimi-code.json',
+      '.kimi-code/credentials/kimi-code-env-0e4f99c69cc27850.json',
+    ],
     needsLogin: true,
     login: ['login'],
-    free: 'Kimi Code sign-in (device code via `kimi login`).',
+    env: { KIMI_CODE_NO_AUTO_UPDATE: '1', KIMI_DISABLE_TELEMETRY: '1' },
+    free: 'Kimi Code sign-in (device code via `kimi login`; use `agent-login kimi -- login --region global` for kimi.ai accounts).',
   },
   {
     id: 'freebuff',

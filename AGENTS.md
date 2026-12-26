@@ -326,6 +326,13 @@ drawing changes. `WorldLevelFile` changes a setting by replacing only that value
 `level.dat`, and refuses while the game has the world open: never write that file from a parsed
 tree, because mods keep things in it. `test/minecraft_world_map_test.dart` guards it.
 
+**Importing or restoring a world always adds one.** `WorldReader.importWorldZip` never writes
+in a world that is there: it unpacks in a `.luma-import-…` folder in `saves`, compares every
+file with the zip's checksum and only then gives the world a free name. A backup refuses what an
+import would not take, so keep those limits shared. Copying an instance refuses while one of its
+worlds is open, and stops when a file of a world can't be read.
+`test/minecraft_world_zip_test.dart` guards it.
+
 **Stats from other launchers.** "Import stats" (`logic/external_play_stats.dart`)
 reads the playtime the Modrinth App (seconds, `app.db`), Prism Launcher and MultiMC
 (seconds, `instance.cfg`) and CurseForge (milliseconds, `minecraftinstance.json`)

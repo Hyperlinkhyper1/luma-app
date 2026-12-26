@@ -13,6 +13,8 @@ import 'launcher_storage.dart';
 import 'mc_paths.dart';
 import 'modrinth_api_client.dart';
 import 'safe_path.dart';
+import 'world_level.dart';
+import 'world_reader.dart';
 
 /// The other launchers luma can pull an instance out of.
 enum ExternalLauncher {
@@ -584,6 +586,7 @@ class ExternalInstanceImporter {
     required ExternalInstance source,
     ImportMode mode = ImportMode.copy,
     void Function(String status, double? fraction)? onStatus,
+    void Function(List<String> files)? onSkipped,
     bool identifyOnModrinth = true,
   }) async {
     final folder = McPaths.normalizeFolder(source.gameDir);
@@ -591,6 +594,9 @@ class ExternalInstanceImporter {
       throw mode == ImportMode.link
           ? LinkedFolderMissingException(folder)
           : InstanceMoveException(folder, restored: true);
+    }
+    if (mode != ImportMode.link) {
+      await WorldLevelFile.refuseOpenWorlds(Directory(folder));
     }
     // Read now: the icon can be among the files that are about to move.
     final icon = await _readIcon(source.iconFile);
@@ -607,7 +613,14 @@ class ExternalInstanceImporter {
 
     switch (mode) {
       case ImportMode.copy:
-        await _copyFiles(source, instanceDir, onStatus);
+        try {
+          final skipped = await _copyFiles(source, instanceDir, onStatus);
+          if (skipped.isNotEmpty) onSkipped?.call(skipped);
+        } catch (_) {
+          await repository.deleteInstance(instanceId);
+          await LauncherStorage.deleteInstanceFiles(instanceId);
+          rethrow;
+        }
       case ImportMode.move:
         try {
           await InstanceMover.move(
@@ -701,7 +714,10 @@ class ExternalInstanceImporter {
     }
   }
 
-  static Future<void> _copyFiles(
+  /// Copies the game folder and returns the files that were left out because
+  /// they could not be read. A world is never copied in part: when one of its
+  /// files can't be, the whole import ends.
+  static Future<List<String>> _copyFiles(
     ExternalInstance source,
     Directory instanceDir,
     void Function(String status, double? fraction)? onStatus,
@@ -726,15 +742,21 @@ class ExternalInstanceImporter {
     }
 
     var done = 0;
+    final skipped = <String>[];
     onStatus?.call(currentL.mcImportCopying('0', '${copies.length}'), copies.isEmpty ? null : 0);
     for (final (from, rel) in copies) {
       final dest = safeJoin(instanceDir.path, rel);
-      if (dest != null) {
+      if (dest == null) {
+        skipped.add(rel);
+      } else {
         try {
           await File(dest).parent.create(recursive: true);
           await from.copy(dest);
         } on FileSystemException {
-          // A file the old launcher holds open (a live log, a lock) is skipped.
+          if (rel.startsWith('saves/')) {
+            throw WorldReaderException(currentL.mcImportWorldFileFailed(rel));
+          }
+          skipped.add(rel);
         }
       }
       done++;
@@ -742,6 +764,7 @@ class ExternalInstanceImporter {
         onStatus?.call(currentL.mcImportCopying('$done', '${copies.length}'), done / copies.length);
       }
     }
+    return skipped;
   }
 
   /// Fills in Modrinth ids for files the old launcher didn't tag, so the

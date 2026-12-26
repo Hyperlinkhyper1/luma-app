@@ -39,9 +39,15 @@ class StreamData<T> extends StatelessWidget {
 
 /// Surface container with luma's card styling.
 class LumaCard extends StatelessWidget {
-  const LumaCard({super.key, required this.child, this.padding});
+  const LumaCard({
+    super.key,
+    required this.child,
+    this.padding,
+    this.clipBehavior = Clip.none,
+  });
   final Widget child;
   final EdgeInsetsGeometry? padding;
+  final Clip clipBehavior;
 
   @override
   Widget build(BuildContext context) {
@@ -49,68 +55,93 @@ class LumaCard extends StatelessWidget {
     final decor = context.lumaDecor;
     final coffee = decor.style == LumaDecor.coffee.style;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (decor.notched) {
-      // A flat block with its corners knocked out, sitting on a hard ledge —
-      // one cell of the falling-block board the Autumn style is drawn from.
-      return Container(
-        padding:
-            padding ??
-            (context.isPhoneWidth
-                ? const EdgeInsets.all(14)
-                : const EdgeInsets.fromLTRB(20, 18, 20, 20)),
-        decoration: ShapeDecoration(
-          color: luma.surface,
-          shape: decor.cardShape(
-            side: BorderSide(
-              color: Color.lerp(luma.border, luma.accent, 0.18)!,
-              width: decor.borderWidth,
+    final contentPadding =
+        padding ??
+        (context.isPhoneWidth
+            ? const EdgeInsets.all(14)
+            : decor.notched
+            ? const EdgeInsets.fromLTRB(20, 18, 20, 20)
+            : coffee
+            ? const EdgeInsets.fromLTRB(22, 20, 22, 22)
+            : const EdgeInsets.all(20));
+
+    final borderColor = decor.notched
+        ? Color.lerp(luma.border, luma.accent, 0.18)!
+        : coffee
+        ? Color.lerp(luma.border, luma.accent, 0.14)!
+        : luma.border;
+    final borderSide = BorderSide(color: borderColor, width: decor.borderWidth);
+
+    final backgroundDecoration = decor.notched
+        // A flat block with its corners knocked out, sitting on a hard ledge —
+        // one cell of the falling-block board the Autumn style is drawn from.
+        ? ShapeDecoration(
+            color: luma.surface,
+            shape: decor.cardShape(
+              side: clipBehavior == Clip.none ? borderSide : BorderSide.none,
             ),
-          ),
-          shadows: decor.blockShadow(luma),
-        ),
+            shadows: decor.blockShadow(luma),
+          )
+        : BoxDecoration(
+            color: luma.surface,
+            gradient: coffee
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.lerp(
+                        luma.surface,
+                        isDark ? luma.accent : Colors.white,
+                        isDark ? 0.08 : 0.22,
+                      )!,
+                      Color.lerp(
+                        luma.surface,
+                        isDark ? luma.background : luma.surfaceHover,
+                        isDark ? 0.18 : 0.32,
+                      )!,
+                    ],
+                  )
+                : null,
+            borderRadius: decor.cardBorderRadius,
+            border: clipBehavior == Clip.none
+                ? Border.all(color: borderColor, width: decor.borderWidth)
+                : null,
+            boxShadow: decor.cardShadow.isEmpty && !isDark
+                ? _lightLift
+                : decor.cardShadow,
+          );
+
+    if (clipBehavior == Clip.none) {
+      return Container(
+        padding: contentPadding,
+        decoration: backgroundDecoration,
         child: child,
       );
     }
-    return Container(
-      padding:
-          padding ??
-          (context.isPhoneWidth
-              ? const EdgeInsets.all(14)
-              : coffee
-              ? const EdgeInsets.fromLTRB(22, 20, 22, 22)
-              : const EdgeInsets.all(20)),
-      decoration: BoxDecoration(
-        color: luma.surface,
-        gradient: coffee
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(
-                    luma.surface,
-                    isDark ? luma.accent : Colors.white,
-                    isDark ? 0.08 : 0.22,
-                  )!,
-                  Color.lerp(
-                    luma.surface,
-                    isDark ? luma.background : luma.surfaceHover,
-                    isDark ? 0.18 : 0.32,
-                  )!,
-                ],
-              )
-            : null,
-        borderRadius: decor.cardBorderRadius,
-        border: Border.all(
-          color: coffee
-              ? Color.lerp(luma.border, luma.accent, 0.14)!
-              : luma.border,
-          width: decor.borderWidth,
+
+    final foregroundDecoration = decor.notched
+        ? ShapeDecoration(shape: decor.cardShape(side: borderSide))
+        : BoxDecoration(
+            borderRadius: decor.cardBorderRadius,
+            border: Border.all(color: borderColor, width: decor.borderWidth),
+          );
+
+    return DecoratedBox(
+      decoration: backgroundDecoration,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: foregroundDecoration,
+        child: ClipPath(
+          clipper: ShapeBorderClipper(shape: decor.cardShape()),
+          clipBehavior: clipBehavior,
+          // A Material inside the clip keeps ListTile/InkWell backgrounds and
+          // splashes from painting onto an ancestor Material outside the card.
+          child: Material(
+            type: MaterialType.transparency,
+            child: Padding(padding: contentPadding, child: child),
+          ),
         ),
-        boxShadow: decor.cardShadow.isEmpty && !isDark
-            ? _lightLift
-            : decor.cardShadow,
       ),
-      child: child,
     );
   }
 

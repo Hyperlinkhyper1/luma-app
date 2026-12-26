@@ -97,15 +97,28 @@ test('passes a reasoning level only to CLIs that take one', () => {
   assert.match(tail('opencode', 'high'), /--variant high/);
   assert.match(tail('kilo', 'low'), /--variant low/);
   assert.match(tail('cline', 'xhigh'), /--thinking xhigh/);
-  assert.match(tail('kimi', 'high'), /--thinking$/);
-  assert.match(tail('kimi', 'none'), /--no-thinking$/);
   for (const h of HARNESSES) {
     if (h.mode === 'tty') continue;
     const plain = h.args('m', INSTRUCTION).join(' ');
     assert.equal(h.args('m', INSTRUCTION, '').join(' '), plain, `${h.id} adds a flag for no level`);
     assert.doesNotMatch(plain, /--variant|--thinking/, h.id);
   }
-  for (const id of ['gemini', 'qwen', 'freebuff']) assert.equal(by[id].efforts, undefined, id);
+  for (const id of ['gemini', 'qwen', 'kimi', 'freebuff']) assert.equal(by[id].efforts, undefined, id);
+});
+
+test('Kimi uses Kimi Code CLI flags, credentials, and env', () => {
+  const kimi = HARNESSES.find((h) => h.id === 'kimi');
+  const args = kimi.args('kimi-code/k3', INSTRUCTION);
+  assert.deepEqual(args, ['-p', INSTRUCTION, '--output-format', 'stream-json', '--model', 'kimi-code/k3']);
+  assert.deepEqual(kimi.args('', INSTRUCTION), ['-p', INSTRUCTION, '--output-format', 'stream-json']);
+  assert.deepEqual(kimi.login, ['login']);
+  assert.deepEqual(kimi.credentials, [
+    '.kimi-code/credentials/kimi-code.json',
+    '.kimi-code/credentials/kimi-code-env-0e4f99c69cc27850.json',
+  ]);
+  const env = harnessEnv(kimi, '/agents/kimi');
+  assert.equal(env.KIMI_CODE_NO_AUTO_UPDATE, '1');
+  assert.equal(env.KIMI_DISABLE_TELEMETRY, '1');
 });
 
 test('parses harness:model ids', () => {

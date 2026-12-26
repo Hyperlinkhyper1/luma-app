@@ -32635,7 +32635,7 @@ class LEn extends L {
   String get financeReviewPickCompany => 'Pick a company (optional)';
 
   @override
-  String get financeReviewSearchCompanies => 'Search companies';
+  String get financeReviewSearchCompanies => 'Search or add a company';
 
   @override
   String get financeEntryAmountInvalid =>
@@ -32681,7 +32681,12 @@ class LEn extends L {
   String get financeAddEntry => 'Add entry';
 
   @override
-  String get financeSearchCompanies => 'Search companies';
+  String get financeSearchCompanies => 'Search or add a company';
+
+  @override
+  String financeAddCompany(String name) {
+    return 'Add \"$name\"';
+  }
 
   @override
   String get financePickCompany => 'Pick a company (optional)';
@@ -51800,6 +51805,42 @@ class LEn extends L {
   @override
   String get mcWorldUnreadable =>
       'The settings of this world could not be read.';
+
+  @override
+  String get mcWorldAdding => 'Adding world…';
+
+  @override
+  String mcWorldAdded(String name) {
+    return 'World added in the folder “$name”. Your other worlds were not changed.';
+  }
+
+  @override
+  String get mcWorldZipNoWorld =>
+      'This zip doesn’t hold exactly one Minecraft world. A world is a folder with a level.dat in it.';
+
+  @override
+  String get mcWorldZipDamaged =>
+      'This zip is damaged or incomplete, so nothing was added.';
+
+  @override
+  String get mcWorldTooLarge =>
+      'This world is too large: 64 GB or a million files at most.';
+
+  @override
+  String mcImportWorldFileFailed(String path) {
+    return '$path could not be copied, and a world with a file missing can break. Nothing was imported. Close the game and the other launcher, then try again.';
+  }
+
+  @override
+  String mcImportSkippedFiles(String name, int count, String files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$name: $_temp0 could not be copied, including $files';
+  }
 
   @override
   String get mcWorldSettings => 'World settings';

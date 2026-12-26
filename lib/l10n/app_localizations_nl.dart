@@ -32878,7 +32878,7 @@ class LNl extends L {
   String get financeReviewPickCompany => 'Kies een bedrijf (optioneel)';
 
   @override
-  String get financeReviewSearchCompanies => 'Bedrijven zoeken';
+  String get financeReviewSearchCompanies => 'Zoek of voeg een bedrijf toe';
 
   @override
   String get financeEntryAmountInvalid =>
@@ -32924,7 +32924,12 @@ class LNl extends L {
   String get financeAddEntry => 'Boeking toevoegen';
 
   @override
-  String get financeSearchCompanies => 'Bedrijven zoeken';
+  String get financeSearchCompanies => 'Zoek of voeg een bedrijf toe';
+
+  @override
+  String financeAddCompany(String name) {
+    return '\"$name\" toevoegen';
+  }
 
   @override
   String get financePickCompany => 'Kies een bedrijf (optioneel)';
@@ -52174,6 +52179,42 @@ class LNl extends L {
   @override
   String get mcWorldUnreadable =>
       'De instellingen van deze wereld konden niet worden gelezen.';
+
+  @override
+  String get mcWorldAdding => 'Wereld toevoegen…';
+
+  @override
+  String mcWorldAdded(String name) {
+    return 'Wereld toegevoegd in de map “$name”. Je andere werelden zijn niet veranderd.';
+  }
+
+  @override
+  String get mcWorldZipNoWorld =>
+      'Deze zip bevat niet precies één Minecraft-wereld. Een wereld is een map met een level.dat erin.';
+
+  @override
+  String get mcWorldZipDamaged =>
+      'Deze zip is beschadigd of niet compleet, dus er is niets toegevoegd.';
+
+  @override
+  String get mcWorldTooLarge =>
+      'Deze wereld is te groot: maximaal 64 GB of een miljoen bestanden.';
+
+  @override
+  String mcImportWorldFileFailed(String path) {
+    return '$path kon niet worden gekopieerd, en een wereld waarin een bestand ontbreekt kan kapotgaan. Er is niets geïmporteerd. Sluit het spel en de andere launcher en probeer het opnieuw.';
+  }
+
+  @override
+  String mcImportSkippedFiles(String name, int count, String files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bestanden konden',
+      one: '1 bestand kon',
+    );
+    return '$name: $_temp0 niet worden gekopieerd, waaronder $files';
+  }
 
   @override
   String get mcWorldSettings => 'Wereldinstellingen';

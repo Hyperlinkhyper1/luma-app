@@ -20827,7 +20827,7 @@
   "financeNewCategory": "New category",
   "financeCategoryNameHint": "e.g. Salary",
   "financeReviewPickCompany": "Pick a company (optional)",
-  "financeReviewSearchCompanies": "Search companies",
+  "financeReviewSearchCompanies": "Search or add a company",
   "financeEntryAmountInvalid": "Enter a valid amount greater than zero.",
   "financeEntryEdit": "Edit entry",
   "financeEntryNew": "New entry",
@@ -20842,7 +20842,15 @@
   "financeNoteHint": "e.g. weekly groceries",
   "financeSaveChanges": "Save changes",
   "financeAddEntry": "Add entry",
-  "financeSearchCompanies": "Search companies",
+  "financeSearchCompanies": "Search or add a company",
+  "financeAddCompany": "Add \"{name}\"",
+  "@financeAddCompany": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "financePickCompany": "Pick a company (optional)",
   "financePickDate": "Pick a date",
   "financeNoExpensesThisMonth": "No expenses this month",
@@ -30831,6 +30839,30 @@
   "mcWorldFolder": "Folder",
   "mcWorldInUse": "This world is open in the game. Leave it there first.",
   "mcWorldUnreadable": "The settings of this world could not be read.",
+  "mcWorldAdding": "Adding world…",
+  "mcWorldAdded": "World added in the folder “{name}”. Your other worlds were not changed.",
+  "@mcWorldAdded": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "mcWorldZipNoWorld": "This zip doesn’t hold exactly one Minecraft world. A world is a folder with a level.dat in it.",
+  "mcWorldZipDamaged": "This zip is damaged or incomplete, so nothing was added.",
+  "mcWorldTooLarge": "This world is too large: 64 GB or a million files at most.",
+  "mcImportWorldFileFailed": "{path} could not be copied, and a world with a file missing can break. Nothing was imported. Close the game and the other launcher, then try again.",
+  "@mcImportWorldFileFailed": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "mcImportSkippedFiles": "{name}: {count, plural, =1{1 file} other{{count} files}} could not be copied, including {files}",
+  "@mcImportSkippedFiles": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "count": { "type": "int" },
+      "files": { "type": "String" }
+    }
+  },
   "mcWorldSettings": "World settings",
   "mcWorldBrowseDataPacks": "Browse data packs",
   "mcWorldDataPacksFor": "Data packs for {world}",

@@ -49,6 +49,7 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
   int? _potId;
   int? _categoryId;
   late List<Category> _categories = [...widget.categories];
+  late List<Merchant> _merchants = [...widget.merchants];
   Merchant? _merchant;
   bool _saving = false;
   int _savedCount = 0;
@@ -175,7 +176,7 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
 
   void _prepareCurrent() {
     final entry = _current;
-    final fields = statementImportFields(entry, widget.merchants, _categories);
+    final fields = statementImportFields(entry, _merchants, _categories);
     _potId = _suggestedPotIds.containsKey(entry)
         ? _suggestedPotIds[entry]
         : (entry.isIncome ? null : _defaultExpensePotId);
@@ -542,9 +543,20 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
                   ),
                   const SizedBox(height: 14),
                   _FieldLabel(t.financeReviewCompany),
-                  _MerchantPicker(
-                    merchants: widget.merchants,
+                  FinanceMerchantPicker(
+                    merchants: _merchants,
                     selected: _merchant,
+                    repo: widget.repo,
+                    emptyLabel: t.financeReviewPickCompany,
+                    searchHint: t.financeReviewSearchCompanies,
+                    onCreated: (m) => setState(
+                      () => _merchants = [..._merchants, m]
+                        ..sort(
+                          (a, b) => a.name.toLowerCase().compareTo(
+                            b.name.toLowerCase(),
+                          ),
+                        ),
+                    ),
                     onPicked: (m) => setState(() {
                       _merchant = m;
                       if (m?.defaultCategoryId != null) {
@@ -709,144 +721,6 @@ class _PotDropdown extends StatelessWidget {
       emptyLabel: L.of(context).financeReviewPot,
       allowEmpty: false,
       onChanged: onChanged,
-    );
-  }
-}
-
-class _MerchantPicker extends StatelessWidget {
-  const _MerchantPicker({
-    required this.merchants,
-    required this.selected,
-    required this.onPicked,
-  });
-  final List<Merchant> merchants;
-  final Merchant? selected;
-  final ValueChanged<Merchant?> onPicked;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () async {
-        final result = await showDialog<Merchant>(
-          context: context,
-          builder: (_) => _MerchantSearchDialog(merchants: merchants),
-        );
-        if (result != null) onPicked(result);
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: luma.background,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: luma.border),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.storefront_rounded, size: 16, color: luma.textSecondary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                selected?.name ?? t.financeReviewPickCompany,
-                style: TextStyle(
-                  color: selected == null ? luma.textMuted : luma.textPrimary,
-                ),
-              ),
-            ),
-            if (selected != null)
-              GestureDetector(
-                onTap: () => onPicked(null),
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 16,
-                  color: luma.textMuted,
-                ),
-              )
-            else
-              Icon(Icons.search_rounded, size: 16, color: luma.textMuted),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MerchantSearchDialog extends StatefulWidget {
-  const _MerchantSearchDialog({required this.merchants});
-  final List<Merchant> merchants;
-
-  @override
-  State<_MerchantSearchDialog> createState() => _MerchantSearchDialogState();
-}
-
-class _MerchantSearchDialogState extends State<_MerchantSearchDialog> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    final filtered = widget.merchants
-        .where((m) => m.name.toLowerCase().contains(_query.toLowerCase()))
-        .toList();
-    return Dialog(
-      backgroundColor: luma.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                autofocus: true,
-                style: TextStyle(color: luma.textPrimary),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: t.financeReviewSearchCompanies,
-                  hintStyle: TextStyle(color: luma.textMuted),
-                  filled: true,
-                  fillColor: luma.background,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: luma.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: luma.accent),
-                  ),
-                ),
-                onChanged: (v) => setState(() => _query = v),
-              ),
-              const SizedBox(height: 12),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: filtered.length,
-                  itemBuilder: (context, i) {
-                    final m = filtered[i];
-                    return ListTile(
-                      dense: true,
-                      title: Text(
-                        m.name,
-                        style: TextStyle(color: luma.textPrimary),
-                      ),
-                      onTap: () => Navigator.of(context).pop(m),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

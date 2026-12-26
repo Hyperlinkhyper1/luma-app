@@ -146,6 +146,30 @@ class FinanceRepository {
   Future<List<Merchant>> allMerchants() => (db.select(
     db.merchants,
   )..orderBy([(m) => OrderingTerm(expression: m.name)])).get();
+
+  /// Adds a company/merchant of the user's own. Returns the existing one's id
+  /// instead when a merchant with the same name (case ignored) is already
+  /// there.
+  Future<int> createMerchant({
+    required String name,
+    int? defaultCategoryId,
+  }) async {
+    final trimmed = name.trim();
+    for (final m in await allMerchants()) {
+      if (m.name.toLowerCase() == trimmed.toLowerCase()) return m.id;
+    }
+    final id = await db
+        .into(db.merchants)
+        .insert(
+          MerchantsCompanion.insert(
+            name: trimmed,
+            defaultCategoryId: Value(defaultCategoryId),
+          ),
+        );
+    StorageGuard.instance.scheduleRefresh();
+    return id;
+  }
+
   Future<List<Pot>> allPots() => (db.select(
     db.pots,
   )..orderBy([(p) => OrderingTerm(expression: p.sortOrder)])).get();

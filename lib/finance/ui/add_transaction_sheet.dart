@@ -73,6 +73,7 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
   String? _error;
   bool _saving = false;
   late List<Category> _categories = [...widget.categories];
+  late List<Merchant> _merchants = [...widget.merchants];
 
   /// Editing an allocation that took money back out of its pot; it keeps its
   /// negative sign while it stays an allocation.
@@ -224,9 +225,17 @@ class _AddTransactionFormState extends State<_AddTransactionForm> {
           if (isExpense) ...[
             const SizedBox(height: 14),
             _FieldLabel(t.financeCompany),
-            _MerchantField(
-              merchants: widget.merchants,
+            FinanceMerchantPicker(
+              merchants: _merchants,
               selected: _merchant,
+              repo: widget.repo,
+              onCreated: (m) => setState(
+                () => _merchants = [..._merchants, m]
+                  ..sort(
+                    (a, b) =>
+                        a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+                  ),
+              ),
               onPicked: _onMerchantPicked,
             ),
           ],
@@ -362,120 +371,6 @@ class _DateField extends StatelessWidget {
               style: TextStyle(color: luma.textPrimary),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MerchantField extends StatelessWidget {
-  const _MerchantField({
-    required this.merchants,
-    required this.selected,
-    required this.onPicked,
-  });
-  final List<Merchant> merchants;
-  final Merchant? selected;
-  final ValueChanged<Merchant?> onPicked;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () async {
-        final result = await showDialog<Merchant>(
-          context: context,
-          builder: (_) => _MerchantSearchDialog(merchants: merchants),
-        );
-        if (result != null) onPicked(result);
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: luma.background,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: luma.border),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.storefront_rounded, size: 16, color: luma.textSecondary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                selected?.name ?? t.financePickCompany,
-                style: TextStyle(
-                  color: selected == null ? luma.textMuted : luma.textPrimary,
-                ),
-              ),
-            ),
-            if (selected != null)
-              GestureDetector(
-                onTap: () => onPicked(null),
-                child: Icon(Icons.close_rounded, size: 16, color: luma.textMuted),
-              )
-            else
-              Icon(Icons.search_rounded, size: 16, color: luma.textMuted),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MerchantSearchDialog extends StatefulWidget {
-  const _MerchantSearchDialog({required this.merchants});
-  final List<Merchant> merchants;
-
-  @override
-  State<_MerchantSearchDialog> createState() => _MerchantSearchDialogState();
-}
-
-class _MerchantSearchDialogState extends State<_MerchantSearchDialog> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    final filtered = widget.merchants
-        .where((m) => m.name.toLowerCase().contains(_query.toLowerCase()))
-        .toList();
-    return Dialog(
-      backgroundColor: luma.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                autofocus: true,
-                style: TextStyle(color: luma.textPrimary),
-                decoration: _inputDecoration(luma, hint: t.financeSearchCompanies),
-                onChanged: (v) => setState(() => _query = v),
-              ),
-              const SizedBox(height: 12),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: filtered.length,
-                  itemBuilder: (context, i) {
-                    final m = filtered[i];
-                    return ListTile(
-                      dense: true,
-                      title: Text(m.name,
-                          style: TextStyle(color: luma.textPrimary)),
-                      onTap: () => Navigator.of(context).pop(m),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

@@ -169,6 +169,7 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
 
     var imported = 0;
     final failures = <String>[];
+    final incomplete = <String>[];
     for (var i = 0; i < picked.length; i++) {
       final source = picked[i];
       final heading = t.mcImportInstanceProgress(source.name, '${i + 1}', '${picked.length}');
@@ -178,6 +179,13 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
           repository: repository,
           source: source,
           mode: mode,
+          onSkipped: (files) => incomplete.add(
+            t.mcImportSkippedFiles(
+              source.name,
+              files.length,
+              files.take(3).join(', '),
+            ),
+          ),
           onStatus: (status, fraction) {
             if (!mounted) return;
             setState(() {
@@ -200,7 +208,7 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
     }
 
     if (imported > 0) messenger.showSnackBar(SnackBar(content: Text(t.mcImportDone(imported))));
-    for (final failure in failures) {
+    for (final failure in [...failures, ...incomplete]) {
       messenger.showSnackBar(SnackBar(content: Text(failure)));
     }
     if (!mounted) return;
@@ -296,6 +304,7 @@ class _ImportInstancesViewState extends State<ImportInstancesView> {
                       )
                     : LumaCard(
                         padding: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
                         child: SmoothScroll(child: _buildList(luma, found)),
                       ),
           ),

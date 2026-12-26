@@ -52663,7 +52663,7 @@ abstract class L {
   /// No description provided for @financeReviewSearchCompanies.
   ///
   /// In en, this message translates to:
-  /// **'Search companies'**
+  /// **'Search or add a company'**
   String get financeReviewSearchCompanies;
 
   /// No description provided for @financeEntryAmountInvalid.
@@ -52753,8 +52753,14 @@ abstract class L {
   /// No description provided for @financeSearchCompanies.
   ///
   /// In en, this message translates to:
-  /// **'Search companies'**
+  /// **'Search or add a company'**
   String get financeSearchCompanies;
+
+  /// No description provided for @financeAddCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Add \"{name}\"'**
+  String financeAddCompany(String name);
 
   /// No description provided for @financePickCompany.
   ///
@@ -85188,6 +85194,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The settings of this world could not be read.'**
   String get mcWorldUnreadable;
+
+  /// No description provided for @mcWorldAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding world…'**
+  String get mcWorldAdding;
+
+  /// No description provided for @mcWorldAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'World added in the folder “{name}”. Your other worlds were not changed.'**
+  String mcWorldAdded(String name);
+
+  /// No description provided for @mcWorldZipNoWorld.
+  ///
+  /// In en, this message translates to:
+  /// **'This zip doesn’t hold exactly one Minecraft world. A world is a folder with a level.dat in it.'**
+  String get mcWorldZipNoWorld;
+
+  /// No description provided for @mcWorldZipDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This zip is damaged or incomplete, so nothing was added.'**
+  String get mcWorldZipDamaged;
+
+  /// No description provided for @mcWorldTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This world is too large: 64 GB or a million files at most.'**
+  String get mcWorldTooLarge;
+
+  /// No description provided for @mcImportWorldFileFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{path} could not be copied, and a world with a file missing can break. Nothing was imported. Close the game and the other launcher, then try again.'**
+  String mcImportWorldFileFailed(String path);
+
+  /// No description provided for @mcImportSkippedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {count, plural, =1{1 file} other{{count} files}} could not be copied, including {files}'**
+  String mcImportSkippedFiles(String name, int count, String files);
 
   /// No description provided for @mcWorldSettings.
   ///

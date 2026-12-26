@@ -13,7 +13,7 @@ the app's banners.
 | Cline | `cline --json --auto-approve true --model M …` | Cline's rotating free models (Cline account) |
 | Gemini CLI | `gemini -p … --yolo -m M --output-format json` | Free sign-in moved to Antigravity CLI in June 2026; use an AI Studio key |
 | Qwen Code | `qwen -p … --yolo -m M --output-format json` | Qwen OAuth free tier ended April 2026; use any OpenAI-compatible key |
-| Kimi CLI | `kimi --print -p … --output-format stream-json` | Kimi Code sign-in |
+| Kimi CLI | `kimi -p … --output-format stream-json` | Kimi Code sign-in |
 | Freebuff | selects the model and types the prompt in the terminal UI | Account allowance, with metered one-hour sessions. Experimental |
 | Mistral Vibe | `vibe -p … --auto-approve --output streaming --model M` | Vibe's free allowance with a Mistral account, no API key |
 

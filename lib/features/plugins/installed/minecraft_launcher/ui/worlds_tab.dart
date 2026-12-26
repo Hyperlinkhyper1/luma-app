@@ -9,6 +9,7 @@ import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/world_reader.dart';
 import '../minecraft_launcher_repository.dart';
+import 'busy_dialog.dart';
 import 'cloud_backup_section.dart';
 import 'launcher_kit.dart';
 import 'world_actions.dart';
@@ -56,13 +57,30 @@ class _WorldsSectionState extends State<WorldsSection> {
     );
     final path = result?.files.single.path;
     if (path == null) return;
+    await _addWorld(() async => File(path));
+  }
+
+  /// Adds the world in the zip that [fetch] comes up with, next to the ones
+  /// that are there.
+  Future<void> _addWorld(Future<File> Function() fetch) async {
+    if (!mounted) return;
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final busy = BusyDialog.show(context, t.mcWorldAdding);
+    String result;
     try {
-      await WorldReader.importWorldZip(widget.instance.id, File(path));
-      await _load();
+      final name = await WorldReader.importWorldZip(
+        widget.instance.id,
+        await fetch(),
+      );
+      result = t.mcWorldAdded(name);
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      result = '$e';
+    } finally {
+      busy.close();
     }
+    messenger.showSnackBar(SnackBar(content: Text(result)));
+    await _load();
   }
 
   @override
@@ -94,12 +112,10 @@ class _WorldsSectionState extends State<WorldsSection> {
             // Fixed temp file name — the label is display text, not a path.
             final zipPath = '${tmpDir.path}${Platform.pathSeparator}restore.zip';
             try {
-              await backup.downloadToFile(entry, zipPath);
-              await WorldReader.importWorldZip(widget.instance.id, File(zipPath));
-              await _load();
-            } catch (e) {
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+              await _addWorld(() async {
+                await backup.downloadToFile(entry, zipPath);
+                return File(zipPath);
+              });
             } finally {
               if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
             }

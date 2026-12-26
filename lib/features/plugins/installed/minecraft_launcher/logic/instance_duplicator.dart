@@ -5,6 +5,7 @@ import '../data/minecraft_launcher_database.dart';
 import '../minecraft_launcher_repository.dart';
 import 'file_tree.dart';
 import 'mc_paths.dart';
+import 'world_level.dart';
 
 /// Makes a second, independent copy of an instance: its mods, config,
 /// options and, if asked, its worlds.
@@ -24,6 +25,7 @@ class InstanceDuplicator {
     final sep = Platform.pathSeparator;
     final from = await McPaths.instanceDir(source.id);
     final own = await McPaths.ownDir(source.id);
+    if (includeWorlds) await WorldLevelFile.refuseOpenWorlds(from);
     final id = MinecraftLauncherRepository.newInstanceId();
     final to = await McPaths.instanceDir(id);
     try {

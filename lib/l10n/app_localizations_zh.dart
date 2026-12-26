@@ -31008,7 +31008,7 @@ class LZh extends L {
   String get financeReviewPickCompany => '选择公司（可选）';
 
   @override
-  String get financeReviewSearchCompanies => '搜索公司';
+  String get financeReviewSearchCompanies => '搜索或添加公司';
 
   @override
   String get financeEntryAmountInvalid => '请输入大于零的有效金额。';
@@ -31053,7 +31053,12 @@ class LZh extends L {
   String get financeAddEntry => '添加记录';
 
   @override
-  String get financeSearchCompanies => '搜索商家';
+  String get financeSearchCompanies => '搜索或添加商家';
+
+  @override
+  String financeAddCompany(String name) {
+    return '添加“$name”';
+  }
 
   @override
   String get financePickCompany => '选择商家（可选）';
@@ -49357,6 +49362,39 @@ class LZh extends L {
 
   @override
   String get mcWorldUnreadable => '无法读取此世界的设置。';
+
+  @override
+  String get mcWorldAdding => '正在添加世界…';
+
+  @override
+  String mcWorldAdded(String name) {
+    return '世界已添加到文件夹“$name”。你的其他世界没有改动。';
+  }
+
+  @override
+  String get mcWorldZipNoWorld =>
+      '此 zip 中不是恰好包含一个 Minecraft 世界。世界是一个含有 level.dat 的文件夹。';
+
+  @override
+  String get mcWorldZipDamaged => '此 zip 已损坏或不完整，因此没有添加任何内容。';
+
+  @override
+  String get mcWorldTooLarge => '此世界太大：最多 64 GB 或一百万个文件。';
+
+  @override
+  String mcImportWorldFileFailed(String path) {
+    return '无法复制 $path，而缺少文件的世界可能会损坏。没有导入任何内容。请关闭游戏和另一个启动器，然后重试。';
+  }
+
+  @override
+  String mcImportSkippedFiles(String name, int count, String files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个文件',
+    );
+    return '$name：$_temp0无法复制，包括 $files';
+  }
 
   @override
   String get mcWorldSettings => '世界设置';

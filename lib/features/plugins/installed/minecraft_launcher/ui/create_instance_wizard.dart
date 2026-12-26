@@ -278,6 +278,7 @@ class _CreateInstanceWizardState extends State<CreateInstanceWizard> {
           Expanded(
             child: LumaCard(
               padding: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
               child: SmoothScroll(
                 child: ListView.builder(
                   itemCount: _filtered.length,

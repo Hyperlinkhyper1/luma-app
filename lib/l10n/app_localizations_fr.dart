@@ -33022,7 +33022,8 @@ class LFr extends L {
   String get financeReviewPickCompany => 'Choisir une entreprise (facultatif)';
 
   @override
-  String get financeReviewSearchCompanies => 'Rechercher des entreprises';
+  String get financeReviewSearchCompanies =>
+      'Rechercher ou ajouter une entreprise';
 
   @override
   String get financeEntryAmountInvalid =>
@@ -33068,7 +33069,12 @@ class LFr extends L {
   String get financeAddEntry => 'Ajouter l\'opération';
 
   @override
-  String get financeSearchCompanies => 'Rechercher des entreprises';
+  String get financeSearchCompanies => 'Rechercher ou ajouter une entreprise';
+
+  @override
+  String financeAddCompany(String name) {
+    return 'Ajouter « $name »';
+  }
 
   @override
   String get financePickCompany => 'Choisir une entreprise (facultatif)';
@@ -52434,6 +52440,42 @@ class LFr extends L {
   @override
   String get mcWorldUnreadable =>
       'Impossible de lire les paramètres de ce monde.';
+
+  @override
+  String get mcWorldAdding => 'Ajout du monde…';
+
+  @override
+  String mcWorldAdded(String name) {
+    return 'Monde ajouté dans le dossier « $name ». Vos autres mondes n’ont pas été modifiés.';
+  }
+
+  @override
+  String get mcWorldZipNoWorld =>
+      'Ce zip ne contient pas exactement un monde Minecraft. Un monde est un dossier contenant un fichier level.dat.';
+
+  @override
+  String get mcWorldZipDamaged =>
+      'Ce zip est endommagé ou incomplet, rien n’a donc été ajouté.';
+
+  @override
+  String get mcWorldTooLarge =>
+      'Ce monde est trop volumineux : 64 Go ou un million de fichiers au maximum.';
+
+  @override
+  String mcImportWorldFileFailed(String path) {
+    return 'Impossible de copier $path, et un monde auquel il manque un fichier peut être corrompu. Rien n’a été importé. Fermez le jeu et l’autre lanceur, puis réessayez.';
+  }
+
+  @override
+  String mcImportSkippedFiles(String name, int count, String files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers n’ont pas pu être copiés',
+      one: '1 fichier n’a pas pu être copié',
+    );
+    return '$name : $_temp0, dont $files';
+  }
 
   @override
   String get mcWorldSettings => 'Paramètres du monde';

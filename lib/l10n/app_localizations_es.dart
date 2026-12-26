@@ -32945,7 +32945,7 @@ class LEs extends L {
   String get financeReviewPickCompany => 'Elige una empresa (opcional)';
 
   @override
-  String get financeReviewSearchCompanies => 'Buscar empresas';
+  String get financeReviewSearchCompanies => 'Buscar o añadir una empresa';
 
   @override
   String get financeEntryAmountInvalid =>
@@ -32991,7 +32991,12 @@ class LEs extends L {
   String get financeAddEntry => 'Añadir movimiento';
 
   @override
-  String get financeSearchCompanies => 'Buscar empresas';
+  String get financeSearchCompanies => 'Buscar o añadir una empresa';
+
+  @override
+  String financeAddCompany(String name) {
+    return 'Añadir \"$name\"';
+  }
 
   @override
   String get financePickCompany => 'Elige una empresa (opcional)';
@@ -52310,6 +52315,42 @@ class LEs extends L {
   @override
   String get mcWorldUnreadable =>
       'No se pudieron leer los ajustes de este mundo.';
+
+  @override
+  String get mcWorldAdding => 'Añadiendo el mundo…';
+
+  @override
+  String mcWorldAdded(String name) {
+    return 'Mundo añadido en la carpeta «$name». Tus otros mundos no han cambiado.';
+  }
+
+  @override
+  String get mcWorldZipNoWorld =>
+      'Este zip no contiene exactamente un mundo de Minecraft. Un mundo es una carpeta con un archivo level.dat.';
+
+  @override
+  String get mcWorldZipDamaged =>
+      'Este zip está dañado o incompleto, así que no se ha añadido nada.';
+
+  @override
+  String get mcWorldTooLarge =>
+      'Este mundo es demasiado grande: 64 GB o un millón de archivos como máximo.';
+
+  @override
+  String mcImportWorldFileFailed(String path) {
+    return 'No se pudo copiar $path, y un mundo al que le falta un archivo puede dañarse. No se ha importado nada. Cierra el juego y el otro launcher e inténtalo de nuevo.';
+  }
+
+  @override
+  String mcImportSkippedFiles(String name, int count, String files) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pudieron copiar $count archivos',
+      one: 'pudo copiar 1 archivo',
+    );
+    return '$name: no se $_temp0, entre ellos $files';
+  }
 
   @override
   String get mcWorldSettings => 'Ajustes del mundo';

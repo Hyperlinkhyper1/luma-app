@@ -87,6 +87,16 @@ class WorldLevelFile {
     }
   }
 
+  /// Throws when the game has one of the worlds in the game folder [gameDir]
+  /// open: a copy made now would hold parts of different moments.
+  static Future<void> refuseOpenWorlds(Directory gameDir) async {
+    final saves = Directory('${gameDir.path}${Platform.pathSeparator}saves');
+    if (!await saves.exists()) return;
+    await for (final world in saves.list()) {
+      if (world is Directory) await WorldLevelFile(world)._refuseWhenInUse();
+    }
+  }
+
   Future<WorldLevel> read() async {
     final root = NbtReader(await _unzipped(_file('level.dat'))).parseRoot();
     final data = root['Data'];

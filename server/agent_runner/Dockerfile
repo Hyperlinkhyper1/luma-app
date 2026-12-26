@@ -10,7 +10,7 @@ FROM node:22.23.5-bookworm-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       ca-certificates git ripgrep procps iptables util-linux bsdutils findutils \
+       ca-certificates curl git ripgrep procps iptables util-linux bsdutils findutils \
     && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g --no-fund --no-audit \
@@ -22,16 +22,31 @@ RUN npm install -g --no-fund --no-audit \
        freebuff@0.2.38 \
     && npm cache clean --force
 
-# Kimi CLI and Mistral Vibe are Python (3.12+); uv brings its own interpreter, kept in /opt so
+# Mistral Vibe is Python (3.12+); uv brings its own interpreter, kept in /opt so
 # every harness user can run it.
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/uv/python \
     UV_TOOL_DIR=/opt/uv/tools \
     UV_TOOL_BIN_DIR=/usr/local/bin
-RUN uv tool install --python 3.13 kimi-cli==1.52.0 \
-    && uv tool install --python 3.13 mistral-vibe==3.2.3 \
+RUN uv tool install --python 3.13 mistral-vibe==3.2.3 \
     && chmod -R a+rX /opt/uv \
     && rm -rf /root/.cache
+
+# Kimi Code CLI replaced the retired Python kimi-cli. Pin its standalone binary
+# so it runs without changing the container's Node 22 base image.
+ARG KIMI_CODE_VERSION=2.11.0
+RUN set -eu; \
+    case "$(uname -m)" in \
+      x86_64|amd64) target=linux-x64; sha=6c2beb8e2c9aa8f5e98e5d0aca1be6e760a489943ad859946ae5bb61939210f6 ;; \
+      aarch64|arm64) target=linux-arm64; sha=1a404e7b5918590c03454d99b323cdffb8334752fef20bee955000f7dbf557e3 ;; \
+      *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    tmp="$(mktemp -d)"; \
+    trap 'rm -rf "$tmp"' EXIT; \
+    curl -fsSL "https://code.kimi.com/kimi-code/binaries/${KIMI_CODE_VERSION}/kimi-code-${target}.tar.gz" \
+      | tar -xzf - -C "$tmp"; \
+    echo "${sha}  ${tmp}/kimi" | sha256sum -c -; \
+    install -m 0755 "${tmp}/kimi" /usr/local/bin/kimi
 
 WORKDIR /app
 RUN npm install --no-fund --no-audit --no-save @xterm/headless@5.5.0 \
