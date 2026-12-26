@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/luma_theme.dart';
+import 'lumina_bundles.dart';
 import 'lumina_coin.dart';
 import 'lumina_packs.dart';
 import 'lumina_prices.dart';
@@ -143,6 +144,254 @@ class LuminaStatusText extends StatelessWidget {
         fontSize: 13.5,
         height: 1.45,
       ),
+    );
+  }
+}
+
+/// Asks before buying [bundle] (or the unowned items remaining in it). True
+/// once every item in the bundle is owned.
+Future<bool> showLuminaBundlePurchase(
+  BuildContext context, {
+  required LuminaBundle bundle,
+  required String name,
+  required Widget picture,
+  required List<String> itemNames,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => _BundlePurchaseDialog(
+        bundle: bundle,
+        name: name,
+        picture: picture,
+        itemNames: itemNames,
+      ),
+    ) ??
+    false;
+
+class _BundlePurchaseDialog extends StatefulWidget {
+  const _BundlePurchaseDialog({
+    required this.bundle,
+    required this.name,
+    required this.picture,
+    required this.itemNames,
+  });
+  final LuminaBundle bundle;
+  final String name;
+  final Widget picture;
+  final List<String> itemNames;
+
+  @override
+  State<_BundlePurchaseDialog> createState() => _BundlePurchaseDialogState();
+}
+
+class _BundlePurchaseDialogState extends State<_BundlePurchaseDialog> {
+  bool _buying = false;
+  LuminaPurchase? _outcome;
+
+  Future<void> _buy(LuminaRepository lumina, int price) async {
+    setState(() {
+      _buying = true;
+      _outcome = null;
+    });
+    final outcome = await lumina.buyBundle(widget.bundle, price);
+    if (!mounted) return;
+    if (outcome == LuminaPurchase.bought) {
+      Navigator.pop(context, true);
+      return;
+    }
+    setState(() {
+      _buying = false;
+      _outcome = outcome;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final lumina = LuminaScope.maybeOf(context);
+    final wallet = lumina?.wallet;
+    final pricing =
+        lumina?.bundlePricing(widget.bundle) ??
+        luminaBundlePricing(widget.bundle, const <String>{});
+    final price = pricing.bundlePrice;
+    final accent = Color(widget.bundle.accentHex);
+    final short = wallet == null ? 0 : price - wallet.balance;
+    final note = switch (_outcome) {
+      LuminaPurchase.failed => t.luminaBuyFailed,
+      LuminaPurchase.priceChanged => t.luminaPriceChanged,
+      _ when short > 0 => t.luminaShort(luminaNumber(context, short)),
+      _ => null,
+    };
+    return AlertDialog(
+      title: Text(t.luminaBuyTitle(widget.name)),
+      content: SizedBox(
+        width: 472,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 128,
+                    height: 156,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: luma.background,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: accent.withValues(alpha: 0.45)),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          luma.background,
+                          Color.alphaBlend(
+                            accent.withValues(alpha: 0.22),
+                            luma.background,
+                          ),
+                        ],
+                      ),
+                    ),
+                    child: widget.picture,
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            LuminaAmount(price, size: 22),
+                            if (pricing.savings > 0) ...[
+                              Text(
+                                luminaNumber(
+                                  context,
+                                  pricing.remainingOriginalPrice,
+                                ),
+                                style: TextStyle(
+                                  color: luma.textMuted,
+                                  fontSize: 15,
+                                  decoration: TextDecoration.lineThrough,
+                                  decorationColor: luma.textMuted,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: accent.withValues(alpha: 0.5),
+                                  ),
+                                ),
+                                child: Text(
+                                  t.mcBundleSave(
+                                    luminaNumber(context, pricing.savings),
+                                  ),
+                                  style: TextStyle(
+                                    color: accent,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          t.mcBundleBuyWhat,
+                          style: TextStyle(
+                            color: luma.textSecondary,
+                            fontSize: 13.5,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            for (final itemName in widget.itemNames)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: luma.surfaceHover,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  itemName,
+                                  style: TextStyle(
+                                    color: luma.textSecondary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        if (wallet == null)
+                          const LuminaStatusText()
+                        else
+                          Text(
+                            short > 0
+                                ? t.luminaHave(
+                                    luminaNumber(context, wallet.balance),
+                                  )
+                                : t.luminaAfter(
+                                    luminaNumber(context, wallet.balance),
+                                    luminaNumber(context, -short),
+                                  ),
+                            style: TextStyle(
+                              color: luma.textMuted,
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (note != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  note,
+                  style: TextStyle(color: luma.warning, fontSize: 13.5),
+                ),
+              ],
+              if (short > 0) ...[
+                const SizedBox(height: 14),
+                const LuminaPacks(),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _buying ? null : () => Navigator.pop(context, false),
+          child: Text(t.commonCancel),
+        ),
+        if (lumina != null && wallet != null && !pricing.allOwned && short <= 0)
+          FilledButton(
+            onPressed: _buying ? null : () => _buy(lumina, price),
+            child: Text(t.luminaBuyAction(luminaNumber(context, price))),
+          ),
+      ],
     );
   }
 }

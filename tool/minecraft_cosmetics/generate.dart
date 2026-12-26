@@ -66,6 +66,7 @@ void main() {
         translucent: design.translucent,
         frames: design.frames,
         frameTime: design.frameTime,
+        shift: design.shift,
       );
       final model = jsonEncode(cosmetic.toJson());
       if (model != (first ??= model)) {

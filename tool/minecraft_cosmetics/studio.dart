@@ -22,6 +22,7 @@ class Design {
     this.translucent = false,
     this.frames = 1,
     this.frameTime = 0,
+    this.shift,
   });
 
   final String id;
@@ -39,6 +40,9 @@ class Design {
   /// tells the paint how far along it is.
   final int frames;
   final double frameTime;
+
+  /// Lowest and highest vertical offset in head pixels for a simple face item.
+  final (double, double)? shift;
 }
 
 /// Hands out room on a texture for every box and paints it.

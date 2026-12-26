@@ -107,6 +107,40 @@ void main() {
       expect(open().ownedBy('u'), isEmpty);
     });
 
+    test('buying a bundle unlocks all items and adjusts for owned ones',
+        () async {
+      final store = open();
+      final bundle = kLuminaBundles.first;
+      await store.give('u', 'nova', 5000);
+      final first = bundle.items.first.id;
+      expect(
+        await store.buy('u', 'nova', first, kLuminaPrices[first]!),
+        LuminaBuyResult.bought,
+      );
+      final pricing = luminaBundlePricing(bundle, store.ownedBy('u'));
+      expect(pricing.ownedCount, 1);
+      expect(pricing.bundlePrice, lessThan(bundle.price));
+      expect(
+        await store.buyBundle('u', 'nova', bundle.id, bundle.price),
+        LuminaBuyResult.priceChanged,
+      );
+      expect(
+        await store.buyBundle('u', 'nova', bundle.id, pricing.bundlePrice),
+        LuminaBuyResult.bought,
+      );
+      for (final item in bundle.items) {
+        expect(store.owns('u', item.id), isTrue);
+      }
+      expect(
+        await store.buyBundle('u', 'nova', bundle.id, 0),
+        LuminaBuyResult.alreadyOwned,
+      );
+      expect(
+        await store.buyBundle('u', 'nova', 'no_such_bundle', 0),
+        LuminaBuyResult.unknownItem,
+      );
+    });
+
     test('a file it cannot read is kept aside', () async {
       File('${dir.path}/lumina.json').writeAsStringSync('{"u": {"balance"');
       final store = open();
@@ -224,6 +258,25 @@ void main() {
       (status, wallet) = await call('POST', '/api/v1/lumina/buy',
           token: token, json: {'item': 'nothing', 'price': 0});
       expect((status, wallet['error']), (404, 'unknown_item'));
+    });
+
+    test('buying a bundle via API takes the discounted price', () async {
+      final token = await register('b@example.com');
+      await call('POST', '/admin/lumina',
+          admin: true, form: 'email=b%40example.com&amount=4000');
+      final bundle = kLuminaBundles.first;
+      var (status, wallet) = await call('POST', '/api/v1/lumina/buy-bundle',
+          token: token, json: {'bundle': bundle.id, 'price': 1});
+      expect((status, wallet['error']), (409, 'price_changed'));
+
+      (status, wallet) = await call('POST', '/api/v1/lumina/buy-bundle',
+          token: token, json: {'bundle': bundle.id, 'price': bundle.price});
+      expect(status, 200);
+      expect(wallet['balance'], 4100 - bundle.price);
+      expect(
+        (wallet['owned'] as List).toSet(),
+        containsAll(bundle.items.map((e) => e.id)),
+      );
     });
 
     test('needs an account, and giving needs the operator', () async {

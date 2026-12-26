@@ -123,7 +123,7 @@ public final class Dressing extends RenderLayer<AvatarRenderState, PlayerModel> 
 	) {
 		int below = worn.cosmetic().frameTop(motion.seconds(), worn.texels()[1]);
 		collector.submitCustomGeometry(stack, worn.renderType(),
-			(pose, out) -> part.draw(pose, out, worn.texels(), below, slim, motion, light, overlay));
+			(pose, out) -> part.draw(pose, out, worn.texels(), below, worn.offset(), slim, motion, light, overlay));
 	}
 
 	/** Whether something with sleeves is worn, so the skin's own should not show through. */

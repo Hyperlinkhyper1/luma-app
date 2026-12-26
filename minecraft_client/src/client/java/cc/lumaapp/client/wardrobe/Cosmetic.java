@@ -31,28 +31,37 @@ public final class Cosmetic {
 	/** How many pictures its textures hold, one below the other, shown in turn. */
 	final int frames;
 	private final float frameTime;
+	/** How far down and up a simple face item can move, in head pixels, or null when fixed. */
+	public final float @Nullable [] shift;
 	public final List<String> variants = new ArrayList<>();
 	/** The colour that stands for each variant. */
 	public final List<Integer> swatches = new ArrayList<>();
 	final List<Part> parts = new ArrayList<>();
 
-	private Cosmetic(String id, Slot slot, Map<String, String> names, boolean translucent, int frames, float frameTime) {
+	private Cosmetic(String id, Slot slot, Map<String, String> names, boolean translucent, int frames, float frameTime,
+		float @Nullable [] shift) {
 		this.id = id;
 		this.slot = slot;
 		this.names = names;
 		this.translucent = translucent;
 		this.frames = frames;
 		this.frameTime = frameTime;
+		this.shift = shift;
 	}
 
 	static Cosmetic read(JsonObject json) {
+		JsonArray shiftJson = json.getAsJsonArray("shift");
+		float[] shift = shiftJson != null && shiftJson.size() == 2
+			? new float[] {shiftJson.get(0).getAsFloat(), shiftJson.get(1).getAsFloat()}
+			: null;
 		Cosmetic cosmetic = new Cosmetic(
 			json.get("id").getAsString(),
 			Slot.valueOf(json.get("slot").getAsString().toUpperCase(Locale.ROOT)),
 			Catalogue.names(json),
 			json.has("translucent") && json.get("translucent").getAsBoolean(),
 			json.has("frames") ? json.get("frames").getAsInt() : 1,
-			json.has("frameTime") ? json.get("frameTime").getAsFloat() : 0);
+			json.has("frameTime") ? json.get("frameTime").getAsFloat() : 0,
+			shift);
 		for (JsonElement variant : json.getAsJsonArray("variants")) {
 			cosmetic.variants.add(variant.getAsJsonObject().get("id").getAsString());
 			cosmetic.swatches.add(0xFF000000 | Integer.parseInt(variant.getAsJsonObject().get("swatch").getAsString(), 16));
@@ -70,6 +79,18 @@ public final class Cosmetic {
 	/** {@code variant} when there is such a one, else the first. */
 	String variantOr(@Nullable String variant) {
 		return variants.contains(variant) ? variant : variants.getFirst();
+	}
+
+	public boolean movable() {
+		return shift != null;
+	}
+
+	public float clampOffset(float offset) {
+		if (shift == null || !Float.isFinite(offset)) {
+			return 0;
+		}
+		float clamped = Math.clamp(offset, shift[0], shift[1]);
+		return clamped == 0 ? 0 : clamped;
 	}
 
 	/** How far down a texture of {@code height} the picture for this moment starts. */
@@ -141,7 +162,16 @@ public final class Cosmetic {
 		 * {@code below} where on it the picture of this moment starts.
 		 */
 		void draw(PoseStack.Pose pose, VertexConsumer out, int[] texels, int below, boolean slim, Motion motion, int light, int overlay) {
+			draw(pose, out, texels, below, 0, slim, motion, light, overlay);
+		}
+
+		void draw(
+			PoseStack.Pose pose, VertexConsumer out, int[] texels, int below, float offset, boolean slim, Motion motion, int light, int overlay
+		) {
 			Matrix4f place = bone.space(pose.pose());
+			if (offset != 0) {
+				place.translate(0, offset, 0);
+			}
 			Matrix3f normals = new Matrix3f(pose.normal()).scale(1, -1, -1);
 			draw(place, normals, out, texels, below, slim, motion, light, overlay);
 		}

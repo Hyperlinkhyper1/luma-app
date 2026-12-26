@@ -219,11 +219,40 @@ public final class WardrobeTest {
 		}
 	}
 
+	/** Simple face items remember and clamp their height; full/half-face items and other slots ignore it. */
+	private static void faceOffset() {
+		try {
+			JsonObject saved = JsonParser.parseString(
+				"""
+					{"face":{"id":"round_glasses","variant":"gold","offset":99}}""").getAsJsonObject();
+			Worn glasses = Worn.readAll(saved).getFirst();
+			check(glasses.cosmetic().movable() && glasses.offset() == glasses.cosmetic().shift[1],
+				"Glasses offset is " + glasses.offset());
+			check(glasses.toJson().get("offset").getAsFloat() == glasses.cosmetic().shift[1],
+				"Others see " + glasses.toJson());
+			for (String id : new String[] {"kitsune_mask", "raven_mask", "half_void"}) {
+				JsonObject fixedJson = JsonParser.parseString(
+					"""
+						{"face":{"id":"%s","variant":"","offset":1.5}}""".formatted(id)).getAsJsonObject();
+				Worn fixed = Worn.readAll(fixedJson).getFirst();
+				check(!fixed.cosmetic().movable() && fixed.offset() == 0 && !fixed.toJson().has("offset"),
+					id + " moved: " + fixed.toJson());
+			}
+			Worn hat = Worn.readAll(JsonParser.parseString(
+				"""
+					{"hat":{"id":"crown","variant":"","offset":1.5}}""").getAsJsonObject()).getFirst();
+			check(hat.offset() == 0 && !hat.toJson().has("offset"), "A hat moved: " + hat.toJson());
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+	}
+
 	/** Starts at the main menu and ends there. */
 	public static void fromMenu(ClientGameTestContext context) {
 		sameAsLauncher(context);
 		oneGlove("left", Bone.LEFT_ARM);
 		oneGlove("right", Bone.RIGHT_ARM);
+		faceOffset();
 		wear(context, EVERYTHING);
 		context.runOnClient(client -> ((LumaTitleScreen) client.gui.screen()).showTab(1));
 		context.waitTicks(40);

@@ -131,7 +131,7 @@ final class ClothesPanel {
 		});
 		float on = ui.ease("worn " + cosmetic.id, worn != null ? 1 : 0, 18);
 		c.rounded(x, y, w, TILE, 14, Palette.mix(Palette.mix(0x12FFFFFF, 0x26FFFFFF, hover), 0x33B49DF5, on));
-		Texture picture = pictures.of(cosmetic, variant);
+		Texture picture = pictures.of(cosmetic, variant, worn != null ? worn.offset() : 0);
 		if (picture != null) {
 			float high = 110;
 			float wide = Math.min(w - 4, high * 4 / 3);
@@ -146,6 +146,8 @@ final class ClothesPanel {
 		swatches(c, cosmetic, variant, x + w / 2, y + 153);
 		if (worn != null && cosmetic.slot == Slot.GLOVES) {
 			hands(c, worn, x + w / 2, y + 102, w - 16);
+		} else if (worn != null && cosmetic.movable()) {
+			faceHeight(c, worn, x + w / 2, y + 102, w - 16);
 		}
 	}
 
@@ -179,5 +181,46 @@ final class ClothesPanel {
 		float hover = ui.area("hands", label, centerX - w / 2, middleY - 12, w, 24, () -> Wardrobe.nextHand(gloves));
 		c.rounded(centerX - w / 2, middleY - 12, w, 24, 9, Palette.mix(0xE6272232, 0xFF3A3450, hover));
 		c.centered(Face.MEDIUM, 13, label, centerX, middleY, Palette.TEXT);
+	}
+
+	private void faceHeight(Canvas c, Worn item, float centerX, float middleY, float most) {
+		float offset = item.offset();
+		float[] range = item.cosmetic().shift;
+		if (range == null) {
+			return;
+		}
+		float w = Math.min(most, 92);
+		float left = centerX - w / 2;
+		float top = middleY - 12;
+		// Keep clicks on disabled controls from falling through and taking the item off.
+		ui.area("face bar", item.cosmetic().name(), left, top, w, 24, () -> {
+		});
+		c.rounded(left, top, w, 24, 9, 0xE6272232);
+		boolean canDown = offset > range[0] + 1e-4F;
+		boolean canUp = offset < range[1] - 1e-4F;
+		float downHover = canDown ? ui.area("face down", t("move_down"), left, top, 26, 24,
+			() -> Wardrobe.moveFace(item, -Wardrobe.FACE_STEP)) : 0;
+		c.rounded(left, top, 26, 24, 9, Palette.fade(0xFF3A3450, downHover));
+		c.icon(Icon.DOWN, left + 13, middleY, 15, canDown ? Palette.TEXT : Palette.TEXT_MUTED);
+		String label = offsetLabel(offset);
+		float resetHover = offset != 0 ? ui.area("face reset", t("reset_position"), left + 26, top, w - 52, 24,
+			() -> Wardrobe.resetFace(item)) : 0;
+		if (resetHover > 0) {
+			c.rounded(left + 26, top, w - 52, 24, 6, Palette.fade(0xFF3A3450, resetHover));
+		}
+		c.centered(Face.MEDIUM, 12, label, centerX, middleY, offset != 0 ? Palette.TEXT : Palette.TEXT_SECONDARY);
+		float upHover = canUp ? ui.area("face up", t("move_up"), left + w - 26, top, 26, 24,
+			() -> Wardrobe.moveFace(item, Wardrobe.FACE_STEP)) : 0;
+		c.rounded(left + w - 26, top, 26, 24, 9, Palette.fade(0xFF3A3450, upHover));
+		c.icon(Icon.UP, left + w - 13, middleY, 15, canUp ? Palette.TEXT : Palette.TEXT_MUTED);
+	}
+
+	private static String offsetLabel(float offset) {
+		if (offset == 0) {
+			return "0";
+		}
+		float size = Math.abs(offset);
+		String magnitude = size == (int) size ? Integer.toString((int) size) : String.format(java.util.Locale.ROOT, "%.1f", size);
+		return (offset > 0 ? "+" : "-") + magnitude;
 	}
 }

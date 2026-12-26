@@ -48241,7 +48241,67 @@ class LZh extends L {
   String get mcSkinNoneSavedHint => '添加皮肤文件，或复制其他玩家的皮肤。';
 
   @override
+  String get mcWardrobeFeatured => '精选';
+
+  @override
   String get mcWardrobeCosmetics => '服饰';
+
+  @override
+  String get mcFeaturedTopBundles => '热门套装';
+
+  @override
+  String get mcFeaturedMoreBundles => '更多套装';
+
+  @override
+  String get mcFeaturedPopularEmotes => '热门表情';
+
+  @override
+  String get mcFeaturedPopularCosmetics => '热门服饰';
+
+  @override
+  String mcBundleSave(String amount) {
+    return '省 $amount';
+  }
+
+  @override
+  String get mcBundleBuySeparately => '单独购买';
+
+  @override
+  String get mcBundleBuy => '购买套装';
+
+  @override
+  String get mcBundleBuyRemaining => '购买剩余';
+
+  @override
+  String get mcBundleWearAll => '全部穿戴';
+
+  @override
+  String get mcBundleOwned => '已拥有';
+
+  @override
+  String mcBundleItemCount(int owned, int total) {
+    return '已拥有 $owned/$total';
+  }
+
+  @override
+  String get mcBundleBuyWhat => '永久解锁此套装中所有未拥有的物品（包含全部颜色）。';
+
+  @override
+  String mcBundleBought(String name) {
+    return '已获得 $name。';
+  }
+
+  @override
+  String get mcBundleFrostWarden => '霜狱守卫套装';
+
+  @override
+  String get mcBundleCrimsonKnight => '绯红骑士套装';
+
+  @override
+  String get mcBundleStarlight => '星辰圣光套装';
+
+  @override
+  String get mcBundleWoodlandSpirit => '林境之灵套装';
 
   @override
   String get mcWardrobeEmotes => '表情动作';
@@ -48263,6 +48323,15 @@ class LZh extends L {
 
   @override
   String get mcWardrobeLeftHand => '左手';
+
+  @override
+  String get mcWardrobeMoveUp => '上移';
+
+  @override
+  String get mcWardrobeMoveDown => '下移';
+
+  @override
+  String get mcWardrobeResetPosition => '重置位置';
 
   @override
   String get mcWardrobeTakeAllOff => '全部脱下';
@@ -49697,4 +49766,34 @@ class LZh extends L {
 
   @override
   String get chessErrorEngineFailed => '国际象棋引擎已停止，请重试。';
+
+  @override
+  String get mcOptimizeTitle => '优化推荐模组';
+
+  @override
+  String mcOptimizeSubtitle(String loader, String version) {
+    return '兼容 $loader $version 及当前模组列表';
+  }
+
+  @override
+  String get mcOptimizeQuickAdd => '添加';
+
+  @override
+  String mcOptimizeAddAll(int count) {
+    return '全部添加 ($count)';
+  }
+
+  @override
+  String get mcOptimizeAddingAll => '正在添加…';
+
+  @override
+  String mcOptimizeWithDeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count 个前置模组',
+      one: '+1 个前置模组',
+    );
+    return '$_temp0';
+  }
 }

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../sync/sync_api.dart';
+import 'lumina_bundles.dart';
 import 'lumina_prices.dart';
 
 /// What [LuminaRepository] needs from the account, which is [SyncService] in
@@ -15,6 +16,7 @@ abstract interface class LuminaAccount implements Listenable {
   String? get email;
   Future<Map<String, dynamic>> luminaWallet();
   Future<Map<String, dynamic>> buyWithLumina(String item, int price);
+  Future<Map<String, dynamic>> buyBundleWithLumina(String bundle, int price);
 }
 
 /// An account's Lumina as the server last told it.
@@ -108,6 +110,12 @@ class LuminaRepository extends ChangeNotifier {
 
   int? priceOf(String item) => (_wallet?.prices ?? kLuminaPrices)[item];
 
+  LuminaBundlePricing bundlePricing(LuminaBundle bundle) => luminaBundlePricing(
+    bundle,
+    _wallet?.owned ?? const <String>{},
+    prices: _wallet?.prices ?? kLuminaPrices,
+  );
+
   void _onAccount() {
     final email = _signedInEmail;
     if (email == _email) return;
@@ -188,6 +196,33 @@ class LuminaRepository extends ChangeNotifier {
     try {
       _use(await _account.buyWithLumina(item, price), email);
       return owns(item) ? LuminaPurchase.bought : LuminaPurchase.failed;
+    } on SyncApiException catch (e) {
+      if (e.extra?['wallet'] case final Map<String, dynamic> wallet) {
+        _use(wallet, email);
+      }
+      return switch (e.code) {
+        'not_enough_lumina' => LuminaPurchase.tooLittle,
+        'price_changed' => LuminaPurchase.priceChanged,
+        _ => LuminaPurchase.failed,
+      };
+    } catch (_) {
+      return LuminaPurchase.failed;
+    } finally {
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// Buys every unowned item in [bundle] at [price], the one the user agreed
+  /// to. Already owning everything costs nothing and returns bought.
+  Future<LuminaPurchase> buyBundle(LuminaBundle bundle, int price) async {
+    final email = _email;
+    if (email == null) return LuminaPurchase.failed;
+    _purchases++;
+    try {
+      _use(await _account.buyBundleWithLumina(bundle.id, price), email);
+      return bundle.items.every((item) => owns(item.id))
+          ? LuminaPurchase.bought
+          : LuminaPurchase.failed;
     } on SyncApiException catch (e) {
       if (e.extra?['wallet'] case final Map<String, dynamic> wallet) {
         _use(wallet, email);

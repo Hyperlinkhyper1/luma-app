@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:luma/lumina/lumina_bundles.dart';
 import 'package:luma/lumina/lumina_prices.dart';
 import 'package:luma/lumina/lumina_repository.dart';
 import 'package:luma/sync/sync_api.dart';
@@ -64,6 +65,27 @@ class FakeLuminaAccount extends ChangeNotifier implements LuminaAccount {
     if (balance < price) refuse(402, 'not_enough_lumina');
     balance -= price;
     owned.add(item);
+    return _wallet;
+  }
+
+  @override
+  Future<Map<String, dynamic>> buyBundleWithLumina(
+    String bundleId,
+    int price,
+  ) async {
+    _reach();
+    final bundle = luminaBundleById(bundleId);
+    Never refuse(int status, String code) =>
+        throw SyncApiException(status, code, code, extra: {'wallet': _wallet});
+    if (bundle == null) refuse(404, 'unknown_item');
+    final pricing = luminaBundlePricing(bundle, owned, prices: prices);
+    if (pricing.allOwned) return _wallet;
+    if (pricing.bundlePrice != price) refuse(409, 'price_changed');
+    if (balance < price) refuse(402, 'not_enough_lumina');
+    balance -= price;
+    for (final item in bundle.items) {
+      owned.add(item.id);
+    }
     return _wallet;
   }
 }

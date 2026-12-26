@@ -51228,7 +51228,68 @@ class LFr extends L {
       'Ajoutez un fichier de skin ou copiez celui d’un autre joueur.';
 
   @override
+  String get mcWardrobeFeatured => 'À la une';
+
+  @override
   String get mcWardrobeCosmetics => 'Vêtements';
+
+  @override
+  String get mcFeaturedTopBundles => 'Meilleurs packs';
+
+  @override
+  String get mcFeaturedMoreBundles => 'Autres packs';
+
+  @override
+  String get mcFeaturedPopularEmotes => 'Emotes populaires';
+
+  @override
+  String get mcFeaturedPopularCosmetics => 'Vêtements populaires';
+
+  @override
+  String mcBundleSave(String amount) {
+    return 'ÉCONOMISEZ $amount';
+  }
+
+  @override
+  String get mcBundleBuySeparately => 'Acheter séparément';
+
+  @override
+  String get mcBundleBuy => 'Acheter le pack';
+
+  @override
+  String get mcBundleBuyRemaining => 'Acheter le reste';
+
+  @override
+  String get mcBundleWearAll => 'Tout porter';
+
+  @override
+  String get mcBundleOwned => 'Possédé';
+
+  @override
+  String mcBundleItemCount(int owned, int total) {
+    return '$owned/$total possédés';
+  }
+
+  @override
+  String get mcBundleBuyWhat =>
+      'Débloque tous les articles restants de ce pack pour toujours, dans toutes les couleurs.';
+
+  @override
+  String mcBundleBought(String name) {
+    return '$name est à vous.';
+  }
+
+  @override
+  String get mcBundleFrostWarden => 'Pack Gardien du Givre';
+
+  @override
+  String get mcBundleCrimsonKnight => 'Pack Chevalier Écarlate';
+
+  @override
+  String get mcBundleStarlight => 'Pack Lumière Stellaire';
+
+  @override
+  String get mcBundleWoodlandSpirit => 'Pack Esprit des Bois';
 
   @override
   String get mcWardrobeEmotes => 'Emotes';
@@ -51250,6 +51311,15 @@ class LFr extends L {
 
   @override
   String get mcWardrobeLeftHand => 'Main gauche';
+
+  @override
+  String get mcWardrobeMoveUp => 'Monter';
+
+  @override
+  String get mcWardrobeMoveDown => 'Descendre';
+
+  @override
+  String get mcWardrobeResetPosition => 'Réinitialiser la position';
 
   @override
   String get mcWardrobeTakeAllOff => 'Tout enlever';
@@ -52790,4 +52860,34 @@ class LFr extends L {
   @override
   String get chessErrorEngineFailed =>
       'Le moteur d’échecs s’est arrêté. Réessayez.';
+
+  @override
+  String get mcOptimizeTitle => 'Recommandés pour l’optimisation';
+
+  @override
+  String mcOptimizeSubtitle(String loader, String version) {
+    return 'Compatible avec $loader $version et vos mods';
+  }
+
+  @override
+  String get mcOptimizeQuickAdd => 'Ajouter';
+
+  @override
+  String mcOptimizeAddAll(int count) {
+    return 'Tout ajouter ($count)';
+  }
+
+  @override
+  String get mcOptimizeAddingAll => 'Ajout…';
+
+  @override
+  String mcOptimizeWithDeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count dépendances',
+      one: '+1 dépendance',
+    );
+    return '$_temp0';
+  }
 }

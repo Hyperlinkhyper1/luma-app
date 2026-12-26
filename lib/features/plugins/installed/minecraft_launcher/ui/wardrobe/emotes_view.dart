@@ -79,7 +79,7 @@ class EmotesView extends StatelessWidget {
       item: emote.id,
       name: name,
       what: t.luminaBuyEmote,
-      picture: _EmotePicture(emote: emote, model: model, hovering: true),
+      picture: EmotePicture(emote: emote, model: model, hovering: true),
     );
     if (!bought) return;
     store.addToWheel(emote.id);
@@ -177,12 +177,12 @@ class EmotesView extends StatelessWidget {
                                 ? () => _buy(context, emote, model)
                                 : () => _toggleOnWheel(context, emote, on),
                             onTap: () => onPlay(active ? null : emote),
-                            picture: (hovering) => _EmotePicture(
+                            picture: (hovering) => EmotePicture(
                               emote: emote,
                               model: model,
                               hovering: hovering,
                             ),
-                            corner: _PlayBadge(playing: active),
+                            corner: EmotePlayBadge(playing: active),
                           );
                         },
                       ),
@@ -197,8 +197,8 @@ class EmotesView extends StatelessWidget {
   }
 }
 
-class _PlayBadge extends StatelessWidget {
-  const _PlayBadge({required this.playing});
+class EmotePlayBadge extends StatelessWidget {
+  const EmotePlayBadge({super.key, required this.playing});
   final bool playing;
 
   @override
@@ -222,8 +222,9 @@ class _PlayBadge extends StatelessWidget {
 }
 
 /// Holds a moment out of the emote, and does it all under the pointer.
-class _EmotePicture extends StatefulWidget {
-  const _EmotePicture({
+class EmotePicture extends StatefulWidget {
+  const EmotePicture({
+    super.key,
     required this.emote,
     required this.model,
     required this.hovering,
@@ -233,14 +234,14 @@ class _EmotePicture extends StatefulWidget {
   final bool hovering;
 
   @override
-  State<_EmotePicture> createState() => _EmotePictureState();
+  State<EmotePicture> createState() => _EmotePictureState();
 }
 
-class _EmotePictureState extends State<_EmotePicture> {
+class _EmotePictureState extends State<EmotePicture> {
   late EmotePlay? _play = widget.hovering ? EmotePlay(widget.emote) : null;
 
   @override
-  void didUpdateWidget(_EmotePicture old) {
+  void didUpdateWidget(EmotePicture old) {
     super.didUpdateWidget(old);
     if (old.hovering == widget.hovering) return;
     _play = widget.hovering ? EmotePlay(widget.emote) : null;

@@ -81,7 +81,8 @@ extension MinecraftCosmeticsApi on Api {
     if (worn == null) {
       return errorResponse(400, 'bad_request', 'worn is required.');
     }
-    worn.removeWhere((_, item) => !mayWearCosmetic(user, item['id']!));
+    worn.removeWhere(
+        (_, item) => !mayWearCosmetic(user, item['id']! as String));
     await minecraftCosmetics.wear(user.id, player, worn);
     return jsonResponse(200, {'worn': worn});
   }

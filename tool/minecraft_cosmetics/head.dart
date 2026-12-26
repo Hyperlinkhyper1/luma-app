@@ -531,12 +531,17 @@ final headDesigns = [
     },
     build: (s, c) {
       Paint flower(int petals) => (side, x, y, w, h) {
-        if (side != Side.front) return shade(petals, 0.8);
         final dx = (x - (w - 1) / 2).abs(), dy = (y - (h - 1) / 2).abs();
+        if (side == Side.top || side == Side.bottom) {
+          return dx > 1.4 ? clear : shade(petals, 0.8);
+        }
+        if (side == Side.left || side == Side.right) {
+          return dy > 1.4 ? clear : shade(petals, 0.8);
+        }
+        if (dx > 1.4 && dy > 1.4) return clear;
+        if (side != Side.front) return shade(petals, 0.8);
         if (dx < 1 && dy < 1) return 0xFFFFD75E;
-        return dx > 1.4 && dy > 1.4
-            ? clear
-            : shade(petals, dx + dy > 2 ? 0.94 : 1.1);
+        return shade(petals, dx + dy > 2 ? 0.94 : 1.1);
       };
       return [
         CosmeticPart(
@@ -966,6 +971,7 @@ final headDesigns = [
       '圆框眼镜',
     ],
     translucent: true,
+    shift: (-1.5, 2.5),
     looks: {
       'gold': [0xFFE3B04B, 0xFFBFE3FF],
       'black': [0xFF2A2930, 0xFFC9D4E8],
@@ -1022,6 +1028,7 @@ final headDesigns = [
       'Gafas píxel',
       '像素墨镜',
     ],
+    shift: (-2.0, 3.0),
     looks: {
       'black': [0xFF17161C, 0xFFF4F1F6],
       'blue': [0xFF1D4E9E, 0xFFBFE3FF],
@@ -1047,11 +1054,17 @@ final headDesigns = [
               10,
               3,
               0.8, //
-              (side, x, y, w, h) => side == Side.front || side == Side.back
-                  ? drawing(rows, {'#': c[0], 'o': c[1]}, x, y) ?? clear
-                  : y < 2
-                  ? c[0]
-                  : clear,
+              (side, x, y, w, h) => switch (side) {
+                Side.front =>
+                  drawing(rows, {'#': c[0], 'o': c[1]}, x, y) ?? clear,
+                Side.back =>
+                  drawing(rows, {'#': c[0], 'o': c[1]}, w - 1 - x, y) ?? clear,
+                Side.top => c[0],
+                Side.bottom =>
+                  drawing(rows, {'#': c[0], 'o': c[1]}, x, rows.length - 1) ??
+                      clear,
+                _ => y < 2 ? c[0] : clear,
+              },
               detail: 2,
             ),
           ],
@@ -1077,6 +1090,7 @@ final headDesigns = [
       'Visor de neón',
       '霓虹护目镜',
     ],
+    shift: (-2.0, 3.0),
     looks: {
       'cyan': [0xFF3FE0FF, 0xFF24303E],
       'magenta': [0xFFFF5AD0, 0xFF35243C],
@@ -1095,8 +1109,11 @@ final headDesigns = [
             5.9, //
             (side, x, y, w, h) {
               if (side == Side.back) return clear;
-              if (side == Side.top || side == Side.bottom) {
+              if (side == Side.top) {
                 return y >= h - 2 ? shade(c[1], 1.1) : clear;
+              }
+              if (side == Side.bottom) {
+                return y < 2 ? shade(c[1], 1.1) : clear;
               }
               if (y == 0 || y == h - 1) return shade(c[1], y == 0 ? 1.2 : 0.8);
               final sweep = side == Side.front && (x - y * 2) % 11 < 3;
@@ -1121,6 +1138,7 @@ final headDesigns = [
     'moustache',
     CosmeticSlot.face,
     names: ['Moustache', 'Snor', 'Moustache', 'Bigote', '小胡子'],
+    shift: (-0.5, 2.5),
     looks: {
       'brown': [0xFF6B4226],
       'black': [0xFF2A2730],
@@ -1145,12 +1163,15 @@ final headDesigns = [
               6.4,
               2,
               0.8, //
-              (side, x, y, w, h) => side == Side.front || side == Side.back
-                  ? drawing(rows, {'#': shade(c[0], 1.08 - y * 0.08)}, x, y) ??
-                        clear
-                  : side == Side.bottom || y == 0
-                  ? clear
-                  : shade(c[0], 0.8),
+              (side, x, y, w, h) => switch (side) {
+                Side.front || Side.back =>
+                  drawing(rows, {'#': shade(c[0], 1.08 - y * 0.08)}, x, y) ??
+                      clear,
+                Side.top =>
+                  drawing(rows, {'#': shade(c[0], 1.08)}, x, 0) ?? clear,
+                Side.bottom => clear,
+                _ => y < 2 ? clear : shade(c[0], 0.8),
+              },
               detail: 2.5,
             ),
           ],
@@ -1163,6 +1184,7 @@ final headDesigns = [
     CosmeticSlot.face,
     names: ['Monocle', 'Monocle', 'Monocle', 'Monóculo', '单片眼镜'],
     translucent: true,
+    shift: (-1.5, 2.5),
     looks: {
       'gold': [0xFFF0BE4A, 0xFFC4E8FF],
       'silver': [0xFFD0D8E6, 0xFFE4F4FF],
@@ -1289,7 +1311,10 @@ final headDesigns = [
               }
               if (side == Side.bottom) return clear;
               if (side == Side.top) return shade(c[0], 1.05);
-              return y > h * 0.55 ? clear : shade(c[0], 0.85);
+              const mw = 18;
+              return (0.5 - mw / 2).abs() / (mw / 2) > 1.0 - taper
+                  ? clear
+                  : shade(c[0], 0.85);
             },
             detail: 2,
           ),
@@ -1351,7 +1376,10 @@ final headDesigns = [
                     return cloth(c[0], grain: 0.03)(side, x, y, w, h);
                   }
                   if (side == Side.top || side == Side.bottom) return clear;
-                  return y < h * 0.5 ? clear : shade(c[0], 0.85);
+                  const ew = 6;
+                  return (0.5 - ew / 2).abs() > span
+                      ? clear
+                      : shade(c[0], 0.85);
                 },
                 detail: 2,
               ),
@@ -1372,6 +1400,7 @@ final headDesigns = [
       '飞行员护目镜',
     ],
     translucent: true,
+    shift: (-2.0, 2.5),
     looks: {
       'brass': [0xFFD49E46, 0xFF5A3924, 0xFF7FE0FF],
       'silver': [0xFFC4CCD8, 0xFF2D2B35, 0xFFFF9E4A],
@@ -1416,15 +1445,23 @@ final headDesigns = [
                 3.7,
                 1.2,
                 (side, x, y, w, h) {
+                  const gw = 7, gh = 7;
                   if (side == Side.front || side == Side.back) {
-                    final dx = (x + 0.5 - w / 2).abs();
-                    final dy = (y + 0.5 - h / 2).abs();
-                    if (dx + dy > w * 0.78) return clear;
-                    if (dx < w * 0.3 && dy < h * 0.3) {
+                    final dx = (x + 0.5 - gw / 2).abs();
+                    final dy = (y + 0.5 - gh / 2).abs();
+                    if (dx + dy > gw * 0.78) return clear;
+                    if (dx < gw * 0.3 && dy < gh * 0.3) {
                       final glint = (x + y) % 6 < 2;
                       return faded(c[2], glint ? 185 : 105);
                     }
                     return metal(c[0])(side, x, y, w, h);
+                  }
+                  if (side == Side.top || side == Side.bottom) {
+                    final dx = (x + 0.5 - gw / 2).abs();
+                    if (dx + (0.5 - gh / 2).abs() > gw * 0.78) return clear;
+                  } else {
+                    final dy = (y + 0.5 - gh / 2).abs();
+                    if ((0.5 - gw / 2).abs() + dy > gw * 0.78) return clear;
                   }
                   return metal(shade(c[0], 0.9))(side, x, y, w, h);
                 },

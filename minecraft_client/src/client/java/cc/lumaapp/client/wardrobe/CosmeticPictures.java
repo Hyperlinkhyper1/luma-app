@@ -25,7 +25,13 @@ public final class CosmeticPictures {
 
 	/** Null while there is nothing to show. Uploads at most one picture a frame. */
 	public @Nullable Texture of(Cosmetic cosmetic, String variant) {
-		String key = cosmetic.id + "_" + variant;
+		return of(cosmetic, variant, 0);
+	}
+
+	public @Nullable Texture of(Cosmetic cosmetic, String variant, float offset) {
+		float shift = cosmetic.clampOffset(offset);
+		String textureKey = cosmetic.id + "_" + variant;
+		String key = shift == 0 ? textureKey : textureKey + "@" + shift;
 		Texture texture = textures.get(key);
 		if (texture != null) {
 			return texture;
@@ -33,7 +39,7 @@ public final class CosmeticPictures {
 		int[] pixels = drawn.get(key);
 		if (pixels == null) {
 			drawn.put(key, NONE);
-			Thread.ofVirtual().name("luma cosmetic picture").start(() -> draw(key, cosmetic));
+			Thread.ofVirtual().name("luma cosmetic picture").start(() -> draw(key, textureKey, cosmetic, shift));
 			return null;
 		}
 		if (pixels.length == 0 || uploaded) {
@@ -50,10 +56,10 @@ public final class CosmeticPictures {
 		return texture;
 	}
 
-	private void draw(String key, Cosmetic cosmetic) {
+	private void draw(String key, String textureKey, Cosmetic cosmetic, float offset) {
 		atOnce.acquireUninterruptibly();
-		try (var in = Catalogue.open("textures/cosmetics/" + key + ".png"); NativeImage texture = NativeImage.read(in)) {
-			drawn.put(key, CosmeticPicture.of(cosmetic, texture.getPixels(), texture.getWidth(), texture.getHeight()));
+		try (var in = Catalogue.open("textures/cosmetics/" + textureKey + ".png"); NativeImage texture = NativeImage.read(in)) {
+			drawn.put(key, CosmeticPicture.of(cosmetic, texture.getPixels(), texture.getWidth(), texture.getHeight(), offset));
 		} catch (IOException | RuntimeException e) {
 			LumaClient.LOGGER.warn("Could not draw {}", key, e);
 		} finally {

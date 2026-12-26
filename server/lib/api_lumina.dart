@@ -38,6 +38,30 @@ extension LuminaApi on Api {
     };
   }
 
+  Future<Response> _luminaBuyBundle(Request request, StoredUser user) async {
+    final body = await Api._readJson(request);
+    final bundle = body['bundle'];
+    final price = body['price'];
+    if (bundle is! String || price is! int) {
+      return errorResponse(400, 'bad_request', 'bundle and price are required.');
+    }
+    final result = await lumina.buyBundle(user.id, user.planId, bundle, price);
+    final wallet = _luminaJson(user);
+    return switch (result) {
+      LuminaBuyResult.bought ||
+      LuminaBuyResult.alreadyOwned =>
+        jsonResponse(200, wallet),
+      LuminaBuyResult.unknownItem =>
+        errorResponse(404, 'unknown_item', 'That bundle is not for sale.'),
+      LuminaBuyResult.priceChanged => errorResponse(
+          409, 'price_changed', 'The price has changed.',
+          extra: {'wallet': wallet}),
+      LuminaBuyResult.tooLittle => errorResponse(
+          402, 'not_enough_lumina', 'Not enough Lumina.',
+          extra: {'wallet': wallet}),
+    };
+  }
+
   /// The "Give Lumina" card on the Products tab and the same action in the
   /// Users tab's menu. Also how a paid pack is handed over.
   Future<Response> _adminGiveLumina(Request request) async {

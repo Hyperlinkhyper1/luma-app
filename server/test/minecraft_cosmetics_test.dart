@@ -144,6 +144,37 @@ void main() {
         });
   });
 
+  test('passes on a valid face height offset, and nothing else', () {
+    for (final offset in [-2.0, -0.5, 1.5, 3.0]) {
+      final face = {
+        'face': {'id': 'round_glasses', 'variant': 'gold', 'offset': offset},
+      };
+      expect(cleanWornCosmetics(face), face);
+    }
+    expect(
+        cleanWornCosmetics({
+          'face': {'id': 'round_glasses', 'variant': 'gold', 'offset': 1.234},
+        }),
+        {
+          'face': {'id': 'round_glasses', 'variant': 'gold', 'offset': 1.23},
+        });
+    for (final bad in [0, 0.001, -0.001, 3.1, -3.5, double.nan, double.infinity, '1']) {
+      expect(
+          cleanWornCosmetics({
+            'face': {'id': 'round_glasses', 'variant': 'gold', 'offset': bad},
+          }),
+          {
+            'face': {'id': 'round_glasses', 'variant': 'gold'},
+          },
+          reason: '$bad');
+    }
+    expect(
+        cleanWornCosmetics({
+          'hat': {'id': 'halo', 'variant': 'gold', 'offset': 1.0},
+        }),
+        _halo);
+  });
+
   group('endpoints', () {
     late Store store;
     late Handler handler;
@@ -248,16 +279,21 @@ void main() {
       await post('lumina/buy', {'item': 'moustache', 'price': 100}, alex);
       final alexPass = await passFor(alex);
       final wearer = await prove(alexPass, 'Alex', _alex);
+      final shiftedMoustache = {
+        'face': {'id': 'moustache', 'variant': 'black', 'offset': 1.5},
+      };
       final (status, worn) = await post('minecraft/cosmetics/wear',
-          {'wearer': wearer, 'worn': {..._moustache, ..._halo}}, alexPass);
+          {'wearer': wearer, 'worn': {...shiftedMoustache, ..._halo}},
+          alexPass);
       expect(status, 200);
-      expect(worn['worn'], _moustache, reason: 'the halo was never bought');
+      expect(worn['worn'], shiftedMoustache,
+          reason: 'the halo was never bought');
 
       final samPass = await passFor(await register('sam@example.com'));
       final (_, seen) = await post('minecraft/cosmetics/lookup',
           {'players': {_alex: 0, _sam: 0}}, samPass);
       expect((seen['players'] as Map).keys, [_alex]);
-      expect(seen['players'][_alex]['worn'], _moustache);
+      expect(seen['players'][_alex]['worn'], shiftedMoustache);
       expect(jsonEncode(seen), isNot(contains('alex@')));
 
       expect(

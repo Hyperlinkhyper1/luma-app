@@ -1108,6 +1108,7 @@ class Api {
           _requireAuth(_removeFamilyMember))
       ..get('/api/v1/lumina', _requireAuth(_luminaGet))
       ..post('/api/v1/lumina/buy', _requireAuth(_luminaBuy))
+      ..post('/api/v1/lumina/buy-bundle', _requireAuth(_luminaBuyBundle))
       ..post('/api/v1/minecraft/cosmetics/pass', _requireAuth(_cosmeticsPass))
       ..post('/api/v1/minecraft/cosmetics/challenge',
           _requireCosmeticsPass(_cosmeticsChallenge))

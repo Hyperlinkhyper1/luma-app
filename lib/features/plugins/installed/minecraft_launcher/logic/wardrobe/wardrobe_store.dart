@@ -8,7 +8,7 @@ import 'cosmetics.dart';
 
 @immutable
 class WornItem {
-  const WornItem(this.id, this.variant, {this.hand});
+  const WornItem(this.id, this.variant, {this.hand, this.offset = 0});
 
   static WornItem? fromJson(CosmeticSlot slot, Object? json) => switch (json) {
     {'id': final String id, 'variant': final String variant} => WornItem(
@@ -17,9 +17,16 @@ class WornItem {
       hand: slot == CosmeticSlot.gloves
           ? GloveHand.values.asNameMap()[json['hand']]
           : null,
+      offset: _offset(slot, json['offset']),
     ),
     _ => null,
   };
+
+  static double _offset(CosmeticSlot slot, Object? raw) {
+    if (slot != CosmeticSlot.face || raw is! num || !raw.isFinite) return 0;
+    final value = raw.toDouble();
+    return value == 0 ? 0 : value;
+  }
 
   final String id;
   final String variant;
@@ -27,10 +34,14 @@ class WornItem {
   /// The only hand gloves are on. Null for both, and for everything else.
   final GloveHand? hand;
 
+  /// Vertical offset in head pixels for a simple face item.
+  final double offset;
+
   Map<String, Object> toJson() => {
     'id': id,
     'variant': variant,
     if (hand case final GloveHand hand) 'hand': hand.name,
+    if (offset != 0) 'offset': offset,
   };
 
   @override
@@ -38,10 +49,11 @@ class WornItem {
       other is WornItem &&
       other.id == id &&
       other.variant == variant &&
-      other.hand == hand;
+      other.hand == hand &&
+      other.offset == offset;
 
   @override
-  int get hashCode => Object.hash(id, variant, hand);
+  int get hashCode => Object.hash(id, variant, hand, offset);
 }
 
 /// Cosmetics put together, one for each place at most.
@@ -315,7 +327,12 @@ class WardrobeStore extends ChangeNotifier {
   );
 
   /// [hand] is the only one to put gloves on, both when left out.
-  void wear(Cosmetic cosmetic, String variant, {GloveHand? hand}) {
+  void wear(
+    Cosmetic cosmetic,
+    String variant, {
+    GloveHand? hand,
+    double offset = 0,
+  }) {
     _catchUp();
     final active = _value.active;
     _setActive(
@@ -326,10 +343,25 @@ class WardrobeStore extends ChangeNotifier {
             cosmetic.id,
             cosmetic.variantOr(variant),
             hand: cosmetic.slot == CosmeticSlot.gloves ? hand : null,
+            offset: cosmetic.clampOffset(offset),
           ),
         },
       ),
     );
+  }
+
+  /// Puts several cosmetics on at once in a single write.
+  void wearAll(Iterable<(Cosmetic, String)> items) {
+    _catchUp();
+    final active = _value.active;
+    final worn = {...active.worn};
+    for (final (cosmetic, variant) in items) {
+      worn[cosmetic.slot] = WornItem(
+        cosmetic.id,
+        cosmetic.variantOr(variant),
+      );
+    }
+    _setActive(active.copyWith(worn: worn));
   }
 
   void takeOff(CosmeticSlot slot) {

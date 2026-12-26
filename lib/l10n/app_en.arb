@@ -30324,7 +30324,49 @@
   "mcSkinSaved": "Saved skins",
   "mcSkinNoneSaved": "No saved skins yet",
   "mcSkinNoneSavedHint": "Add a skin file, or copy the one another player wears.",
+  "mcWardrobeFeatured": "Featured",
   "mcWardrobeCosmetics": "Clothing",
+  "mcFeaturedTopBundles": "Top Bundles",
+  "mcFeaturedMoreBundles": "More Bundles",
+  "mcFeaturedPopularEmotes": "Popular Emotes",
+  "mcFeaturedPopularCosmetics": "Popular Clothing",
+  "mcBundleSave": "SAVE {amount}",
+  "@mcBundleSave": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mcBundleBuySeparately": "Buy separately",
+  "mcBundleBuy": "Buy bundle",
+  "mcBundleBuyRemaining": "Buy rest",
+  "mcBundleWearAll": "Wear all",
+  "mcBundleOwned": "Owned",
+  "mcBundleItemCount": "{owned}/{total} owned",
+  "@mcBundleItemCount": {
+    "placeholders": {
+      "owned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mcBundleBuyWhat": "Unlocks all remaining items in this bundle for good, in every colour.",
+  "mcBundleBought": "{name} is yours.",
+  "@mcBundleBought": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcBundleFrostWarden": "Frost Warden Bundle",
+  "mcBundleCrimsonKnight": "Crimson Knight Bundle",
+  "mcBundleStarlight": "Celestial Starlight Bundle",
+  "mcBundleWoodlandSpirit": "Woodland Spirit Bundle",
   "mcWardrobeEmotes": "Emotes",
   "mcWardrobeWorn": "Wearing",
   "mcWardrobeWear": "Wear",
@@ -30332,6 +30374,9 @@
   "mcWardrobeRightHand": "Right hand",
   "mcWardrobeBothHands": "Both hands",
   "mcWardrobeLeftHand": "Left hand",
+  "mcWardrobeMoveUp": "Move up",
+  "mcWardrobeMoveDown": "Move down",
+  "mcWardrobeResetPosition": "Reset position",
   "mcWardrobeTakeAllOff": "Take everything off",
   "mcWardrobeOutfit": "Outfit {number}",
   "@mcWardrobeOutfit": {
@@ -31051,5 +31096,27 @@
   "chessErrorOffline": "chess.com could not be reached. Check your connection.",
   "chessErrorUnreadable": "luma could not read this game. Copy its PGN on chess.com and paste that here.",
   "chessErrorEngineMissing": "Stockfish is not installed. Install the “stockfish” package and try again.",
-  "chessErrorEngineFailed": "The chess engine stopped. Try again."
+  "chessErrorEngineFailed": "The chess engine stopped. Try again.",
+  "mcOptimizeTitle": "Recommended for optimization",
+  "mcOptimizeSubtitle": "Compatible with {loader} {version} and your mods",
+  "@mcOptimizeSubtitle": {
+    "placeholders": {
+      "loader": {"type": "String"},
+      "version": {"type": "String"}
+    }
+  },
+  "mcOptimizeQuickAdd": "Add",
+  "mcOptimizeAddAll": "Add all ({count})",
+  "@mcOptimizeAddAll": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "mcOptimizeAddingAll": "Adding…",
+  "mcOptimizeWithDeps": "{count, plural, =1{+1 dependency} other{+{count} dependencies}}",
+  "@mcOptimizeWithDeps": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  }
 }

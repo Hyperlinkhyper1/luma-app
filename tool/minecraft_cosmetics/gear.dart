@@ -7,26 +7,33 @@ import 'studio.dart';
 const _body = AvatarBone.body;
 
 /// A cape with [outside] on the side the world sees, lined with [lining].
-CosmeticPart _cape(Studio s, Paint outside, int lining, {CosmeticPart? over}) =>
-    CosmeticPart(
-      bone: _body,
-      pivot: const [0, 24, -2.4],
-      drape: true,
-      cubes: [
-        s.box(-5, 7.8, -3.4, 10, 16.2, 0.8, (side, x, y, w, h) {
-          final seen = outside(Side.back, x, y, w, h);
-          return switch (side) {
-            Side.back => seen,
-            _ when seen >>> 24 == 0 => clear,
-            Side.front => shade(lining, 1.02 - y / h * 0.3),
-            Side.left => outside(Side.back, 0, y, w, h),
-            Side.right => outside(Side.back, w - 1, y, w, h),
-            _ => shade(lining, 0.8),
-          };
-        }, detail: 2),
-      ],
-      parts: [?over],
-    );
+CosmeticPart _cape(Studio s, Paint outside, int lining, {CosmeticPart? over}) {
+  const cw = 20, ch = 32;
+  return CosmeticPart(
+    bone: _body,
+    pivot: const [0, 24, -2.4],
+    drape: true,
+    cubes: [
+      s.box(-5, 7.8, -3.4, 10, 16.2, 0.8, (side, x, y, w, h) {
+        final seen = switch (side) {
+          Side.back => outside(Side.back, x, y, cw, ch),
+          Side.front => outside(Side.back, cw - 1 - x, y, cw, ch),
+          Side.left => outside(Side.back, 0, y, cw, ch),
+          Side.right => outside(Side.back, cw - 1, y, cw, ch),
+          Side.top => outside(Side.back, cw - 1 - x, 0, cw, ch),
+          Side.bottom => outside(Side.back, cw - 1 - x, ch - 1, cw, ch),
+        };
+        if (seen >>> 24 == 0) return clear;
+        return switch (side) {
+          Side.back || Side.left || Side.right => seen,
+          Side.front => shade(lining, 1.02 - y / ch * 0.3),
+          _ => shade(lining, 0.8),
+        };
+      }, detail: 2),
+    ],
+    parts: [?over],
+  );
+}
 
 final _tailBase = [0.0, 13.0, -2.2];
 
@@ -473,7 +480,14 @@ final gearDesigns = [
                 return clear;
               }
               if (side == Side.left || side == Side.right) {
-                return left < 3 ? clear : shade(c[0], 1.2);
+                return left < 2 ? clear : shade(c[0], 1.2);
+              }
+              if (side == Side.bottom) {
+                final middle = (x + 0.5 - w / 2).abs();
+                return middle > 0.6 ? clear : shade(c[0], 1.2);
+              }
+              if (side == Side.top) {
+                return shade(c[0], 0.98);
               }
               final middle = (x + 0.5 - w / 2).abs();
               if (middle > w / 2 - 1) return shade(c[0], 1.3);
@@ -857,7 +871,10 @@ final gearDesigns = [
               }
               if (side == Side.bottom) return clear;
               if (side == Side.top) return metal(c[1])(side, x, y, w, h);
-              return y > h * 0.45 ? clear : metal(c[1])(side, x, y, w, h);
+              const sw = 19;
+              return (sw - 1) / sw > 1.0 - taper
+                  ? clear
+                  : metal(c[1])(side, x, y, w, h);
             },
             detail: 2,
           ),
@@ -1100,7 +1117,9 @@ final gearDesigns = [
                       final end = math.min(y * 0.6, (h - 1 - y) * 1.6);
                       final flat = side == Side.front || side == Side.back;
                       if (flat && middle > end + 0.6) return clear;
-                      if (!flat && end < w / 2) return clear;
+                      if (!flat && end < (side == Side.top || side == Side.bottom ? double.infinity : ((wide * 2).round() - 1) / 2 - 0.6)) {
+                        return clear;
+                      }
                       final cut = x > w / 2 ? 0.86 : 1.18;
                       return shade(mix(c[1], c[0], y / h * 1.1), cut);
                     },
@@ -1180,15 +1199,28 @@ final gearDesigns = [
                     3.6,
                     0.5,
                     (side, x, y, w, h) {
-                      final dx = x + 0.5 - w / 2, dy = y + 0.5 - h / 2;
-                      final r = math.sqrt(dx * dx + dy * dy);
-                      if (r < 1.1) return shade(c[2], 1.2);
-                      if (r > w * 0.48) return clear;
-                      final tooth = (math.atan2(dy, dx) * 4 / math.pi)
-                          .round()
-                          .isEven;
-                      if (r > w * 0.36 && !tooth) return clear;
-                      return metal(c[0])(side, x, y, w, h);
+                      int? gearAt(int gx, int gy) {
+                        const gw = 7, gh = 7;
+                        final dx = gx + 0.5 - gw / 2, dy = gy + 0.5 - gh / 2;
+                        final r = math.sqrt(dx * dx + dy * dy);
+                        if (r < 1.1) return shade(c[2], 1.2);
+                        if (r > gw * 0.48) return null;
+                        final tooth = (math.atan2(dy, dx) * 4 / math.pi)
+                            .round()
+                            .isEven;
+                        if (r > gw * 0.36 && !tooth) return null;
+                        return metal(c[0])(Side.front, gx, gy, gw, gh);
+                      }
+
+                      final pixel = switch (side) {
+                        Side.front => gearAt(x, y),
+                        Side.back => gearAt(w - 1 - x, y),
+                        Side.top => gearAt(x, 0),
+                        Side.bottom => gearAt(x, 6),
+                        Side.right => gearAt(0, y),
+                        Side.left => gearAt(6, y),
+                      };
+                      return pixel ?? clear;
                     },
                     detail: 2,
                   ),
@@ -1210,13 +1242,20 @@ final gearDesigns = [
                       0.7,
                       (side, x, y, w, h) {
                         final mid = (x + 0.5 - w / 2).abs();
-                        if ((side == Side.front || side == Side.back) &&
-                            y < 3 &&
-                            mid > y * 0.6 + 0.5) {
-                          return clear;
+                        final bw = (wide * 2).round();
+                        if (side == Side.front || side == Side.back) {
+                          if (y < 3 && mid > y * 0.6 + 0.5) return clear;
+                        } else if (side == Side.top) {
+                          if (mid > 0.5) return clear;
+                        } else if (side == Side.left || side == Side.right) {
+                          if (y < 3 && (bw - 1) / 2 > y * 0.6 + 0.5) {
+                            return clear;
+                          }
                         }
-                        return mid < 0.7
-                            ? metal(c[1])(side, x, y, w, h)
+                        return side == Side.front || side == Side.back
+                            ? (mid < 0.7
+                                  ? metal(c[1])(side, x, y, w, h)
+                                  : metal(c[0])(side, x, y, w, h))
                             : metal(c[0])(side, x, y, w, h);
                       },
                       detail: 2,
@@ -1985,10 +2024,10 @@ final gearDesigns = [
       'sunset': [0xFFFFC2B0, 0xFFFFF0B8],
     },
     build: (s, c) {
-      Paint puff() => (side, x, y, w, h) {
+      Paint puff({bool round = false}) => (side, x, y, w, h) {
         final corner =
-            (x == 0 || x == w - 1) && (y == 0 || y == h - 1) && w > 3 && h > 3;
-        if (corner && around.contains(side)) return clear;
+            round && (x == 0 || x == w - 1) && (y == 0 || y == h - 1);
+        if (corner) return clear;
         return shade(c[0], side == Side.bottom ? 0.7 : 1.08 - y / h * 0.24);
       };
       return [
@@ -1998,7 +2037,7 @@ final gearDesigns = [
           waves: [wave(MotionAxis.py, 0.6, 3.8), wave(MotionAxis.px, 0.8, 7)],
           cubes: [
             s.box(-6.5, 38.6, -3, 13, 3.2, 6, puff()),
-            s.box(-4, 40.6, -3.6, 6.4, 3.6, 6.4, puff()),
+            s.box(-4, 40.6, -3.6, 6.4, 3.6, 6.4, puff(round: true)),
             s.box(1.2, 40.2, -2.4, 4.2, 2.8, 5, puff()),
             s.box(-7.8, 39, -1.8, 3, 2.2, 4, puff()),
           ],
@@ -2234,7 +2273,11 @@ final gearDesigns = [
                 1.3,
                 layered(
                   fur(c[2]),
-                  (side, x, y, w, h) => y == h - 1 && x.isOdd ? clear : null,
+                  (side, x, y, w, h) => switch (side) {
+                    Side.bottom => clear,
+                    Side.top => null,
+                    _ => y == h - 1 && x.isOdd ? clear : null,
+                  },
                 ),
                 detail: 2,
               ),

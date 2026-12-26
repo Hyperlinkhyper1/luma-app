@@ -32,6 +32,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Wardrobe {
 	public static final int WHEEL_SIZE = 8;
+	public static final float FACE_STEP = 0.5F;
 	private static final long LOOK_EVERY = 1000;
 
 	private static volatile Wardrobe current = new Wardrobe(List.of(), List.of());
@@ -71,21 +72,39 @@ public final class Wardrobe {
 		}).toList();
 	}
 
-	/** Puts something on, in place of what was there. Gloves that were on one hand stay on that one. */
+	/** Puts something on, in place of what was there. Gloves keep their hand and simple face items keep their height. */
 	public static void wear(Cosmetic cosmetic, String variant) {
 		Worn before = wornOn(cosmetic.slot);
-		wear(cosmetic, variant, before != null && before.cosmetic() == cosmetic ? before.hand() : null);
+		boolean same = before != null && before.cosmetic() == cosmetic;
+		wear(cosmetic, variant, same ? before.hand() : null, same ? before.offset() : 0);
 	}
 
 	/** Moves gloves from both hands to the right one, then to the left one and back. */
 	public static void nextHand(Worn gloves) {
 		Bone next = gloves.hand() == null ? Bone.RIGHT_ARM : gloves.hand() == Bone.RIGHT_ARM ? Bone.LEFT_ARM : null;
-		wear(gloves.cosmetic(), gloves.variant(), next);
+		wear(gloves.cosmetic(), gloves.variant(), next, 0);
 	}
 
-	private static void wear(Cosmetic cosmetic, String variant, @Nullable Bone hand) {
+	/** Moves a simple face item up or down along the head. */
+	public static void moveFace(Worn item, float by) {
+		if (!item.cosmetic().movable()) {
+			return;
+		}
+		float next = Math.round((item.offset() + by) * 100) / 100.0F;
+		wear(item.cosmetic(), item.variant(), item.hand(), item.cosmetic().clampOffset(next));
+	}
+
+	/** Puts a simple face item back at its default height. */
+	public static void resetFace(Worn item) {
+		if (!item.cosmetic().movable()) {
+			return;
+		}
+		wear(item.cosmetic(), item.variant(), item.hand(), 0);
+	}
+
+	private static void wear(Cosmetic cosmetic, String variant, @Nullable Bone hand, float offset) {
 		try {
-			Worn worn = Worn.of(cosmetic, variant, hand);
+			Worn worn = Worn.of(cosmetic, variant, hand, offset);
 			if (!ClientConfig.get().cosmetics) {
 				ClientConfig.get().cosmetics = true;
 				ClientConfig.save();

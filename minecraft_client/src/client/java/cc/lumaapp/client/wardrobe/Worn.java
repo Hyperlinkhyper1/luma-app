@@ -15,15 +15,16 @@ import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /** A cosmetic in the colors the player picked. {@code hand} is the only one gloves are on, null for both and for all else. */
-public record Worn(Cosmetic cosmetic, String variant, @Nullable Bone hand, Identifier texture, int[] texels) {
+public record Worn(Cosmetic cosmetic, String variant, @Nullable Bone hand, float offset, Identifier texture, int[] texels) {
 	private static final int PNG_WIDTH_AT = 16;
 
-	static Worn of(Cosmetic cosmetic, String wanted, @Nullable Bone hand) throws IOException {
+	static Worn of(Cosmetic cosmetic, String wanted, @Nullable Bone hand, float offset) throws IOException {
 		String variant = cosmetic.variantOr(wanted);
 		String file = "textures/cosmetics/" + cosmetic.id + "_" + variant + ".png";
 		try (InputStream in = Catalogue.open(file)) {
 			ByteBuffer header = ByteBuffer.wrap(in.readNBytes(PNG_WIDTH_AT + 8));
-			return new Worn(cosmetic, variant, hand, LumaClient.id(file), new int[] {header.getInt(PNG_WIDTH_AT), header.getInt(PNG_WIDTH_AT + 4)});
+			return new Worn(cosmetic, variant, hand, cosmetic.clampOffset(offset), LumaClient.id(file),
+				new int[] {header.getInt(PNG_WIDTH_AT), header.getInt(PNG_WIDTH_AT + 4)});
 		}
 	}
 
@@ -34,10 +35,21 @@ public record Worn(Cosmetic cosmetic, String variant, @Nullable Bone hand, Ident
 			JsonObject item = place.getValue().getAsJsonObject();
 			Cosmetic cosmetic = Catalogue.get().cosmetics.get(item.get("id").getAsString());
 			if (cosmetic != null && cosmetic.slot.id().equals(place.getKey())) {
-				worn.add(of(cosmetic, item.get("variant").getAsString(), handOf(cosmetic, item)));
+				worn.add(of(cosmetic, item.get("variant").getAsString(), handOf(cosmetic, item), offsetOf(cosmetic, item)));
 			}
 		}
 		return List.copyOf(worn);
+	}
+
+	private static float offsetOf(Cosmetic cosmetic, JsonObject item) {
+		if (!cosmetic.movable() || !item.has("offset")) {
+			return 0;
+		}
+		JsonElement value = item.get("offset");
+		if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
+			return 0;
+		}
+		return cosmetic.clampOffset(value.getAsFloat());
 	}
 
 	private static @Nullable Bone handOf(Cosmetic cosmetic, JsonObject item) {
@@ -63,6 +75,9 @@ public record Worn(Cosmetic cosmetic, String variant, @Nullable Bone hand, Ident
 		item.addProperty("variant", variant);
 		if (hand != null) {
 			item.addProperty("hand", hands());
+		}
+		if (cosmetic.movable() && offset != 0) {
+			item.addProperty("offset", offset);
 		}
 		return item;
 	}

@@ -1725,6 +1725,10 @@ class SyncService extends ChangeNotifier
       _approvedApi.buyWithLumina(item, price);
 
   @override
+  Future<Map<String, dynamic>> buyBundleWithLumina(String bundle, int price) =>
+      _approvedApi.buyBundleWithLumina(bundle, price);
+
+  @override
   Future<Map<String, dynamic>> minecraftCosmeticsPass() =>
       _approvedApi.minecraftCosmeticsPass();
 

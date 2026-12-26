@@ -829,6 +829,9 @@ class SyncApi {
   Future<Map<String, dynamic>> buyWithLumina(String item, int price) =>
       _postJson('/lumina/buy', {'item': item, 'price': price});
 
+  Future<Map<String, dynamic>> buyBundleWithLumina(String bundle, int price) =>
+      _postJson('/lumina/buy-bundle', {'bundle': bundle, 'price': price});
+
   /// A pass for the Luma Client in Minecraft, for seeing each other's outfits.
   Future<Map<String, dynamic>> minecraftCosmeticsPass() =>
       _postJson('/minecraft/cosmetics/pass', const {});

@@ -154,10 +154,19 @@ final class CosmeticPicture {
 
 	/** The picture as ARGB, {@link #WIDTH} by {@link #HEIGHT}. {@code texels} is the cosmetic's texture, also ARGB. */
 	static int[] of(Cosmetic cosmetic, int[] texels, int width, int height) {
+		return of(cosmetic, texels, width, height, 0);
+	}
+
+	static int[] of(Cosmetic cosmetic, int[] texels, int width, int height, float offset) {
 		Corners clothes = new Corners();
 		Motion still = new Motion(0, 6, 0, null);
+		Matrix4f start = new Matrix4f();
+		float shift = cosmetic.clampOffset(offset);
+		if (shift != 0) {
+			start.translate(0, shift, 0);
+		}
 		for (Cosmetic.Part part : cosmetic.parts) {
-			part.draw(new Matrix4f(), new Matrix3f(), clothes, new int[] {width, height}, 0, false, still, 0, 0);
+			part.draw(start, new Matrix3f(), clothes, new int[] {width, height}, 0, false, still, 0, 0);
 		}
 		View view = View.of(cosmetic.slot);
 		CosmeticPicture picture = new CosmeticPicture(cosmetic.slot == Slot.PET ? view.around(clothes.quads) : view);

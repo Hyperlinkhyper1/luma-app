@@ -45,8 +45,18 @@ final clothesDesigns = [
         return knit(base)(side, x, y, w, h);
       };
       Paint tail() => (side, x, y, w, h) {
-        if (y >= h - 2) {
+        if (side == Side.top) return striped(across: true)(side, x, y, w, h);
+        if (side == Side.bottom) {
           return x.isEven ? knit(c[1])(side, x, y, w, h) : clear;
+        }
+        if (y >= h - 2) {
+          final even = switch (side) {
+            Side.front => x.isEven,
+            Side.back => (w - 1 - x).isEven,
+            Side.right => true,
+            _ => false,
+          };
+          return even ? knit(c[1])(side, x, y, w, h) : clear;
         }
         return striped(across: true)(side, x, y, w, h);
       };
@@ -109,9 +119,15 @@ final clothesDesigns = [
                 2.5,
                 0.8, //
                 layered(cloth(c[0]), (side, x, y, w, h) {
-                  if (side != Side.front) return null;
-                  if (x < 2 && (y == 0 || y == h - 1)) return clear;
-                  return x < 2 ? shade(c[0], 0.75) : null;
+                  final edge = y == 0 || y == h - 1;
+                  if (side == Side.top || side == Side.bottom) {
+                    return x < 2 ? clear : null;
+                  }
+                  if (side == Side.right) return edge ? clear : null;
+                  if (side == Side.left) return null;
+                  final inner = side == Side.front ? x < 2 : w - 1 - x < 2;
+                  if (inner && edge) return clear;
+                  return inner && side == Side.front ? shade(c[0], 0.75) : null;
                 }),
                 detail: 2,
               ),
@@ -336,8 +352,12 @@ final clothesDesigns = [
                     if (y == 3 && (x % 3 == 1)) return shade(c[1], 0.9);
                     return cloth(c[0])(side, x, y, w, h);
                   }
-                  if (side == Side.bottom || side == Side.left || side == Side.right) {
-                    return clear;
+                  if (side == Side.bottom ||
+                      side == Side.left ||
+                      side == Side.right) {
+                    return side == Side.bottom || y > 0
+                        ? clear
+                        : shade(c[0], 0.92);
                   }
                   return shade(c[0], 0.92);
                 },
@@ -420,8 +440,15 @@ final clothesDesigns = [
               3.6,
               0.7, //
               layered(cloth(shade(c[0], 0.95)), (side, x, y, w, h) {
-                if (side != Side.front) return null;
+                if (side == Side.top) {
+                  return x == 0 || x == w - 1 ? clear : null;
+                }
+                if (side == Side.left || side == Side.right) {
+                  return y == 0 ? clear : null;
+                }
+                if (side == Side.bottom) return null;
                 if (y == 0 && (x == 0 || x == w - 1)) return clear;
+                if (side != Side.front) return null;
                 return y == 0 || x == 0 || x == w - 1
                     ? shade(c[0], 0.74)
                     : null;
@@ -1820,11 +1847,14 @@ final clothesDesigns = [
               0.7,
               (side, x, y, w, h) {
                 final tip = h - 1 - y;
-                if (tip < 2 &&
-                    (side == Side.front || side == Side.back) &&
-                    x == w - 1) {
-                  return clear;
-                }
+                final cut = switch (side) {
+                  Side.front => tip < 2 && x == w - 1,
+                  Side.back => tip < 2 && x == 0,
+                  Side.left => tip < 2,
+                  Side.bottom => x == w - 1,
+                  _ => false,
+                };
+                if (cut) return clear;
                 return shade(c[0], 0.85 + y / h * 0.6);
               },
               detail: 2,

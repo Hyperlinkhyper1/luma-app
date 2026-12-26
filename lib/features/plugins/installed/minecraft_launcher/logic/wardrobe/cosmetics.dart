@@ -239,6 +239,7 @@ class Cosmetic {
     this.translucent = false,
     this.frames = 1,
     this.frameTime = 0,
+    this.shift,
   });
 
   factory Cosmetic.fromJson(Map<String, dynamic> json) => Cosmetic(
@@ -256,6 +257,10 @@ class Cosmetic {
     translucent: json['translucent'] == true,
     frames: (json['frames'] as num? ?? 1).toInt(),
     frameTime: (json['frameTime'] as num? ?? 0).toDouble(),
+    shift: switch (json['shift']) {
+      [final num min, final num max] => (min.toDouble(), max.toDouble()),
+      _ => null,
+    },
   );
 
   final String id;
@@ -273,6 +278,18 @@ class Cosmetic {
   /// in turn, [frameTime] seconds each. The boxes are laid out on the first.
   final int frames;
   final double frameTime;
+
+  /// How far down and up a simple face item can move, in head pixels.
+  final (double, double)? shift;
+
+  bool get movable => shift != null;
+
+  double clampOffset(double offset) {
+    final range = shift;
+    if (range == null || !offset.isFinite) return 0;
+    final clamped = offset.clamp(range.$1, range.$2).toDouble();
+    return clamped == 0 ? 0 : clamped;
+  }
 
   bool get animated => frames > 1 || parts.any((p) => p.moves);
 
@@ -296,6 +313,7 @@ class Cosmetic {
     'name': names,
     if (translucent) 'translucent': true,
     if (frames > 1) ...{'frames': frames, 'frameTime': frameTime},
+    if (shift case (final min, final max)) 'shift': [min, max],
     'variants': [for (final variant in variants) variant.toJson()],
     'parts': [for (final part in parts) part.toJson()],
   };

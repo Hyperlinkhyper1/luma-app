@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'lumina_bundles.dart';
 import 'lumina_prices.dart';
 import 'util.dart';
 
+export 'lumina_bundles.dart';
 export 'lumina_prices.dart';
 
 /// Lumina each plan gets at the start of every month. Mirrors
@@ -189,6 +191,39 @@ class LuminaStore {
         if (result == LuminaBuyResult.bought) {
           wallet.balance -= price;
           wallet.owned[itemId] = price;
+        }
+        if (settled || result == LuminaBuyResult.bought) await _save();
+        return result;
+      });
+
+  /// Buys every unowned item in [bundleId] together at the discounted bundle
+  /// price. Owning items already lowers the remaining price proportionally.
+  Future<LuminaBuyResult> buyBundle(
+          String userId, String planId, String bundleId, int expectedPrice) =>
+      _lock.synchronized(() async {
+        final bundle = luminaBundleById(bundleId);
+        if (bundle == null) return LuminaBuyResult.unknownItem;
+        final settled = _settle(userId, planId);
+        final wallet = _wallets[userId]!;
+        final pricing = luminaBundlePricing(bundle, wallet.owned.keys);
+        final price = pricing.bundlePrice;
+        final result = pricing.allOwned
+            ? LuminaBuyResult.alreadyOwned
+            : price != expectedPrice
+                ? LuminaBuyResult.priceChanged
+                : wallet.balance < price
+                    ? LuminaBuyResult.tooLittle
+                    : LuminaBuyResult.bought;
+        if (result == LuminaBuyResult.bought) {
+          wallet.balance -= price;
+          for (final item in bundle.items) {
+            if (!wallet.owned.containsKey(item.id)) {
+              final itemPrice = kLuminaPrices[item.id] ?? 0;
+              wallet.owned[item.id] = pricing.remainingOriginalPrice > 0
+                  ? (itemPrice * price / pricing.remainingOriginalPrice).round()
+                  : 0;
+            }
+          }
         }
         if (settled || result == LuminaBuyResult.bought) await _save();
         return result;

@@ -50600,7 +50600,68 @@ class LEn extends L {
       'Add a skin file, or copy the one another player wears.';
 
   @override
+  String get mcWardrobeFeatured => 'Featured';
+
+  @override
   String get mcWardrobeCosmetics => 'Clothing';
+
+  @override
+  String get mcFeaturedTopBundles => 'Top Bundles';
+
+  @override
+  String get mcFeaturedMoreBundles => 'More Bundles';
+
+  @override
+  String get mcFeaturedPopularEmotes => 'Popular Emotes';
+
+  @override
+  String get mcFeaturedPopularCosmetics => 'Popular Clothing';
+
+  @override
+  String mcBundleSave(String amount) {
+    return 'SAVE $amount';
+  }
+
+  @override
+  String get mcBundleBuySeparately => 'Buy separately';
+
+  @override
+  String get mcBundleBuy => 'Buy bundle';
+
+  @override
+  String get mcBundleBuyRemaining => 'Buy rest';
+
+  @override
+  String get mcBundleWearAll => 'Wear all';
+
+  @override
+  String get mcBundleOwned => 'Owned';
+
+  @override
+  String mcBundleItemCount(int owned, int total) {
+    return '$owned/$total owned';
+  }
+
+  @override
+  String get mcBundleBuyWhat =>
+      'Unlocks all remaining items in this bundle for good, in every colour.';
+
+  @override
+  String mcBundleBought(String name) {
+    return '$name is yours.';
+  }
+
+  @override
+  String get mcBundleFrostWarden => 'Frost Warden Bundle';
+
+  @override
+  String get mcBundleCrimsonKnight => 'Crimson Knight Bundle';
+
+  @override
+  String get mcBundleStarlight => 'Celestial Starlight Bundle';
+
+  @override
+  String get mcBundleWoodlandSpirit => 'Woodland Spirit Bundle';
 
   @override
   String get mcWardrobeEmotes => 'Emotes';
@@ -50622,6 +50683,15 @@ class LEn extends L {
 
   @override
   String get mcWardrobeLeftHand => 'Left hand';
+
+  @override
+  String get mcWardrobeMoveUp => 'Move up';
+
+  @override
+  String get mcWardrobeMoveDown => 'Move down';
+
+  @override
+  String get mcWardrobeResetPosition => 'Reset position';
 
   @override
   String get mcWardrobeTakeAllOff => 'Take everything off';
@@ -52153,4 +52223,34 @@ class LEn extends L {
 
   @override
   String get chessErrorEngineFailed => 'The chess engine stopped. Try again.';
+
+  @override
+  String get mcOptimizeTitle => 'Recommended for optimization';
+
+  @override
+  String mcOptimizeSubtitle(String loader, String version) {
+    return 'Compatible with $loader $version and your mods';
+  }
+
+  @override
+  String get mcOptimizeQuickAdd => 'Add';
+
+  @override
+  String mcOptimizeAddAll(int count) {
+    return 'Add all ($count)';
+  }
+
+  @override
+  String get mcOptimizeAddingAll => 'Adding…';
+
+  @override
+  String mcOptimizeWithDeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count dependencies',
+      one: '+1 dependency',
+    );
+    return '$_temp0';
+  }
 }

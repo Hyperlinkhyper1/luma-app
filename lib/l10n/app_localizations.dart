@@ -83173,11 +83173,119 @@ abstract class L {
   /// **'Add a skin file, or copy the one another player wears.'**
   String get mcSkinNoneSavedHint;
 
+  /// No description provided for @mcWardrobeFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get mcWardrobeFeatured;
+
   /// No description provided for @mcWardrobeCosmetics.
   ///
   /// In en, this message translates to:
   /// **'Clothing'**
   String get mcWardrobeCosmetics;
+
+  /// No description provided for @mcFeaturedTopBundles.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Bundles'**
+  String get mcFeaturedTopBundles;
+
+  /// No description provided for @mcFeaturedMoreBundles.
+  ///
+  /// In en, this message translates to:
+  /// **'More Bundles'**
+  String get mcFeaturedMoreBundles;
+
+  /// No description provided for @mcFeaturedPopularEmotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Emotes'**
+  String get mcFeaturedPopularEmotes;
+
+  /// No description provided for @mcFeaturedPopularCosmetics.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Clothing'**
+  String get mcFeaturedPopularCosmetics;
+
+  /// No description provided for @mcBundleSave.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVE {amount}'**
+  String mcBundleSave(String amount);
+
+  /// No description provided for @mcBundleBuySeparately.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy separately'**
+  String get mcBundleBuySeparately;
+
+  /// No description provided for @mcBundleBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy bundle'**
+  String get mcBundleBuy;
+
+  /// No description provided for @mcBundleBuyRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy rest'**
+  String get mcBundleBuyRemaining;
+
+  /// No description provided for @mcBundleWearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear all'**
+  String get mcBundleWearAll;
+
+  /// No description provided for @mcBundleOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Owned'**
+  String get mcBundleOwned;
+
+  /// No description provided for @mcBundleItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{owned}/{total} owned'**
+  String mcBundleItemCount(int owned, int total);
+
+  /// No description provided for @mcBundleBuyWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocks all remaining items in this bundle for good, in every colour.'**
+  String get mcBundleBuyWhat;
+
+  /// No description provided for @mcBundleBought.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is yours.'**
+  String mcBundleBought(String name);
+
+  /// No description provided for @mcBundleFrostWarden.
+  ///
+  /// In en, this message translates to:
+  /// **'Frost Warden Bundle'**
+  String get mcBundleFrostWarden;
+
+  /// No description provided for @mcBundleCrimsonKnight.
+  ///
+  /// In en, this message translates to:
+  /// **'Crimson Knight Bundle'**
+  String get mcBundleCrimsonKnight;
+
+  /// No description provided for @mcBundleStarlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Celestial Starlight Bundle'**
+  String get mcBundleStarlight;
+
+  /// No description provided for @mcBundleWoodlandSpirit.
+  ///
+  /// In en, this message translates to:
+  /// **'Woodland Spirit Bundle'**
+  String get mcBundleWoodlandSpirit;
 
   /// No description provided for @mcWardrobeEmotes.
   ///
@@ -83220,6 +83328,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Left hand'**
   String get mcWardrobeLeftHand;
+
+  /// No description provided for @mcWardrobeMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mcWardrobeMoveUp;
+
+  /// No description provided for @mcWardrobeMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get mcWardrobeMoveDown;
+
+  /// No description provided for @mcWardrobeResetPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset position'**
+  String get mcWardrobeResetPosition;
 
   /// No description provided for @mcWardrobeTakeAllOff.
   ///
@@ -85770,6 +85896,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The chess engine stopped. Try again.'**
   String get chessErrorEngineFailed;
+
+  /// No description provided for @mcOptimizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for optimization'**
+  String get mcOptimizeTitle;
+
+  /// No description provided for @mcOptimizeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatible with {loader} {version} and your mods'**
+  String mcOptimizeSubtitle(String loader, String version);
+
+  /// No description provided for @mcOptimizeQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get mcOptimizeQuickAdd;
+
+  /// No description provided for @mcOptimizeAddAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Add all ({count})'**
+  String mcOptimizeAddAll(int count);
+
+  /// No description provided for @mcOptimizeAddingAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding…'**
+  String get mcOptimizeAddingAll;
+
+  /// No description provided for @mcOptimizeWithDeps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{+1 dependency} other{+{count} dependencies}}'**
+  String mcOptimizeWithDeps(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

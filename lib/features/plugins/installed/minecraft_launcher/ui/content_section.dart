@@ -12,6 +12,7 @@ import '../logic/content_categories.dart';
 import '../logic/content_folder.dart';
 import '../logic/mod_icon_extractor.dart';
 import '../logic/mod_installer.dart';
+import '../logic/optimization_recommendations.dart';
 import '../minecraft_launcher_repository.dart';
 import 'browse_content_tab.dart';
 import 'content_category_dialog.dart';
@@ -19,6 +20,7 @@ import 'instance_actions.dart';
 import 'launcher_kit.dart';
 import 'mod_updates_dialog.dart';
 import 'modrinth_ui.dart';
+import 'optimization_recommendations_card.dart';
 
 /// An instance's mods, resource packs and shaders: searchable, filtered by
 /// kind, grouped in the user's own categories, switched on and off one by one
@@ -31,6 +33,7 @@ class ContentSection extends StatefulWidget {
     required this.repository,
     this.fixedKind,
     this.canAdd = true,
+    this.recommender,
   });
   final McInstance instance;
   final MinecraftLauncherRepository repository;
@@ -38,6 +41,7 @@ class ContentSection extends StatefulWidget {
 
   /// Off for content that luma lists but doesn't put there itself.
   final bool canAdd;
+  final OptimizationModRecommender? recommender;
 
   @override
   State<ContentSection> createState() => _ContentSectionState();
@@ -47,6 +51,7 @@ class _ContentSectionState extends State<ContentSection> {
   late final Stream<List<McInstalledMod>> _content = widget.repository
       .watchInstalledContent(widget.instance.id);
   final _search = TextEditingController();
+  final _recommendationsKey = GlobalKey();
 
   /// The folded categories of every list, so they are still folded after a
   /// look at another tab.
@@ -278,11 +283,24 @@ class _ContentSectionState extends State<ContentSection> {
         ],
       ],
     );
+    final showOptimization =
+        fixed == 'mod' &&
+        widget.canAdd &&
+        widget.instance.loader.toLowerCase() != 'vanilla';
     if (content.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Align(alignment: Alignment.centerRight, child: buttons),
+          if (showOptimization)
+            OptimizationRecommendationsCard(
+              key: _recommendationsKey,
+              instance: widget.instance,
+              repository: widget.repository,
+              installed: allContent,
+              recommender: widget.recommender,
+              margin: const EdgeInsets.only(top: 14),
+            ),
           const SizedBox(height: 40),
           LumaEmptyState(
             icon: Icons.extension_off_rounded,
@@ -402,6 +420,15 @@ class _ContentSectionState extends State<ContentSection> {
           ],
         ),
         const SizedBox(height: 10),
+        if (showOptimization && needle.isEmpty)
+          OptimizationRecommendationsCard(
+            key: _recommendationsKey,
+            instance: widget.instance,
+            repository: widget.repository,
+            installed: allContent,
+            recommender: widget.recommender,
+            margin: const EdgeInsets.only(bottom: 10),
+          ),
         if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 40),

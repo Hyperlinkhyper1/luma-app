@@ -172,6 +172,12 @@ final finds = [
             ),
             s.box(-4.2, 24.4, 3.9, 8.4, 6.8, 0.9, (side, x, y, w, h) {
               final from = x < w / 2 ? x : w - 1 - x;
+              if (side == Side.top) {
+                return from == 0 ? clear : hide(3)(side, x, y, w, h);
+              }
+              if (side == Side.bottom) {
+                return from <= 1 ? clear : hide(3)(side, x, y, w, h);
+              }
               if (from == 0 && (y == 0 || y >= h - 3)) return clear;
               if (from == 1 && y == h - 1) return clear;
               return hide(3)(side, x, y, w, h);
@@ -268,8 +274,15 @@ final finds = [
               cubes: [
                 s.box(0.4, 21.5, 2.7, 3, 2.6, 0.7, (side, x, y, w, h) {
                   final edge = y == 0 || y == h - 1;
-                  if (side == Side.front && x < 2 && edge) return clear;
-                  return shade(c[0], x < 2 ? 0.8 : 1.12 - y * 0.04);
+                  if (side == Side.top || side == Side.bottom) {
+                    if (x < 2) return clear;
+                  } else if (side == Side.right) {
+                    if (edge) return clear;
+                  } else if (side == Side.front || side == Side.back) {
+                    final inner = side == Side.front ? x < 2 : w - 1 - x < 2;
+                    if (inner && edge) return clear;
+                  }
+                  return shade(c[0], x < 2 && side != Side.back ? 0.8 : 1.12 - y * 0.04);
                 }, detail: 2),
               ],
             ),
@@ -681,10 +694,22 @@ final finds = [
               4.64,
               1.6,
               5.2,
-              (side, x, y, w, h) =>
-                  y == 0 && x % 3 == 0 && around.contains(side)
-                  ? clear
-                  : fur(shade(c[0], 1.16), seed: 8)(side, x, y, w, h),
+              (side, x, y, w, h) {
+                const cw = 8, cd = 9;
+                bool notchAt(Side s, int tx) => girth(s, tx, cw, cd) % 3 == 0;
+                final notch = switch (side) {
+                  Side.top =>
+                    (y == h - 1 && notchAt(Side.front, x)) ||
+                        (y == 0 && notchAt(Side.back, w - 1 - x)) ||
+                        (x == 0 && notchAt(Side.right, y)) ||
+                        (x == w - 1 && notchAt(Side.left, h - 1 - y)),
+                  Side.bottom => false,
+                  _ => y == 0 && notchAt(side, x),
+                };
+                return notch
+                    ? clear
+                    : fur(shade(c[0], 1.16), seed: 8)(side, x, y, w, h);
+              },
               detail: 1.8,
             ),
             // The bill, a little open.

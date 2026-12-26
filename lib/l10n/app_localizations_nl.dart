@@ -50969,7 +50969,68 @@ class LNl extends L {
       'Voeg een skinbestand toe, of neem die van een andere speler over.';
 
   @override
+  String get mcWardrobeFeatured => 'Uitgelicht';
+
+  @override
   String get mcWardrobeCosmetics => 'Kleding';
+
+  @override
+  String get mcFeaturedTopBundles => 'Topbundels';
+
+  @override
+  String get mcFeaturedMoreBundles => 'Meer bundels';
+
+  @override
+  String get mcFeaturedPopularEmotes => 'Populaire emotes';
+
+  @override
+  String get mcFeaturedPopularCosmetics => 'Populaire kleding';
+
+  @override
+  String mcBundleSave(String amount) {
+    return 'BESPAAR $amount';
+  }
+
+  @override
+  String get mcBundleBuySeparately => 'Los kopen';
+
+  @override
+  String get mcBundleBuy => 'Koop bundel';
+
+  @override
+  String get mcBundleBuyRemaining => 'Koop rest';
+
+  @override
+  String get mcBundleWearAll => 'Alles aantrekken';
+
+  @override
+  String get mcBundleOwned => 'In bezit';
+
+  @override
+  String mcBundleItemCount(int owned, int total) {
+    return '$owned/$total in bezit';
+  }
+
+  @override
+  String get mcBundleBuyWhat =>
+      'Ontgrendelt alle resterende items in deze bundel voor altijd, in elke kleur.';
+
+  @override
+  String mcBundleBought(String name) {
+    return '$name is van jou.';
+  }
+
+  @override
+  String get mcBundleFrostWarden => 'IJswachter-bundel';
+
+  @override
+  String get mcBundleCrimsonKnight => 'Karmozijnen Ridder-bundel';
+
+  @override
+  String get mcBundleStarlight => 'Sterrenlicht-bundel';
+
+  @override
+  String get mcBundleWoodlandSpirit => 'Woudgeest-bundel';
 
   @override
   String get mcWardrobeEmotes => 'Emotes';
@@ -50991,6 +51052,15 @@ class LNl extends L {
 
   @override
   String get mcWardrobeLeftHand => 'Linkerhand';
+
+  @override
+  String get mcWardrobeMoveUp => 'Omhoog';
+
+  @override
+  String get mcWardrobeMoveDown => 'Omlaag';
+
+  @override
+  String get mcWardrobeResetPosition => 'Positie herstellen';
 
   @override
   String get mcWardrobeTakeAllOff => 'Alles uittrekken';
@@ -52530,4 +52600,34 @@ class LNl extends L {
   @override
   String get chessErrorEngineFailed =>
       'De schaakengine is gestopt. Probeer het opnieuw.';
+
+  @override
+  String get mcOptimizeTitle => 'Aanbevolen voor optimalisatie';
+
+  @override
+  String mcOptimizeSubtitle(String loader, String version) {
+    return 'Compatibel met $loader $version en je mods';
+  }
+
+  @override
+  String get mcOptimizeQuickAdd => 'Toevoegen';
+
+  @override
+  String mcOptimizeAddAll(int count) {
+    return 'Alles toevoegen ($count)';
+  }
+
+  @override
+  String get mcOptimizeAddingAll => 'Toevoegen…';
+
+  @override
+  String mcOptimizeWithDeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count afhankelijkheden',
+      one: '+1 afhankelijkheid',
+    );
+    return '$_temp0';
+  }
 }

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/account/plan.dart';
 import 'package:luma/l10n/app_localizations.dart';
+import 'package:luma/lumina/lumina_bundles.dart';
 import 'package:luma/lumina/lumina_dialogs.dart';
 import 'package:luma/lumina/lumina_prices.dart';
 import 'package:luma/lumina/lumina_repository.dart';
@@ -44,6 +45,15 @@ void main() {
       expect(
         read('lib/lumina/lumina_prices.dart'),
         read('server/lib/lumina_prices.dart'),
+      );
+    });
+
+    test('every bundle', () {
+      String read(String path) =>
+          File(path).readAsStringSync().replaceAll('\r\n', '\n');
+      expect(
+        read('lib/lumina/lumina_bundles.dart'),
+        read('server/lib/lumina_bundles.dart'),
       );
     });
 
@@ -105,7 +115,88 @@ void main() {
     }
   });
 
+  test('every bundle uses valid items, distinct slots, and saves Lumina', () {
+    final catalogue =
+        jsonDecode(
+              File(
+                'assets/minecraft_cosmetics/catalogue.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final byId = {
+      for (final item in catalogue['cosmetics'] as List)
+        item['id'] as String: item as Map<String, dynamic>,
+    };
+    final bundleIds = kLuminaBundles.map((b) => b.id).toSet();
+    expect(bundleIds, hasLength(kLuminaBundles.length));
+    for (final bundle in kLuminaBundles) {
+      final slots = <String>{};
+      final items = <String>{};
+      for (final item in bundle.items) {
+        expect(byId, contains(item.id), reason: '${bundle.id}/${item.id}');
+        expect(items.add(item.id), isTrue, reason: 'duplicate ${item.id}');
+        final cosmetic = byId[item.id]!;
+        final slot = cosmetic['slot'] as String;
+        expect(
+          slots.add(slot),
+          isTrue,
+          reason: '${bundle.id} has duplicate slot $slot',
+        );
+        final variants = {
+          for (final v in cosmetic['variants'] as List) v['id'] as String,
+        };
+        if (item.variant.isNotEmpty) {
+          expect(
+            variants,
+            contains(item.variant),
+            reason: '${bundle.id}/${item.id} variant ${item.variant}',
+          );
+        }
+      }
+      final full = luminaBundlePricing(bundle, const <String>{});
+      expect(full.bundlePrice, bundle.price);
+      expect(full.bundlePrice, lessThan(full.fullOriginalPrice));
+      expect(full.savings, greaterThan(0));
+      final partial = luminaBundlePricing(bundle, {bundle.items.first.id});
+      expect(partial.ownedCount, 1);
+      expect(partial.bundlePrice, lessThan(full.bundlePrice));
+      expect(partial.bundlePrice, greaterThan(0));
+      expect(partial.savings, greaterThan(0));
+      final done = luminaBundlePricing(bundle, items);
+      expect(done.allOwned, isTrue);
+      expect(done.bundlePrice, 0);
+    }
+  });
+
   group('LuminaRepository', () {
+    test('buys a bundle after buying one item separately', () async {
+      final account = FakeLuminaAccount(balance: 4000);
+      final lumina = open(account);
+      await lumina.refresh();
+      final bundle = kLuminaBundles.first;
+      final firstItem = bundle.items.first.id;
+      final fullPrice = lumina.bundlePricing(bundle).bundlePrice;
+      expect(
+        await lumina.buy(firstItem, lumina.priceOf(firstItem)!),
+        LuminaPurchase.bought,
+      );
+      final restPricing = lumina.bundlePricing(bundle);
+      expect(restPricing.ownedCount, 1);
+      expect(restPricing.bundlePrice, lessThan(fullPrice));
+      expect(
+        await lumina.buyBundle(bundle, restPricing.bundlePrice),
+        LuminaPurchase.bought,
+      );
+      expect(lumina.bundlePricing(bundle).allOwned, isTrue);
+      for (final item in bundle.items) {
+        expect(lumina.owns(item.id), isTrue);
+      }
+      expect(
+        account.balance,
+        4000 - kLuminaPrices[firstItem]! - restPricing.bundlePrice,
+      );
+    });
+
     test('buys, and remembers it without the server', () async {
       final account = FakeLuminaAccount();
       final lumina = open(account);

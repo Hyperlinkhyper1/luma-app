@@ -26,6 +26,7 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/a
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/cosmetics_view.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/wardrobe/wardrobe_page.dart';
 import 'package:luma/l10n/app_localizations.dart';
+import 'package:luma/lumina/lumina_bundles.dart';
 import 'package:luma/lumina/lumina_prices.dart';
 import 'package:luma/lumina/lumina_repository.dart';
 import 'package:luma/lumina/lumina_scope.dart';
@@ -184,6 +185,34 @@ void main() {
       ).readAsStringSync();
       for (final slot in CosmeticSlot.values) {
         expect(server, contains("  '${slot.name}',"), reason: slot.name);
+      }
+    });
+
+    test('marks only simple face items as movable', () {
+      const movableFace = {
+        'round_glasses',
+        'pixel_shades',
+        'visor',
+        'moustache',
+        'monocle',
+        'aviator_goggles',
+      };
+      const fixedFace = {'kitsune_mask', 'raven_mask', 'half_void'};
+      expect(
+        cosmetics
+            .where((c) => c.slot == CosmeticSlot.face)
+            .map((c) => c.id)
+            .toSet(),
+        {...movableFace, ...fixedFace},
+      );
+      expect(
+        cosmetics.where((c) => c.movable).map((c) => c.id).toSet(),
+        movableFace,
+      );
+      for (final cosmetic in cosmetics.where((c) => c.movable)) {
+        final (min, max) = cosmetic.shift!;
+        expect(min, lessThan(0), reason: cosmetic.id);
+        expect(max, greaterThan(0), reason: cosmetic.id);
       }
     });
 
@@ -388,6 +417,74 @@ void main() {
       final one = WornCosmetic(gloves, texture, hand: GloveHand.left).parts;
       expect(both.map((p) => p.bone), contains(AvatarBone.rightArm));
       expect(one.map((p) => p.bone).toSet(), {AvatarBone.leftArm});
+    });
+
+    test('remember face item height and ignore it on fixed items', () async {
+      final glasses = cosmetics.firstWhere((c) => c.id == 'round_glasses');
+      final mask = cosmetics.firstWhere((c) => c.id == 'kitsune_mask');
+      final halfVoid = cosmetics.firstWhere((c) => c.id == 'half_void');
+      final raven = cosmetics.firstWhere((c) => c.id == 'raven_mask');
+      final store = WardrobeStore()
+        ..wear(glasses, 'gold', offset: 99)
+        ..wear(hat, '', offset: 1.5);
+      await store.saved;
+      final saved = jsonDecode((await WardrobeStore.file()).readAsStringSync());
+      expect(saved['outfits'][0]['worn']['face'], {
+        'id': 'round_glasses',
+        'variant': 'gold',
+        'offset': glasses.shift!.$2,
+      });
+      expect(saved['outfits'][0]['worn']['hat']['offset'], isNull);
+
+      final loaded = (await WardrobeStore().load()).active.worn;
+      expect(loaded[CosmeticSlot.face]!.offset, glasses.shift!.$2);
+      expect(loaded[CosmeticSlot.hat]!.offset, 0);
+
+      final texture = AvatarTexture(1, 1, Uint32List(1));
+      double topY(Cosmetic cosmetic, double offset) => AvatarModel(
+        skin: McSkin(),
+        slim: false,
+        worn: [WornCosmetic(cosmetic, texture, offset: offset)],
+      )
+          .faces(AvatarPose({AvatarBone.head: const BonePose(rx: 25)}))
+          .where((f) => f.texture == texture)
+          .map((f) => f.origin.y)
+          .reduce(math.max);
+      final base = AvatarModel(
+        skin: McSkin(),
+        slim: false,
+        worn: [WornCosmetic(glasses, texture)],
+      )
+          .faces(AvatarPose({AvatarBone.head: const BonePose(rx: 25)}))
+          .where((f) => f.texture == texture)
+          .map((f) => f.origin.y)
+          .first;
+      final shifted = AvatarModel(
+        skin: McSkin(),
+        slim: false,
+        worn: [WornCosmetic(glasses, texture, offset: 1.5)],
+      )
+          .faces(AvatarPose({AvatarBone.head: const BonePose(rx: 25)}))
+          .where((f) => f.texture == texture)
+          .map((f) => f.origin.y)
+          .first;
+      final headUp = AvatarPose({
+        AvatarBone.head: const BonePose(rx: 25),
+      }).matrices()[AvatarBone.head]!.direction(const Vec3(0, 1, 0)).y;
+      expect(shifted - base, closeTo(1.5 * headUp, 1e-6));
+
+      for (final fixed in [mask, raven, halfVoid]) {
+        expect(topY(fixed, 2), closeTo(topY(fixed, 0), 1e-6), reason: fixed.id);
+        store.wear(fixed, '', offset: 2);
+        expect(store.value.active.worn[CosmeticSlot.face]!.offset, 0);
+      }
+
+      store.wear(glasses, 'gold', offset: 0);
+      await store.saved;
+      final resetJson = jsonDecode(
+        (await WardrobeStore.file()).readAsStringSync(),
+      );
+      expect(resetJson['outfits'][0]['worn']['face']['offset'], isNull);
     });
 
     test('come back after a restart', () async {
@@ -666,6 +763,61 @@ void main() {
     Finder inside(String id, Finder what) =>
         find.descendant(of: find.byKey(ValueKey(id)), matching: what);
 
+    testWidgets('shows featured bundles and buys items separately', (
+      tester,
+    ) async {
+      account.owned.clear();
+      account.balance = 4000;
+      await open(tester, tab: WardrobeTab.featured, size: const Size(1600, 1000));
+      expect(find.text('Top Bundles'), findsOneWidget);
+      expect(find.text('Frost Warden Bundle'), findsOneWidget);
+      expect(find.text('Crimson Knight Bundle'), findsOneWidget);
+      expect(find.text('Buy separately'), findsWidgets);
+
+      final bundle = kLuminaBundles.first;
+      final single = bundle.items.first.id;
+      final singlePrice = kLuminaPrices[single]!;
+      final fullBundlePrice = luminaBundlePricing(
+        bundle,
+        const <String>{},
+      ).bundlePrice;
+
+      // Tap the bundle hero to try the whole bundle on the stand.
+      await tester.tap(
+        inside('bundle_${bundle.id}', find.text('Frost Warden Bundle')),
+      );
+      await settle(tester);
+      expect(find.text('Trying on: Frost Warden Bundle'), findsOneWidget);
+
+      // Buy one item separately from the side panel.
+      await tester.tap(find.byKey(ValueKey('bundle_${bundle.id}_item_$single')));
+      await settle(tester);
+      await tester.tap(find.text('Buy for $singlePrice'));
+      await settle(tester);
+      await settle(tester);
+      expect(account.owned, {single});
+      expect(account.balance, 4000 - singlePrice);
+
+      // Remaining bundle price is now lower.
+      final restPrice = luminaBundlePricing(
+        bundle,
+        account.owned,
+      ).bundlePrice;
+      expect(restPrice, lessThan(fullBundlePrice));
+      await tester.tap(
+        inside('bundle_${bundle.id}', find.text('Buy rest')),
+      );
+      await settle(tester);
+      await tester.tap(find.textContaining('Buy for '));
+      await settle(tester);
+      await settle(tester);
+      for (final item in bundle.items) {
+        expect(account.owned, contains(item.id));
+        expect(store.value.active.worn.values.any((w) => w.id == item.id), isTrue);
+      }
+      await close(tester);
+    });
+
     testWidgets('puts on, recolours and takes off', (tester) async {
       await open(tester);
       final hat = catalogue.cosmetics.first;
@@ -734,6 +886,109 @@ void main() {
       await tester.tap(inside(gloves.id, find.byTooltip('Both hands')));
       await settle(tester);
       expect(store.value.active.worn[gloves.slot]!.hand, isNull);
+      await close(tester);
+    });
+
+    testWidgets('moves simple face items up and down only when purchased', (
+      tester,
+    ) async {
+      account.owned
+        ..clear()
+        ..addAll(['kitsune_mask', 'raven_mask', 'half_void']);
+      account.balance = 1000;
+      await open(tester);
+      await tester.tap(find.text('Face').first);
+      await settle(tester);
+
+      final glasses = catalogue.cosmetic('round_glasses')!;
+      // Unowned simple face items and owned full/half-face items cannot move.
+      for (final id in [
+        'round_glasses',
+        'pixel_shades',
+        'kitsune_mask',
+        'raven_mask',
+        'half_void',
+      ]) {
+        expect(
+          inside(id, find.byTooltip('Move up')),
+          findsNothing,
+          reason: id,
+        );
+        expect(
+          inside(id, find.byTooltip('Move down')),
+          findsNothing,
+          reason: id,
+        );
+      }
+
+      // Buy round_glasses; now its height adjuster appears.
+      final price = kLuminaPrices['round_glasses']!;
+      await tester.tap(inside('round_glasses', find.text('$price')));
+      await settle(tester);
+      await tester.tap(find.text('Buy for $price'));
+      await settle(tester);
+      await settle(tester);
+
+      expect(inside('round_glasses', find.byTooltip('Move up')), findsOneWidget);
+      expect(inside('pixel_shades', find.byTooltip('Move up')), findsNothing);
+      for (final id in ['kitsune_mask', 'raven_mask', 'half_void']) {
+        expect(inside(id, find.byTooltip('Move up')), findsNothing, reason: id);
+      }
+
+      double picturedOffset() => tester
+          .widget<CosmeticPicture>(
+            inside('round_glasses', find.byType(CosmeticPicture)),
+          )
+          .offset;
+
+      await tester.tap(inside('round_glasses', find.byTooltip('Move up')));
+      await tester.pump();
+      await tester.tap(inside('round_glasses', find.byTooltip('Move up')));
+      await settle(tester);
+      expect(store.value.active.worn[CosmeticSlot.face]!.offset, 1.0);
+      expect(picturedOffset(), 1.0);
+      expect(inside('round_glasses', find.text('+1')), findsOneWidget);
+
+      // Recolouring keeps the chosen height.
+      await tester.tap(
+        inside(
+          'round_glasses',
+          find.byWidgetPredicate(
+            (w) =>
+                w is DecoratedBox &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color ==
+                    Color(glasses.variants.last.swatch),
+          ),
+        ).first,
+      );
+      await settle(tester);
+      expect(store.value.active.worn[CosmeticSlot.face]!.offset, 1.0);
+
+      // Taking off and putting back on preserves the offset.
+      await tester.tap(inside('round_glasses', find.text('Take off')));
+      await settle(tester);
+      expect(picturedOffset(), 1.0);
+      await tester.tap(inside('round_glasses', find.text('Wear')));
+      await settle(tester);
+      expect(store.value.active.worn[CosmeticSlot.face]!.offset, 1.0);
+
+      // Clamps at the lowest offset and resets to 0 on tapping the readout.
+      for (var i = 0; i < 8; i++) {
+        await tester.tap(inside('round_glasses', find.byTooltip('Move down')));
+        await tester.pump();
+      }
+      await settle(tester);
+      expect(
+        store.value.active.worn[CosmeticSlot.face]!.offset,
+        glasses.shift!.$1,
+      );
+      await tester.tap(
+        inside('round_glasses', find.byTooltip('Reset position')),
+      );
+      await settle(tester);
+      expect(store.value.active.worn[CosmeticSlot.face]!.offset, 0);
+      expect(picturedOffset(), 0);
       await close(tester);
     });
 

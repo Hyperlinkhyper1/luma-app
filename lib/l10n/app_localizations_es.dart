@@ -51109,7 +51109,68 @@ class LEs extends L {
       'Añade un archivo de skin o copia la de otro jugador.';
 
   @override
+  String get mcWardrobeFeatured => 'Destacados';
+
+  @override
   String get mcWardrobeCosmetics => 'Ropa';
+
+  @override
+  String get mcFeaturedTopBundles => 'Mejores paquetes';
+
+  @override
+  String get mcFeaturedMoreBundles => 'Más paquetes';
+
+  @override
+  String get mcFeaturedPopularEmotes => 'Gestos populares';
+
+  @override
+  String get mcFeaturedPopularCosmetics => 'Ropa popular';
+
+  @override
+  String mcBundleSave(String amount) {
+    return 'AHORRA $amount';
+  }
+
+  @override
+  String get mcBundleBuySeparately => 'Comprar por separado';
+
+  @override
+  String get mcBundleBuy => 'Comprar paquete';
+
+  @override
+  String get mcBundleBuyRemaining => 'Comprar el resto';
+
+  @override
+  String get mcBundleWearAll => 'Ponerse todo';
+
+  @override
+  String get mcBundleOwned => 'Comprado';
+
+  @override
+  String mcBundleItemCount(int owned, int total) {
+    return '$owned/$total comprados';
+  }
+
+  @override
+  String get mcBundleBuyWhat =>
+      'Desbloquea todos los artículos restantes de este paquete para siempre, en todos los colores.';
+
+  @override
+  String mcBundleBought(String name) {
+    return '$name es tuyo.';
+  }
+
+  @override
+  String get mcBundleFrostWarden => 'Paquete Guardián de Escarcha';
+
+  @override
+  String get mcBundleCrimsonKnight => 'Paquete Caballero Carmesí';
+
+  @override
+  String get mcBundleStarlight => 'Paquete Luz Estelar';
+
+  @override
+  String get mcBundleWoodlandSpirit => 'Paquete Espíritu del Bosque';
 
   @override
   String get mcWardrobeEmotes => 'Gestos';
@@ -51131,6 +51192,15 @@ class LEs extends L {
 
   @override
   String get mcWardrobeLeftHand => 'Mano izquierda';
+
+  @override
+  String get mcWardrobeMoveUp => 'Subir';
+
+  @override
+  String get mcWardrobeMoveDown => 'Bajar';
+
+  @override
+  String get mcWardrobeResetPosition => 'Restablecer posición';
 
   @override
   String get mcWardrobeTakeAllOff => 'Quitarse todo';
@@ -52665,4 +52735,34 @@ class LEs extends L {
   @override
   String get chessErrorEngineFailed =>
       'El motor de ajedrez se detuvo. Inténtalo de nuevo.';
+
+  @override
+  String get mcOptimizeTitle => 'Recomendados para optimización';
+
+  @override
+  String mcOptimizeSubtitle(String loader, String version) {
+    return 'Compatible con $loader $version y tus mods';
+  }
+
+  @override
+  String get mcOptimizeQuickAdd => 'Añadir';
+
+  @override
+  String mcOptimizeAddAll(int count) {
+    return 'Añadir todos ($count)';
+  }
+
+  @override
+  String get mcOptimizeAddingAll => 'Añadiendo…';
+
+  @override
+  String mcOptimizeWithDeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count dependencias',
+      one: '+1 dependencia',
+    );
+    return '$_temp0';
+  }
 }

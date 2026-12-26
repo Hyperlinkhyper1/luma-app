@@ -39,9 +39,18 @@ String? cleanMinecraftId(Object? value) {
   return _minecraftId.hasMatch(id) ? id : null;
 }
 
+/// The most a simple face item can move up or down, in head pixels.
+const kMaxFaceOffset = 3.0;
+
+double? _cleanOffset(Object? raw) {
+  if (raw is! num || !raw.isFinite || raw.abs() > kMaxFaceOffset) return null;
+  final rounded = (raw * 100).roundToDouble() / 100;
+  return rounded == 0 ? null : rounded;
+}
+
 /// The places in [raw] that hold something this server could pass on. Null
 /// when it is not an outfit at all.
-Map<String, Map<String, String>>? cleanWornCosmetics(Object? raw) {
+Map<String, Map<String, Object>>? cleanWornCosmetics(Object? raw) {
   if (raw is! Map) return null;
   return {
     for (final slot in kCosmeticSlots)
@@ -57,6 +66,9 @@ Map<String, Map<String, String>>? cleanWornCosmetics(Object? raw) {
             if (raw[slot] case {'hand': final String hand}
                 when hand == 'left' || hand == 'right')
               'hand': hand,
+          if (slot == 'face')
+            if (_cleanOffset(raw[slot]['offset']) case final double offset)
+              'offset': offset,
         },
   };
 }
@@ -101,7 +113,7 @@ class _SharedOutfit {
   const _SharedOutfit(this.userId, this.worn, this.revision);
 
   final String userId;
-  final Map<String, Map<String, String>> worn;
+  final Map<String, Map<String, Object>> worn;
 
   /// When it was put on, in microseconds, and never twice the same.
   final int revision;
@@ -262,7 +274,7 @@ class MinecraftCosmetics {
   }
 
   Future<void> wear(String userId, String minecraftId,
-          Map<String, Map<String, String>> worn) =>
+          Map<String, Map<String, Object>> worn) =>
       _lock.synchronized(() async {
         if (worn.isEmpty) {
           if (_outfits.remove(minecraftId) == null) return;

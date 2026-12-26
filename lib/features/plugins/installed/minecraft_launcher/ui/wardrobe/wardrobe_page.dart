@@ -34,11 +34,23 @@ import '../microsoft_sign_in.dart';
 import 'avatar_view.dart';
 import 'cosmetics_view.dart';
 import 'emotes_view.dart';
+import 'featured_view.dart';
 import 'outfit_bar.dart';
 import 'skin_tiles.dart';
 import 'wardrobe_kit.dart';
 
-enum WardrobeTab { cosmetics, emotes, skins }
+enum WardrobeTab { featured, cosmetics, emotes, skins }
+
+/// One item or a whole bundle tried on the stand without being bought.
+class _Trying {
+  const _Trying(this.items, {this.label});
+  final List<(Cosmetic, WornItem)> items;
+  final String? label;
+
+  WornItem? get single => items.length == 1 && label == null ? items.first.$2 : null;
+  String nameIn(String language) => label ?? items.first.$1.nameIn(language);
+  bool hasSlot(CosmeticSlot slot) => items.any((e) => e.$1.slot == slot);
+}
 
 /// A skin on the stand: one from the library, or the one the account wears.
 class _ShownSkin {
@@ -72,7 +84,7 @@ class _ShownSkin {
 class WardrobePage extends StatefulWidget {
   const WardrobePage({
     super.key,
-    this.initialTab = WardrobeTab.cosmetics,
+    this.initialTab = WardrobeTab.featured,
     this.store,
   });
 
@@ -103,7 +115,7 @@ class _WardrobePageState extends State<WardrobePage> {
   final _zoom = AvatarZoom();
 
   /// On the stand without being bought. It never reaches the outfit.
-  (Cosmetic, WornItem)? _trying;
+  _Trying? _trying;
 
   SkinLibrary? _library;
   final _models = <String, (McSkin, Uint8List)>{};
@@ -195,15 +207,24 @@ class _WardrobePageState extends State<WardrobePage> {
     final catalogue = _catalogue;
     if (catalogue != null && _tab != WardrobeTab.skins) {
       final outfit = {..._store.value.active.worn};
-      if (_trying case (final cosmetic, final item)) {
-        outfit[cosmetic.slot] = item;
+      if (_trying case final _Trying trying) {
+        for (final (cosmetic, item) in trying.items) {
+          outfit[cosmetic.slot] = item;
+        }
       }
       for (final item in outfit.values) {
         final cosmetic = catalogue.cosmetic(item.id);
         if (cosmetic == null) continue;
         final texture = await catalogue.texture(cosmetic, item.variant);
         if (!mounted || turn != _dressing) return;
-        worn.add(WornCosmetic(cosmetic, texture, hand: item.hand));
+        worn.add(
+          WornCosmetic(
+            cosmetic,
+            texture,
+            hand: item.hand,
+            offset: item.offset,
+          ),
+        );
       }
     }
     if (!mounted) return;
@@ -263,8 +284,16 @@ class _WardrobePageState extends State<WardrobePage> {
   }
 
   void _try((Cosmetic, WornItem)? trying) {
-    setState(() => _trying = trying);
+    setState(() => _trying = trying == null ? null : _Trying([trying]));
     if (trying case (final cosmetic, _)) _turnTo(cosmetic);
+    unawaited(_dress());
+  }
+
+  void _tryBundle(String name, List<(Cosmetic, WornItem)> items) {
+    setState(() {
+      _trying = items.isEmpty ? null : _Trying(items, label: name);
+      if (items.isNotEmpty) _turn = AvatarTurn(0.5);
+    });
     unawaited(_dress());
   }
 
@@ -623,16 +652,21 @@ class _WardrobePageState extends State<WardrobePage> {
   Widget _header(BuildContext context) {
     final t = L.of(context);
     return Wrap(
-      spacing: 16,
-      runSpacing: 12,
+      spacing: 12,
+      runSpacing: 10,
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 6,
+          runSpacing: 6,
           children: [
             for (final (tab, icon, label) in [
+              (
+                WardrobeTab.featured,
+                Icons.auto_awesome_rounded,
+                t.mcWardrobeFeatured,
+              ),
               (
                 WardrobeTab.cosmetics,
                 Icons.checkroom_rounded,
@@ -675,7 +709,7 @@ class _WardrobePageState extends State<WardrobePage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const LuminaBalanceButton(),
-              SizedBox(width: 260, child: _searchField(context)),
+              SizedBox(width: 210, child: _searchField(context)),
             ],
           ),
       ],
@@ -728,12 +762,24 @@ class _WardrobePageState extends State<WardrobePage> {
       return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
     }
     return switch (_tab) {
+      WardrobeTab.featured => FeaturedView(
+        catalogue: catalogue!,
+        store: _store,
+        query: _search.text,
+        onWorn: _worn,
+        onTryItem: _try,
+        onTryBundle: _tryBundle,
+        playing: _play?.emote.id,
+        onPlay: _playEmote,
+        padding: padding,
+        mannequin: _mannequin,
+      ),
       WardrobeTab.cosmetics => CosmeticsView(
         catalogue: catalogue!,
         store: _store,
         query: _search.text,
         onWorn: _worn,
-        trying: _trying?.$2,
+        trying: _trying?.single,
         onTry: _try,
         padding: padding,
         mannequin: _mannequin,
@@ -769,12 +815,12 @@ class _WardrobePageState extends State<WardrobePage> {
           fit: StackFit.expand,
           children: [
             _stand(context),
-            if (_trying case (final cosmetic, _))
+            if (_trying case final _Trying trying)
               Positioned(
                 top: 10,
                 left: 10,
                 right: 10,
-                child: Center(child: _tryingLabel(context, cosmetic)),
+                child: Center(child: _tryingLabel(context, trying)),
               ),
             if (_avatar != null)
               Positioned(right: 10, bottom: 10, child: _zoomButtons(context)),
@@ -789,7 +835,7 @@ class _WardrobePageState extends State<WardrobePage> {
     ],
   );
 
-  Widget _tryingLabel(BuildContext context, Cosmetic cosmetic) {
+  Widget _tryingLabel(BuildContext context, _Trying trying) {
     final luma = context.luma;
     final t = L.of(context);
     return Material(
@@ -802,7 +848,7 @@ class _WardrobePageState extends State<WardrobePage> {
           children: [
             Flexible(
               child: Text(
-                t.luminaTryingOn(cosmetic.nameIn(catalogueLanguage(context))),
+                t.luminaTryingOn(trying.nameIn(catalogueLanguage(context))),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -857,7 +903,7 @@ class _WardrobePageState extends State<WardrobePage> {
                       CosmeticSlot.aura,
                     ].any(
                       (slot) =>
-                          _trying?.$1.slot == slot ||
+                          (_trying?.hasSlot(slot) ?? false) ||
                           _store.value.active.worn.containsKey(slot),
                     );
                 final shape = constraints.maxHeight / constraints.maxWidth;
@@ -1140,17 +1186,17 @@ class _TabButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 19, color: color),
-                const SizedBox(width: 8),
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 7),
                 Text(
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 14.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

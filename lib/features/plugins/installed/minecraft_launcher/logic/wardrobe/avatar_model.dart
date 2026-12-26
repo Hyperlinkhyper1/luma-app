@@ -241,12 +241,15 @@ class AvatarFace {
 
 /// A cosmetic with the texture of the chosen variant.
 class WornCosmetic {
-  const WornCosmetic(this.cosmetic, this.texture, {this.hand});
+  const WornCosmetic(this.cosmetic, this.texture, {this.hand, this.offset = 0});
   final Cosmetic cosmetic;
   final AvatarTexture texture;
 
   /// The only hand it is on. Null for both, and for all but gloves.
   final GloveHand? hand;
+
+  /// Vertical offset in head pixels for a simple face item.
+  final double offset;
 
   Iterable<CosmeticPart> get parts => hand == null
       ? cosmetic.parts
@@ -340,10 +343,14 @@ class AvatarModel {
         for (final face in faces) face.moved(bones[bone]!),
     ];
     for (final worn in _worn) {
+      final shift = worn.cosmetic.clampOffset(worn.offset);
       for (final part in worn.parts) {
+        final base = bones[part.bone ?? AvatarBone.root]!;
         _place(
           part,
-          bones[part.bone ?? AvatarBone.root]!,
+          shift == 0
+              ? base
+              : base * AvatarMatrix.around(const [0, 0, 0], py: shift),
           bones,
           worn,
           seconds,
