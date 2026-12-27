@@ -155,6 +155,48 @@ class Studio {
   /// [part] and its mirror image.
   List<CosmeticPart> pair(CosmeticPart part) => [part, mirrored(part)];
 
+  /// [part] on the left leg and its mirror on the right, with every left-leg
+  /// cube that crosses x = 0 bumped out by [delta] so the two legs never
+  /// z-fight along the centre seam when standing still.
+  List<CosmeticPart> legPair(CosmeticPart left, {double delta = 0.03}) {
+    final right = mirrored(left);
+    return [_bumpCenter(left, delta), right];
+  }
+
+  CosmeticPart _bumpCenter(CosmeticPart part, double delta) => CosmeticPart(
+    bone: part.bone,
+    pivot: part.pivot,
+    turn: part.turn,
+    waves: part.waves,
+    spin: part.spin,
+    drape: part.drape,
+    clear: part.clear,
+    ring: part.ring,
+    cubes: [
+      for (final cube in part.cubes)
+        if (cube.size[2] > 0 && cube.at[0] - cube.grow < 0.01)
+          _repatch(
+            cube,
+            CosmeticCube(
+              at: cube.at,
+              size: cube.size,
+              uv: cube.uv,
+              tex: cube.tex,
+              grow: _tidy(cube.grow + delta),
+              glow: cube.glow,
+            ),
+          )
+        else
+          cube,
+    ],
+    parts: [for (final child in part.parts) _bumpCenter(child, delta)],
+  );
+
+  CosmeticCube _repatch(CosmeticCube oldCube, CosmeticCube newCube) {
+    _patches[newCube] = _patches.remove(oldCube)!;
+    return newCube;
+  }
+
   static Paint _flipped(Paint paint) =>
       (side, x, y, w, h) => paint(
         switch (side) {

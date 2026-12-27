@@ -7,8 +7,10 @@ import 'package:crypto/crypto.dart';
 
 import '../data/minecraft_launcher_database.dart';
 import '../minecraft_launcher_repository.dart';
+import 'instance_lock.dart';
 import 'mc_paths.dart';
 import 'mod_installer.dart';
+import 'version_change.dart';
 
 const _scannedKinds = ['mod', 'resourcepack', 'shader'];
 
@@ -142,7 +144,8 @@ class ContentFolder {
   static Future<int> pickUpNewFiles({
     required MinecraftLauncherRepository repository,
     required McInstance instance,
-  }) async {
+  }) => InstanceLock.run(instance.id, () async {
+    await VersionChange.recoverLocked(repository, instance.id);
     final categories = instance.linkedDir == null
         ? const <String, String>{}
         : await _followFolder(repository, instance);
@@ -176,7 +179,7 @@ class ContentFolder {
       }
     }
     return added;
-  }
+  });
 
   /// Returns the categories of what is gone, by kind and name: a mod the
   /// other launcher updated comes back as a file with another name.

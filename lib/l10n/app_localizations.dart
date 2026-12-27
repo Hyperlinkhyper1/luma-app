@@ -82777,12 +82777,6 @@ abstract class L {
   /// **'Version and mod loader'**
   String get mcLauncherVersionAndLoader;
 
-  /// No description provided for @mcLauncherChangeVersionWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'Your files stay where they are, but mods made for the old version may not work. Back up your worlds first: a world opened in a newer version can’t go back.'**
-  String get mcLauncherChangeVersionWarning;
-
   /// No description provided for @mcLauncherChangeIcon.
   ///
   /// In en, this message translates to:
@@ -85932,6 +85926,330 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{+1 dependency} other{+{count} dependencies}}'**
   String mcOptimizeWithDeps(int count);
+
+  /// No description provided for @mcVersionIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'luma checks your mods first and shows what will change. Nothing happens until you confirm.'**
+  String get mcVersionIntro;
+
+  /// No description provided for @mcVersionChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change version'**
+  String get mcVersionChange;
+
+  /// No description provided for @mcVersionReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to {version}'**
+  String mcVersionReview(String version);
+
+  /// No description provided for @mcVersionChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your mods ({done} of {total})…'**
+  String mcVersionChecking(int done, int total);
+
+  /// No description provided for @mcVersionLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t be updated ({count})'**
+  String mcVersionLeftOut(int count);
+
+  /// No description provided for @mcVersionLeftOutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled mods stay in the instance, so you can turn them on again later. Mods you keep may stop the game from starting.'**
+  String get mcVersionLeftOutHint;
+
+  /// No description provided for @mcVersionDisableAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable all'**
+  String get mcVersionDisableAll;
+
+  /// No description provided for @mcVersionRemoveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all'**
+  String get mcVersionRemoveAll;
+
+  /// No description provided for @mcVersionKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get mcVersionKeep;
+
+  /// No description provided for @mcVersionNoVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'No version for {version}'**
+  String mcVersionNoVersion(String version);
+
+  /// No description provided for @mcVersionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on Modrinth'**
+  String get mcVersionUnknown;
+
+  /// No description provided for @mcVersionNoDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Can only be downloaded on CurseForge itself'**
+  String get mcVersionNoDownload;
+
+  /// No description provided for @mcVersionNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a CurseForge API key to check'**
+  String get mcVersionNoKey;
+
+  /// No description provided for @mcVersionNoLoader.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a mod loader'**
+  String get mcVersionNoLoader;
+
+  /// No description provided for @mcVersionNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs {name}, which can’t be updated'**
+  String mcVersionNeeds(String name);
+
+  /// No description provided for @mcVersionDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Its new file is already in the instance'**
+  String get mcVersionDuplicate;
+
+  /// No description provided for @mcVersionUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be updated ({count})'**
+  String mcVersionUpdates(int count);
+
+  /// No description provided for @mcVersionKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay as they are ({count})'**
+  String mcVersionKept(int count);
+
+  /// No description provided for @mcVersionAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Also needed ({count})'**
+  String mcVersionAdded(int count);
+
+  /// No description provided for @mcVersionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The new versions also need {names}, which luma could not find.'**
+  String mcVersionMissing(String names);
+
+  /// No description provided for @mcVersionBackUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up all worlds first ({count})'**
+  String mcVersionBackUp(int count);
+
+  /// No description provided for @mcVersionBackUpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each world gets a zip in the saves folder.'**
+  String get mcVersionBackUpHint;
+
+  /// No description provided for @mcVersionWorldsAtRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer Minecraft has already saved these worlds. Opening them in {version} can damage them: {names}'**
+  String mcVersionWorldsAtRisk(String version, String names);
+
+  /// No description provided for @mcVersionOneWay.
+  ///
+  /// In en, this message translates to:
+  /// **'A world you open in {version} can’t go back to an older version.'**
+  String mcVersionOneWay(String version);
+
+  /// No description provided for @mcVersionLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This instance shares its folder with another launcher: {path}. Change the version there too, or its mods and worlds won’t match.'**
+  String mcVersionLinked(String path);
+
+  /// No description provided for @mcVersionDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {done} of {total}…'**
+  String mcVersionDownloading(int done, int total);
+
+  /// No description provided for @mcVersionBackingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up {name}…'**
+  String mcVersionBackingUp(String name);
+
+  /// No description provided for @mcVersionApplying.
+  ///
+  /// In en, this message translates to:
+  /// **'Putting everything in place…'**
+  String get mcVersionApplying;
+
+  /// No description provided for @mcVersionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The version was not changed. Your files are as they were.'**
+  String get mcVersionFailed;
+
+  /// No description provided for @mcVersionUndoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not every file could be put back. luma tries again the next time you press Play. Leave this folder alone until then: {path}'**
+  String mcVersionUndoFailed(String path);
+
+  /// No description provided for @mcVersionStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The instance has changed in the meantime. Check it again.'**
+  String get mcVersionStale;
+
+  /// No description provided for @mcVersionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} now runs on {version}.'**
+  String mcVersionDone(String name, String version);
+
+  /// No description provided for @mcSharedSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Launcher-wide game settings'**
+  String get mcSharedSettingsTitle;
+
+  /// No description provided for @mcSharedSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share keybinds and in-game settings across all instances. Changes made in-game sync back when the game closes.'**
+  String get mcSharedSettingsHint;
+
+  /// No description provided for @mcSharedKeybinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Keybinds'**
+  String get mcSharedKeybinds;
+
+  /// No description provided for @mcSharedKeybindsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls and mod keybinds'**
+  String get mcSharedKeybindsHint;
+
+  /// No description provided for @mcSharedGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General settings'**
+  String get mcSharedGeneral;
+
+  /// No description provided for @mcSharedGeneralHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Video, sound, mouse, language, accessibility and Luma Client'**
+  String get mcSharedGeneralHint;
+
+  /// No description provided for @mcSharedSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{keybinds, plural, =1{1 keybind} other{{keybinds} keybinds}} · {settings, plural, =1{1 setting} other{{settings} settings}} saved'**
+  String mcSharedSettingsSaved(int keybinds, int settings);
+
+  /// No description provided for @mcSharedSettingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No shared settings saved yet. Play an instance or copy from one below.'**
+  String get mcSharedSettingsEmpty;
+
+  /// No description provided for @mcSharedSettingsCopyFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy from an instance'**
+  String get mcSharedSettingsCopyFrom;
+
+  /// No description provided for @mcSharedSettingsCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy settings from an instance'**
+  String get mcSharedSettingsCopyTitle;
+
+  /// No description provided for @mcSharedSettingsCopyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an instance whose keybinds and settings should become the launcher-wide profile.'**
+  String get mcSharedSettingsCopyHint;
+
+  /// No description provided for @mcSharedSettingsNoInstances.
+  ///
+  /// In en, this message translates to:
+  /// **'No instances have saved settings yet. Start a game once first.'**
+  String get mcSharedSettingsNoInstances;
+
+  /// No description provided for @mcSharedSettingsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied settings from {name}'**
+  String mcSharedSettingsCopied(String name);
+
+  /// No description provided for @mcSharedSettingsApplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all instances'**
+  String get mcSharedSettingsApplyAll;
+
+  /// No description provided for @mcSharedSettingsApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No instances were updated} =1{Applied to 1 instance} other{Applied to {count} instances}}'**
+  String mcSharedSettingsApplied(int count);
+
+  /// No description provided for @mcSharedSettingsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear saved settings'**
+  String get mcSharedSettingsClear;
+
+  /// No description provided for @mcSharedSettingsClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear saved launcher-wide settings?'**
+  String get mcSharedSettingsClearConfirm;
+
+  /// No description provided for @mcSharedSettingsClearConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the launcher-wide copy. Your instances keep their own settings files.'**
+  String get mcSharedSettingsClearConfirmBody;
+
+  /// No description provided for @mcSharedSettingsInstanceBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the launcher’s shared keybinds and general settings.'**
+  String get mcSharedSettingsInstanceBoth;
+
+  /// No description provided for @mcSharedSettingsInstanceKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the launcher’s shared keybinds.'**
+  String get mcSharedSettingsInstanceKeys;
+
+  /// No description provided for @mcSharedSettingsInstanceGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the launcher’s shared general settings.'**
+  String get mcSharedSettingsInstanceGeneral;
+
+  /// No description provided for @mcSharedSettingsInstanceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps its own keybinds and in-game settings.'**
+  String get mcSharedSettingsInstanceOff;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

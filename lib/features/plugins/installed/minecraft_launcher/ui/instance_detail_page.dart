@@ -11,6 +11,7 @@ import '../logic/active_launch_registry.dart';
 import '../logic/library_view.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
+import 'change_version_dialog.dart';
 import 'content_section.dart';
 import 'instance_actions.dart';
 import 'instance_overview_section.dart';
@@ -354,6 +355,12 @@ class _HeaderMoreMenu extends StatelessWidget {
             await repository.setPinned(instance.id, !instance.pinned);
           case 'edit':
             await editInstanceDetails(context, repository, instance);
+          case 'version':
+            await showChangeVersionDialog(
+              context,
+              repository: repository,
+              instance: instance,
+            );
           case 'duplicate':
             await duplicateInstance(context, repository, instance);
           case 'export':
@@ -383,6 +390,13 @@ class _HeaderMoreMenu extends StatelessWidget {
           child: LauncherMenuRow(
             icon: Icons.edit_outlined,
             label: t.mcLauncherEditInstance,
+          ),
+        ),
+        PopupMenuItem(
+          value: 'version',
+          child: LauncherMenuRow(
+            icon: Icons.swap_horiz_rounded,
+            label: t.mcVersionChange,
           ),
         ),
         PopupMenuItem(

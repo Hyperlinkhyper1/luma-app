@@ -152,6 +152,8 @@
   "luma_client.screenshot_size.double": "2×",
   "luma_client.options.menus": "Menu's",
   "luma_client.options.own_settings": "Instellingen en bronpakketten van luma",
+  "luma_client.options.performance": "Prestaties",
+  "luma_client.options.gpu_entities": "Entiteiten op de videokaart tekenen",
   "luma_client.options.season": "Seizoen in het menu",
   "luma_client.options.season.help": "Automatisch gaat uit van de datum op deze computer.",
   "luma_client.season.automatic": "Automatisch (%s)",

@@ -63,7 +63,7 @@ final clothesDesigns = [
       return [
         CosmeticPart(
           bone: _body,
-          cubes: [s.box(-4.9, 22.1, -4.5, 9.8, 2.8, 9, striped(), detail: 1.4)],
+          cubes: [s.box(-4.9, 22.1, -4.6, 9.8, 2.8, 9.2, striped(), detail: 1.4)],
           parts: [
             CosmeticPart(
               pivot: const [2.4, 23, 4.2],
@@ -190,7 +190,7 @@ final clothesDesigns = [
             piece(6, 5, 2, 1),
             piece(1, 6, 6, 1),
             piece(2, 7, 4, 1),
-            s.box(-0.5, 18, 2.2, 1, 0.9, 0.9, metal(c[0]), detail: 2),
+            s.box(-0.5, 18.08, 2.2, 1, 0.82, 0.9, metal(c[0]), detail: 2),
             s.box(-0.5, 21.95, -2.9, 1, 0.75, 0.75, metal(c[0]), detail: 2),
           ],
           parts: s.pair(
@@ -211,7 +211,7 @@ final clothesDesigns = [
                   pivot: const [3.4, 23.6, -2.5],
                   turn: const [0, 0, -69],
                   cubes: [
-                    s.box(3.15, 20, -2.8, 0.5, 3.6, 0.6, links, detail: 2),
+                    s.box(3.15, 20.3, -2.74, 0.5, 3.3, 0.48, links, detail: 2),
                   ],
                 ),
               ],
@@ -267,7 +267,7 @@ final clothesDesigns = [
                 wave(MotionAxis.rx, 1.4, 2.7),
               ],
               cubes: [
-                s.box(-0.85, 17.6, 2.5, 1.7, 4.1, 0.5, striped(), detail: 2),
+                s.box(-0.85, 17.6, 2.53, 1.7, 4.1, 0.44, striped(), detail: 2),
                 s.box(
                   -1.2,
                   13.6,
@@ -505,10 +505,10 @@ final clothesDesigns = [
               11.6,
               4,
               cloth(shade(c[0], 0.55)),
-              grow: 0.5,
+              grow: 0.3,
             ),
             for (var i = 0; i < 4; i++)
-              s.box(-4, 12.5 + i * 2.95, -2, 8, 1.9, 4, puff(i), grow: 0.95),
+              s.box(-4, 13.0 + i * 2.95, -2, 8, 0.9, 4, puff(i), grow: 0.95),
             s.box(-4.1, 23.2, -3.2, 8.2, 1.9, 6.4, puff(9), grow: 0.25),
           ],
         ),
@@ -529,10 +529,10 @@ final clothesDesigns = [
               for (var i = 0; i < 3; i++)
                 s.box(
                   4,
-                  14.4 + i * 3.1,
+                  14.9 + i * 3.1,
                   -2,
                   4,
-                  2.1,
+                  1.2,
                   4,
                   puff(i + 4),
                   grow: 0.85,
@@ -628,7 +628,7 @@ final clothesDesigns = [
                           : null,
                     ),
                   ),
-                  s.box(3.8, 3.5, -2, 0.8, 8.9, 3.8, fabric),
+                  s.box(3.76, 3.5, -2, 0.8, 8.85, 3.76, fabric),
                 ],
               ),
             ),
@@ -772,7 +772,7 @@ final clothesDesigns = [
               _hemmed(wool(0), c[1]),
               grow: 0.6,
             ),
-            s.box(-4, 23.2, -2.8, 8, 1.4, 5.6, knit(shade(c[0], 0.85))),
+            s.box(-4.2, 23.3, -2.8, 8.4, 1.5, 5.6, knit(shade(c[0], 0.85))),
           ],
         ),
         ..._sleeves(s, _hemmed(wool(3), c[1]), grow: 0.55),
@@ -946,10 +946,10 @@ final clothesDesigns = [
               waves: [wave(MotionAxis.rx, 1.8, 3.0)],
               cubes: [
                 s.box(
-                  -4.6,
+                  -4.65,
                   7.8,
                   -2.7,
-                  9.2,
+                  9.3,
                   4.5,
                   0.9,
                   layered(
@@ -983,7 +983,7 @@ final clothesDesigns = [
                     ),
                     detail: 1.5,
                   ),
-                  s.box(3.8, 7.9, -2.1, 0.8, 4.4, 4.1, cloth(c[0], grain: 0.04)),
+                  s.box(3.75, 7.9, -2.1, 0.8, 4.35, 3.95, cloth(c[0], grain: 0.04)),
                 ],
               ),
             ),
@@ -1057,11 +1057,11 @@ final clothesDesigns = [
                     ? 0xFFD8C27A
                     : null,
               ),
-              grow: 0.5,
+              grow: 0.52,
             ),
           ],
         ),
-        ...s.pair(
+        ...s.legPair(
           CosmeticPart(
             bone: _leg,
             cubes: [
@@ -1081,7 +1081,7 @@ final clothesDesigns = [
                 grow: 0.45,
               ),
               s.box(4.2, 5, -1.7, 0.9, 3.2, 3.4, cloth(shade(c[0], 0.94))),
-              s.box(4.2, 7.8, -1.9, 1.1, 1.1, 3.8, cloth(shade(c[0], 0.8))),
+              s.box(4.25, 7.8, -1.9, 1.05, 1.1, 3.8, cloth(shade(c[0], 0.8))),
             ],
           ),
         ),
@@ -1135,7 +1135,7 @@ final clothesDesigns = [
             ),
           ],
         ),
-        ...s.pair(
+        ...s.legPair(
           CosmeticPart(
             bone: _leg,
             cubes: [s.box(0, 1, -2, 4, 11, 4, denim(), grow: 0.4)],
@@ -1236,7 +1236,7 @@ final clothesDesigns = [
           ),
         ],
       ),
-      ...s.pair(
+      ...s.legPair(
         CosmeticPart(
           bone: _leg,
           cubes: [
@@ -1290,10 +1290,10 @@ final clothesDesigns = [
             // Armored shin greaves.
             s.box(
               0,
-              1.4,
+              1.5,
               -2,
               4,
-              4.2,
+              4.1,
               4,
               layered(
                 metal(c[0]),
@@ -1330,11 +1330,11 @@ final clothesDesigns = [
         cubes: [
           s.box(-4, 11.7, -2, 8, 1.5, 4, cloth(c[2]), grow: 0.52),
           // Tied drawstring cords in front.
-          s.box(-0.7, 10.6, 2.55, 0.45, 2.0, 0.3, cloth(c[1]), detail: 2),
-          s.box(0.25, 10.3, 2.55, 0.45, 2.3, 0.3, cloth(c[1]), detail: 2),
+          s.box(-0.7, 10.65, 2.55, 0.45, 2.0, 0.3, cloth(c[1]), detail: 2),
+          s.box(0.25, 10.35, 2.55, 0.45, 2.3, 0.3, cloth(c[1]), detail: 2),
         ],
       ),
-      ...s.pair(
+      ...s.legPair(
         CosmeticPart(
           bone: _leg,
           cubes: [
@@ -1378,7 +1378,7 @@ final clothesDesigns = [
       'black': [0xFF2C2A34, 0xFFF6F3F7],
       'white': [0xFFE9E6EE, 0xFF56C8F5],
     },
-    build: (s, c) => s.pair(
+    build: (s, c) => s.legPair(
       CosmeticPart(
         bone: _leg,
         cubes: [
@@ -1446,7 +1446,7 @@ final clothesDesigns = [
       'black': [0xFF2F2C35, 0xFFC6CEDC],
       'red': [0xFF8E2F38, 0xFFE0B65C],
     },
-    build: (s, c) => s.pair(
+    build: (s, c) => s.legPair(
       CosmeticPart(
         bone: _leg,
         cubes: [
@@ -1487,7 +1487,7 @@ final clothesDesigns = [
         '...######...',
         '....###.....',
       ];
-      return s.pair(
+      return s.legPair(
         CosmeticPart(
           bone: _leg,
           cubes: [
@@ -1560,16 +1560,16 @@ final clothesDesigns = [
       'white': [0xFFF2EEF3, 0xFFF3B0C6],
       'grey': [0xFF9B9CAB, 0xFFE4E4EC],
     },
-    build: (s, c) => s.pair(
+    build: (s, c) => s.legPair(
       CosmeticPart(
         bone: _leg,
         cubes: [
           s.box(
             -0.6,
-            0,
+            -0.08,
             -2.7,
             5.2,
-            3,
+            3.08,
             7.4, //
             layered(fur(c[0]), (side, x, y, w, h) {
               if (side == Side.front && h > 3) {
@@ -1635,7 +1635,7 @@ final clothesDesigns = [
         }
         return cloth(c[1], grain: 0.03)(side, x, y, w, h);
       };
-      return s.pair(
+      return s.legPair(
         CosmeticPart(
           bone: _leg,
           cubes: [
@@ -1663,14 +1663,14 @@ final clothesDesigns = [
             // Rounded front toe box.
             s.box(-0.3, 1.6, 2.4, 4.6, 2.1, 1.5, cloth(shade(c[0], 1.04)), detail: 1.5),
             // Metallic chassis sole plate.
-            s.box(-0.6, 0.8, -2.7, 5.2, 0.9, 6.9, metal(0xFFD4DAE4), detail: 1.5),
+            s.box(-0.64, 0.8, -2.7, 5.28, 0.9, 6.9, metal(0xFFD4DAE4), detail: 1.5),
             // Rubber front toe-stopper.
             s.box(1.1, -0.1, 3.3, 1.8, 1.0, 1.0, cloth(c[1]), detail: 2),
             // 4 chunky skate wheels on axles (front & back pairs).
             for (final z in const [-2.3, 1.2]) ...[
-              s.box(-0.7, 0.25, z + 0.5, 5.4, 0.5, 0.5, metal(0xFF7A8090)),
-              s.box(-1.1, -0.2, z, 1.0, 1.5, 1.5, wheel(), detail: 2),
-              s.box(4.1, -0.2, z, 1.0, 1.5, 1.5, wheel(), detail: 2),
+              s.box(-0.7, 0.25, z + 0.45, 5.4, 0.5, 0.5, metal(0xFF7A8090)),
+              s.box(-1.1, -0.18, z, 1.0, 1.5, 1.5, wheel(), detail: 2),
+              s.box(4.1, -0.18, z, 1.0, 1.5, 1.5, wheel(), detail: 2),
             ],
           ],
         ),
@@ -1697,7 +1697,7 @@ final clothesDesigns = [
         bone: _arm,
         cubes: [
           s.box(4, 11.4, -2, 4, 4.2, 4, metal(c[0]), grow: 1.1),
-          s.box(4, 10.9, -2, 4, 5.2, 4, metal(shade(c[0], 0.95)), grow: 0.75),
+          s.box(4, 10.9, -2, 4, 4.8, 4, metal(shade(c[0], 0.95)), grow: 0.75),
           s.box(3.4, 12, 2.6, 2, 3, 1.4, metal(shade(c[0], 1.08))),
           s.box(
             4,
@@ -1711,7 +1711,7 @@ final clothesDesigns = [
               (side, x, y, w, h) =>
                   side == Side.left && x > 0 && x < 3 ? c[0] : null,
             ),
-            grow: 0.75,
+            grow: 0.65,
           ),
         ],
       ),
@@ -1839,7 +1839,7 @@ final clothesDesigns = [
           // 3 glowing curved claw blades extending from the outer knuckles.
           for (final (z, len) in const [(-1.35, 3.6), (0.0, 4.3), (1.35, 3.6)])
             s.box(
-              7.8,
+              7.9,
               12.6 - len,
               z - 0.35,
               0.9,

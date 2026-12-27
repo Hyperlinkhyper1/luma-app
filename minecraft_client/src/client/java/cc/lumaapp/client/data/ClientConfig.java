@@ -33,6 +33,8 @@ public final class ClientConfig {
 	public boolean widgets = true;
 	/** The game's own menus in a panel, rather than over the whole window. */
 	public boolean compactMenus = true;
+	/** Entity models are worked out by the graphics card. */
+	public boolean gpuEntities = true;
 	public boolean multiplayerTab = false;
 	/** luma's settings in place of the game's, from the main menu and the pause menu. */
 	public boolean ownSettings = true;

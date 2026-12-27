@@ -83,6 +83,10 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			WardrobeTest.fromMenu(context);
 			return;
 		}
+		if (only.equals("entities")) {
+			entities(context);
+			return;
+		}
 		if (only.equals("wardrobe")) {
 			wardrobe(context);
 			return;
@@ -134,7 +138,15 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		picture(context, "menu-after-world");
 		playFromMenu(context);
+		entities(context);
 		wardrobe(context);
+	}
+
+	private static void entities(ClientGameTestContext context) {
+		try (var world = context.worldBuilder().create()) {
+			context.waitTicks(40);
+			EntitiesTest.inWorld(context, world);
+		}
 	}
 
 	private static void wardrobe(ClientGameTestContext context) {

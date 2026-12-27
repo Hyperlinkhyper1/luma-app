@@ -8,7 +8,6 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
-import '../logic/active_launch_registry.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/library_view.dart';
 import '../logic/luma_client.dart';
@@ -92,19 +91,11 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
   Future<void> _saveJava(String path) => widget.repository
       .updateInstanceSettings(widget.instance.id, javaPath: path);
 
-  Future<void> _changeVersion() async {
-    if (ActiveLaunchRegistry.instance.isRunning(widget.instance.id)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(L.of(context).mcLauncherCloseGameFirst)),
-      );
-      return;
-    }
-    await showChangeVersionDialog(
-      context,
-      repository: widget.repository,
-      instance: widget.instance,
-    );
-  }
+  Future<void> _changeVersion() => showChangeVersionDialog(
+    context,
+    repository: widget.repository,
+    instance: widget.instance,
+  );
 
   /// The Luma Client switch, or why this instance cannot have it.
   Widget _clientCard(L t, TextStyle title, TextStyle muted) {
@@ -142,6 +133,49 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
                         lumaClientOff: on
                             ? ({...prefs.lumaClientOff}..remove(id))
                             : {...prefs.lumaClientOff, id},
+                      ),
+                    ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Whether this instance shares launcher-wide keybinds and game settings.
+  Widget _sharedSettingsCard(L t, TextStyle title, TextStyle muted) {
+    final store = LauncherPrefsStore.instance;
+    final id = widget.instance.id;
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final prefs = store.value;
+        final enabledGlobally = prefs.hasSharedSettings;
+        final on = prefs.usesSharedSettings(id);
+        final subtitle = !enabledGlobally
+            ? t.mcClientOffEverywhere
+            : !on
+            ? t.mcSharedSettingsInstanceOff
+            : prefs.shareKeybinds && prefs.shareGameSettings
+            ? t.mcSharedSettingsInstanceBoth
+            : prefs.shareKeybinds
+            ? t.mcSharedSettingsInstanceKeys
+            : t.mcSharedSettingsInstanceGeneral;
+        return LumaCard(
+          child: Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(t.mcSharedSettingsTitle, style: title),
+              subtitle: Text(subtitle, style: muted),
+              value: on,
+              onChanged: !enabledGlobally
+                  ? null
+                  : (use) => store.save(
+                      prefs.copyWith(
+                        sharedSettingsOff: use
+                            ? ({...prefs.sharedSettingsOff}..remove(id))
+                            : {...prefs.sharedSettingsOff, id},
                       ),
                     ),
             ),
@@ -239,7 +273,7 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
                 ),
               ),
               LumaGhostButton(
-                label: t.converterChange,
+                label: t.mcVersionChange,
                 icon: Icons.swap_horiz_rounded,
                 onTap: _changeVersion,
               ),
@@ -248,6 +282,8 @@ class _InstanceSettingsSectionState extends State<InstanceSettingsSection> {
         ),
         const SizedBox(height: 12),
         _clientCard(t, title, muted),
+        const SizedBox(height: 12),
+        _sharedSettingsCard(t, title, muted),
         const SizedBox(height: 12),
         LumaCard(
           child: LaunchOptionsForm(

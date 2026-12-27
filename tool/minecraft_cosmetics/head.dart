@@ -437,10 +437,10 @@ final headDesigns = [
               cubes: [
                 s.box(
                   -2.2,
-                  35.9,
+                  i.isEven ? 35.9 : 35.93,
                   4.3,
                   4.4,
-                  1,
+                  i.isEven ? 1 : 0.94,
                   1, //
                   light(c[0], edge: 0),
                   glow: true,
@@ -910,10 +910,10 @@ final headDesigns = [
           // Top dome cap for a rounder silhouette.
           s.box(
             -4.5,
-            34.4,
+            34.35,
             -4.5,
             9.0,
-            0.8,
+            0.85,
             9.0,
             cloth(shade(c[0], 1.04), grain: 0.03),
           ),
@@ -922,12 +922,12 @@ final headDesigns = [
           ...s.pair(
             CosmeticPart(
               cubes: [
-                s.box(5.4, 27.0, -1.6, 1.1, 3.2, 3.2, metal(c[1]), detail: 1.5),
+                s.box(5.35, 27.0, -1.6, 1.15, 3.2, 3.2, metal(c[1]), detail: 1.5),
                 s.box(
-                  6.5,
+                  6.45,
                   27.9,
                   -0.7,
-                  0.3,
+                  0.35,
                   1.4,
                   1.4,
                   light(c[2]),
@@ -1073,7 +1073,7 @@ final headDesigns = [
           CosmeticPart(
             bone: _head,
             cubes: [
-              s.box(4.6, 27.9, -1.6, 0.4, 1, 6.6, cloth(c[0]), detail: 2),
+              s.box(4.6, 27.9, -1.6, 0.35, 0.95, 6.3, cloth(c[0]), detail: 2),
             ],
           ),
         ),

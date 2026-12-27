@@ -152,6 +152,8 @@
   "luma_client.screenshot_size.double": "2×",
   "luma_client.options.menus": "菜单",
   "luma_client.options.own_settings": "luma 的设置和资源包界面",
+  "luma_client.options.performance": "性能",
+  "luma_client.options.gpu_entities": "用显卡绘制实体",
   "luma_client.options.season": "菜单中的季节",
   "luma_client.options.season.help": "“自动”以这台电脑的日期为准。",
   "luma_client.season.automatic": "自动（%s）",

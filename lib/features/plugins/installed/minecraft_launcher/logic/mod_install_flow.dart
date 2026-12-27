@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../../../l10n/app_localizations.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../minecraft_launcher_repository.dart';
+import 'instance_lock.dart';
 import 'mod_dependency_resolver.dart';
 import 'mod_installer.dart';
 import 'content_api.dart';
@@ -68,27 +67,6 @@ class ModInstallFlow {
         .toSet();
   }
 
-  static final _busy = <String, Future<void>>{};
-
-  /// Installs into one instance wait for each other. Two mods that need the
-  /// same library would otherwise both find it missing and both add it.
-  static Future<T> _oneAtATime<T>(
-    String instanceId,
-    Future<T> Function() body,
-  ) async {
-    while (_busy.containsKey(instanceId)) {
-      await _busy[instanceId];
-    }
-    final done = Completer<void>();
-    _busy[instanceId] = done.future;
-    try {
-      return await body();
-    } finally {
-      _busy.remove(instanceId);
-      done.complete();
-    }
-  }
-
   /// Installs what [version] needs and [instance] doesn't have yet, each in
   /// the folder for what it is: a resource pack can need a mod.
   static Future<DependencyResolution> _installDependencies({
@@ -135,6 +113,9 @@ class ModInstallFlow {
   /// behind that stops the game from starting.
   ///
   /// A data pack goes into [world], one of the instance's own.
+  ///
+  /// Installs into one instance wait for each other. Two mods that need the
+  /// same library would otherwise both find it missing and both add it.
   static Future<bool> install({
     required BuildContext context,
     required MinecraftLauncherRepository repository,
@@ -147,7 +128,7 @@ class ModInstallFlow {
     final messenger = ScaffoldMessenger.of(context);
     final t = L.of(context);
     try {
-      final deps = await _oneAtATime(instance.id, () async {
+      final deps = await InstanceLock.run(instance.id, () async {
         if (world != null) {
           return _installDataPack(
             repository: repository,
@@ -206,7 +187,7 @@ class ModInstallFlow {
     required McInstalledMod current,
     required ModrinthProject project,
     required ModrinthVersion newVersion,
-  }) => _oneAtATime(instance.id, () async {
+  }) => InstanceLock.run(instance.id, () async {
     final deps = await _installDependencies(
       repository: repository,
       instance: instance,

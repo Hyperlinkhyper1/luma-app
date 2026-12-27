@@ -48001,10 +48001,6 @@ class LZh extends L {
   String get mcLauncherVersionAndLoader => '版本与模组加载器';
 
   @override
-  String get mcLauncherChangeVersionWarning =>
-      '文件会保留在原处，但为旧版本制作的模组可能无法使用。请先备份世界：在新版本中打开过的世界无法退回旧版本。';
-
-  @override
   String get mcLauncherChangeIcon => '更换图标';
 
   @override
@@ -49796,4 +49792,212 @@ class LZh extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mcVersionIntro => 'luma 会先检查你的模组并显示将发生的更改。在你确认之前不会有任何改动。';
+
+  @override
+  String get mcVersionChange => '更改版本';
+
+  @override
+  String mcVersionReview(String version) {
+    return '切换到 $version';
+  }
+
+  @override
+  String mcVersionChecking(int done, int total) {
+    return '正在检查模组（$done/$total）…';
+  }
+
+  @override
+  String mcVersionLeftOut(int count) {
+    return '无法更新（$count）';
+  }
+
+  @override
+  String get mcVersionLeftOutHint => '停用的模组会留在实例中，之后可以重新启用。保留的模组可能会导致游戏无法启动。';
+
+  @override
+  String get mcVersionDisableAll => '全部停用';
+
+  @override
+  String get mcVersionRemoveAll => '全部移除';
+
+  @override
+  String get mcVersionKeep => '保留';
+
+  @override
+  String mcVersionNoVersion(String version) {
+    return '没有适用于 $version 的版本';
+  }
+
+  @override
+  String get mcVersionUnknown => '在 Modrinth 上找不到';
+
+  @override
+  String get mcVersionNoDownload => '只能在 CurseForge 网站上下载';
+
+  @override
+  String get mcVersionNoKey => '需要 CurseForge API 密钥才能检查';
+
+  @override
+  String get mcVersionNoLoader => '需要模组加载器';
+
+  @override
+  String mcVersionNeeds(String name) {
+    return '需要 $name，而它无法更新';
+  }
+
+  @override
+  String get mcVersionDuplicate => '它的新文件已在实例中';
+
+  @override
+  String mcVersionUpdates(int count) {
+    return '将会更新（$count）';
+  }
+
+  @override
+  String mcVersionKept(int count) {
+    return '保持不变（$count）';
+  }
+
+  @override
+  String mcVersionAdded(int count) {
+    return '还需要（$count）';
+  }
+
+  @override
+  String mcVersionMissing(String names) {
+    return '新版本还需要 $names，但 luma 没有找到。';
+  }
+
+  @override
+  String mcVersionBackUp(int count) {
+    return '先备份所有世界（$count）';
+  }
+
+  @override
+  String get mcVersionBackUpHint => '每个世界都会在 saves 文件夹中生成一个 zip。';
+
+  @override
+  String mcVersionWorldsAtRisk(String version, String names) {
+    return '这些世界已由更新版本的 Minecraft 保存过，用 $version 打开可能会损坏它们：$names';
+  }
+
+  @override
+  String mcVersionOneWay(String version) {
+    return '用 $version 打开过的世界无法退回旧版本。';
+  }
+
+  @override
+  String mcVersionLinked(String path) {
+    return '此实例与另一个启动器共用文件夹：$path。请在那边也更改版本，否则其中的模组和世界将不匹配。';
+  }
+
+  @override
+  String mcVersionDownloading(int done, int total) {
+    return '正在下载 $done/$total…';
+  }
+
+  @override
+  String mcVersionBackingUp(String name) {
+    return '正在备份 $name…';
+  }
+
+  @override
+  String get mcVersionApplying => '正在放置文件…';
+
+  @override
+  String get mcVersionFailed => '版本没有更改，你的文件保持原样。';
+
+  @override
+  String mcVersionUndoFailed(String path) {
+    return '有些文件未能放回原处。下次点击开始游戏时 luma 会再试一次。在那之前请不要动这个文件夹：$path';
+  }
+
+  @override
+  String get mcVersionStale => '实例在此期间发生了变化，请重新检查。';
+
+  @override
+  String mcVersionDone(String name, String version) {
+    return '$name 现在使用 $version。';
+  }
+
+  @override
+  String get mcSharedSettingsTitle => '启动器通用游戏设置';
+
+  @override
+  String get mcSharedSettingsHint => '在所有实例间共享按键绑定与游戏内设置。游戏关闭时会自动同步你在游戏中的修改。';
+
+  @override
+  String get mcSharedKeybinds => '按键绑定';
+
+  @override
+  String get mcSharedKeybindsHint => '控制与模组快捷键';
+
+  @override
+  String get mcSharedGeneral => '常规设置';
+
+  @override
+  String get mcSharedGeneralHint => '视频、音频、鼠标、语言、辅助功能与 Luma Client';
+
+  @override
+  String mcSharedSettingsSaved(int keybinds, int settings) {
+    return '已保存 $keybinds 个按键 · $settings 项设置';
+  }
+
+  @override
+  String get mcSharedSettingsEmpty => '尚未保存通用设置。启动一次游戏或从下方实例复制。';
+
+  @override
+  String get mcSharedSettingsCopyFrom => '从实例复制';
+
+  @override
+  String get mcSharedSettingsCopyTitle => '从实例复制设置';
+
+  @override
+  String get mcSharedSettingsCopyHint => '选择一个实例，将其按键绑定和设置设为启动器通用配置。';
+
+  @override
+  String get mcSharedSettingsNoInstances => '还没有实例保存过设置，请先启动一次游戏。';
+
+  @override
+  String mcSharedSettingsCopied(String name) {
+    return '已从 $name 复制设置';
+  }
+
+  @override
+  String get mcSharedSettingsApplyAll => '应用到所有实例';
+
+  @override
+  String mcSharedSettingsApplied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已应用到 $count 个实例',
+      zero: '没有实例被更新',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcSharedSettingsClear => '清除已保存的设置';
+
+  @override
+  String get mcSharedSettingsClearConfirm => '清除已保存的通用设置？';
+
+  @override
+  String get mcSharedSettingsClearConfirmBody => '仅删除启动器的通用副本，各实例自己的设置文件不会被删除。';
+
+  @override
+  String get mcSharedSettingsInstanceBoth => '使用启动器的通用按键绑定和常规设置。';
+
+  @override
+  String get mcSharedSettingsInstanceKeys => '使用启动器的通用按键绑定。';
+
+  @override
+  String get mcSharedSettingsInstanceGeneral => '使用启动器的通用常规设置。';
+
+  @override
+  String get mcSharedSettingsInstanceOff => '保留此实例自己的按键绑定和游戏内设置。';
 }

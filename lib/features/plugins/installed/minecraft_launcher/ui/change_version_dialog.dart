@@ -4,23 +4,50 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
+import '../logic/active_launch_registry.dart';
 import '../logic/library_view.dart';
 import '../logic/loader_versions.dart';
 import '../logic/piston_meta_client.dart';
+import '../logic/version_change.dart';
+import '../logic/version_plan.dart';
 import '../minecraft_launcher_repository.dart';
 import 'instance_actions.dart';
+import 'version_review.dart';
 
 /// Moves an existing instance to another Minecraft version, loader or
-/// loader build, keeping its files.
+/// loader build. First comes the choice of version, then what that means for
+/// its mods and worlds, and only then does anything change.
 Future<void> showChangeVersionDialog(
   BuildContext context, {
   required MinecraftLauncherRepository repository,
   required McInstance instance,
-}) => showDialog<void>(
-  context: context,
-  builder: (_) =>
-      _ChangeVersionDialog(repository: repository, instance: instance),
-);
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final t = L.of(context);
+  if (ActiveLaunchRegistry.instance.isRunning(instance.id)) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(t.mcLauncherCloseGameFirst)),
+    );
+    return;
+  }
+  try {
+    await VersionChange.recover(repository, instance.id);
+    instance = await repository.watchInstance(instance.id).first ?? instance;
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('$e')));
+    return;
+  }
+  if (!context.mounted) return;
+  final version = await showDialog<String>(
+    context: context,
+    builder: (_) =>
+        _ChangeVersionDialog(repository: repository, instance: instance),
+  );
+  if (version == null) return;
+  messenger.showSnackBar(
+    SnackBar(content: Text(t.mcVersionDone(instance.name, version))),
+  );
+}
 
 class _ChangeVersionDialog extends StatefulWidget {
   const _ChangeVersionDialog({
@@ -43,6 +70,9 @@ class _ChangeVersionDialogState extends State<_ChangeVersionDialog> {
   String? _build;
   String? _error;
   int _request = 0;
+
+  /// The version being looked at, once the choice is made.
+  VersionTarget? _target;
 
   @override
   void initState() {
@@ -92,18 +122,41 @@ class _ChangeVersionDialogState extends State<_ChangeVersionDialog> {
     }
   }
 
-  Future<void> _apply() async {
+  Future<void> _next() async {
+    final target = VersionTarget(
+      versionId: _version,
+      loader: _loader,
+      loaderVersion: _loader == 'vanilla' ? null : _build,
+    );
+    if (_version != widget.instance.versionId ||
+        _loader != widget.instance.loader) {
+      setState(() => _target = target);
+      return;
+    }
+    // Another build of the same loader runs the same mods.
     await widget.repository.changeVersion(
       widget.instance.id,
       versionId: _version,
       loader: _loader,
-      loaderVersion: _build,
+      loaderVersion: target.loaderVersion,
     );
-    if (mounted) Navigator.pop(context);
+    if (mounted) Navigator.pop(context, _version);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_target case final target?) {
+      return VersionReview(
+        repository: widget.repository,
+        instance: widget.instance,
+        target: target,
+        releases: {
+          for (final v in _versions ?? const <VersionManifestEntry>[])
+            v.id: v.releaseTime,
+        },
+        onBack: () => setState(() => _target = null),
+      );
+    }
     final luma = context.luma;
     final t = L.of(context);
     final versions = _versions;
@@ -225,7 +278,7 @@ class _ChangeVersionDialogState extends State<_ChangeVersionDialog> {
               ],
               const SizedBox(height: 16),
               Text(
-                t.mcLauncherChangeVersionWarning,
+                t.mcVersionIntro,
                 style: TextStyle(
                   color: luma.textMuted,
                   fontSize: 12.5,
@@ -242,8 +295,8 @@ class _ChangeVersionDialogState extends State<_ChangeVersionDialog> {
           child: Text(t.commonCancel),
         ),
         TextButton(
-          onPressed: ready && changed ? _apply : null,
-          child: Text(t.commonApply),
+          onPressed: ready && changed ? _next : null,
+          child: Text(t.commonContinue),
         ),
       ],
     );

@@ -152,6 +152,8 @@
   "luma_client.screenshot_size.double": "2×",
   "luma_client.options.menus": "Menús",
   "luma_client.options.own_settings": "Ajustes y paquetes de recursos de luma",
+  "luma_client.options.performance": "Rendimiento",
+  "luma_client.options.gpu_entities": "Dibujar las entidades con la tarjeta gráfica",
   "luma_client.options.season": "Estación en el menú",
   "luma_client.options.season.help": "Automática sigue la fecha de este ordenador.",
   "luma_client.season.automatic": "Automática (%s)",

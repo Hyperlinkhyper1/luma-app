@@ -50967,10 +50967,6 @@ class LFr extends L {
   String get mcLauncherVersionAndLoader => 'Version et chargeur de mods';
 
   @override
-  String get mcLauncherChangeVersionWarning =>
-      'Vos fichiers restent en place, mais les mods prévus pour l’ancienne version peuvent ne plus marcher. Sauvegardez d’abord vos mondes : un monde ouvert dans une version plus récente ne peut pas revenir en arrière.';
-
-  @override
   String get mcLauncherChangeIcon => 'Changer l’icône';
 
   @override
@@ -52890,4 +52886,244 @@ class LFr extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mcVersionIntro =>
+      'luma vérifie d’abord vos mods et montre ce qui va changer. Rien ne se passe avant votre confirmation.';
+
+  @override
+  String get mcVersionChange => 'Changer de version';
+
+  @override
+  String mcVersionReview(String version) {
+    return 'Passer à $version';
+  }
+
+  @override
+  String mcVersionChecking(int done, int total) {
+    return 'Vérification de vos mods ($done sur $total)…';
+  }
+
+  @override
+  String mcVersionLeftOut(int count) {
+    return 'Impossibles à mettre à jour ($count)';
+  }
+
+  @override
+  String get mcVersionLeftOutHint =>
+      'Les mods désactivés restent dans l’instance : vous pourrez les réactiver plus tard. Les mods que vous gardez peuvent empêcher le jeu de démarrer.';
+
+  @override
+  String get mcVersionDisableAll => 'Tout désactiver';
+
+  @override
+  String get mcVersionRemoveAll => 'Tout supprimer';
+
+  @override
+  String get mcVersionKeep => 'Garder';
+
+  @override
+  String mcVersionNoVersion(String version) {
+    return 'Aucune version pour $version';
+  }
+
+  @override
+  String get mcVersionUnknown => 'Introuvable sur Modrinth';
+
+  @override
+  String get mcVersionNoDownload => 'Téléchargeable uniquement sur CurseForge';
+
+  @override
+  String get mcVersionNoKey =>
+      'Vérification impossible sans clé API CurseForge';
+
+  @override
+  String get mcVersionNoLoader => 'Nécessite un chargeur de mods';
+
+  @override
+  String mcVersionNeeds(String name) {
+    return 'Nécessite $name, impossible à mettre à jour';
+  }
+
+  @override
+  String get mcVersionDuplicate =>
+      'Son nouveau fichier est déjà dans l’instance';
+
+  @override
+  String mcVersionUpdates(int count) {
+    return 'Seront mis à jour ($count)';
+  }
+
+  @override
+  String mcVersionKept(int count) {
+    return 'Restent tels quels ($count)';
+  }
+
+  @override
+  String mcVersionAdded(int count) {
+    return 'Également nécessaires ($count)';
+  }
+
+  @override
+  String mcVersionMissing(String names) {
+    return 'Les nouvelles versions ont aussi besoin de $names, que luma n’a pas trouvé.';
+  }
+
+  @override
+  String mcVersionBackUp(int count) {
+    return 'Sauvegarder d’abord tous les mondes ($count)';
+  }
+
+  @override
+  String get mcVersionBackUpHint =>
+      'Chaque monde reçoit un zip dans le dossier saves.';
+
+  @override
+  String mcVersionWorldsAtRisk(String version, String names) {
+    return 'Un Minecraft plus récent a déjà enregistré ces mondes. Les ouvrir en $version peut les endommager : $names';
+  }
+
+  @override
+  String mcVersionOneWay(String version) {
+    return 'Un monde ouvert en $version ne peut pas revenir à une version plus ancienne.';
+  }
+
+  @override
+  String mcVersionLinked(String path) {
+    return 'Cette instance partage son dossier avec un autre lanceur : $path. Changez aussi la version là-bas, sinon ses mods et ses mondes ne correspondront plus.';
+  }
+
+  @override
+  String mcVersionDownloading(int done, int total) {
+    return 'Téléchargement de $done sur $total…';
+  }
+
+  @override
+  String mcVersionBackingUp(String name) {
+    return 'Sauvegarde de $name…';
+  }
+
+  @override
+  String get mcVersionApplying => 'Mise en place des fichiers…';
+
+  @override
+  String get mcVersionFailed =>
+      'La version n’a pas été changée. Vos fichiers sont comme avant.';
+
+  @override
+  String mcVersionUndoFailed(String path) {
+    return 'Certains fichiers n’ont pas pu être remis en place. luma réessaiera la prochaine fois que vous appuierez sur Jouer. Ne touchez pas à ce dossier d’ici là : $path';
+  }
+
+  @override
+  String get mcVersionStale =>
+      'L’instance a changé entre-temps. Vérifiez à nouveau.';
+
+  @override
+  String mcVersionDone(String name, String version) {
+    return '$name fonctionne maintenant en $version.';
+  }
+
+  @override
+  String get mcSharedSettingsTitle => 'Paramètres de jeu partagés';
+
+  @override
+  String get mcSharedSettingsHint =>
+      'Utilisez les mêmes touches et paramètres en jeu sur toutes vos instances. Les changements effectués en jeu sont enregistrés à la fermeture.';
+
+  @override
+  String get mcSharedKeybinds => 'Raccourcis clavier';
+
+  @override
+  String get mcSharedKeybindsHint => 'Commandes et touches de mods';
+
+  @override
+  String get mcSharedGeneral => 'Paramètres généraux';
+
+  @override
+  String get mcSharedGeneralHint =>
+      'Vidéo, son, souris, langue, accessibilité et Luma Client';
+
+  @override
+  String mcSharedSettingsSaved(int keybinds, int settings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keybinds,
+      locale: localeName,
+      other: '$keybinds touches',
+      one: '1 touche',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      settings,
+      locale: localeName,
+      other: '$settings paramètres',
+      one: '1 paramètre',
+    );
+    return '$_temp0 · $_temp1 enregistrés';
+  }
+
+  @override
+  String get mcSharedSettingsEmpty =>
+      'Aucun paramètre partagé enregistré. Lancez une instance ou copiez-en une ci-dessous.';
+
+  @override
+  String get mcSharedSettingsCopyFrom => 'Copier depuis une instance';
+
+  @override
+  String get mcSharedSettingsCopyTitle =>
+      'Copier les paramètres d’une instance';
+
+  @override
+  String get mcSharedSettingsCopyHint =>
+      'Choisissez l’instance dont les touches et paramètres deviendront le profil partagé.';
+
+  @override
+  String get mcSharedSettingsNoInstances =>
+      'Aucune instance n’a encore de paramètres enregistrés. Lancez d’abord une partie.';
+
+  @override
+  String mcSharedSettingsCopied(String name) {
+    return 'Paramètres copiés depuis $name';
+  }
+
+  @override
+  String get mcSharedSettingsApplyAll => 'Appliquer à toutes les instances';
+
+  @override
+  String mcSharedSettingsApplied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Appliqué à $count instances',
+      one: 'Appliqué à 1 instance',
+      zero: 'Aucune instance mise à jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcSharedSettingsClear => 'Effacer les paramètres enregistrés';
+
+  @override
+  String get mcSharedSettingsClearConfirm =>
+      'Effacer les paramètres partagés ?';
+
+  @override
+  String get mcSharedSettingsClearConfirmBody =>
+      'Supprime la copie partagée. Vos instances conservent leurs propres fichiers de paramètres.';
+
+  @override
+  String get mcSharedSettingsInstanceBoth =>
+      'Utilise les touches et paramètres généraux partagés du lanceur.';
+
+  @override
+  String get mcSharedSettingsInstanceKeys =>
+      'Utilise les touches partagées du lanceur.';
+
+  @override
+  String get mcSharedSettingsInstanceGeneral =>
+      'Utilise les paramètres généraux partagés du lanceur.';
+
+  @override
+  String get mcSharedSettingsInstanceOff =>
+      'Conserve ses propres touches et paramètres en jeu.';
 }

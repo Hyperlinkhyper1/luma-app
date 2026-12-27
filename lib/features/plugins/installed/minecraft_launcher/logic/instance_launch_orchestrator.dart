@@ -10,6 +10,7 @@ import 'forge_installer.dart';
 import 'game_process_manager.dart';
 import 'java_runtime_manager.dart';
 import 'launch_command_builder.dart';
+import 'launcher_prefs.dart';
 import 'launcher_totals.dart';
 import 'library_resolver.dart';
 import 'luma_client.dart';
@@ -20,6 +21,7 @@ import 'piston_meta_client.dart';
 import 'quick_play.dart';
 import 'quilt_installer.dart';
 import 'safe_path.dart';
+import 'shared_game_settings.dart';
 import 'verified_files.dart';
 
 class LaunchOrchestratorException implements Exception {
@@ -190,12 +192,40 @@ class InstanceLaunchOrchestrator {
 
     final args = buildLaunchCommand(detail, instance, ctx);
 
+    final prefs = await LauncherPrefsStore.instance.load();
+    final settingsSnapshot = await SharedGameSettings.prepareForLaunch(
+      instanceId: instance.id,
+      instanceDir: instanceDir,
+      prefs: prefs,
+      includeLumaClient: client != null,
+    );
+
     onStatus(currentL.mcLaunchLaunching, null);
-    return GameProcessManager.launch(
+    final handle = await GameProcessManager.launch(
       instanceId: instance.id,
       javaPath: javaPath,
       args: args,
       workingDirectory: instanceDir.path,
+    );
+    final exitCode = handle.exitCode.then((code) async {
+      try {
+        final latestPrefs = await LauncherPrefsStore.instance.load();
+        await SharedGameSettings.captureAfterExit(
+          instanceId: instance.id,
+          instanceDir: instanceDir,
+          prefs: latestPrefs,
+          snapshot: settingsSnapshot,
+        );
+      } catch (_) {
+        // Never let a settings sync error disrupt session teardown.
+      }
+      return code;
+    });
+    return GameProcessHandle(
+      logLines: handle.logLines,
+      exitCode: exitCode,
+      kill: handle.kill,
+      logFilePath: handle.logFilePath,
     );
   }
 

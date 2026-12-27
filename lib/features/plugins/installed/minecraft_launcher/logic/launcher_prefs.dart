@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -50,6 +51,9 @@ class LauncherPrefs {
     this.group = LibraryGroup.none,
     this.lumaClient = true,
     this.lumaClientOff = const {},
+    this.shareKeybinds = false,
+    this.shareGameSettings = false,
+    this.sharedSettingsOff = const {},
     this.keyArt = true,
     this.browseView = BrowseView.list,
     this.playWith = PlayWith.luma,
@@ -97,6 +101,12 @@ class LauncherPrefs {
         final List<dynamic> ids => ids.whereType<String>().toSet(),
         _ => const {},
       },
+      shareKeybinds: json['shareKeybinds'] == true,
+      shareGameSettings: json['shareGameSettings'] == true,
+      sharedSettingsOff: switch (json['sharedSettingsOff']) {
+        final List<dynamic> ids => ids.whereType<String>().toSet(),
+        _ => const {},
+      },
       keyArt: json['keyArt'] != false,
       browseView: named('browseView', BrowseView.values, fallback.browseView),
       playWith: named('playWith', PlayWith.values, fallback.playWith),
@@ -123,6 +133,16 @@ class LauncherPrefs {
   /// Ids of the instances that start without it all the same.
   final Set<String> lumaClientOff;
 
+  /// Share Minecraft keybinds (`key_*` in `options.txt`) across instances.
+  final bool shareKeybinds;
+
+  /// Share general Minecraft settings (`options.txt` and Luma Client config)
+  /// across instances.
+  final bool shareGameSettings;
+
+  /// Ids of the instances that keep their own in-game settings.
+  final Set<String> sharedSettingsOff;
+
   /// Show Mojang's update art on Home, fetched from minecraft.net.
   final bool keyArt;
   final BrowseView browseView;
@@ -130,6 +150,17 @@ class LauncherPrefs {
 
   bool usesLumaClient(String instanceId) =>
       lumaClient && !lumaClientOff.contains(instanceId);
+
+  bool get hasSharedSettings => shareKeybinds || shareGameSettings;
+
+  bool usesSharedSettings(String instanceId) =>
+      hasSharedSettings && !sharedSettingsOff.contains(instanceId);
+
+  bool usesSharedKeybinds(String instanceId) =>
+      shareKeybinds && !sharedSettingsOff.contains(instanceId);
+
+  bool usesSharedGameSettings(String instanceId) =>
+      shareGameSettings && !sharedSettingsOff.contains(instanceId);
 
   LauncherPrefs copyWith({
     int? minMemoryMb,
@@ -144,6 +175,9 @@ class LauncherPrefs {
     LibraryGroup? group,
     bool? lumaClient,
     Set<String>? lumaClientOff,
+    bool? shareKeybinds,
+    bool? shareGameSettings,
+    Set<String>? sharedSettingsOff,
     bool? keyArt,
     BrowseView? browseView,
     PlayWith? playWith,
@@ -160,6 +194,9 @@ class LauncherPrefs {
     group: group ?? this.group,
     lumaClient: lumaClient ?? this.lumaClient,
     lumaClientOff: lumaClientOff ?? this.lumaClientOff,
+    shareKeybinds: shareKeybinds ?? this.shareKeybinds,
+    shareGameSettings: shareGameSettings ?? this.shareGameSettings,
+    sharedSettingsOff: sharedSettingsOff ?? this.sharedSettingsOff,
     keyArt: keyArt ?? this.keyArt,
     browseView: browseView ?? this.browseView,
     playWith: playWith ?? this.playWith,
@@ -178,6 +215,9 @@ class LauncherPrefs {
     'group': group.name,
     'lumaClient': lumaClient,
     'lumaClientOff': lumaClientOff.toList(),
+    'shareKeybinds': shareKeybinds,
+    'shareGameSettings': shareGameSettings,
+    'sharedSettingsOff': sharedSettingsOff.toList(),
     'keyArt': keyArt,
     'browseView': browseView.name,
     'playWith': playWith.name,
@@ -192,7 +232,7 @@ class LauncherPrefsStore extends ChangeNotifier {
 
   LauncherPrefs _value = const LauncherPrefs();
   bool _loaded = false;
-  Future<void> _pendingWrite = Future.value();
+  Future<void>? _pendingWrite;
 
   LauncherPrefs get value => _value;
 
@@ -228,12 +268,17 @@ class LauncherPrefsStore extends ChangeNotifier {
     _value = prefs;
     _loaded = true;
     notifyListeners();
-    return _pendingWrite = _pendingWrite.then((_) async {
+    final previous = _pendingWrite ?? Future<void>.value();
+    late final Future<void> current;
+    current = previous.then((_) async {
       try {
-        await (await _file()).writeAsString(jsonEncode(prefs.toJson()));
+        (await _file()).writeAsStringSync(jsonEncode(prefs.toJson()));
       } on FileSystemException {
         // The change still holds until luma closes.
+      } finally {
+        if (identical(_pendingWrite, current)) _pendingWrite = null;
       }
     });
+    return _pendingWrite = current;
   }
 }

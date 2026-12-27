@@ -5,6 +5,7 @@ import '../data/minecraft_launcher_database.dart';
 import '../minecraft_launcher_repository.dart';
 import 'file_tree.dart';
 import 'mc_paths.dart';
+import 'version_change.dart';
 import 'world_level.dart';
 
 /// Makes a second, independent copy of an instance: its mods, config,
@@ -13,7 +14,12 @@ class InstanceDuplicator {
   const InstanceDuplicator._();
 
   /// Leftovers of past runs, which would only describe the original.
-  static const _skipped = {'logs', 'crash-reports', '.mod_icons'};
+  static const _skipped = {
+    'logs',
+    'crash-reports',
+    '.mod_icons',
+    VersionChange.folder,
+  };
 
   static Future<String> duplicate({
     required MinecraftLauncherRepository repository,
@@ -23,6 +29,7 @@ class InstanceDuplicator {
     void Function(String status, double? fraction)? onStatus,
   }) async {
     final sep = Platform.pathSeparator;
+    await VersionChange.recover(repository, source.id);
     final from = await McPaths.instanceDir(source.id);
     final own = await McPaths.ownDir(source.id);
     if (includeWorlds) await WorldLevelFile.refuseOpenWorlds(from);

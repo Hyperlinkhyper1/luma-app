@@ -407,6 +407,38 @@ class MinecraftLauncherRepository {
     ),
   );
 
+  /// Writes a version change whose files are in place, all at once.
+  Future<void> finishVersionChange(
+    String id, {
+    required String versionId,
+    required String loader,
+    required String? loaderVersion,
+    required Map<int, McInstalledModsCompanion> changed,
+    required List<int> removed,
+    required List<McInstalledModsCompanion> added,
+  }) async {
+    await _db.transaction(() async {
+      for (final MapEntry(key: row, value: change) in changed.entries) {
+        await (_db.update(
+          _db.mcInstalledMods,
+        )..where((t) => t.id.equals(row))).write(change);
+      }
+      await (_db.delete(
+        _db.mcInstalledMods,
+      )..where((t) => t.id.isIn(removed))).go();
+      for (final item in added) {
+        await _db.into(_db.mcInstalledMods).insert(item);
+      }
+      await changeVersion(
+        id,
+        versionId: versionId,
+        loader: loader,
+        loaderVersion: loaderVersion,
+      );
+    });
+    StorageGuard.instance.scheduleRefresh();
+  }
+
   /// A null argument leaves that setting as it is; an empty string clears
   /// the optional text ones.
   Future<void> updateInstanceSettings(

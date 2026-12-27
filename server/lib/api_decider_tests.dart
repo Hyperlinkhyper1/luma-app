@@ -390,7 +390,7 @@ extension DeciderTestsApi on Api {
   Future<DeciderReply> _deciderCall(
       DeciderProvider provider, String key, Map<String, dynamic> body,
       {int retries = 4,
-      String categories = kOpenRouterCategories,
+      Map<String, String>? attribution,
       Duration timeout = const Duration(seconds: 90)}) async {
     String scrub(String s) {
       final flat = s.replaceAll(key, '•••').replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -409,7 +409,7 @@ extension DeciderTestsApi on Api {
         final auth = provider.authHeader(key);
         req.headers.set(auth.key, auth.value);
         if (provider == DeciderProvider.openrouter) {
-          openRouterAttributionHeaders(categories: categories)
+          (attribution ?? openRouterAttributionHeaders())
               .forEach(req.headers.set);
         }
         req.headers.contentType = ContentType.json;

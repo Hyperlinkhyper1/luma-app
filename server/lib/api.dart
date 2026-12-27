@@ -4472,7 +4472,7 @@ class Api {
         ? (body) => _deciderCall(DeciderProvider.openrouter,
             config.aiUpstreamKey(AiUpstream.openrouter)!, body,
             retries: 1,
-            categories: kOpenRouterAutomationCategories,
+            attribution: openRouterDiscordBotHeaders(),
             timeout: const Duration(seconds: 12))
         : null;
 

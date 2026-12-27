@@ -35,12 +35,13 @@ CosmeticCube _legging(
   double grow = 0.42,
   bool glow = false,
 }) {
-  final out = left ? grow + 0.012 : grow;
+  final out = left ? grow + 0.03 : grow;
+  final inner = grow <= 0.42 ? 0.04 : 0.04 + (grow - 0.42) * 0.6;
   return s.box(
-    left ? out - 0.04 : -4,
+    left ? out - inner : -4,
     y,
     -2,
-    4.04 - out,
+    4 + inner - out,
     h,
     4,
     paint,
@@ -529,7 +530,7 @@ final wildClothes = [
           bone: _arm,
           cubes: [
             arm(4, piece(12, 4)),
-            arm(4, only('oO', piece(12, 4)), grow: 0.56),
+            arm(4, only('oO', piece(12, 4)), grow: 0.6),
           ],
         ),
       ];
@@ -597,7 +598,7 @@ final wildClothes = [
                 cubes: [
                   s.box(
                     x,
-                    12 - long,
+                    (x > 0 ? 11.95 : 12) - long,
                     3.03 + x * 0.04,
                     2,
                     long,
@@ -1103,7 +1104,7 @@ final wildClothes = [
               2,
               4,
               (side, x, y, w, h) => flannel(girth(side, x, 8, 4), y),
-              grow: 0.665,
+              grow: 0.69,
             ),
           ],
         ),
@@ -1203,7 +1204,7 @@ final wildClothes = [
               4,
               (side, x, y, w, h) =>
                   key[noise(x, 1, side.index) > 0.6 ? 'd' : 'k']!,
-              grow: 0.46,
+              grow: 0.5,
             ),
           ],
         ),
@@ -1283,7 +1284,7 @@ final wildClothes = [
               1,
               4,
               (side, x, y, w, h) => heat[noise(x, 2, side.index) > 0.5 ? 1 : 0],
-              grow: 0.46,
+              grow: 0.5,
               glow: true,
             ),
           ],
@@ -1405,7 +1406,7 @@ final wildClothes = [
         CosmeticPart(
           bone: _body,
           cubes: [
-            s.box(-4, 12, -2, 8, 1, 4, gilded(1), grow: 0.46),
+            s.box(-4, 12, -2, 8, 1, 4, gilded(1), grow: 0.55),
             // The clasp, with something alive inside.
             s.box(
               -2,
@@ -1453,7 +1454,7 @@ final wildClothes = [
             bone: bone,
             cubes: [
               _legging(s, onLeft, 2, 10, stone),
-              _legging(s, onLeft, 2, 10, lit(stone), grow: 0.455, glow: true),
+              _legging(s, onLeft, 2, 10, lit(stone), grow: 0.48, glow: true),
               _legging(s, onLeft, 1, 2, gilded(4), grow: 0.75),
             ],
           );
@@ -1512,7 +1513,7 @@ final wildClothes = [
       return [
         CosmeticPart(
           bone: _body,
-          cubes: [s.box(-4, 12, -2, 8, 1, 4, gingham(), grow: 0.46)],
+          cubes: [s.box(-4, 12, -2, 8, 1, 4, gingham(), grow: 0.5)],
           parts: [
             // Drawstrings.
             for (final (x, long, at) in const [
@@ -1536,13 +1537,13 @@ final wildClothes = [
               ),
           ],
         ),
-        ...s.pair(
+        ...s.legPair(
           CosmeticPart(
             bone: _leg,
             cubes: [
-              _legging(s, true, 2, 10, gingham()),
+              _legging(s, true, 2, 10, gingham(), grow: 0.395),
               // A kitten on each foot.
-              s.box(-0.04, 0.04, -2.65, 4.62, 2.9, 6.3, (side, x, y, w, h) {
+              s.box(-0.08, -0.06, -2.65, 4.66, 3.0, 6.3, (side, x, y, w, h) {
                 if (side == Side.front && y == 1 && (x == 1 || x == 4)) {
                   return eyes;
                 }
@@ -1551,7 +1552,7 @@ final wildClothes = [
               }),
               s.box(
                 2.2,
-                0,
+                0.08,
                 3.4,
                 1,
                 1,
@@ -1602,11 +1603,11 @@ final wildClothes = [
       'gold': [0xFFF7D264, 0xFFD69A35, 0xFFF08A3C],
       'blue': [0xFF8FA6F2, 0xFF5B62C4, 0xFFF79BD0],
     },
-    build: (s, c) => s.pair(
+    build: (s, c) => s.legPair(
       CosmeticPart(
         bone: _leg,
         cubes: [
-          s.box(-0.04, 0, -2.8, 4.8, 3, 7.2, (side, x, y, w, h) {
+          s.box(-0.04, -0.06, -2.8, 4.8, 3.06, 7.2, (side, x, y, w, h) {
             final rosy = mix(c[0], c[2], 0.28);
             if (side == Side.front) {
               if (y == 1 && (x == 1 || x == w - 1)) {
@@ -1689,16 +1690,16 @@ final wildClothes = [
         'K': 0xFF342E3E,
         'c': c[2],
       };
-      return s.pair(
+      return s.legPair(
         CosmeticPart(
           bone: _leg,
           cubes: [
             s.box(
               -0.04,
-              0,
+              -0.06,
               -2.9,
               4.85,
-              4,
+              4.06,
               7.2,
               drawn(
                 const {

@@ -50712,10 +50712,6 @@ class LNl extends L {
   String get mcLauncherVersionAndLoader => 'Versie en modloader';
 
   @override
-  String get mcLauncherChangeVersionWarning =>
-      'Je bestanden blijven staan, maar mods voor de oude versie werken misschien niet. Maak eerst een back-up van je werelden: een wereld die in een nieuwere versie is geopend, kan niet terug.';
-
-  @override
   String get mcLauncherChangeIcon => 'Icoon wijzigen';
 
   @override
@@ -52630,4 +52626,242 @@ class LNl extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mcVersionIntro =>
+      'luma controleert eerst je mods en laat zien wat er verandert. Er gebeurt niets tot je bevestigt.';
+
+  @override
+  String get mcVersionChange => 'Versie wijzigen';
+
+  @override
+  String mcVersionReview(String version) {
+    return 'Overstappen op $version';
+  }
+
+  @override
+  String mcVersionChecking(int done, int total) {
+    return 'Je mods controleren ($done van $total)…';
+  }
+
+  @override
+  String mcVersionLeftOut(int count) {
+    return 'Kunnen niet mee ($count)';
+  }
+
+  @override
+  String get mcVersionLeftOutHint =>
+      'Uitgeschakelde mods blijven in de instance staan, dus je kunt ze later weer aanzetten. Door mods die je houdt, start het spel misschien niet.';
+
+  @override
+  String get mcVersionDisableAll => 'Alles uitschakelen';
+
+  @override
+  String get mcVersionRemoveAll => 'Alles verwijderen';
+
+  @override
+  String get mcVersionKeep => 'Houden';
+
+  @override
+  String mcVersionNoVersion(String version) {
+    return 'Geen versie voor $version';
+  }
+
+  @override
+  String get mcVersionUnknown => 'Niet gevonden op Modrinth';
+
+  @override
+  String get mcVersionNoDownload => 'Alleen te downloaden op CurseForge zelf';
+
+  @override
+  String get mcVersionNoKey =>
+      'Controleren kan alleen met een CurseForge-API-sleutel';
+
+  @override
+  String get mcVersionNoLoader => 'Heeft een modloader nodig';
+
+  @override
+  String mcVersionNeeds(String name) {
+    return 'Heeft $name nodig, en die kan niet mee';
+  }
+
+  @override
+  String get mcVersionDuplicate => 'Het nieuwe bestand staat al in de instance';
+
+  @override
+  String mcVersionUpdates(int count) {
+    return 'Worden bijgewerkt ($count)';
+  }
+
+  @override
+  String mcVersionKept(int count) {
+    return 'Blijven zoals ze zijn ($count)';
+  }
+
+  @override
+  String mcVersionAdded(int count) {
+    return 'Ook nodig ($count)';
+  }
+
+  @override
+  String mcVersionMissing(String names) {
+    return 'De nieuwe versies hebben ook $names nodig, maar luma kon dat niet vinden.';
+  }
+
+  @override
+  String mcVersionBackUp(int count) {
+    return 'Eerst een back-up van alle werelden maken ($count)';
+  }
+
+  @override
+  String get mcVersionBackUpHint =>
+      'Van elke wereld komt een zip in de map saves.';
+
+  @override
+  String mcVersionWorldsAtRisk(String version, String names) {
+    return 'Deze werelden zijn al opgeslagen door een nieuwere Minecraft. Openen in $version kan ze beschadigen: $names';
+  }
+
+  @override
+  String mcVersionOneWay(String version) {
+    return 'Een wereld die je in $version opent, kan niet terug naar een oudere versie.';
+  }
+
+  @override
+  String mcVersionLinked(String path) {
+    return 'Deze instance deelt zijn map met een andere launcher: $path. Wijzig de versie daar ook, anders passen de mods en werelden er niet meer bij.';
+  }
+
+  @override
+  String mcVersionDownloading(int done, int total) {
+    return '$done van $total gedownload…';
+  }
+
+  @override
+  String mcVersionBackingUp(String name) {
+    return 'Back-up maken van $name…';
+  }
+
+  @override
+  String get mcVersionApplying => 'Alles op zijn plek zetten…';
+
+  @override
+  String get mcVersionFailed =>
+      'De versie is niet gewijzigd. Je bestanden zijn zoals ze waren.';
+
+  @override
+  String mcVersionUndoFailed(String path) {
+    return 'Niet elk bestand kon worden teruggezet. luma probeert het opnieuw als je weer op Spelen drukt. Laat deze map tot die tijd met rust: $path';
+  }
+
+  @override
+  String get mcVersionStale =>
+      'De instance is ondertussen veranderd. Controleer opnieuw.';
+
+  @override
+  String mcVersionDone(String name, String version) {
+    return '$name draait nu op $version.';
+  }
+
+  @override
+  String get mcSharedSettingsTitle => 'Gedeelde spelinstellingen';
+
+  @override
+  String get mcSharedSettingsHint =>
+      'Gebruik dezelfde toetsen en spelinstellingen in elke instance. Wijzigingen in het spel worden opgeslagen zodra het spel sluit.';
+
+  @override
+  String get mcSharedKeybinds => 'Toetsen';
+
+  @override
+  String get mcSharedKeybindsHint => 'Besturing en mod-toetsen';
+
+  @override
+  String get mcSharedGeneral => 'Algemene instellingen';
+
+  @override
+  String get mcSharedGeneralHint =>
+      'Video, geluid, muis, taal, toegankelijkheid en Luma Client';
+
+  @override
+  String mcSharedSettingsSaved(int keybinds, int settings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keybinds,
+      locale: localeName,
+      other: '$keybinds toetsen',
+      one: '1 toets',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      settings,
+      locale: localeName,
+      other: '$settings instellingen',
+      one: '1 instelling',
+    );
+    return '$_temp0 · $_temp1 opgeslagen';
+  }
+
+  @override
+  String get mcSharedSettingsEmpty =>
+      'Nog geen gedeelde instellingen opgeslagen. Speel een instance of kopieer ze hieronder van een instance.';
+
+  @override
+  String get mcSharedSettingsCopyFrom => 'Kopiëren van een instance';
+
+  @override
+  String get mcSharedSettingsCopyTitle =>
+      'Instellingen kopiëren van een instance';
+
+  @override
+  String get mcSharedSettingsCopyHint =>
+      'Kies een instance waarvan de toetsen en instellingen het gedeelde profiel worden.';
+
+  @override
+  String get mcSharedSettingsNoInstances =>
+      'Nog geen enkele instance heeft opgeslagen instellingen. Start eerst een keer het spel.';
+
+  @override
+  String mcSharedSettingsCopied(String name) {
+    return 'Instellingen gekopieerd van $name';
+  }
+
+  @override
+  String get mcSharedSettingsApplyAll => 'Toepassen op alle instances';
+
+  @override
+  String mcSharedSettingsApplied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Toegepast op $count instances',
+      one: 'Toegepast op 1 instance',
+      zero: 'Geen instances bijgewerkt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcSharedSettingsClear => 'Opgeslagen instellingen wissen';
+
+  @override
+  String get mcSharedSettingsClearConfirm => 'Gedeelde instellingen wissen?';
+
+  @override
+  String get mcSharedSettingsClearConfirmBody =>
+      'Verwijdert de gedeelde kopie. Je instances houden hun eigen instellingenbestanden.';
+
+  @override
+  String get mcSharedSettingsInstanceBoth =>
+      'Gebruikt de gedeelde toetsen en algemene instellingen van de launcher.';
+
+  @override
+  String get mcSharedSettingsInstanceKeys =>
+      'Gebruikt de gedeelde toetsen van de launcher.';
+
+  @override
+  String get mcSharedSettingsInstanceGeneral =>
+      'Gebruikt de gedeelde algemene instellingen van de launcher.';
+
+  @override
+  String get mcSharedSettingsInstanceOff =>
+      'Houdt zijn eigen toetsen en spelinstellingen.';
 }

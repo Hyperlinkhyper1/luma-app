@@ -71,6 +71,11 @@ public enum SettingsPage {
 			rows.add(new SettingRow.Amount("zoom strength", SettingRow.own("options.zoom.strength"), Zoom.WEAKEST, Zoom.STRONGEST, 4,
 				() -> config.zoomStrength, value -> config.zoomStrength = (float) value, ClientConfig::save,
 				value -> String.format(java.util.Locale.ROOT, "%.1f×", value)));
+			rows.add(new SettingRow.Heading(SettingRow.own("options.performance")));
+			rows.add(new SettingRow.Switch("gpu entities", SettingRow.own("options.gpu_entities"), () -> config.gpuEntities, () -> {
+				config.gpuEntities = !config.gpuEntities;
+				ClientConfig.save();
+			}));
 			rows.add(new SettingRow.Heading(SettingRow.own("screenshots")));
 			rows.add(new SettingRow.Choice<>("screenshot size", SettingRow.own("options.screenshot_size"),
 				SettingRow.own("options.screenshot_size.help"), List.of(ScreenshotSize.values()), () -> config.screenshotSize, size -> {

@@ -7,5 +7,6 @@
   "entrypoints": {
     "fabric-client-gametest": ["cc.lumaapp.client.test.LumaClientGameTest"]
   },
+  "mixins": ["luma_client-test.mixins.json"],
   "depends": { "luma_client": "*" }
 }

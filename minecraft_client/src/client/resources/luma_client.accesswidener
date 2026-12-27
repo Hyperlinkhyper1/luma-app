@@ -17,3 +17,6 @@ accessible method net/minecraft/client/gui/screens/options/AccessibilityOptionsS
 accessible method net/minecraft/client/gui/screens/options/controls/ControlsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
 accessible method net/minecraft/client/gui/screens/packs/PackSelectionScreen copyPacks (Lnet/minecraft/client/Minecraft;Ljava/util/List;Ljava/nio/file/Path;)V
 accessible class net/minecraft/client/gui/components/AbstractSelectionList$Entry
+accessible field net/minecraft/client/model/geom/ModelPart cubes Ljava/util/List;
+accessible field net/minecraft/client/model/geom/ModelPart children Ljava/util/Map;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame allSubmits Ljava/util/List;

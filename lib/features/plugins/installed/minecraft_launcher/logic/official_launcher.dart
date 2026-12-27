@@ -7,6 +7,7 @@ import 'fabric_installer.dart';
 import 'forge_installer.dart';
 import 'forge_style_install.dart';
 import 'java_runtime_manager.dart';
+import 'launcher_prefs.dart';
 import 'launcher_process.dart';
 import 'launcher_totals.dart';
 import 'luma_client.dart';
@@ -14,6 +15,7 @@ import 'mc_paths.dart';
 import 'neoforge_installer.dart';
 import 'piston_meta_client.dart';
 import 'quilt_installer.dart';
+import 'shared_game_settings.dart';
 
 class OfficialLauncherException implements Exception {
   OfficialLauncherException(this.message);
@@ -129,6 +131,13 @@ class OfficialLauncher {
       }
       await _removeOldVersions(instance.id, keep: version.id);
     }
+    final prefs = await LauncherPrefsStore.instance.load();
+    await SharedGameSettings.prepareForLaunch(
+      instanceId: instance.id,
+      instanceDir: gameFolder,
+      prefs: prefs,
+      includeLumaClient: client != null,
+    );
     return _open();
   }
 

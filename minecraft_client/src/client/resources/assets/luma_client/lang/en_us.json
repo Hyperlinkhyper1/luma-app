@@ -152,6 +152,8 @@
   "luma_client.screenshot_size.double": "2×",
   "luma_client.options.menus": "Menus",
   "luma_client.options.own_settings": "Luma settings and resource packs",
+  "luma_client.options.performance": "Performance",
+  "luma_client.options.gpu_entities": "Draw entities on the graphics card",
   "luma_client.options.season": "Season in the menu",
   "luma_client.options.season.help": "Automatic goes by the date on this computer.",
   "luma_client.season.automatic": "Automatic (%s)",

@@ -18,6 +18,7 @@ import '../logic/launcher_window.dart';
 import '../logic/modpack_importer.dart';
 import '../logic/other_launchers/hand_over.dart';
 import '../logic/quick_play.dart';
+import '../logic/version_change.dart';
 import '../minecraft_launcher_repository.dart';
 import 'crash_dialog.dart';
 import 'download_progress_sheet.dart';
@@ -488,6 +489,17 @@ Future<void> playInstance(
   if (ActiveLaunchRegistry.instance.isRunning(instance.id)) return;
   final prefs = LauncherPrefsStore.instance;
   if (!prefs.loaded) await prefs.load();
+  try {
+    // Waits for a version change that is still busy, and undoes one that was
+    // cut off. Either way the caller's copy can have the wrong version.
+    await VersionChange.recover(repository, instance.id);
+    instance = await repository.watchInstance(instance.id).first ?? instance;
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+    return;
+  }
   if (!context.mounted) return;
   if (prefs.value.playWith == PlayWith.officialLauncher) {
     return playWithOfficialLauncher(context, repository, instance);

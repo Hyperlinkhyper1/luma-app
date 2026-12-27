@@ -8,6 +8,7 @@ import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
 import '../logic/library_view.dart';
 import '../minecraft_launcher_repository.dart';
+import 'change_version_dialog.dart';
 import 'instance_actions.dart';
 import 'instance_share_dialogs.dart';
 import 'launcher_kit.dart';
@@ -71,6 +72,13 @@ Future<void> showInstanceMenu(
         ),
       ),
       PopupMenuItem(
+        value: 'version',
+        child: LauncherMenuRow(
+          icon: Icons.swap_horiz_rounded,
+          label: t.mcVersionChange,
+        ),
+      ),
+      PopupMenuItem(
         value: 'duplicate',
         child: LauncherMenuRow(
           icon: Icons.copy_all_rounded,
@@ -111,6 +119,12 @@ Future<void> showInstanceMenu(
       await repository.setPinned(instance.id, !instance.pinned);
     case 'edit':
       await editInstanceDetails(context, repository, instance);
+    case 'version':
+      await showChangeVersionDialog(
+        context,
+        repository: repository,
+        instance: instance,
+      );
     case 'duplicate':
       await duplicateInstance(context, repository, instance);
     case 'share':

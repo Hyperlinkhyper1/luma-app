@@ -363,8 +363,8 @@ final finds = [
               }
               return wax(8)(side, x, y, w, h);
             }, detail: 1.6),
-            s.box(-4.5, 23.2, -2.6, 1.6, 1.4, 5.4, wax(9), detail: 1.6),
-            s.box(2.9, 23.2, -2.6, 1.6, 1.4, 5.4, wax(10), detail: 1.6),
+            s.box(-4.4, 23.2, -2.5, 1.5, 1.5, 5.3, wax(9), detail: 1.6),
+            s.box(2.9, 23.2, -2.5, 1.5, 1.5, 5.3, wax(10), detail: 1.6),
           ],
           parts: [
             for (final front in const [true, false])
@@ -617,7 +617,17 @@ final finds = [
       CosmeticPart legging({required bool other}) => CosmeticPart(
         bone: _leg,
         cubes: [
-          s.box(0, 1.4, -2.45, 4.45, 10.8, 4.9, leg(other: other), detail: 2),
+          s.box(
+            -0.04,
+            1.4,
+            -2.45,
+            4.49,
+            10.8,
+            4.9,
+            leg(other: other),
+            grow: other ? 0 : 0.03,
+            detail: 2,
+          ),
         ],
       );
       return [
@@ -635,13 +645,13 @@ final finds = [
                 if (y == 0) return shade(c[1], 1.02);
                 return water(girth(side, x, w, 8), y);
               },
-              grow: 0.5,
+              grow: 0.52,
               detail: 2,
             ),
             // The cord it is tied with.
             s.box(-1.1, 12.4, 2.4, 0.9, 0.9, 0.5, cloth(c[2]), detail: 2),
             s.box(0.2, 12.4, 2.4, 0.9, 0.9, 0.5, cloth(c[2]), detail: 2),
-            s.box(-0.6, 10.8, 2.5, 0.4, 1.8, 0.3, cloth(c[2]), detail: 2),
+            s.box(-0.65, 10.8, 2.5, 0.4, 1.8, 0.3, cloth(c[2]), detail: 2),
             s.box(0.3, 11.3, 2.5, 0.4, 1.3, 0.3, cloth(c[2]), detail: 2),
           ],
         ),
@@ -667,16 +677,16 @@ final finds = [
     },
     build: (s, c) {
       final down = fur(c[0], seed: 4);
-      return s.pair(
+      return s.legPair(
         CosmeticPart(
           bone: _leg,
           cubes: [
             s.box(
               -0.04,
-              0,
+              -0.06,
               -2.9,
               4.85,
-              2.9,
+              2.96,
               6.9,
               layered(down, (side, x, y, w, h) {
                 if (side == Side.bottom) return shade(c[1], 0.8);
@@ -688,10 +698,10 @@ final finds = [
             ),
             // Fluff around the ankle.
             s.box(
-              -0.04,
+              -0.09,
               2.6,
               -2.6,
-              4.64,
+              4.69,
               1.6,
               5.2,
               (side, x, y, w, h) {
@@ -780,7 +790,7 @@ final finds = [
       'white': [0xFFE9EBF2, 0xFF4A74D8, 0xFF56D8FF],
       'black': [0xFF35323E, 0xFFE3B64A, 0xFFC45CFF],
     },
-    build: (s, c) => s.pair(
+    build: (s, c) => s.legPair(
       CosmeticPart(
         bone: _leg,
         cubes: [
@@ -788,9 +798,9 @@ final finds = [
             if (around.contains(side) && y == 4) return shade(c[1], 0.95);
             return metal(c[0])(side, x, y, w, h);
           }, detail: 1.6),
-          s.box(-0.04, 5.7, -2.8, 4.84, 1.2, 5.6, metal(c[1]), detail: 1.6),
-          s.box(-0.04, 0.7, 2.4, 4.64, 2.3, 1.8, metal(c[0]), detail: 1.6),
-          s.box(-0.04, 0, -2.8, 4.84, 0.9, 7.2, metal(0xFF4A4656)),
+          s.box(-0.1, 5.7, -2.8, 4.9, 1.2, 5.6, metal(c[1]), detail: 1.6),
+          s.box(-0.08, 0.7, 2.4, 4.72, 2.3, 1.8, metal(c[0]), detail: 1.6),
+          s.box(-0.14, -0.06, -2.8, 4.94, 0.96, 7.2, metal(0xFF4A4656)),
           // A lamp on the instep.
           s.box(
             1.6,
@@ -1054,8 +1064,8 @@ final finds = [
       List<CosmeticCube> step(double size, double z, double deep) => [
         for (final (wide, high, back) in [
           (size, size * 0.6, 0.0),
-          (size * 0.6, size, 0.02),
-          (size * 0.84, size * 0.84, 0.01),
+          (size * 0.6, size, 0.06),
+          (size * 0.84, size * 0.84, 0.03),
         ])
           s.box(
             -wide / 2,
@@ -1063,7 +1073,7 @@ final finds = [
             z + back,
             wide,
             high,
-            deep - back,
+            deep - 2 * back,
             layer(size, wide, high),
             detail: 2,
           ),
@@ -1137,9 +1147,9 @@ final finds = [
             ),
             s.box(-0.35, 20, -4.15, 0.7, 4, 0.7, metal(0xFFC9D2E0), detail: 2),
             // The crook.
-            s.box(-0.6, 23.6, -4.4, 1.2, 3.2, 1.2, cloth(c[2]), detail: 2),
+            s.box(-0.56, 23.6, -4.36, 1.12, 3.1, 1.12, cloth(c[2]), detail: 2),
             s.box(-0.6, 26.6, -4.4, 3.4, 1.2, 1.2, cloth(c[2]), detail: 2),
-            s.box(1.7, 25, -4.4, 1.1, 1.8, 1.2, cloth(c[2]), detail: 2),
+            s.box(1.74, 25, -4.36, 1.02, 1.7, 1.12, cloth(c[2]), detail: 2),
           ],
         ),
         CosmeticPart(
@@ -1412,7 +1422,7 @@ final finds = [
                 s.box(
                   5.2,
                   24.6,
-                  1,
+                  1.05,
                   2,
                   1,
                   0.7,
@@ -1450,7 +1460,7 @@ final finds = [
           ],
           cubes: [
             // The pilot looks where you look.
-            s.box(-14.1, 27.6, -1.9, 2.2, 2.4, 1.8, (side, x, y, w, h) {
+            s.box(-14.1, 27.55, -1.9, 2.2, 2.45, 1.8, (side, x, y, w, h) {
               if (side == Side.front && y >= 1 && y <= 2 && x != 2) {
                 return x == 0 || x == w - 1 ? shade(c[2], 1.1) : _dark;
               }
@@ -1463,9 +1473,9 @@ final finds = [
               spin: 70,
               cubes: [
                 s.box(-17, 26, -3.4, 8, 1.2, 4.8, hull, detail: 1.6),
-                s.box(-15.4, 26.02, -5, 4.8, 1.16, 8, hull, detail: 1.6),
-                s.box(-16.3, 26.04, -4.3, 6.6, 1.12, 6.6, hull, detail: 1.6),
-                s.box(-15.4, 27.1, -3.4, 4.8, 0.5, 4.8, hull, detail: 1.6),
+                s.box(-15.4, 26.04, -5, 4.8, 1.12, 8, hull, detail: 1.6),
+                s.box(-16.3, 26.08, -4.3, 6.6, 1.04, 6.6, hull, detail: 1.6),
+                s.box(-15.35, 27.1, -3.35, 4.7, 0.5, 4.7, hull, detail: 1.6),
                 s.box(
                   -15.2,
                   25.2,
@@ -1481,10 +1491,10 @@ final finds = [
                   (-9.5, -1.4),
                   (-13.4, -5.3),
                   (-13.4, 2.5),
-                  (-16.2, -4.2),
-                  (-10.6, -4.2),
-                  (-16.2, 1.4),
-                  (-10.6, 1.4),
+                  (-16.15, -4.15),
+                  (-10.65, -4.15),
+                  (-16.15, 1.35),
+                  (-10.65, 1.35),
                 ])
                   s.box(
                     x,

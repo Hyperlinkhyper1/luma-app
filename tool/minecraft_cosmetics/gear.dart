@@ -692,15 +692,15 @@ final gearDesigns = [
           turn: const [0, 0, -36],
           cubes: [
             s.box(-3.7, 5, -4.9, 7.4, 6.2, 1.5, wood(), detail: 2),
-            s.box(-2.9, 11, -4.9, 5.8, 4.6, 1.5, wood(hole: true), detail: 2),
+            s.box(-2.9, 11, -4.86, 5.8, 4.6, 1.42, wood(hole: true), detail: 2),
             s.box(-1.4, 7, -5.2, 2.8, 0.7, 0.4, cloth(c[1]), detail: 2),
             s.box(
               -0.75,
               15.4,
-              -4.9,
+              -4.82,
               1.5,
               9.6,
-              0.8, //
+              0.76, //
               (side, x, y, w, h) => side == Side.back && x == 1
                   ? shade(0xFFE8E4DC, 0.92)
                   : y % 4 == 3
@@ -708,7 +708,7 @@ final gearDesigns = [
                   : shade(c[1], 0.95),
               detail: 2,
             ),
-            s.box(-1.15, 24.8, -4.9, 2.3, 2.8, 0.7, cloth(c[1]), detail: 2),
+            s.box(-1.15, 24.8, -4.86, 2.3, 2.8, 0.74, cloth(c[1]), detail: 2),
             for (final y in const [25.2, 26.5])
               s.box(-1.7, y, -4.7, 3.4, 0.6, 0.4, metal(c[2]), detail: 2),
           ],
@@ -1108,7 +1108,7 @@ final gearDesigns = [
                   s.box(
                     1 - wide / 2,
                     19 + reach - length + 1.5,
-                    -3.7, //
+                    -3.7 + (i - 1.5) * 0.06, //
                     wide,
                     length,
                     1,
@@ -1236,7 +1236,7 @@ final gearDesigns = [
                     s.box(
                       3.0 - wide / 2,
                       19.4 + reach - length,
-                      -4.0,
+                      -4.0 + (i - 2) * 0.07,
                       wide,
                       length,
                       0.7,
@@ -1264,10 +1264,10 @@ final gearDesigns = [
                     s.box(
                       2.75,
                       19.4 + reach - length * 0.72,
-                      -4.12,
+                      -4.11 + (i - 2) * 0.07,
                       0.5,
                       length * 0.52,
-                      0.94,
+                      0.92,
                       light(c[2]),
                       detail: 2,
                       glow: true,
@@ -1501,10 +1501,10 @@ final gearDesigns = [
           s.box(
             -1.6,
             10.1,
-            -5.0,
+            -4.96,
             3.2,
             5.4,
-            2.5,
+            2.42,
             fur(shade(c[0], 1.02)),
             detail: 1.5,
           ),
@@ -1600,8 +1600,8 @@ final gearDesigns = [
                 detail: 2,
               ),
               s.box(5.9, 28.2, 1.6, 0.6, 0.8, 0.7, cloth(c[2]), detail: 2),
-              s.box(4.4, 30.5, -0.4, 0.8, 0.9, 0.8, fur(c[0]), detail: 2),
-              s.box(7.2, 30.5, -0.4, 0.8, 0.9, 0.8, fur(c[0]), detail: 2),
+              s.box(4.44, 30.5, -0.4, 0.8, 0.9, 0.8, fur(c[0]), detail: 2),
+              s.box(7.16, 30.5, -0.4, 0.8, 0.9, 0.8, fur(c[0]), detail: 2),
             ],
           ),
         ],
@@ -1796,7 +1796,7 @@ final gearDesigns = [
               s.box(
                 4.9,
                 27.9,
-                -1.3,
+                -1.26,
                 2.6,
                 2.5,
                 2.7,
@@ -1852,10 +1852,10 @@ final gearDesigns = [
             waves: [wave(MotionAxis.rx, 8, 2.3)],
             cubes: [
               s.box(
-                5.4,
+                5.36,
                 19.6,
                 -2.0,
-                1.6,
+                1.56,
                 5.2,
                 0.6,
                 (side, x, y, w, h) =>
@@ -1993,11 +1993,11 @@ final gearDesigns = [
               cubes: [
                 s.box(
                   x < -12 ? -17.6 : -10,
-                  27,
-                  -1.3,
+                  27.05,
+                  -1.26,
                   2.6,
-                  0.6,
-                  0.7, //
+                  0.56,
+                  0.62, //
                   metal(c[2]),
                   detail: 2,
                 ),
@@ -2350,10 +2350,10 @@ final gearDesigns = [
                       cubes: [
                         s.box(
                           -14.3,
-                          26.25,
+                          i.isEven ? 26.25 : 26.28,
                           2.6,
                           3.6,
-                          0.5,
+                          i.isEven ? 0.5 : 0.44,
                           1.2,
                           light(c[2], edge: 0.1),
                           detail: 2,
@@ -2475,10 +2475,10 @@ final gearDesigns = [
                     cubes: [
                       s.box(
                         -r * 0.2 - 0.05,
-                        y - 0.35,
+                        i.isEven ? y - 0.35 : y - 0.32,
                         r - 0.35, //
                         r * 0.4 + 0.1,
-                        0.7,
+                        i.isEven ? 0.7 : 0.64,
                         0.7,
                         light(shade(color, 0.7 + (i % 8) * 0.09), edge: 0),
                         glow: true,

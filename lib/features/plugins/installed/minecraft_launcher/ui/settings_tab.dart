@@ -6,14 +6,18 @@ import '../../../../../app/smooth_scroll.dart';
 import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
+import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
 import '../logic/curseforge_api_client.dart';
 import '../logic/file_tree.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/launcher_storage.dart';
+import '../logic/library_view.dart';
 import '../logic/luma_client.dart';
+import '../logic/mc_paths.dart';
 import '../logic/other_launchers/installed_launchers.dart';
 import '../logic/other_launchers/other_launcher.dart';
+import '../logic/shared_game_settings.dart';
 import '../minecraft_launcher_scope.dart';
 
 import 'curseforge_key_dialog.dart';
@@ -39,6 +43,8 @@ class _SettingsTabState extends State<SettingsTab> {
   bool _hasCurseForgeKey = false;
   LauncherStorage? _storage;
   bool _cleaning = false;
+  SharedSettingsSummary _sharedSummary = SharedSettingsSummary.empty;
+  bool _sharedBusy = false;
 
   @override
   void initState() {
@@ -52,7 +58,24 @@ class _SettingsTabState extends State<SettingsTab> {
     CurseForgeApiClient.instance.hasKey().then((hasKey) {
       if (mounted) setState(() => _hasCurseForgeKey = hasKey);
     }).ignore();
+    SharedGameSettings.changes.addListener(_loadSharedSummary);
+    _loadSharedSummary();
     _measure();
+  }
+
+  @override
+  void dispose() {
+    SharedGameSettings.changes.removeListener(_loadSharedSummary);
+    super.dispose();
+  }
+
+  Future<void> _loadSharedSummary() async {
+    try {
+      final summary = await SharedGameSettings.summary();
+      if (mounted) setState(() => _sharedSummary = summary);
+    } catch (_) {
+      // Leave the previous counts in place if the file is busy.
+    }
   }
 
   Future<Set<String>> _instanceIds() async => {
@@ -141,6 +164,11 @@ class _SettingsTabState extends State<SettingsTab> {
             ListenableBuilder(
               listenable: _prefs,
               builder: (context, _) => _clientCard(t),
+            ),
+            const SizedBox(height: 12),
+            ListenableBuilder(
+              listenable: _prefs,
+              builder: (context, _) => _sharedSettingsCard(luma, t),
             ),
             const SizedBox(height: 12),
             ListenableBuilder(
@@ -271,6 +299,247 @@ class _SettingsTabState extends State<SettingsTab> {
           value: prefs.lumaClient,
           onChanged: (v) => _prefs.save(prefs.copyWith(lumaClient: v)),
         ),
+      ),
+    );
+  }
+
+  Future<void> _copySharedFromInstance() async {
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = MinecraftLauncherScope.read(context);
+    final instances = await repository.watchInstances().first;
+    final available = <McInstance>[];
+    for (final instance in instances) {
+      if (await SharedGameSettings.instanceHasSettings(instance.id)) {
+        available.add(instance);
+      }
+    }
+    if (!mounted) return;
+    if (available.isEmpty) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(t.mcSharedSettingsNoInstances)),
+      );
+      return;
+    }
+    final picked = await showDialog<McInstance>(
+      context: context,
+      builder: (dialogContext) {
+        final luma = dialogContext.luma;
+        return AlertDialog(
+          title: Text(t.mcSharedSettingsCopyTitle),
+          content: SizedBox(
+            width: lumaDialogWidth(dialogContext, 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.mcSharedSettingsCopyHint,
+                  style: TextStyle(color: luma.textMuted, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: available.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 4),
+                    itemBuilder: (_, index) {
+                      final instance = available[index];
+                      return ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        leading: McInstanceIcon(
+                          instance: instance,
+                          size: 36,
+                          radius: 8,
+                        ),
+                        title: Text(
+                          instance.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          instanceSubtitle(instance),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: () => Navigator.pop(dialogContext, instance),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(t.commonCancel),
+            ),
+          ],
+        );
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _sharedBusy = true);
+    try {
+      final dir = await McPaths.instanceDir(picked.id);
+      final prefs = _prefs.value;
+      final summary = await SharedGameSettings.copyFromInstance(
+        instanceDir: dir,
+        includeKeybinds: prefs.shareKeybinds,
+        includeGeneral: prefs.shareGameSettings,
+      );
+      if (mounted) {
+        setState(() => _sharedSummary = summary);
+        messenger.showSnackBar(
+          SnackBar(content: Text(t.mcSharedSettingsCopied(picked.name))),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } finally {
+      if (mounted) setState(() => _sharedBusy = false);
+    }
+  }
+
+  Future<void> _applySharedToAll() async {
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = MinecraftLauncherScope.read(context);
+    setState(() => _sharedBusy = true);
+    try {
+      final instances = await repository.watchInstances().first;
+      final count = await SharedGameSettings.applyToAllInstances(
+        instances: instances,
+        prefs: _prefs.value,
+        skipInstanceIds: ActiveLaunchRegistry.instance.runningIds.toSet(),
+      );
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(t.mcSharedSettingsApplied(count))),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } finally {
+      if (mounted) setState(() => _sharedBusy = false);
+    }
+  }
+
+  Future<void> _clearSharedSettings() async {
+    final t = L.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.mcSharedSettingsClearConfirm),
+        content: SizedBox(
+          width: lumaDialogWidth(context, 400),
+          child: Text(t.mcSharedSettingsClearConfirmBody),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _sharedBusy = true);
+    try {
+      await SharedGameSettings.clear();
+      if (mounted) setState(() => _sharedSummary = SharedSettingsSummary.empty);
+    } finally {
+      if (mounted) setState(() => _sharedBusy = false);
+    }
+  }
+
+  Widget _sharedSettingsCard(LumaPalette luma, L t) {
+    final prefs = _prefs.value;
+    final hasAny = prefs.hasSharedSettings;
+    final summary = _sharedSummary;
+    return _Card(
+      title: t.mcSharedSettingsTitle,
+      subtitle: t.mcSharedSettingsHint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t.mcSharedKeybinds),
+                  subtitle: Text(
+                    t.mcSharedKeybindsHint,
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                  value: prefs.shareKeybinds,
+                  onChanged: (v) =>
+                      _prefs.save(prefs.copyWith(shareKeybinds: v)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(t.mcSharedGeneral),
+                  subtitle: Text(
+                    t.mcSharedGeneralHint,
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                  value: prefs.shareGameSettings,
+                  onChanged: (v) =>
+                      _prefs.save(prefs.copyWith(shareGameSettings: v)),
+                ),
+              ],
+            ),
+          ),
+          if (hasAny || !summary.isEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              summary.isEmpty
+                  ? t.mcSharedSettingsEmpty
+                  : t.mcSharedSettingsSaved(
+                      summary.keybindCount,
+                      summary.generalSettingCount,
+                    ),
+              style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+            ),
+            const SizedBox(height: 10),
+            McButtonWrap(
+              children: [
+                if (hasAny)
+                  LumaGhostButton(
+                    label: t.mcSharedSettingsCopyFrom,
+                    icon: Icons.content_copy_rounded,
+                    onTap: _sharedBusy ? null : _copySharedFromInstance,
+                  ),
+                if (hasAny && !summary.isEmpty)
+                  LumaGhostButton(
+                    label: t.mcSharedSettingsApplyAll,
+                    icon: Icons.done_all_rounded,
+                    onTap: _sharedBusy ? null : _applySharedToAll,
+                  ),
+                if (!summary.isEmpty)
+                  LumaGhostButton(
+                    label: t.mcSharedSettingsClear,
+                    icon: Icons.delete_outline_rounded,
+                    onTap: _sharedBusy ? null : _clearSharedSettings,
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

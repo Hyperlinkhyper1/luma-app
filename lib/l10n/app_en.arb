@@ -30182,7 +30182,6 @@
   "mcLauncherDeleteFilesToo": "Also delete its worlds, mods and other files",
   "mcLauncherDeleteFilesWarning": "This removes the instance and permanently deletes its folder, including every world and screenshot in it. This can’t be undone.",
   "mcLauncherVersionAndLoader": "Version and mod loader",
-  "mcLauncherChangeVersionWarning": "Your files stay where they are, but mods made for the old version may not work. Back up your worlds first: a world opened in a newer version can’t go back.",
   "mcLauncherChangeIcon": "Change icon",
   "mcLauncherBrowseForJava": "Choose javaw.exe",
   "mcLauncherWindowTitle": "Game window",
@@ -31118,5 +31117,92 @@
     "placeholders": {
       "count": {"type": "int"}
     }
-  }
+  },
+  "mcVersionIntro": "luma checks your mods first and shows what will change. Nothing happens until you confirm.",
+  "mcVersionChange": "Change version",
+  "mcVersionReview": "Switch to {version}",
+  "@mcVersionReview": {"placeholders":{"version":{"type":"String"}}},
+  "mcVersionChecking": "Checking your mods ({done} of {total})…",
+  "@mcVersionChecking": {"placeholders":{"done":{"type":"int"},"total":{"type":"int"}}},
+  "mcVersionLeftOut": "Can’t be updated ({count})",
+  "@mcVersionLeftOut": {"placeholders":{"count":{"type":"int"}}},
+  "mcVersionLeftOutHint": "Disabled mods stay in the instance, so you can turn them on again later. Mods you keep may stop the game from starting.",
+  "mcVersionDisableAll": "Disable all",
+  "mcVersionRemoveAll": "Remove all",
+  "mcVersionKeep": "Keep",
+  "mcVersionNoVersion": "No version for {version}",
+  "@mcVersionNoVersion": {"placeholders":{"version":{"type":"String"}}},
+  "mcVersionUnknown": "Not found on Modrinth",
+  "mcVersionNoDownload": "Can only be downloaded on CurseForge itself",
+  "mcVersionNoKey": "Needs a CurseForge API key to check",
+  "mcVersionNoLoader": "Needs a mod loader",
+  "mcVersionNeeds": "Needs {name}, which can’t be updated",
+  "@mcVersionNeeds": {"placeholders":{"name":{"type":"String"}}},
+  "mcVersionDuplicate": "Its new file is already in the instance",
+  "mcVersionUpdates": "Will be updated ({count})",
+  "@mcVersionUpdates": {"placeholders":{"count":{"type":"int"}}},
+  "mcVersionKept": "Stay as they are ({count})",
+  "@mcVersionKept": {"placeholders":{"count":{"type":"int"}}},
+  "mcVersionAdded": "Also needed ({count})",
+  "@mcVersionAdded": {"placeholders":{"count":{"type":"int"}}},
+  "mcVersionMissing": "The new versions also need {names}, which luma could not find.",
+  "@mcVersionMissing": {"placeholders":{"names":{"type":"String"}}},
+  "mcVersionBackUp": "Back up all worlds first ({count})",
+  "@mcVersionBackUp": {"placeholders":{"count":{"type":"int"}}},
+  "mcVersionBackUpHint": "Each world gets a zip in the saves folder.",
+  "mcVersionWorldsAtRisk": "A newer Minecraft has already saved these worlds. Opening them in {version} can damage them: {names}",
+  "@mcVersionWorldsAtRisk": {"placeholders":{"version":{"type":"String"},"names":{"type":"String"}}},
+  "mcVersionOneWay": "A world you open in {version} can’t go back to an older version.",
+  "@mcVersionOneWay": {"placeholders":{"version":{"type":"String"}}},
+  "mcVersionLinked": "This instance shares its folder with another launcher: {path}. Change the version there too, or its mods and worlds won’t match.",
+  "@mcVersionLinked": {"placeholders":{"path":{"type":"String"}}},
+  "mcVersionDownloading": "Downloading {done} of {total}…",
+  "@mcVersionDownloading": {"placeholders":{"done":{"type":"int"},"total":{"type":"int"}}},
+  "mcVersionBackingUp": "Backing up {name}…",
+  "@mcVersionBackingUp": {"placeholders":{"name":{"type":"String"}}},
+  "mcVersionApplying": "Putting everything in place…",
+  "mcVersionFailed": "The version was not changed. Your files are as they were.",
+  "mcVersionUndoFailed": "Not every file could be put back. luma tries again the next time you press Play. Leave this folder alone until then: {path}",
+  "@mcVersionUndoFailed": {"placeholders":{"path":{"type":"String"}}},
+  "mcVersionStale": "The instance has changed in the meantime. Check it again.",
+  "mcVersionDone": "{name} now runs on {version}.",
+  "@mcVersionDone": {"placeholders":{"name":{"type":"String"},"version":{"type":"String"}}},
+  "mcSharedSettingsTitle": "Launcher-wide game settings",
+  "mcSharedSettingsHint": "Share keybinds and in-game settings across all instances. Changes made in-game sync back when the game closes.",
+  "mcSharedKeybinds": "Keybinds",
+  "mcSharedKeybindsHint": "Controls and mod keybinds",
+  "mcSharedGeneral": "General settings",
+  "mcSharedGeneralHint": "Video, sound, mouse, language, accessibility and Luma Client",
+  "mcSharedSettingsSaved": "{keybinds, plural, =1{1 keybind} other{{keybinds} keybinds}} · {settings, plural, =1{1 setting} other{{settings} settings}} saved",
+  "@mcSharedSettingsSaved": {
+    "placeholders": {
+      "keybinds": {"type": "int"},
+      "settings": {"type": "int"}
+    }
+  },
+  "mcSharedSettingsEmpty": "No shared settings saved yet. Play an instance or copy from one below.",
+  "mcSharedSettingsCopyFrom": "Copy from an instance",
+  "mcSharedSettingsCopyTitle": "Copy settings from an instance",
+  "mcSharedSettingsCopyHint": "Choose an instance whose keybinds and settings should become the launcher-wide profile.",
+  "mcSharedSettingsNoInstances": "No instances have saved settings yet. Start a game once first.",
+  "mcSharedSettingsCopied": "Copied settings from {name}",
+  "@mcSharedSettingsCopied": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mcSharedSettingsApplyAll": "Apply to all instances",
+  "mcSharedSettingsApplied": "{count, plural, =0{No instances were updated} =1{Applied to 1 instance} other{Applied to {count} instances}}",
+  "@mcSharedSettingsApplied": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "mcSharedSettingsClear": "Clear saved settings",
+  "mcSharedSettingsClearConfirm": "Clear saved launcher-wide settings?",
+  "mcSharedSettingsClearConfirmBody": "Removes the launcher-wide copy. Your instances keep their own settings files.",
+  "mcSharedSettingsInstanceBoth": "Uses the launcher’s shared keybinds and general settings.",
+  "mcSharedSettingsInstanceKeys": "Uses the launcher’s shared keybinds.",
+  "mcSharedSettingsInstanceGeneral": "Uses the launcher’s shared general settings.",
+  "mcSharedSettingsInstanceOff": "Keeps its own keybinds and in-game settings."
 }

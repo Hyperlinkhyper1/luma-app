@@ -7,10 +7,12 @@ import '../../minecraft_launcher_repository.dart';
 import '../content_folder.dart';
 import '../external_instance_import.dart';
 import '../instance_mover.dart';
+import '../launcher_prefs.dart';
 import '../launcher_totals.dart';
 import '../luma_client.dart';
 import '../mc_paths.dart';
 import '../quick_play.dart';
+import '../shared_game_settings.dart';
 import 'installed_launchers.dart';
 import 'other_launcher.dart';
 
@@ -143,12 +145,19 @@ class LauncherHandOver {
     if (record == null && instance.linkedDir != null) {
       // Imported to play from the folder it was in. That launcher knows the
       // instance already, and its settings there are the player's.
-      final entry = await launcher.find((await McPaths.instanceDir(instance.id)).path);
+      final gameDir = await McPaths.instanceDir(instance.id);
+      final entry = await launcher.find(gameDir.path);
       if (entry == null) {
         throw OtherLauncherException(
           currentL.mcOtherElsewhere(instance.linkedDir!, launcher.name),
         );
       }
+      final prefs = await LauncherPrefsStore.instance.load();
+      await SharedGameSettings.prepareForLaunch(
+        instanceId: instance.id,
+        instanceDir: gameDir,
+        prefs: prefs,
+      );
       return launcher.start(entry, quickPlay: quickPlay);
     }
 
@@ -205,6 +214,13 @@ class LauncherHandOver {
         ),
       );
     }
+    final prefs = await LauncherPrefsStore.instance.load();
+    await SharedGameSettings.prepareForLaunch(
+      instanceId: instance.id,
+      instanceDir: Directory(record.entry.gameDir),
+      prefs: prefs,
+      includeLumaClient: client != null,
+    );
     await launcher.start(record.entry, quickPlay: quickPlay);
   }
 
@@ -221,7 +237,7 @@ class LauncherHandOver {
     bool Function()? isCancelled,
   }) async {
     final from = await McPaths.instanceDir(instance.id);
-    await _checkNotInUse(instance, from);
+    await checkNotInUse(instance, from);
     final entry = await launcher.create(
       instance,
       onStatus: onStatus,
@@ -277,7 +293,7 @@ class LauncherHandOver {
       // Cut off on the way there: luma's folder is still the real one, and
       // what is missing from it can only be in the other.
       if (await from.exists()) {
-        await _checkNotInUse(instance, from);
+        await checkNotInUse(instance, from);
         await InstanceMover.move(
           from: from,
           to: to,
@@ -297,7 +313,7 @@ class LauncherHandOver {
     onStatus?.call(currentL.mcMovingBack(instance.name), null);
     if (!await from.exists()) throw LinkedFolderMissingException(from.path);
     await _checkClosed(launcher);
-    await _checkNotInUse(instance, from);
+    await checkNotInUse(instance, from);
     // Mods the other launcher added or removed, while it is still known that
     // the folder decides.
     await ContentFolder.pickUpNewFiles(
@@ -324,7 +340,7 @@ class LauncherHandOver {
   /// The game holds its log open for as long as it runs, and Windows refuses
   /// to rename a folder with an open file in it. Without this check a game at
   /// its title screen would lose its worlds halfway.
-  static Future<void> _checkNotInUse(
+  static Future<void> checkNotInUse(
     McInstance instance,
     Directory gameDir,
   ) async {

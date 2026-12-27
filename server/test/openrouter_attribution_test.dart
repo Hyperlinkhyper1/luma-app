@@ -35,6 +35,15 @@ void main() {
         'audio-gen');
   });
 
+  test('the Discord bot is an app of its own under Customer Support', () {
+    expect(openRouterDiscordBotHeaders(), {
+      'HTTP-Referer': 'https://discord.luma-app.cc',
+      'X-OpenRouter-Title': 'luma Discord bot',
+      'X-Title': 'luma Discord bot',
+      'X-OpenRouter-Categories': 'customer-support',
+    });
+  });
+
   test('every category list stays within OpenRouter\'s two per request', () {
     for (final categories in lists) {
       expect(categories.split(',').length, lessThanOrEqualTo(2));

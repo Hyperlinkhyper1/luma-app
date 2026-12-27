@@ -235,6 +235,16 @@ is open and tells the screen that the panel is the whole window. In a world noth
 HUD behind the menu would shrink along. The worlds and servers in such a panel are cards (`Compact.isCard`), and `CardListMixin`,
 `ListEntryMixin` and `WorldEntryMixin` make room for them. `-Ponly=menus` runs just that game test, with a few worlds of its own.
 
+**Entities on the graphics card** (`entity/`, client setting `gpuEntities`). Minecraft works out every corner of
+every entity model on the processor, each frame. `EntityMesh` keeps a model's shape on the graphics card, a frame
+only sends where its parts are, and `EntityBatch` draws all models of one shape and texture at once with
+`shaders/core/entity.vsh`. That shader feeds Minecraft's own `core/entity.fsh`, so compare it with Minecraft's
+`entity.vsh` for a new release; the draw calls are in `EntityPass` in `glue/`. Models that blend (players, slimes, a
+horse's marks) stay with Minecraft, and so does everything else on the same spot, because layers that lie exactly on
+each other would flicker. It turns itself off for shader packs, for resource packs with an entity shader of their own
+and for mods that change `ModelPart`. `-Ponly=entities` compares the picture with Minecraft's, and
+`./gradlew :mc26.2:runBenchmark` measures the frame rate both ways (`-Pmobs=100,300`); close other games first.
+
 **The Wardrobe** (`minecraft_launcher/ui/wardrobe/`, `logic/wardrobe/`) holds luma's own 3D
 clothes and emotes next to the skins. `assets/minecraft_cosmetics/` is generated: change a
 design in `tool/minecraft_cosmetics/`, run `dart tool/minecraft_cosmetics/generate.dart` and
@@ -308,6 +318,28 @@ else only luma needs goes there, and it is the only instance folder that may be
 deleted. "Move into luma" (`logic/instance_mover.dart`) is all or nothing: a failed
 move puts every file back, and an original is only deleted once all copies are
 complete. `test/minecraft_linked_instance_test.dart` guards both.
+
+**Launcher-wide game settings** (`logic/shared_game_settings.dart`, `LauncherPrefs.shareKeybinds`,
+`LauncherPrefs.shareGameSettings`, `LauncherPrefs.sharedSettingsOff`). Shared Minecraft keybinds
+(`key_*` in `options.txt`) and general settings (`options.txt` plus `config/luma-client.json`) live
+in `minecraft/shared_options.txt` and `minecraft/shared_luma_client.json`. Before launch, enabled
+categories are merged into the instance while preserving per-instance keys (`version`,
+`resourcePacks`, `incompatibleResourcePacks`, `lastServer`, `serversJoined`, `takeBackOutfit`), and
+when creating a fresh `options.txt` the shared `version` is copied so Minecraft's DataFixer does not
+treat modern values as legacy version 0. On game exit, only keys changed during that session (or new
+keys not yet in the shared store) are merged back so concurrent instances and mod keybinds from other
+packs are preserved. `test/minecraft_shared_settings_test.dart` guards this.
+
+**Changing the version of an instance** (`logic/version_plan.dart`, `logic/version_change.dart`,
+`ui/version_review.dart`) also moves its mods and packs, and is all or nothing. `VersionPlanner`
+only looks: when a catalogue can't be reached it throws, because a mod without an answer is not a mod
+without a new version. `VersionChange.apply` downloads everything to `.luma-version-change/` in the
+game folder, writes a journal of every rename, renames, and then changes the records in one database
+transaction. That transaction is the turning point: before it `recover` undoes the journal, after it
+only the old files are left to delete. Keep that order, and delete nothing of the player earlier.
+`recover` runs before Play, before the Content tab reads the folder and before the next change. Work
+on an instance's files goes through `InstanceLock`, which does not nest.
+`test/minecraft_version_change_test.dart` guards it.
 
 **Data packs belong to a world.** The game only reads them from
 `saves/<world>/datapacks/`, so they are browsed and installed from a world's settings
