@@ -34,8 +34,8 @@ class HomescreenWorker {
 // that is playing, the volume, installed apps, icons, open windows and how
 // busy the PC is.
 //
-// It can also hide the desktop's own icons and let the Windows taskbar hide
-// itself. Both are put back when luma quits.
+// It can also hide the desktop's own icons, and let the Windows taskbar hide
+// itself or take it away. All of it is put back when luma quits.
 class HomescreenNative {
  public:
   HomescreenNative(flutter::BinaryMessenger* messenger, HWND window);
@@ -53,9 +53,15 @@ class HomescreenNative {
               std::function<flutter::EncodableValue()> job);
   flutter::EncodableValue System();
 
+  // Takes the Windows taskbar off the main screen, or brings it back.
+  void RemoveTaskbar(bool remove);
+
   HWND window_;
   bool icons_hidden_ = false;
   bool taskbar_changed_ = false;
+  bool taskbar_removed_ = false;
+  DWORD explorer_ = 0;
+  HWINEVENTHOOK taskbar_hook_ = nullptr;
   ULONGLONG last_idle_ = 0;
   ULONGLONG last_total_ = 0;
   std::unique_ptr<HomescreenWorker> shell_;

@@ -22,8 +22,12 @@ abstract class HomescreenNative {
   Future<void> hideDesktopIcons(bool hide);
 
   /// Whether the taskbar hides itself because of luma afterwards. [ours] says
-  /// it already did.
-  Future<bool> hideTaskbar(bool hide, {required bool ours});
+  /// it already did. With [remove] the mouse can't bring it back either.
+  Future<bool> hideTaskbar(
+    bool hide, {
+    required bool remove,
+    required bool ours,
+  });
 
   /// The main screen in logical pixels, and the picture behind it.
   Size screenSize();
@@ -77,12 +81,19 @@ class WindowsHomescreenNative implements HomescreenNative {
       _channel.invokeMethod('hideDesktopIcons', {'hide': hide});
 
   @override
-  Future<bool> hideTaskbar(bool hide, {required bool ours}) async =>
-      await _channel.invokeMethod<bool>('hideTaskbar', {
-        'hide': hide,
-        'ours': ours,
-      }) ??
-      false;
+  Future<bool> hideTaskbar(
+    bool hide, {
+    required bool remove,
+    required bool ours,
+  }) async {
+    windowsTaskbarRemoved = remove;
+    return await _channel.invokeMethod<bool>('hideTaskbar', {
+          'hide': hide,
+          'remove': remove,
+          'ours': ours,
+        }) ??
+        false;
+  }
 
   @override
   Size screenSize() => mainScreen().logicalSize;

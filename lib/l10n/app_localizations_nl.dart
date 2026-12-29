@@ -1826,6 +1826,59 @@ class LNl extends L {
       'Er staan nog geen plugins op dit apparaat.';
 
   @override
+  String get settingsShortcuts => 'Snelkoppelingen';
+
+  @override
+  String get settingsShortcutsSub =>
+      'Zet een plugin op je bureaublad of taakbalk, zodat luma meteen daar opent.';
+
+  @override
+  String get settingsShortcutsSubPhone =>
+      'Zet een plugin op je startscherm, zodat luma meteen daar opent.';
+
+  @override
+  String get settingsShortcutsChoose => 'Plugins kiezen';
+
+  @override
+  String get shortcutsDesktop => 'Bureaublad';
+
+  @override
+  String get shortcutsTaskbar => 'Taakbalk';
+
+  @override
+  String get shortcutsHomeScreen => 'Startscherm';
+
+  @override
+  String get shortcutsNoneFound => 'Geen plugins gevonden.';
+
+  @override
+  String get shortcutsDesktopFailed =>
+      'Dat is niet gelukt. Probeer het opnieuw.';
+
+  @override
+  String get shortcutsPinYourselfTitle => 'Maak hem zelf vast';
+
+  @override
+  String shortcutsPinYourself(String name) {
+    return 'Windows liet luma de taakbalk niet aanpassen. Klik met de rechtermuisknop op de snelkoppeling $name en kies Aan taakbalk vastmaken. Dat staat soms onder Meer opties weergeven.';
+  }
+
+  @override
+  String get shortcutsShowInExplorer => 'Snelkoppeling tonen';
+
+  @override
+  String get shortcutsUnpinYourself =>
+      'Windows liet luma de taakbalk niet aanpassen. Klik daar met de rechtermuisknop op het pictogram en kies Van taakbalk losmaken.';
+
+  @override
+  String get shortcutsHomeUnsupported =>
+      'Je launcher kan geen snelkoppelingen vanuit apps toevoegen.';
+
+  @override
+  String get shortcutsHomeRemoveYourself =>
+      'Deze kun je alleen zelf verwijderen: houd het pictogram op je startscherm ingedrukt.';
+
+  @override
   String get fullScreenShowBars => 'Balken tonen';
 
   @override
@@ -53964,6 +54017,13 @@ class LNl extends L {
 
   @override
   String get homescreenShowTaskbar => 'Een luma-taakbalk tonen';
+
+  @override
+  String get homescreenReplaceTaskbar => 'Windows-taakbalk vervangen';
+
+  @override
+  String get homescreenReplaceTaskbarHint =>
+      'De Windows-taakbalk is weg zolang luma draait, en deze blijft boven je vensters. Zet dit uit of sluit luma af om hem terug te krijgen.';
 
   @override
   String get homescreenDesign => 'Ontwerp';

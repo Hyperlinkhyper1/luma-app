@@ -22,6 +22,7 @@ import 'package:luma/features/plugins/installed/homescreen_editor/view/clock_bui
 import 'package:luma/features/plugins/installed/homescreen_editor/view/homescreen_view.dart';
 import 'package:luma/features/plugins/installed/homescreen_editor/view/taskbar_view.dart';
 import 'package:luma/l10n/app_localizations.dart';
+import 'package:luma/features/plugins/installed/homescreen_editor/ui/fields.dart';
 import 'package:luma/theme/luma_theme.dart';
 
 /// Set to a folder to look at what the tests draw.
@@ -55,7 +56,11 @@ class _FakeNative implements HomescreenNative {
   @override
   Future<void> hideDesktopIcons(bool hide) async {}
   @override
-  Future<bool> hideTaskbar(bool hide, {required bool ours}) async => hide;
+  Future<bool> hideTaskbar(
+    bool hide, {
+    required bool remove,
+    required bool ours,
+  }) async => hide;
 }
 
 class _LoadedRepository extends HomescreenRepository {
@@ -234,6 +239,34 @@ void main() {
         await close(tester);
       }
     }
+  });
+
+  testWidgets('a luma taskbar replaces the one of Windows until told not to', (
+    tester,
+  ) async {
+    _size(tester, const Size(1280, 1600));
+    open(tester);
+    repository.updateTaskbar((bar) => bar.copyWith(enabled: true));
+    await tester.pumpWidget(page());
+    await tester.pump();
+    await tester.tap(find.text('Taskbar').first);
+    await tester.pump();
+    expect(repository.layout.taskbar.staysVisible, isTrue);
+    expect(find.text('Always visible'), findsNothing);
+
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Replace the Windows taskbar'),
+          matching: find.byType(SwitchField),
+        ),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tester.pump();
+    expect(repository.layout.taskbar.staysVisible, isFalse);
+    expect(find.text('Always visible'), findsOneWidget);
+    await close(tester);
   });
 
   testWidgets('every kind of item has settings that fit', (tester) async {

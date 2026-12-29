@@ -117,7 +117,11 @@ class _DesktopActions implements HomeActions {
   @override
   void open(String target) => openTarget(target);
   @override
-  void startMenu() => openStartMenu();
+  void startMenu() => pressWindowsKey();
+  @override
+  void notifications() => pressWindowsKey('N');
+  @override
+  void quickSettings() => pressWindowsKey('A');
   @override
   void toggleWindow(RunningWindow window) =>
       toggleWindowOf(window.handle, active: window.active);
@@ -222,7 +226,7 @@ class _HomescreenAppState extends State<HomescreenApp> {
                   item.shortcut!.showLabel ? 0 : item.cornerRadius,
                   item.rect.width * 0.12,
                 ),
-      if (bar.enabled && bar.onTop == _isBar)
+      if (bar.enabled && bar.staysVisible == _isBar)
         for (final rect in metrics.parts) part(rect, metrics.radius, 0),
     ];
   }
@@ -287,7 +291,7 @@ class _HomescreenAppState extends State<HomescreenApp> {
                   actions: widget.actions,
                 ),
               ),
-          if (bar.enabled && bar.onTop == _isBar)
+          if (bar.enabled && bar.staysVisible == _isBar)
             Positioned.fill(
               child: TaskbarView(
                 bar: bar,

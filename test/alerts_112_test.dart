@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:luma/features/plugins/installed/alerts_112/alert_112.dart';
 import 'package:luma/features/plugins/installed/alerts_112/alert_feed_parser.dart';
+import 'package:luma/features/plugins/installed/alerts_112/alert_list.dart';
 import 'package:luma/features/plugins/installed/alerts_112/alerts_112_page.dart';
 import 'package:luma/features/plugins/installed/alerts_112/alerts_112_repository.dart';
 import 'package:luma/features/plugins/installed/alerts_112/alerts_112_scope.dart';
@@ -379,6 +380,71 @@ void main() {
         await tester.pump(const Duration(seconds: 10));
         repository.dispose();
       });
+    }
+
+    for (final size in [const Size(1200, 800), const Size(380, 760)]) {
+      testWidgets('tapping a dot shows its details at ${size.width}', (
+        tester,
+      ) async {
+        await open(tester, size);
+        final map = _MapView();
+        tester
+            .widget<WindowsWebview>(find.byType(WindowsWebview))
+            .onController!(map);
+        map.messages.add('{"name":"mapReady","args":[]}');
+        await tester.pump();
+
+        final alert = repository.alerts.firstWhere(
+          (a) => a.town == 'Gorinchem',
+        );
+        final card = find.byType(AlertCard);
+        final message = find.text(alert.message);
+        Future<void> tapMap(String? id) async {
+          map.messages.add(
+            jsonEncode({
+              'name': 'select',
+              'args': [id],
+            }),
+          );
+          await tester.pump();
+          await tester.pump();
+        }
+
+        expect(card, findsNothing);
+        await tapMap(alert.id);
+        expect(find.descendant(of: card, matching: message), findsOneWidget);
+        expect(message, findsOneWidget);
+
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pump();
+        expect(card, findsNothing);
+        expect(map.scripts.last, contains('A112.select(null)'));
+
+        await tapMap(alert.id);
+        await tapMap(null);
+        expect(card, findsNothing);
+
+        // Picking the same alert in the list moves its details there.
+        await tapMap(alert.id);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertPanel),
+            matching: find.text(alert.headline),
+          ),
+        );
+        await tester.pump();
+        expect(card, findsNothing);
+        expect(message, findsOneWidget);
+
+        await tapMap(alert.id);
+        await tester.runAsync(() => repository.toggleService(alert.service));
+        await tester.pump();
+        expect(card, findsNothing);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 10));
+        repository.dispose();
+      }, skip: !Platform.isWindows);
     }
 
     testWidgets('plays an arrival on the map, unless its service is hidden', (

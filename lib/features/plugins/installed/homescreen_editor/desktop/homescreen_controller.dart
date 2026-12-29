@@ -38,7 +38,7 @@ class HomescreenController {
   bool _started = false;
   bool _disposed = false;
   bool? _iconsHidden;
-  bool? _taskbarHidden;
+  ({bool hide, bool remove})? _taskbar;
 
   /// Starts showing the homescreen when it was on. Windows only.
   Future<void> start() async {
@@ -52,6 +52,8 @@ class HomescreenController {
     _watch = Timer.periodic(const Duration(seconds: 2), (_) {
       if (!repository.enabled) return;
       feed.paused = fullScreenInFront();
+      // Explorer makes a new taskbar when it starts again.
+      if (_taskbar?.remove ?? false) unawaited(_syncTaskbar(again: true));
     });
     _schedule();
   }
@@ -66,8 +68,9 @@ class HomescreenController {
     final bar = repository.layout.taskbar;
     return switch (role) {
       HomescreenRole.desktop =>
-        repository.layout.items.isNotEmpty || (bar.enabled && !bar.onTop),
-      HomescreenRole.taskbar => bar.enabled && bar.onTop,
+        repository.layout.items.isNotEmpty ||
+            (bar.enabled && !bar.staysVisible),
+      HomescreenRole.taskbar => bar.enabled && bar.staysVisible,
     };
   }
 
@@ -99,21 +102,36 @@ class HomescreenController {
   Future<void> _syncWindows() async {
     final native = repository.native!;
     final icons = repository.enabled && repository.hideDesktopIcons;
-    final taskbar = repository.enabled && repository.hideTaskbar;
     try {
       if (icons != (_iconsHidden ?? false)) {
         _iconsHidden = icons;
         await native.hideDesktopIcons(icons);
       }
-      if (taskbar != _taskbarHidden) {
-        _taskbarHidden = taskbar;
-        repository.taskbarChanged = await native.hideTaskbar(
-          taskbar,
-          ours: repository.taskbarChanged,
-        );
-      }
     } catch (error) {
       debugPrint('The desktop could not be changed: $error');
+    }
+    await _syncTaskbar();
+  }
+
+  Future<void> _syncTaskbar({bool again = false}) async {
+    final bar = repository.layout.taskbar;
+    final remove = repository.enabled && bar.enabled && bar.replacesWindows;
+    // Never without a taskbar: luma's own has to be there first.
+    if (remove && !_windows[HomescreenRole.taskbar]!.ready) return;
+    final wanted = (
+      hide: remove || (repository.enabled && repository.hideTaskbar),
+      remove: remove,
+    );
+    if (wanted == _taskbar && !again) return;
+    _taskbar = wanted;
+    try {
+      repository.taskbarChanged = await repository.native!.hideTaskbar(
+        wanted.hide,
+        remove: wanted.remove,
+        ours: repository.taskbarChanged,
+      );
+    } catch (error) {
+      debugPrint('The Windows taskbar could not be changed: $error');
     }
   }
 

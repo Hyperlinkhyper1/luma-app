@@ -102,6 +102,7 @@ import '../theme/luma_theme.dart';
 import 'bottom_nav.dart';
 import 'full_screen_chrome.dart';
 import 'home_widgets.dart';
+import 'plugin_shortcuts.dart';
 import 'lazy_indexed_stack.dart';
 import 'nav_rail.dart';
 import 'plugin_tab_bar.dart';
@@ -175,6 +176,7 @@ class _AppShellState extends State<AppShell> {
   bool _petWindowFailed = false;
   bool _channelRegistered = false;
   StreamSubscription<String>? _widgetLaunches;
+  StreamSubscription<String>? _shortcutLaunches;
 
   /// A plugin the Plugins page should open the detail page of: set when a
   /// home-screen widget for a plugin that isn't installed here is tapped.
@@ -192,10 +194,23 @@ class _AppShellState extends State<AppShell> {
         }),
       );
     }
+    final shortcuts = PluginShortcuts.instance;
+    _shortcutLaunches = shortcuts.launches.listen(_openFromHomeWidget);
+    unawaited(
+      shortcuts.takeLaunchPlugin().then((id) {
+        if (id != null) _openFromHomeWidget(id);
+      }),
+    );
   }
 
+  /// Opens what a home-screen widget or a shortcut stands for.
   Future<void> _openFromHomeWidget(String pluginId) async {
     if (!mounted) return;
+    final builtIn = builtInPluginById(pluginId);
+    if (builtIn != null) {
+      _selectFixed(builtIn.sectionIndex);
+      return;
+    }
     if (pluginId == 'assistant') {
       _selectFixed(kAssistantSectionIndex);
       return;
@@ -234,6 +249,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     unawaited(_widgetLaunches?.cancel());
+    unawaited(_shortcutLaunches?.cancel());
     _pluginsFocus.dispose();
     _accountSyncRequest.dispose();
     _petRepository?.removeListener(_onPetChanged);

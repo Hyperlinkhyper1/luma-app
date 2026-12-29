@@ -386,12 +386,14 @@ class _HomescreenPageState extends State<HomescreenPage> {
       value: repository.hideDesktopIcons,
       onChanged: (on) => repository.hideDesktopIcons = on,
     ),
-    SwitchField(
-      label: t.homescreenHideTaskbar,
-      hint: t.homescreenHideTaskbarHint,
-      value: repository.hideTaskbar,
-      onChanged: (on) => repository.hideTaskbar = on,
-    ),
+    if (!repository.layout.taskbar.enabled ||
+        !repository.layout.taskbar.replacesWindows)
+      SwitchField(
+        label: t.homescreenHideTaskbar,
+        hint: t.homescreenHideTaskbarHint,
+        value: repository.hideTaskbar,
+        onChanged: (on) => repository.hideTaskbar = on,
+      ),
     const SizedBox(height: 12),
     Text(
       t.homescreenKeepRunning,

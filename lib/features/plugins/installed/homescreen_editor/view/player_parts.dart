@@ -6,6 +6,12 @@ import '../homescreen_live.dart';
 abstract class HomeActions {
   void open(String target);
   void startMenu();
+
+  /// Windows' calendar with its notifications.
+  void notifications();
+
+  /// Windows' panel for Wi-Fi, sound and battery.
+  void quickSettings();
   void toggleWindow(RunningWindow window);
 
   /// `toggle`, `next`, `previous`, `shuffle`, `repeat`, `seek` or `volume`.

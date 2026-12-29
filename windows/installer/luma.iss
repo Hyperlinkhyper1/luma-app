@@ -75,6 +75,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 ; go. The helper exits at once, without a UAC prompt, when it was never
 ; enabled.
 Filename: "{app}\luma_apo_setup.exe"; Parameters: "uninstall-all"; Flags: runhidden waituntilterminated; RunOnceId: "LumaApoUninstall"
+; Plugin shortcuts on the desktop and the taskbar are made by luma itself.
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--remove-shortcuts"; Flags: runhidden waituntilterminated; RunOnceId: "LumaPluginShortcuts"
 
 [Code]
 procedure DelayLumaRelaunch;

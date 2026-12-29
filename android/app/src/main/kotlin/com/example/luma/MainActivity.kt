@@ -79,6 +79,16 @@ class MainActivity : FlutterActivity() {
                 val pluginId = call.arguments as? String
                 result.success(pluginId != null && PluginWidgetProvider.requestPin(this, pluginId))
             }
+            "pinnedShortcuts" -> result.success(PluginHomeShortcuts.pinned(this))
+            "pinShortcut" -> {
+                val id = call.argument<String>("id")
+                val name = call.argument<String>("name")
+                val png = call.argument<ByteArray>("png")
+                result.success(
+                    id != null && name != null && png != null &&
+                        PluginHomeShortcuts.requestPin(this, id, name, png),
+                )
+            }
             "takeLaunchPlugin" -> {
                 result.success(launchPlugin)
                 launchPlugin = null

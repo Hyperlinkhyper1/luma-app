@@ -63,16 +63,39 @@ void openTarget(String target) => using((arena) {
   );
 });
 
-void openStartMenu() {
+/// Presses the Windows key, which opens Start, or a shortcut with [letter].
+void pressWindowsKey([String? letter]) {
+  final other = letter?.codeUnitAt(0);
+  final steps = [
+    (VK_LWIN, 0),
+    if (other != null) ...[(other, 0), (other, KEYEVENTF_KEYUP)],
+    (VK_LWIN, KEYEVENTF_KEYUP),
+  ];
   using((arena) {
-    final keys = arena<INPUT>(2);
-    for (var i = 0; i < 2; i++) {
+    final keys = arena<INPUT>(steps.length);
+    for (final (i, (code, flags)) in steps.indexed) {
       final key = (keys + i).ref;
       key.type = INPUT_KEYBOARD;
-      key.ki.wVk = VK_LWIN;
-      key.ki.dwFlags = i == 0 ? 0 : KEYEVENTF_KEYUP;
+      key.ki.wVk = code;
+      key.ki.dwFlags = flags;
     }
-    SendInput(2, keys, sizeOf<INPUT>());
+    SendInput(steps.length, keys, sizeOf<INPUT>());
+  });
+}
+
+/// Whether luma took the Windows taskbar away.
+bool windowsTaskbarRemoved = false;
+
+/// Shows the Windows taskbar again right before luma stops with `exit`, which
+/// skips the clean-up in the runner.
+void giveWindowsTaskbarBack() {
+  if (!windowsTaskbarRemoved) return;
+  using((arena) {
+    final taskbar = FindWindow(
+      'Shell_TrayWnd'.toNativeUtf16(allocator: arena),
+      nullptr,
+    );
+    if (taskbar != 0) ShowWindowAsync(taskbar, SW_SHOWNA);
   });
 }
 

@@ -54,6 +54,14 @@ class TaskbarPanel extends StatelessWidget {
           value: bar.enabled,
           onChanged: (on) => update((bar) => bar.copyWith(enabled: on)),
         ),
+        if (bar.enabled)
+          SwitchField(
+            label: t.homescreenReplaceTaskbar,
+            hint: t.homescreenReplaceTaskbarHint,
+            value: bar.replacesWindows,
+            onChanged: (on) =>
+                update((bar) => bar.copyWith(replacesWindows: on)),
+          ),
         FieldTitle(t.homescreenDesign),
         for (final design in TaskbarDesign.values)
           Padding(
@@ -114,12 +122,13 @@ class TaskbarPanel extends StatelessWidget {
               onChanged: (on) => update((bar) => bar.copyWith(showStart: on)),
             ),
           ],
-          SwitchField(
-            label: t.homescreenAlwaysOnTop,
-            hint: t.homescreenAlwaysOnTopHint,
-            value: bar.onTop,
-            onChanged: (on) => update((bar) => bar.copyWith(onTop: on)),
-          ),
+          if (!bar.replacesWindows)
+            SwitchField(
+              label: t.homescreenAlwaysOnTop,
+              hint: t.homescreenAlwaysOnTopHint,
+              value: bar.onTop,
+              onChanged: (on) => update((bar) => bar.copyWith(onTop: on)),
+            ),
           SwitchField(
             label: t.homescreenAtTop,
             value: bar.atTop,

@@ -1814,6 +1814,58 @@ class LEn extends L {
       'There are no plugins on this device yet.';
 
   @override
+  String get settingsShortcuts => 'Shortcuts';
+
+  @override
+  String get settingsShortcutsSub =>
+      'Put a plugin on your desktop or taskbar, to open luma right there.';
+
+  @override
+  String get settingsShortcutsSubPhone =>
+      'Put a plugin on your home screen, to open luma right there.';
+
+  @override
+  String get settingsShortcutsChoose => 'Choose plugins';
+
+  @override
+  String get shortcutsDesktop => 'Desktop';
+
+  @override
+  String get shortcutsTaskbar => 'Taskbar';
+
+  @override
+  String get shortcutsHomeScreen => 'Home screen';
+
+  @override
+  String get shortcutsNoneFound => 'No plugins found.';
+
+  @override
+  String get shortcutsDesktopFailed => 'That didn\'t work. Try it again.';
+
+  @override
+  String get shortcutsPinYourselfTitle => 'Pin it yourself';
+
+  @override
+  String shortcutsPinYourself(String name) {
+    return 'Windows didn\'t let luma change the taskbar. Right-click the $name shortcut and choose Pin to taskbar. It may be under Show more options.';
+  }
+
+  @override
+  String get shortcutsShowInExplorer => 'Show shortcut';
+
+  @override
+  String get shortcutsUnpinYourself =>
+      'Windows didn\'t let luma change the taskbar. Right-click the icon there and choose Unpin from taskbar.';
+
+  @override
+  String get shortcutsHomeUnsupported =>
+      'Your launcher can\'t add shortcuts from apps.';
+
+  @override
+  String get shortcutsHomeRemoveYourself =>
+      'Only you can remove this one: long-press the icon on your home screen.';
+
+  @override
   String get fullScreenShowBars => 'Show the bars';
 
   @override
@@ -53583,6 +53635,13 @@ class LEn extends L {
 
   @override
   String get homescreenShowTaskbar => 'Show a luma taskbar';
+
+  @override
+  String get homescreenReplaceTaskbar => 'Replace the Windows taskbar';
+
+  @override
+  String get homescreenReplaceTaskbarHint =>
+      'The Windows taskbar is gone while luma runs, and this one stays above your windows. Turn it off or quit luma to get it back.';
 
   @override
   String get homescreenDesign => 'Design';

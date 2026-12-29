@@ -10,6 +10,26 @@ import '../theme/luma_theme.dart';
 import 'ai_features.dart';
 import 'settings_scope.dart';
 
+/// The built-in plugins the user kept, then the [installed] ones.
+List<({String id, String name, String? icon})> pluginsOnDevice(
+  BuildContext context,
+  List<InstalledPluginRecord> installed,
+) {
+  final t = L.of(context);
+  final hidden = hiddenSections(SettingsScope.of(context));
+  return [
+    for (final plugin in kBuiltInPlugins)
+      if (!hidden.contains(plugin.sectionIndex))
+        (id: plugin.id, name: plugin.name(t), icon: plugin.icon),
+    for (final plugin in visiblePlugins(context, installed))
+      (
+        id: plugin.pluginId,
+        name: pluginDisplayName(t, plugin.pluginId, plugin.name),
+        icon: plugin.icon,
+      ),
+  ];
+}
+
 /// The plugins on this device as chips, to pick the ones that open in full
 /// screen. The built-in ones are listed too, as on the Plugins page.
 class FullScreenPluginsPicker extends StatefulWidget {
@@ -38,24 +58,10 @@ class _FullScreenPluginsPickerState extends State<FullScreenPluginsPicker> {
     final luma = context.luma;
     final t = L.of(context);
     final settings = SettingsScope.of(context);
-    final hidden = hiddenSections(settings);
     return StreamBuilder<List<InstalledPluginRecord>>(
       stream: _installed,
       builder: (context, snapshot) {
-        final plugins = [
-          for (final plugin in kBuiltInPlugins)
-            if (!hidden.contains(plugin.sectionIndex))
-              (id: plugin.id, name: plugin.name(t), icon: plugin.icon),
-          for (final plugin in visiblePlugins(
-            context,
-            snapshot.data ?? const [],
-          ))
-            (
-              id: plugin.pluginId,
-              name: pluginDisplayName(t, plugin.pluginId, plugin.name),
-              icon: plugin.icon,
-            ),
-        ];
+        final plugins = pluginsOnDevice(context, snapshot.data ?? const []);
         final none = snapshot.hasData && plugins.isEmpty;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

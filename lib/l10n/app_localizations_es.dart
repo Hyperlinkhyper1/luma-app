@@ -1826,6 +1826,58 @@ class LEs extends L {
       'Todavía no hay plugins en este dispositivo.';
 
   @override
+  String get settingsShortcuts => 'Accesos directos';
+
+  @override
+  String get settingsShortcutsSub =>
+      'Pon un plugin en el escritorio o la barra de tareas para abrir luma directamente ahí.';
+
+  @override
+  String get settingsShortcutsSubPhone =>
+      'Pon un plugin en la pantalla de inicio para abrir luma directamente ahí.';
+
+  @override
+  String get settingsShortcutsChoose => 'Elegir plugins';
+
+  @override
+  String get shortcutsDesktop => 'Escritorio';
+
+  @override
+  String get shortcutsTaskbar => 'Barra de tareas';
+
+  @override
+  String get shortcutsHomeScreen => 'Pantalla de inicio';
+
+  @override
+  String get shortcutsNoneFound => 'No se encontraron plugins.';
+
+  @override
+  String get shortcutsDesktopFailed => 'No ha funcionado. Inténtalo de nuevo.';
+
+  @override
+  String get shortcutsPinYourselfTitle => 'Ánclalo tú';
+
+  @override
+  String shortcutsPinYourself(String name) {
+    return 'Windows no dejó que luma cambiara la barra de tareas. Haz clic derecho en el acceso directo $name y elige Anclar a la barra de tareas. Puede estar en Mostrar más opciones.';
+  }
+
+  @override
+  String get shortcutsShowInExplorer => 'Mostrar acceso directo';
+
+  @override
+  String get shortcutsUnpinYourself =>
+      'Windows no dejó que luma cambiara la barra de tareas. Haz clic derecho en el icono y elige Desanclar de la barra de tareas.';
+
+  @override
+  String get shortcutsHomeUnsupported =>
+      'Tu launcher no permite que las aplicaciones añadan accesos directos.';
+
+  @override
+  String get shortcutsHomeRemoveYourself =>
+      'Solo tú puedes quitarlo: mantén pulsado el icono en la pantalla de inicio.';
+
+  @override
   String get fullScreenShowBars => 'Mostrar las barras';
 
   @override
@@ -54100,6 +54152,14 @@ class LEs extends L {
 
   @override
   String get homescreenShowTaskbar => 'Mostrar una barra de tareas de luma';
+
+  @override
+  String get homescreenReplaceTaskbar =>
+      'Sustituir la barra de tareas de Windows';
+
+  @override
+  String get homescreenReplaceTaskbarHint =>
+      'La barra de tareas de Windows desaparece mientras luma está en marcha y esta queda sobre las ventanas. Desactívalo o cierra luma para recuperarla.';
 
   @override
   String get homescreenDesign => 'Diseño';

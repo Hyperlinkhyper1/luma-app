@@ -469,6 +469,7 @@ class TaskbarConfig {
     this.enabled = false,
     this.design = TaskbarDesign.dock,
     this.atTop = false,
+    this.replacesWindows = true,
     this.onTop = false,
     this.size = 60,
     this.background = 0xFF1C1C20,
@@ -485,6 +486,7 @@ class TaskbarConfig {
     enabled: json['enabled'] == true,
     design: _name(TaskbarDesign.values, json['design'], TaskbarDesign.dock),
     atTop: json['atTop'] == true,
+    replacesWindows: json['replacesWindows'] != false,
     onTop: json['onTop'] == true,
     size: _double(json['size'], 60).clamp(32, 120),
     background: _int(json['background'], 0xFF1C1C20),
@@ -501,8 +503,14 @@ class TaskbarConfig {
   final TaskbarDesign design;
   final bool atTop;
 
+  /// Takes the place of the Windows taskbar, which is gone meanwhile.
+  final bool replacesWindows;
+
   /// Above every window with room kept free for it, instead of on the desktop.
   final bool onTop;
+
+  /// A bar that is the only one there has to stay in reach.
+  bool get staysVisible => onTop || replacesWindows;
   final double size;
   final int background;
   final double opacity;
@@ -517,6 +525,7 @@ class TaskbarConfig {
     bool? enabled,
     TaskbarDesign? design,
     bool? atTop,
+    bool? replacesWindows,
     bool? onTop,
     double? size,
     int? background,
@@ -531,6 +540,7 @@ class TaskbarConfig {
     enabled: enabled ?? this.enabled,
     design: design ?? this.design,
     atTop: atTop ?? this.atTop,
+    replacesWindows: replacesWindows ?? this.replacesWindows,
     onTop: onTop ?? this.onTop,
     size: size ?? this.size,
     background: background ?? this.background,
@@ -547,6 +557,7 @@ class TaskbarConfig {
     'enabled': enabled,
     'design': design.name,
     'atTop': atTop,
+    'replacesWindows': replacesWindows,
     'onTop': onTop,
     'size': size,
     'background': background,

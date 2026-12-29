@@ -277,46 +277,55 @@ class TaskbarView extends StatelessWidget {
   Widget _battery() {
     final battery = live.battery;
     if (battery == null) return const SizedBox.shrink();
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          live.charging
-              ? Icons.battery_charging_full_rounded
-              : battery < 0.2
-              ? Icons.battery_alert_rounded
-              : Icons.battery_full_rounded,
-          size: math.min(18, bar.size * 0.4),
-          color: _color,
-        ),
-        Text(
-          '${(battery * 100).round()}%',
-          style: TextStyle(fontSize: math.min(12, bar.size * 0.3)),
-        ),
-      ],
+    return _tappable(
+      actions?.quickSettings,
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            live.charging
+                ? Icons.battery_charging_full_rounded
+                : battery < 0.2
+                ? Icons.battery_alert_rounded
+                : Icons.battery_full_rounded,
+            size: math.min(18, bar.size * 0.4),
+            color: _color,
+          ),
+          Text(
+            '${(battery * 100).round()}%',
+            style: TextStyle(fontSize: math.min(12, bar.size * 0.3)),
+          ),
+        ],
+      ),
     );
   }
 
+  static Widget _tappable(VoidCallback? onTap, Widget child) =>
+      onTap == null ? child : Pressable(onTap: onTap, grow: 1, child: child);
+
   Widget _time({bool oneLine = false, TextAlign align = TextAlign.right}) =>
-      ClockBuilder(
-        builder: (context, now) {
-          final locale = L.of(context).localeName;
-          final time = DateFormat.Hm(locale).format(now);
-          final size = math.min(13.0, bar.size * 0.34);
-          return Text(
-            oneLine
-                ? '${DateFormat.MMMEd(locale).format(now)}   $time'
-                : '$time\n${DateFormat.yMd(locale).format(now)}',
-            textAlign: align,
-            maxLines: oneLine ? 1 : 2,
-            style: TextStyle(
-              fontSize: size,
-              height: 1.3,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          );
-        },
+      _tappable(
+        actions?.notifications,
+        ClockBuilder(
+          builder: (context, now) {
+            final locale = L.of(context).localeName;
+            final time = DateFormat.Hm(locale).format(now);
+            final size = math.min(13.0, bar.size * 0.34);
+            return Text(
+              oneLine
+                  ? '${DateFormat.MMMEd(locale).format(now)}   $time'
+                  : '$time\n${DateFormat.yMd(locale).format(now)}',
+              textAlign: align,
+              maxLines: oneLine ? 1 : 2,
+              style: TextStyle(
+                fontSize: size,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            );
+          },
+        ),
       );
 
   Widget _status() => Center(

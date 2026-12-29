@@ -68,6 +68,9 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), GetHandle());
   homescreen_ = std::make_unique<HomescreenNative>(
       flutter_controller_->engine()->messenger(), GetHandle());
+  shortcuts_ = std::make_unique<PluginShortcuts>(
+      flutter_controller_->engine()->messenger(),
+      PluginFromArguments(project_.dart_entrypoint_arguments()));
   show_window_message_ = ::RegisterWindowMessageW(kShowWindowMessageName);
 
   // Windows starts luma at sign-in with this argument (see
@@ -90,6 +93,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  shortcuts_ = nullptr;
   homescreen_ = nullptr;
   tray_icon_ = nullptr;
   native_webviews_ = nullptr;
@@ -114,6 +118,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
   if (tray_icon_ && tray_icon_->HandleMessage(message, wparam, lparam)) {
     return 0;
+  }
+
+  if (shortcuts_ && shortcuts_->HandleMessage(message, wparam, lparam)) {
+    return TRUE;
   }
 
   if (homescreen_ && homescreen_->HandleMessage(message, wparam, lparam)) {

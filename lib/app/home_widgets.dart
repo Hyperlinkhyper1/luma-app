@@ -134,7 +134,6 @@ class PluginHomeWidgets {
   ];
 
   /// luma's logo with [icon] in place of the moon, as PNG bytes.
-  @visibleForTesting
   static Future<Uint8List> renderIcon(
     IconData icon, {
     int size = _iconPixels,

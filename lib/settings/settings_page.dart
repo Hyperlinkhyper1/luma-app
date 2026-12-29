@@ -2,6 +2,7 @@ import '../security/password_hash.dart';
 import 'package:flutter/material.dart';
 
 import '../app/pin_dialog.dart';
+import '../app/plugin_shortcuts.dart';
 import '../app/widgets.dart';
 import '../app/luma_license_page.dart';
 
@@ -18,6 +19,7 @@ import '../theme/coffee_ornaments.dart';
 import '../theme/luma_theme.dart';
 import '../theme/theme_style.dart';
 import 'full_screen_plugins_picker.dart';
+import 'plugin_shortcuts_dialog.dart';
 import 'pricing_currency.dart';
 import 'settings_controller.dart';
 import 'settings_scope.dart';
@@ -337,6 +339,30 @@ class _SettingsPageState extends State<SettingsPage> {
               if (settings.fullScreenPlugins == FullScreenPlugins.selected) ...[
                 const SizedBox(height: 20),
                 const FullScreenPluginsPicker(),
+              ],
+              if (PluginShortcuts.instance.places.isNotEmpty) ...[
+                Divider(color: luma.border, height: 40),
+                _FormRow(
+                  icon: Icons.shortcut_rounded,
+                  title: t.settingsShortcuts,
+                  subtitle:
+                      PluginShortcuts.instance.places.contains(
+                        ShortcutPlace.homeScreen,
+                      )
+                      ? t.settingsShortcutsSubPhone
+                      : t.settingsShortcutsSub,
+                  control: OutlinedButton(
+                    key: const ValueKey('settings-plugin-shortcuts'),
+                    style: OutlinedButton.styleFrom(
+                      textStyle: _settingsButtonTextStyle(context),
+                    ),
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const PluginShortcutsDialog(),
+                    ),
+                    child: Text(t.settingsShortcutsChoose),
+                  ),
+                ),
               ],
             ],
           ),

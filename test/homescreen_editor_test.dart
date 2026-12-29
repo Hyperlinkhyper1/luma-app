@@ -31,6 +31,13 @@ void main() {
       }
     });
 
+    test('a taskbar from before this choice replaces the Windows one', () {
+      expect(TaskbarConfig.fromJson({'enabled': true}).staysVisible, isTrue);
+      final beside = TaskbarConfig.fromJson({'replacesWindows': false});
+      expect(beside.staysVisible, isFalse);
+      expect(TaskbarConfig.fromJson(beside.toJson()).replacesWindows, isFalse);
+    });
+
     test('leaves out a widget this version does not know', () {
       final layout = HomeLayout.fromJson({
         'items': [

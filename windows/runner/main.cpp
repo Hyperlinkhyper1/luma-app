@@ -2,7 +2,10 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <algorithm>
+
 #include "flutter_window.h"
+#include "plugin_shortcuts.h"
 #include "tray_icon.h"
 #include "utils.h"
 
@@ -12,6 +15,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
     CreateAndAttachConsole();
+  }
+
+  std::vector<std::string> command_line_arguments =
+      GetCommandLineArguments();
+
+  // The uninstaller runs this, and nothing of luma may open.
+  if (std::find(command_line_arguments.begin(), command_line_arguments.end(),
+                "--remove-shortcuts") != command_line_arguments.end()) {
+    ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    RemoveAllPluginShortcuts();
+    ::CoUninitialize();
+    return EXIT_SUCCESS;
   }
 
 #ifdef NDEBUG
@@ -28,6 +43,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       DWORD owner = 0;
       ::GetWindowThreadProcessId(existing, &owner);
       ::AllowSetForegroundWindow(owner);
+      const std::string plugin = PluginFromArguments(command_line_arguments);
+      if (!plugin.empty()) SendPluginToWindow(existing, plugin);
       ::PostMessageW(existing, ::RegisterWindowMessageW(kShowWindowMessageName),
                      0, 0);
     }
@@ -41,9 +58,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
   flutter::DartProject project(L"data");
-
-  std::vector<std::string> command_line_arguments =
-      GetCommandLineArguments();
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 

@@ -396,6 +396,8 @@ void ShowDesktopIcons(bool visible) {
   ::ShowWindowAsync(icons, visible ? SW_SHOWNA : SW_HIDE);
 }
 
+HWND WindowsTaskbar() { return ::FindWindowW(L"Shell_TrayWnd", nullptr); }
+
 bool TaskbarHidesItself() {
   APPBARDATA data = {sizeof(APPBARDATA)};
   return (::SHAppBarMessage(ABM_GETSTATE, &data) & ABS_AUTOHIDE) != 0;
@@ -403,9 +405,27 @@ bool TaskbarHidesItself() {
 
 void LetTaskbarHide(bool hide) {
   APPBARDATA data = {sizeof(APPBARDATA)};
-  data.hWnd = ::FindWindowW(L"Shell_TrayWnd", nullptr);
+  data.hWnd = WindowsTaskbar();
   data.lParam = hide ? ABS_AUTOHIDE : ABS_ALWAYSONTOP;
   ::SHAppBarMessage(ABM_SETSTATE, &data);
+}
+
+
+void ShowTaskbar(bool visible) {
+  const HWND taskbar = WindowsTaskbar();
+  if (taskbar == nullptr || (::IsWindowVisible(taskbar) != FALSE) == visible) {
+    return;
+  }
+  ::ShowWindowAsync(taskbar, visible ? SW_SHOWNA : SW_HIDE);
+}
+
+// Windows shows its taskbar again by itself, for example with the Start menu.
+void CALLBACK OnWindowShown(HWINEVENTHOOK, DWORD, HWND window, LONG object,
+                            LONG, DWORD, DWORD) {
+  if (object == OBJID_WINDOW && window != nullptr &&
+      window == WindowsTaskbar()) {
+    ShowTaskbar(false);
+  }
 }
 
 ULONGLONG Ticks(const FILETIME& time) {
@@ -468,7 +488,26 @@ HomescreenNative::~HomescreenNative() {
   shell_ = nullptr;
   media_ = nullptr;
   if (icons_hidden_) ShowDesktopIcons(true);
+  RemoveTaskbar(false);
   if (taskbar_changed_) LetTaskbarHide(false);
+}
+
+void HomescreenNative::RemoveTaskbar(bool remove) {
+  if (!remove && !taskbar_removed_) return;
+  taskbar_removed_ = remove;
+  DWORD explorer = 0;
+  if (remove) ::GetWindowThreadProcessId(WindowsTaskbar(), &explorer);
+  if (explorer != explorer_) {
+    if (taskbar_hook_ != nullptr) ::UnhookWinEvent(taskbar_hook_);
+    taskbar_hook_ =
+        explorer == 0
+            ? nullptr
+            : ::SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, nullptr,
+                                OnWindowShown, explorer, 0,
+                                WINEVENT_OUTOFCONTEXT);
+    explorer_ = explorer;
+  }
+  ShowTaskbar(!remove);
 }
 
 void HomescreenNative::Answer(HomescreenWorker* worker, Result result,
@@ -582,6 +621,8 @@ void HomescreenNative::Handle(
       LetTaskbarHide(false);
       taskbar_changed_ = false;
     }
+    // It also hides itself while it is gone, or Windows keeps its room free.
+    RemoveTaskbar(BoolOf(arguments, "remove"));
     result->Success(EncodableValue(taskbar_changed_));
   } else {
     result->NotImplemented();

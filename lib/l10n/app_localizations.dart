@@ -3047,6 +3047,96 @@ abstract class L {
   /// **'There are no plugins on this device yet.'**
   String get settingsFullScreenPluginsEmpty;
 
+  /// No description provided for @settingsShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get settingsShortcuts;
+
+  /// No description provided for @settingsShortcutsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Put a plugin on your desktop or taskbar, to open luma right there.'**
+  String get settingsShortcutsSub;
+
+  /// No description provided for @settingsShortcutsSubPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Put a plugin on your home screen, to open luma right there.'**
+  String get settingsShortcutsSubPhone;
+
+  /// No description provided for @settingsShortcutsChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose plugins'**
+  String get settingsShortcutsChoose;
+
+  /// No description provided for @shortcutsDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop'**
+  String get shortcutsDesktop;
+
+  /// No description provided for @shortcutsTaskbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Taskbar'**
+  String get shortcutsTaskbar;
+
+  /// No description provided for @shortcutsHomeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Home screen'**
+  String get shortcutsHomeScreen;
+
+  /// No description provided for @shortcutsNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No plugins found.'**
+  String get shortcutsNoneFound;
+
+  /// No description provided for @shortcutsDesktopFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try it again.'**
+  String get shortcutsDesktopFailed;
+
+  /// No description provided for @shortcutsPinYourselfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin it yourself'**
+  String get shortcutsPinYourselfTitle;
+
+  /// No description provided for @shortcutsPinYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows didn\'t let luma change the taskbar. Right-click the {name} shortcut and choose Pin to taskbar. It may be under Show more options.'**
+  String shortcutsPinYourself(String name);
+
+  /// No description provided for @shortcutsShowInExplorer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show shortcut'**
+  String get shortcutsShowInExplorer;
+
+  /// No description provided for @shortcutsUnpinYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows didn\'t let luma change the taskbar. Right-click the icon there and choose Unpin from taskbar.'**
+  String get shortcutsUnpinYourself;
+
+  /// No description provided for @shortcutsHomeUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Your launcher can\'t add shortcuts from apps.'**
+  String get shortcutsHomeUnsupported;
+
+  /// No description provided for @shortcutsHomeRemoveYourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can remove this one: long-press the icon on your home screen.'**
+  String get shortcutsHomeRemoveYourself;
+
   /// No description provided for @fullScreenShowBars.
   ///
   /// In en, this message translates to:
@@ -88302,6 +88392,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Show a luma taskbar'**
   String get homescreenShowTaskbar;
+
+  /// No description provided for @homescreenReplaceTaskbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the Windows taskbar'**
+  String get homescreenReplaceTaskbar;
+
+  /// No description provided for @homescreenReplaceTaskbarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The Windows taskbar is gone while luma runs, and this one stays above your windows. Turn it off or quit luma to get it back.'**
+  String get homescreenReplaceTaskbarHint;
 
   /// No description provided for @homescreenDesign.
   ///

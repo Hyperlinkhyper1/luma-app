@@ -510,7 +510,11 @@ changes once more: keep `_refreshSurface`. The preview and the desktop share `vi
 `TaskbarMetrics` gives both the drawing and the region, so change a bar's size there.
 `windows/runner/homescreen_native.cpp` reads the song, volume, apps, icons and open windows. Hiding
 the desktop icons and letting the Windows taskbar hide itself are off until the user asks, and are
-put back when it is turned off, the plugin is removed or luma quits. `HomescreenFeed` only asks for
+put back when it is turned off, the plugin is removed or luma quits. A luma taskbar replaces the
+Windows one unless `TaskbarConfig.replacesWindows` is off: the Windows one hides itself, which frees
+its room, and its window is hidden too, again each time Windows shows it (`RemoveTaskbar`). It only goes
+once luma's own bar is ready, and code that stops luma with `exit` calls `giveWindowsTaskbarBack`
+first: never leave a PC without a taskbar. `HomescreenFeed` only asks for
 what the layout shows; weather goes to Open-Meteo with nothing but the place the user picked. The
 layout holds paths of this PC, so it does not sync. Names in `kSymbols` are saved in layouts: never
 rename one. `test/homescreen_editor_test.dart` and `test/homescreen_editor_widget_test.dart` guard
@@ -675,6 +679,14 @@ makers allow training on their output: OpenRouter requests always carry
 `enforce_distillable_text`, and a model behind another key must be in
 OpenRouter's distillable list (`aiLabMayTeach`). Keys whose own terms forbid
 it (OpenAI, Google, Z.ai) stay out of `kAiLabTeacherUpstreams`.
+
+**Plugin shortcuts** (`lib/app/plugin_shortcuts.dart`, `windows/runner/plugin_shortcuts.cpp`,
+`PluginHomeShortcuts.kt`; Settings → General → Shortcuts) start luma with `--open-plugin=<id>`. A
+second luma.exe hands the id to the running one with `WM_COPYDATA`. Nothing is stored about which
+exist: the `.lnk` files are read each time, so never overwrite or delete one that isn't luma's.
+Windows has no documented way to pin to the taskbar. The runner uses the interface Chromium uses,
+checks whether the pin is really there, and otherwise the user is told how to pin it. The uninstaller
+runs `luma.exe --remove-shortcuts`. `test/plugin_shortcuts_test.dart` guards the dialog.
 
 **Platform-specific code** uses the suffix convention: `feature_io.dart` (Windows/Android/native), `feature_stub.dart` (unsupported platforms), `feature_web.dart` (web). The main `feature.dart` file exports the right one via conditional imports.
 

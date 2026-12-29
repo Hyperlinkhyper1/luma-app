@@ -153,8 +153,7 @@ class LZh extends L {
   String get spotifyOpen => '在 Spotify 中打开';
 
   @override
-  String get spotifyReimportNotice =>
-      '此导入来自旧版 luma。请重新导入 Spotify 数据，以添加封面、专辑、图表和每首歌的收听分钟数。';
+  String get spotifyReimportNotice => '此导入来自旧版 luma。请重新导入 Spotify 数据，以添加封面、专辑、图表和每首歌的收听分钟数。';
 
   @override
   String get spotifyImportPrompt => '导入 Spotify 历史记录，查看多年来每首歌的收听分钟数、专辑和图表。';
@@ -191,8 +190,7 @@ class LZh extends L {
   }
 
   @override
-  String get spotifyHistoryInvalid =>
-      '请选择包含音乐播放记录且符合 128 MB 导入限制的 Spotify ZIP 或 JSON 文件。';
+  String get spotifyHistoryInvalid => '请选择包含音乐播放记录且符合 128 MB 导入限制的 Spotify ZIP 或 JSON 文件。';
 
   @override
   String get spotifyHistoryImportFailed => '无法导入 Spotify 历史记录。';
@@ -250,29 +248,35 @@ class LZh extends L {
 
   @override
   String mapMakerCityRoadType(String kind) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'street': '街道',
-      'avenue': '大道',
-      'highway': '高速公路',
-      'pedestrian': '步行道',
-      'other': '道路',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'street': '街道',
+        'avenue': '大道',
+        'highway': '高速公路',
+        'pedestrian': '步行道',
+        'other': '道路',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String mapMakerCityBuildingType(String kind) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'house': '住宅',
-      'apartment': '公寓',
-      'shop': '商店',
-      'office': '办公楼',
-      'school': '学校',
-      'hospital': '医院',
-      'park': '公园',
-      'tree': '树木',
-      'other': '建筑',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'house': '住宅',
+        'apartment': '公寓',
+        'shop': '商店',
+        'office': '办公楼',
+        'school': '学校',
+        'hospital': '医院',
+        'park': '公园',
+        'tree': '树木',
+        'other': '建筑',
+      },
+    );
     return '$_temp0';
   }
 
@@ -439,8 +443,7 @@ class LZh extends L {
   String get teamSettingsTitle => '团队设置';
 
   @override
-  String get teamSettingsSubtitle =>
-      '只有负责人能看到此标签页。可以单独给成员额外权限，也可以给他们一个标签，并设置拥有该标签的人能做什么。';
+  String get teamSettingsSubtitle => '只有负责人能看到此标签页。可以单独给成员额外权限，也可以给他们一个标签，并设置拥有该标签的人能做什么。';
 
   @override
   String get teamSettingsMembers => '成员';
@@ -624,12 +627,10 @@ class LZh extends L {
   String get teamLibraryEmptyTitle => '素材库中还没有模组';
 
   @override
-  String get teamLibraryEmptyLead =>
-      '从 Modrinth 添加一个模组，服务器会在这里为整个团队解包它的纹理、模型和数据文件。每当有新版本发布，素材库都会自动重新加载。';
+  String get teamLibraryEmptyLead => '从 Modrinth 添加一个模组，服务器会在这里为整个团队解包它的纹理、模型和数据文件。每当有新版本发布，素材库都会自动重新加载。';
 
   @override
-  String get teamLibraryEmptyMember =>
-      '团队负责人选择全队共享的模组。你也可以添加自己的模组：它们只在这台设备上解包，只有你能看到。';
+  String get teamLibraryEmptyMember => '团队负责人选择全队共享的模组。你也可以添加自己的模组：它们只在这台设备上解包，只有你能看到。';
 
   @override
   String get teamLibraryTeamSection => '团队';
@@ -644,8 +645,7 @@ class LZh extends L {
   String get teamLibraryNoTeamModsLead => '还没有团队模组。点“添加模组”即可为所有人添加。';
 
   @override
-  String get teamLibraryLocalHint =>
-      '在这里添加的模组会从 Modrinth 下载并在这台设备上解包。只有你能看到，团队素材库不受影响。';
+  String get teamLibraryLocalHint => '在这里添加的模组会从 Modrinth 下载并在这台设备上解包。只有你能看到，团队素材库不受影响。';
 
   @override
   String get teamLibraryAddLocal => '添加到这台设备';
@@ -654,8 +654,7 @@ class LZh extends L {
   String get teamLibraryAddLocalTitle => '添加到这台设备';
 
   @override
-  String get teamLibraryAddLocalHint =>
-      '选择一个模组或资源包。它只会在这台设备上下载并解包，与团队模组分开，并在此标签页打开时检查更新。';
+  String get teamLibraryAddLocalHint => '选择一个模组或资源包。它只会在这台设备上下载并解包，与团队模组分开，并在此标签页打开时检查更新。';
 
   @override
   String get teamLibraryLocalPill => '这台设备';
@@ -669,8 +668,7 @@ class LZh extends L {
   }
 
   @override
-  String get teamLibraryUnpackingLocalBody =>
-      '正在从 Modrinth 下载 jar 并在这台设备上解包其素材。此页面会自动更新。';
+  String get teamLibraryUnpackingLocalBody => '正在从 Modrinth 下载 jar 并在这台设备上解包其素材。此页面会自动更新。';
 
   @override
   String get teamLibraryPickMod => '选择一个模组来浏览它的素材。';
@@ -690,8 +688,7 @@ class LZh extends L {
   }
 
   @override
-  String get teamLibraryUnpackingBody =>
-      '服务器正在从 Modrinth 下载 jar 并解包其中的素材。此页面会自动更新。';
+  String get teamLibraryUnpackingBody => '服务器正在从 Modrinth 下载 jar 并解包其中的素材。此页面会自动更新。';
 
   @override
   String get teamLibraryFailedTitle => '无法解包此模组';
@@ -747,8 +744,7 @@ class LZh extends L {
   String get teamLibraryChangeVersions => '更改版本';
 
   @override
-  String get teamLibraryChangeVersionsBody =>
-      '素材库会保存 Modrinth 上该加载器和游戏版本的最新版本，并在有更新时重新加载。';
+  String get teamLibraryChangeVersionsBody => '素材库会保存 Modrinth 上该加载器和游戏版本的最新版本，并在有更新时重新加载。';
 
   @override
   String get teamLibraryRemove => '从素材库移除';
@@ -1140,8 +1136,7 @@ class LZh extends L {
   String get teamDiscordEditHoneypot => '编辑蜜罐频道';
 
   @override
-  String get teamDiscordHoneypotWarning =>
-      '除 Discord 服务器的管理人员外，任何在此频道发言的人都会受到处罚。请选择没人使用的频道，并让所有人都能看到它。机器人会在里面放一条公告，写明处罚方式和已捕捉的人数。';
+  String get teamDiscordHoneypotWarning => '除 Discord 服务器的管理人员外，任何在此频道发言的人都会受到处罚。请选择没人使用的频道，并让所有人都能看到它。机器人会在里面放一条公告，写明处罚方式和已捕捉的人数。';
 
   @override
   String get teamDiscordHoneypotActionLabel => '处罚';
@@ -1172,8 +1167,7 @@ class LZh extends L {
   }
 
   @override
-  String get teamDiscordHoneypotPermission =>
-      '机器人需要“踢出成员”、“封禁成员”和“嵌入链接”权限，并且其身份组要高于需要处理的人。如果你在蜜罐功能推出之前就添加了机器人，请在“机器人设置”中再次使用“添加到服务器”。踢出时删除较早的消息，是通过封禁后立即解除封禁来实现的。';
+  String get teamDiscordHoneypotPermission => '机器人需要“踢出成员”、“封禁成员”和“嵌入链接”权限，并且其身份组要高于需要处理的人。如果你在蜜罐功能推出之前就添加了机器人，请在“机器人设置”中再次使用“添加到服务器”。踢出时删除较早的消息，是通过封禁后立即解除封禁来实现的。';
 
   @override
   String teamDiscordHoneypotCaught(int count) {
@@ -1258,8 +1252,7 @@ class LZh extends L {
   String get teamDiscordErrorBadToken => 'Discord 不再接受此令牌。请在开发者门户中重置令牌后重新关联。';
 
   @override
-  String get teamDiscordErrorIntents =>
-      '请在开发者门户的机器人页面中开启 Message Content Intent，然后在这里关闭再打开机器人。';
+  String get teamDiscordErrorIntents => '请在开发者门户的机器人页面中开启 Message Content Intent，然后在这里关闭再打开机器人。';
 
   @override
   String get teamDiscordErrorNetwork => '服务器暂时无法连接 Discord，会继续重试。';
@@ -1439,8 +1432,7 @@ class LZh extends L {
   String get teamDiscordUsage => '资源占用';
 
   @override
-  String get teamDiscordUsageHint =>
-      '只统计机器人自身的占用。它运行在 luma 服务器内，服务器的其他工作（同步、控制台、其他插件）不计入。';
+  String get teamDiscordUsageHint => '只统计机器人自身的占用。它运行在 luma 服务器内，服务器的其他工作（同步、控制台、其他插件）不计入。';
 
   @override
   String get teamDiscordUsageCpu => 'CPU';
@@ -1460,11 +1452,7 @@ class LZh extends L {
   String get teamDiscordUsageDisk => '磁盘';
 
   @override
-  String teamDiscordUsageDiskDetail(
-    String settings,
-    String attachments,
-    String written,
-  ) {
+  String teamDiscordUsageDiskDetail(String settings, String attachments, String written) {
     return '设置 $settings · 附件 $attachments · 已写入 $written';
   }
 
@@ -1490,8 +1478,7 @@ class LZh extends L {
   String get teamDiscordUsageWaiting => '服务器启动几秒后会出现第一次读数。';
 
   @override
-  String get teamDiscordUsageUnavailable =>
-      '该服务器尚未统计机器人的资源占用。更新 luma 服务器后即可查看。';
+  String get teamDiscordUsageUnavailable => '该服务器尚未统计机器人的资源占用。更新 luma 服务器后即可查看。';
 
   @override
   String get teamDiscordPresets => '预设';
@@ -1520,8 +1507,7 @@ class LZh extends L {
   String get teamDiscordModelNone => '无，删除所有脏话';
 
   @override
-  String get teamDiscordModelHint =>
-      '只有模型判断脏话针对某人时才会删除。模型会通过 OpenRouter（使用服务器的密钥）读取该消息、它回复的消息以及之前的 8 条消息。若模型无法回答，消息会保留。';
+  String get teamDiscordModelHint => '只有模型判断脏话针对某人时才会删除。模型会通过 OpenRouter（使用服务器的密钥）读取该消息、它回复的消息以及之前的 8 条消息。若模型无法回答，消息会保留。';
 
   @override
   String get teamDiscordModelLeadOnly => '只有团队负责人可以更改模型。';
@@ -1571,8 +1557,7 @@ class LZh extends L {
   String get settingsTrackBackendAiUsage => '记录后端 AI 用量';
 
   @override
-  String get settingsTrackBackendAiUsageSub =>
-      '将应用功能通过 Luma 服务器发起的新 AI 调用计入 AI 用量。默认关闭。';
+  String get settingsTrackBackendAiUsageSub => '将应用功能通过 Luma 服务器发起的新 AI 调用计入 AI 用量。默认关闭。';
 
   @override
   String get trayOpen => '打开 luma';
@@ -1704,8 +1689,7 @@ class LZh extends L {
   String get settingsFullScreenPlugins => '插件全屏显示';
 
   @override
-  String get settingsFullScreenPluginsSub =>
-      '打开插件时隐藏顶栏和侧栏。将鼠标移到顶部或左侧边缘，或点按顶部的小横条，即可重新显示。';
+  String get settingsFullScreenPluginsSub => '打开插件时隐藏顶栏和侧栏。将鼠标移到顶部或左侧边缘，或点按顶部的小横条，即可重新显示。';
 
   @override
   String get settingsFullScreenPluginsOff => '关闭';
@@ -1721,6 +1705,53 @@ class LZh extends L {
 
   @override
   String get settingsFullScreenPluginsEmpty => '此设备上还没有插件。';
+
+  @override
+  String get settingsShortcuts => '快捷方式';
+
+  @override
+  String get settingsShortcutsSub => '将插件放到桌面或任务栏，直接打开 luma 的对应页面。';
+
+  @override
+  String get settingsShortcutsSubPhone => '将插件放到主屏幕，直接打开 luma 的对应页面。';
+
+  @override
+  String get settingsShortcutsChoose => '选择插件';
+
+  @override
+  String get shortcutsDesktop => '桌面';
+
+  @override
+  String get shortcutsTaskbar => '任务栏';
+
+  @override
+  String get shortcutsHomeScreen => '主屏幕';
+
+  @override
+  String get shortcutsNoneFound => '未找到插件。';
+
+  @override
+  String get shortcutsDesktopFailed => '操作失败，请重试。';
+
+  @override
+  String get shortcutsPinYourselfTitle => '请自行固定';
+
+  @override
+  String shortcutsPinYourself(String name) {
+    return 'Windows 不允许 luma 更改任务栏。请右键点击“$name”快捷方式，选择“固定到任务栏”。该选项可能在“显示更多选项”中。';
+  }
+
+  @override
+  String get shortcutsShowInExplorer => '显示快捷方式';
+
+  @override
+  String get shortcutsUnpinYourself => 'Windows 不允许 luma 更改任务栏。请右键点击任务栏上的图标，选择“从任务栏取消固定”。';
+
+  @override
+  String get shortcutsHomeUnsupported => '你的启动器不支持由应用添加快捷方式。';
+
+  @override
+  String get shortcutsHomeRemoveYourself => '只能由你自己移除：请长按主屏幕上的图标。';
 
   @override
   String get fullScreenShowBars => '显示栏';
@@ -2458,8 +2489,7 @@ class LZh extends L {
   String get assistantIntroductionMemoryTitle => '初次了解';
 
   @override
-  String get assistantIntroductionMemoryNotice =>
-      'Luma 会将每个回答保存在助手记忆中，供日后的对话使用。';
+  String get assistantIntroductionMemoryNotice => 'Luma 会将每个回答保存在助手记忆中，供日后的对话使用。';
 
   @override
   String get assistantIntroductionMemoryOff => '请在设置中开启助手记忆以继续。';
@@ -2788,8 +2818,7 @@ class LZh extends L {
   }
 
   @override
-  String get assistantUsageSharedAllowance =>
-      'Luma AI 各模式共用此额度。每次请求超出滚动时间窗口后，其占用的额度就会恢复。';
+  String get assistantUsageSharedAllowance => 'Luma AI 各模式共用此额度。每次请求超出滚动时间窗口后，其占用的额度就会恢复。';
 
   @override
   String get assistantUsageModeRates => '各模式的用量倍率';
@@ -2808,8 +2837,7 @@ class LZh extends L {
   String get assistantUsageLumaAi => 'Luma AI';
 
   @override
-  String get assistantUsageLumaAiSubtitle =>
-      '通过你的 luma 账户使用 Aurora、Nebula 和 Pulsar';
+  String get assistantUsageLumaAiSubtitle => '通过你的 luma 账户使用 Aurora、Nebula 和 Pulsar';
 
   @override
   String get assistantUsageCurrentSession => '当前会话';
@@ -2927,8 +2955,7 @@ class LZh extends L {
   String get assistantArchiveAllChats => '归档所有聊天';
 
   @override
-  String get assistantArchiveAllChatsDescription =>
-      '将所有进行中的聊天移至归档。你可以随时恢复这些聊天。';
+  String get assistantArchiveAllChatsDescription => '将所有进行中的聊天移至归档。你可以随时恢复这些聊天。';
 
   @override
   String get assistantArchiveAllChatsConfirm => '归档所有进行中的聊天？';
@@ -2946,15 +2973,13 @@ class LZh extends L {
   String get assistantHistoryImport => '导入聊天';
 
   @override
-  String get assistantHistoryImportDescription =>
-      '从 Luma、ChatGPT 或 Claude 的 JSON 导出文件添加文本对话。导入的聊天遵循你的聊天同步设置。';
+  String get assistantHistoryImportDescription => '从 Luma、ChatGPT 或 Claude 的 JSON 导出文件添加文本对话。导入的聊天遵循你的聊天同步设置。';
 
   @override
   String get assistantHistoryExport => '导出聊天';
 
   @override
-  String get assistantHistoryExportDescription =>
-      '将进行中和已归档的聊天文本保存为 JSON 文件。导出文件不包含附件和项目数据。';
+  String get assistantHistoryExportDescription => '将进行中和已归档的聊天文本保存为 JSON 文件。导出文件不包含附件和项目数据。';
 
   @override
   String assistantHistoryImported(int count) {
@@ -3003,8 +3028,7 @@ class LZh extends L {
   String get assistantChatMarkdownFailed => '无法导出聊天。请重试。';
 
   @override
-  String get assistantHistoryInvalidFile =>
-      '请从 Luma、ChatGPT 或 Claude 导出文件中选择聊天记录 JSON 文件。';
+  String get assistantHistoryInvalidFile => '请从 Luma、ChatGPT 或 Claude 导出文件中选择聊天记录 JSON 文件。';
 
   @override
   String get assistantHistoryActionFailed => '无法更新聊天记录。请重试。';
@@ -3013,8 +3037,7 @@ class LZh extends L {
   String get assistantSettingsApi => 'API';
 
   @override
-  String get assistantApiIntro =>
-      '使用你自己的 Claude、OpenAI、OpenRouter 或 Google 密钥聊天。密钥在此设备上加密保存，只会发送给对应的提供商。';
+  String get assistantApiIntro => '使用你自己的 Claude、OpenAI、OpenRouter 或 Google 密钥聊天。密钥在此设备上加密保存，只会发送给对应的提供商。';
 
   @override
   String get assistantApiModel => '模型';
@@ -3055,8 +3078,7 @@ class LZh extends L {
   String get assistantApiSaveKeyFailed => '无法保存 API 密钥。';
 
   @override
-  String get aiSettingsApiKeysMoved =>
-      'Claude、OpenAI、OpenRouter 和 Google 的 API 密钥在助手的“设置 → API”中管理。';
+  String get aiSettingsApiKeysMoved => 'Claude、OpenAI、OpenRouter 和 Google 的 API 密钥在助手的“设置 → API”中管理。';
 
   @override
   String get assistantSettingsLanguage => '回复语言';
@@ -3101,8 +3123,7 @@ class LZh extends L {
   String get assistantSettingsPreview => '预览';
 
   @override
-  String get assistantSettingsPreviewText =>
-      '回复会像这样显示。**粗体**、*斜体* 和 `代码` 都会跟随你的选择。';
+  String get assistantSettingsPreviewText => '回复会像这样显示。**粗体**、*斜体* 和 `代码` 都会跟随你的选择。';
 
   @override
   String get assistantMemoryUse => '使用记忆';
@@ -3236,15 +3257,13 @@ class LZh extends L {
   String get assistantAgentsComingSoon => '即将推出';
 
   @override
-  String get assistantAgentsSubtitle =>
-      '你在 AI Tools and Data 插件中创建的智能体。即将支持从助手中运行它们。';
+  String get assistantAgentsSubtitle => '你在 AI Tools and Data 插件中创建的智能体。即将支持从助手中运行它们。';
 
   @override
   String get assistantAgentsEmpty => '还没有智能体';
 
   @override
-  String get assistantAgentsEmptyHint =>
-      '在 AI Tools and Data 插件的“智能体”标签中创建一个，它就会显示在这里。';
+  String get assistantAgentsEmptyHint => '在 AI Tools and Data 插件的“智能体”标签中创建一个，它就会显示在这里。';
 
   @override
   String get assistantAgentsOpenBuilder => '打开 AI Tools and Data';
@@ -3444,8 +3463,7 @@ class LZh extends L {
   }
 
   @override
-  String get textLibraryMcWalkHint =>
-      'WASD 行走 · 点击环顾四周 · 点击书柜、椅子或门即可使用 · Esc 释放鼠标';
+  String get textLibraryMcWalkHint => 'WASD 行走 · 点击环顾四周 · 点击书柜、椅子或门即可使用 · Esc 释放鼠标';
 
   @override
   String get textLibraryMcLookHint => '点击环顾四周';
@@ -3627,8 +3645,7 @@ class LZh extends L {
   String get audioToolsWindowsOnly => '仅限 Windows';
 
   @override
-  String get audioToolsWindowsOnlyBody =>
-      '音频工具会实时转发你的麦克风声音，这只能在 luma 的 Windows 桌面版中实现。';
+  String get audioToolsWindowsOnlyBody => '音频工具会实时转发你的麦克风声音，这只能在 luma 的 Windows 桌面版中实现。';
 
   @override
   String get audioToolsStart => '开始';
@@ -3696,8 +3713,7 @@ class LZh extends L {
   String get audioToolsCableMissingTitle => '一次性设置：虚拟线缆';
 
   @override
-  String get audioToolsCableMissingBody =>
-      'Windows 没有驱动就无法添加新麦克风，因此 luma 会通过一条免费的虚拟线缆发送处理后的声音。请安装一次 VB-CABLE，然后回到这里。Discord、OBS 和游戏都会将它识别为麦克风。';
+  String get audioToolsCableMissingBody => 'Windows 没有驱动就无法添加新麦克风，因此 luma 会通过一条免费的虚拟线缆发送处理后的声音。请安装一次 VB-CABLE，然后回到这里。Discord、OBS 和游戏都会将它识别为麦克风。';
 
   @override
   String get audioToolsGetCable => '获取 VB-CABLE';
@@ -3731,8 +3747,7 @@ class LZh extends L {
   String get audioToolsErrDeviceLost => '音频设备已断开，变声器已停止。';
 
   @override
-  String get audioToolsErrMicBlocked =>
-      'Windows 正在阻止麦克风。请在隐私设置中开启“允许桌面应用访问你的麦克风”。';
+  String get audioToolsErrMicBlocked => 'Windows 正在阻止麦克风。请在隐私设置中开启“允许桌面应用访问你的麦克风”。';
 
   @override
   String get audioToolsErrFailed => '无法启动音频，请尝试其他设备。';
@@ -3861,12 +3876,10 @@ class LZh extends L {
   String get audioToolsSystemNoDevice => '该麦克风当前未连接。';
 
   @override
-  String get audioToolsSystemIncompatible =>
-      'Windows 无法在此麦克风上运行 luma 的均衡器，因此 luma 已将其恢复原状，仍可正常使用。你仍可以在 luma 内使用均衡器。';
+  String get audioToolsSystemIncompatible => 'Windows 无法在此麦克风上运行 luma 的均衡器，因此 luma 已将其恢复原状，仍可正常使用。你仍可以在 luma 内使用均衡器。';
 
   @override
-  String get audioToolsSystemMicSilent =>
-      'luma 无法通过此麦克风录音进行测试，因此没有任何更改。请关闭可能占用它的应用，并检查 Windows 是否允许应用使用麦克风。';
+  String get audioToolsSystemMicSilent => 'luma 无法通过此麦克风录音进行测试，因此没有任何更改。请关闭可能占用它的应用，并检查 Windows 是否允许应用使用麦克风。';
 
   @override
   String get audioToolsSystemMissing => 'luma 缺少部分组件。请重新安装 luma 后再试。';
@@ -3890,8 +3903,7 @@ class LZh extends L {
   String get assistantModeResearchHint => '多个智能体深入调查后汇报';
 
   @override
-  String get assistantModeResearchUnavailable =>
-      '请切换到 Nebula、Pulsar 或 Luma Assistant';
+  String get assistantModeResearchUnavailable => '请切换到 Nebula、Pulsar 或 Luma Assistant';
 
   @override
   String get assistantModePicture => '图片';
@@ -4580,8 +4592,7 @@ class LZh extends L {
   String get pluginAddToHomeScreen => '添加到主屏幕';
 
   @override
-  String get pluginAddToHomeScreenUnsupported =>
-      '你的启动器不支持从应用添加小部件。请长按主屏幕，打开“小部件”并选择 luma。';
+  String get pluginAddToHomeScreenUnsupported => '你的启动器不支持从应用添加小部件。请长按主屏幕，打开“小部件”并选择 luma。';
 
   @override
   String get commonSave => '保存';
@@ -5279,8 +5290,7 @@ class LZh extends L {
   String get accountProfilePicture => '头像';
 
   @override
-  String get accountProfilePictureNote =>
-      'PNG 或 JPG，最大 350 KB。会同步到你的所有设备，其他人看不到。';
+  String get accountProfilePictureNote => 'PNG 或 JPG，最大 350 KB。会同步到你的所有设备，其他人看不到。';
 
   @override
   String get accountChangePhoto => '更换照片';
@@ -5595,8 +5605,7 @@ class LZh extends L {
   String get loginAccountCreated => '账户已创建';
 
   @override
-  String get loginAwaitingApproval =>
-      '你的邮箱已验证，账户已创建。服务器管理员还需要批准它；在此之前，本设备不会联系服务器。获批后再登录即可。';
+  String get loginAwaitingApproval => '你的邮箱已验证，账户已创建。服务器管理员还需要批准它；在此之前，本设备不会联系服务器。获批后再登录即可。';
 
   @override
   String get loginVerifyEmail => '验证邮箱';
@@ -5640,8 +5649,7 @@ class LZh extends L {
   String get loginForgotTitle => '忘记密码？';
 
   @override
-  String get loginForgotSubtitle =>
-      '输入你账户的邮箱，我们会发送一个 6 位验证码，供你设置新密码。验证码 15 分钟内有效。';
+  String get loginForgotSubtitle => '输入你账户的邮箱，我们会发送一个 6 位验证码，供你设置新密码。验证码 15 分钟内有效。';
 
   @override
   String get loginSendCode => '发送验证码';
@@ -5705,16 +5713,13 @@ class LZh extends L {
   String get loginOrWithEmail => '或使用邮箱';
 
   @override
-  String get loginKeyWarning =>
-      '所有内容在离开设备前都会用它加密。如果忘记它，你可以通过邮件重置，但服务器上的同步副本会被删除——只有仍保存在你设备上的内容会恢复。';
+  String get loginKeyWarning => '所有内容在离开设备前都会用它加密。如果忘记它，你可以通过邮件重置，但服务器上的同步副本会被删除——只有仍保存在你设备上的内容会恢复。';
 
   @override
-  String get loginResetWithRecoveryKey =>
-      '你的恢复密钥可解锁同步数据，因此数据会保留在服务器上，并使用你的新密码重新加密。所有设备都会退出登录，并使用新密码重新获取数据。';
+  String get loginResetWithRecoveryKey => '你的恢复密钥可解锁同步数据，因此数据会保留在服务器上，并使用你的新密码重新加密。所有设备都会退出登录，并使用新密码重新获取数据。';
 
   @override
-  String get loginResetWithoutRecoveryKey =>
-      '你的同步数据使用旧密码锁定。如果没有恢复密钥，重置会删除服务器上的副本并让所有设备退出登录。仍保存在设备上的内容，会在你们使用新密码登录后重新上传。';
+  String get loginResetWithoutRecoveryKey => '你的同步数据使用旧密码锁定。如果没有恢复密钥，重置会删除服务器上的副本并让所有设备退出登录。仍保存在设备上的内容，会在你们使用新密码登录后重新上传。';
 
   @override
   String loginAgreeLegal(String terms, String privacy) {
@@ -5820,8 +5825,7 @@ class LZh extends L {
   String get loyaltyInactiveTitle => '赢取忠诚等级';
 
   @override
-  String get loyaltyInactiveBody =>
-      '订阅 Orbit 或 Nova 即可开始升级。连续订阅一年，套餐每月便宜 1 美元。';
+  String get loyaltyInactiveBody => '订阅 Orbit 或 Nova 即可开始升级。连续订阅一年，套餐每月便宜 1 美元。';
 
   @override
   String get loyaltyViewPlans => '查看套餐';
@@ -5877,8 +5881,7 @@ class LZh extends L {
   String get planFeatureOrbitSftp => 'SFTP 客户端和设备间共享文件夹';
 
   @override
-  String get planFeatureOrbitGroceries =>
-      '购物清单，附 Jumbo、Albert Heijn、Hoogvliet 和 Lidl 的价格';
+  String get planFeatureOrbitGroceries => '购物清单，附 Jumbo、Albert Heijn、Hoogvliet 和 Lidl 的价格';
 
   @override
   String get planFeatureOrbitCoffee => 'Coffee 主题';
@@ -5943,8 +5946,7 @@ class LZh extends L {
   }
 
   @override
-  String get passwordResetSyncNote =>
-      '在这里设置新密码，luma 会用它重新加密你的同步数据，因此不会丢失任何内容。你的其他设备在下次同步时会要求输入新密码。';
+  String get passwordResetSyncNote => '在这里设置新密码，luma 会用它重新加密你的同步数据，因此不会丢失任何内容。你的其他设备在下次同步时会要求输入新密码。';
 
   @override
   String get passwordResetNewPassword => '新密码';
@@ -5961,8 +5963,7 @@ class LZh extends L {
   String get passwordResetSubmit => '设置新密码';
 
   @override
-  String get passwordResetLockedNote =>
-      '在完成此步骤前，luma 的其他内容将保持锁定。此设备上的本地数据不会受到影响。';
+  String get passwordResetLockedNote => '在完成此步骤前，luma 的其他内容将保持锁定。此设备上的本地数据不会受到影响。';
 
   @override
   String get passwordResetShowPassword => '显示密码';
@@ -6334,8 +6335,7 @@ class LZh extends L {
   String get serverGateCloudFilesTitle => '云文件需要已批准的账户';
 
   @override
-  String get serverGateCloudFilesDescription =>
-      '云文件会把你的文件保存在 luma 服务器上，并先在本设备上加锁。';
+  String get serverGateCloudFilesDescription => '云文件会把你的文件保存在 luma 服务器上，并先在本设备上加锁。';
 
   @override
   String get serverGateChatTitle => '聊天需要已批准的账户';
@@ -6402,8 +6402,7 @@ class LZh extends L {
   String get updateFailedGeneric => '更新失败，请稍后再试。';
 
   @override
-  String get updateAndroidBlocked =>
-      'Android 阻止了安装。请在系统设置中允许 luma“安装未知应用”，然后重试。';
+  String get updateAndroidBlocked => 'Android 阻止了安装。请在系统设置中允许 luma“安装未知应用”，然后重试。';
 
   @override
   String get updateDownloadFailed => '下载失败。请检查网络和更新源。';
@@ -6445,8 +6444,7 @@ class LZh extends L {
   String get emailVerifyTitle => '确认你的邮箱';
 
   @override
-  String get emailVerifyBody =>
-      '邀请是按邮箱地址发送的，所以 luma 需要确认这个地址属于你。我们已向你账户的邮箱发送了一个 6 位验证码。';
+  String get emailVerifyBody => '邀请是按邮箱地址发送的，所以 luma 需要确认这个地址属于你。我们已向你账户的邮箱发送了一个 6 位验证码。';
 
   @override
   String get emailVerifyCodeHint => '6 位验证码';
@@ -6527,8 +6525,7 @@ class LZh extends L {
   String get aiSettingsLocalNotAvailableIos => 'iOS 上不提供本机模型。请在上方选择其他模型。';
 
   @override
-  String get aiSettingsRetentionNotice =>
-      '托管模型的零数据保留（Zero Data Retention）必须在 API 密钥所属的服务商账户上启用，包括共享服务器密钥。Luma 无法切换或验证该账户设置。OpenAI 请求会禁用响应存储，但这不能替代服务商的批准。Mistral 使用其无状态聊天接口。本机 Qwen 不会向任何模型服务商发送提示词；不过 Luma 仍会在本设备上保存聊天记录。';
+  String get aiSettingsRetentionNotice => '托管模型的零数据保留（Zero Data Retention）必须在 API 密钥所属的服务商账户上启用，包括共享服务器密钥。Luma 无法切换或验证该账户设置。OpenAI 请求会禁用响应存储，但这不能替代服务商的批准。Mistral 使用其无状态聊天接口。本机 Qwen 不会向任何模型服务商发送提示词；不过 Luma 仍会在本设备上保存聊天记录。';
 
   @override
   String aiSettingsLocalModelTitle(String model) {
@@ -6622,8 +6619,7 @@ class LZh extends L {
   String get assistantNeedsAccountTitle => '创建账户以继续';
 
   @override
-  String get assistantNeedsAccountBody =>
-      '在与助手聊天之前，请设置一个 luma 账户——只需邮箱和密码，无需服务器。';
+  String get assistantNeedsAccountBody => '在与助手聊天之前，请设置一个 luma 账户——只需邮箱和密码，无需服务器。';
 
   @override
   String get assistantSetUpAccount => '设置账户';
@@ -6670,8 +6666,7 @@ class LZh extends L {
   String get assistantModelUsageApi => '由你自己的 API 密钥计费，不消耗 Luma 用量';
 
   @override
-  String get assistantModelBestAuto =>
-      '根据你的第一个问题选择模型，并在整个对话中保持不变：简单问题用最便宜的，写作、代码和分析用更强的。';
+  String get assistantModelBestAuto => '根据你的第一个问题选择模型，并在整个对话中保持不变：简单问题用最便宜的，写作、代码和分析用更强的。';
 
   @override
   String get assistantModelBestNormal => '适合快速提问、闲聊和简短回答。';
@@ -6754,8 +6749,7 @@ class LZh extends L {
   String get assistantModelUnavailableTitle => '此模型暂不可用';
 
   @override
-  String get assistantModelUnavailableBody =>
-      '请在设置中添加你自己的 API 密钥以使用此模型（仅保存在本设备上），或在下方切换到其他模型。';
+  String get assistantModelUnavailableBody => '请在设置中添加你自己的 API 密钥以使用此模型（仅保存在本设备上），或在下方切换到其他模型。';
 
   @override
   String get assistantOpenSettings => '打开设置';
@@ -6772,8 +6766,7 @@ class LZh extends L {
   String get assistantPictureNeedsAccount => '图片模式需要本设备登录已批准的 luma 账户。';
 
   @override
-  String get assistantLocalModelNoOfficeFiles =>
-      '设备上的模型太小，无法很好地创建或编辑 Word、PowerPoint 和 Excel 文件。请改用 Luma AI 或 API 模型。';
+  String get assistantLocalModelNoOfficeFiles => '设备上的模型太小，无法很好地创建或编辑 Word、PowerPoint 和 Excel 文件。请改用 Luma AI 或 API 模型。';
 
   @override
   String get assistantFileNotFinished => '模型在文件完成前停止了。请重试或选择更强的模型。';
@@ -7254,12 +7247,10 @@ class LZh extends L {
   String get converterCorruptNothingApplied => '这么小的文件无法应用任何损坏方式。';
 
   @override
-  String get converterCorruptNoRecipeRearranged =>
-      '这些损坏方式只是重排和遮蔽字节，并未删除它们。没有配方就无法读取文件，但数据在技术上仍然存在。如果想真正丢失字节，请加入“文件头破坏”或“截断”。';
+  String get converterCorruptNoRecipeRearranged => '这些损坏方式只是重排和遮蔽字节，并未删除它们。没有配方就无法读取文件，但数据在技术上仍然存在。如果想真正丢失字节，请加入“文件头破坏”或“截断”。';
 
   @override
-  String get converterCorruptNoRecipeDestroyed =>
-      '未生成配方，且字节已被销毁。任何方式都无法撤销，包括 luma 本身。';
+  String get converterCorruptNoRecipeDestroyed => '未生成配方，且字节已被销毁。任何方式都无法撤销，包括 luma 本身。';
 
   @override
   String converterOpFlipped(int count, String range) {
@@ -7335,8 +7326,7 @@ class LZh extends L {
   String get converterRecipeShorter => '文件比配方预期的要短。';
 
   @override
-  String get converterRepairRecipeMismatch =>
-      '此配方是为另一个文件编写的，而不是你打开的这个。无论如何撤销几乎肯定会得到乱码。';
+  String get converterRepairRecipeMismatch => '此配方是为另一个文件编写的，而不是你打开的这个。无论如何撤销几乎肯定会得到乱码。';
 
   @override
   String converterRepairRecipeWrongSize(String recipeSize, String openedSize) {
@@ -7381,8 +7371,7 @@ class LZh extends L {
   }
 
   @override
-  String get converterRepairNoSignature =>
-      '文件开头没有 luma 能识别的任何文件签名，文件名也没有提供线索。仅执行了通用检查。';
+  String get converterRepairNoSignature => '文件开头没有 luma 能识别的任何文件签名，文件名也没有提供线索。仅执行了通用检查。';
 
   @override
   String converterRepairExtMismatch(String ext, String label, String newExt) {
@@ -7574,12 +7563,7 @@ class LZh extends L {
   }
 
   @override
-  String repairMp4BoxClamped(
-    String type,
-    String offset,
-    String claimed,
-    String available,
-  ) {
+  String repairMp4BoxClamped(String type, String offset, String claimed, String available) {
     return '$offset 处的 \"$type\" 数据框声称大小为 $claimed，但之后只有 $available——已调整为实际大小。';
   }
 
@@ -7599,8 +7583,7 @@ class LZh extends L {
   }
 
   @override
-  String get repairMp4NoMoov =>
-      '没有 moov 数据框。该数据框是文件中所有视频和音频采样的索引，没有它就无法播放媒体数据。要恢复它需要同一设备录制的完好文件。';
+  String get repairMp4NoMoov => '没有 moov 数据框。该数据框是文件中所有视频和音频采样的索引，没有它就无法播放媒体数据。要恢复它需要同一设备录制的完好文件。';
 
   @override
   String get repairMp4NoMdat => '未找到 mdat 数据框，可能已没有任何媒体数据。';
@@ -7643,8 +7626,7 @@ class LZh extends L {
   String get repairPdfEncrypted => '文档已加密。索引可以重建，但阅读器仍会要求输入当初设置的密码。';
 
   @override
-  String get repairPdfNoCatalog =>
-      '没有保留下文档目录（/Type /Catalog），因此没有任何东西指向页面树。阅读器能打开文件，但找不到任何页面。';
+  String get repairPdfNoCatalog => '没有保留下文档目录（/Type /Catalog），因此没有任何东西指向页面树。阅读器能打开文件，但找不到任何页面。';
 
   @override
   String repairPdfCatalogFound(int root) {
@@ -7719,8 +7701,7 @@ class LZh extends L {
   String get repairRiffMagicRewritten => '已重写 \"RIFF\" 魔术字节。';
 
   @override
-  String get repairRiffUnreadableForm =>
-      'RIFF 格式类型无法读取，且没有保留任何已知的数据块名称，无法判断此文件原本的类型。';
+  String get repairRiffUnreadableForm => 'RIFF 格式类型无法读取，且没有保留任何已知的数据块名称，无法判断此文件原本的类型。';
 
   @override
   String repairRiffFormRestored(String form) {
@@ -7847,8 +7828,7 @@ class LZh extends L {
   String get converterImageCouldNotRead => '无法读取此图片——它可能已损坏或不受支持。';
 
   @override
-  String get ffmpegInstallDesktopOnly =>
-      '自动安装仅适用于 Windows。请手动将 ffmpeg 添加到 PATH。';
+  String get ffmpegInstallDesktopOnly => '自动安装仅适用于 Windows。请手动将 ffmpeg 添加到 PATH。';
 
   @override
   String ffmpegDownloadFailed(int status) {
@@ -7870,8 +7850,7 @@ class LZh extends L {
   String get ffmpegStillNotFound => '仍未找到。';
 
   @override
-  String get ffmpegNotFound =>
-      '未找到 ffmpeg。请将 ffmpeg(.exe) 放在应用旁边或系统 PATH 中，然后重试。';
+  String get ffmpegNotFound => '未找到 ffmpeg。请将 ffmpeg(.exe) 放在应用旁边或系统 PATH 中，然后重试。';
 
   @override
   String get ffmpegNotFoundShort => '未找到 ffmpeg。';
@@ -7902,8 +7881,7 @@ class LZh extends L {
   String get ffmpegSetupBodyInstall => '音频和视频工具需要 ffmpeg。安装一次后，luma 会持续使用它。';
 
   @override
-  String get ffmpegSetupBodyManual =>
-      '音频和视频工具需要 PATH 中有 ffmpeg。自动安装仅适用于 Windows。';
+  String get ffmpegSetupBodyManual => '音频和视频工具需要 PATH 中有 ffmpeg。自动安装仅适用于 Windows。';
 
   @override
   String get ffmpegSetupPreparing => '正在准备…';
@@ -7929,8 +7907,7 @@ class LZh extends L {
   String get schematicLitematicNoRegions => '此 .litematic 文件不包含任何区域。';
 
   @override
-  String get schematicLitematicNoReadableRegions =>
-      '无法读取此 .litematic 文件中的任何区域。';
+  String get schematicLitematicNoReadableRegions => '无法读取此 .litematic 文件中的任何区域。';
 
   @override
   String schematicLitematicMergedRegions(int count, String size) {
@@ -7949,8 +7926,7 @@ class LZh extends L {
   String get schematicLitematicMainRegion => '主区域';
 
   @override
-  String get schematicMceditMissingSize =>
-      '此 .schematic 文件缺少 Width/Height/Length 标签。';
+  String get schematicMceditMissingSize => '此 .schematic 文件缺少 Width/Height/Length 标签。';
 
   @override
   String get schematicMceditNoBlocks => '此 .schematic 文件没有 Blocks 数组。';
@@ -8029,8 +8005,7 @@ class LZh extends L {
   }
 
   @override
-  String get schematicMcstructureSplitNeeded =>
-      '基岩版结构方块每次最多加载 64×64×64，因此此建筑需要在游戏中拆分。';
+  String get schematicMcstructureSplitNeeded => '基岩版结构方块每次最多加载 64×64×64，因此此建筑需要在游戏中拆分。';
 
   @override
   String get schematicFormatSpongeDescription => 'Sponge 结构文件（WorldEdit）';
@@ -8048,12 +8023,7 @@ class LZh extends L {
   String get schematicEmptyArea => '此文件声明的区域为空，因此没有可转换的内容。';
 
   @override
-  String schematicVolumeTooLarge(
-    int width,
-    int height,
-    int length,
-    int millions,
-  ) {
+  String schematicVolumeTooLarge(int width, int height, int length, int millions) {
     return '此建筑为 $width×$height×$length，超过了转换器内存可容纳的 $millions 百万个方块。';
   }
 
@@ -8061,15 +8031,13 @@ class LZh extends L {
   String get schematicPaletteTooLarge => '此建筑使用了超过 65535 种不同的方块状态，超出了转换器的处理上限。';
 
   @override
-  String get schematicNotRecognised =>
-      'luma 无法识别此文件，它不是 Minecraft 的结构文件、结构方块文件或 litematic 文件。';
+  String get schematicNotRecognised => 'luma 无法识别此文件，它不是 Minecraft 的结构文件、结构方块文件或 litematic 文件。';
 
   @override
   String get schematicLegacyPaletteLoss => '旧格式没有调色板，因此方块变体较多的建筑在这里会丢失最多的细节。';
 
   @override
-  String get schematicSpongeMissingSize =>
-      '此 .schem 文件缺少 Width/Height/Length 标签。';
+  String get schematicSpongeMissingSize => '此 .schem 文件缺少 Width/Height/Length 标签。';
 
   @override
   String get schematicSpongeV3NoBlocks => '此 3 版 .schem 文件没有 Blocks 标签。';
@@ -8110,22 +8078,12 @@ class LZh extends L {
   }
 
   @override
-  String schematicStructureTooLarge(
-    int width,
-    int height,
-    int length,
-    int limit,
-  ) {
+  String schematicStructureTooLarge(int width, int height, int length, int limit) {
     return '此建筑为 $width×$height×$length。原版结构文件会逐个保存每个位置，因此这么大的文件将无法使用，而且结构方块每边只能加载 $limit 个方块。请改为转换为 .litematic 或 .schem。';
   }
 
   @override
-  String schematicStructureTooLong(
-    int width,
-    int height,
-    int length,
-    int limit,
-  ) {
+  String schematicStructureTooLong(int width, int height, int length, int limit) {
     return '此建筑为 $width×$height×$length，超过了结构方块可加载的 $limit 个方块上限，需要在游戏中拆分。';
   }
 
@@ -8633,8 +8591,7 @@ class LZh extends L {
   String get downscalerBitDepthTitle => '降低位深度';
 
   @override
-  String get downscalerBitDepthDesc =>
-      '每个颜色通道保留更少位数（32 → 16 → 8 位）。可能略有色带，但压缩效果好得多。';
+  String get downscalerBitDepthDesc => '每个颜色通道保留更少位数（32 → 16 → 8 位）。可能略有色带，但压缩效果好得多。';
 
   @override
   String get downscalerStripMetadataTitle => '去除元数据';
@@ -8712,8 +8669,7 @@ class LZh extends L {
   String get convOtherFixerSub => '恢复文件，或修补损坏的文件';
 
   @override
-  String get convOtherFooter =>
-      '原理图工具可将五种方块格式中的任意一种转换为其他任一格式，并在保存前以 3D 形式展示建筑。损坏器与修复器是一对：使用配方损坏文件后，修复器可逐字节还原原文件；也可以把修复器指向任意损坏的文件，它会尽量重建其结构。';
+  String get convOtherFooter => '原理图工具可将五种方块格式中的任意一种转换为其他任一格式，并在保存前以 3D 形式展示建筑。损坏器与修复器是一对：使用配方损坏文件后，修复器可逐字节还原原文件；也可以把修复器指向任意损坏的文件，它会尽量重建其结构。';
 
   @override
   String get convCorruptorSubtitle => '故意损坏文件，并保留可撤销它的密钥';
@@ -8806,8 +8762,7 @@ class LZh extends L {
   String get convFixExactRestore => '根据配方精确还原';
 
   @override
-  String get convFixNoRecipeBody =>
-      '未加载配方，因此 luma 会判断文件类型并尽量重建其结构。文件头、校验和与索引可以恢复；被覆盖的字节则无法恢复。';
+  String get convFixNoRecipeBody => '未加载配方，因此 luma 会判断文件类型并尽量重建其结构。文件头、校验和与索引可以恢复；被覆盖的字节则无法恢复。';
 
   @override
   String convFixRecipeInfo(String age, String name, int count) {
@@ -8882,8 +8837,7 @@ class LZh extends L {
   }
 
   @override
-  String get convFixStructuralWarning =>
-      '结构修复只能把容器重新拼接起来，无法凭空还原被覆盖的内容，请先检查结果再使用。';
+  String get convFixStructuralWarning => '结构修复只能把容器重新拼接起来，无法凭空还原被覆盖的内容，请先检查结果再使用。';
 
   @override
   String get convMediaAudioTitle => '音频转换器';
@@ -8895,8 +8849,7 @@ class LZh extends L {
   String get convMediaVideoTitle => '视频转换器';
 
   @override
-  String get convMediaVideoSubtitle =>
-      '在 MP4、MOV、WEBM、OGV、MPG、M4V 之间转换（或转为 M4A）';
+  String get convMediaVideoSubtitle => '在 MP4、MOV、WEBM、OGV、MPG、M4V 之间转换（或转为 M4A）';
 
   @override
   String get convMediaNoFilePath => '无法读取文件路径，转换需要桌面版应用。';
@@ -9034,8 +8987,7 @@ class LZh extends L {
   String get convImgEditNotSet => '未设置';
 
   @override
-  String get pictureConvUnsupported =>
-      '该文件不是受支持的图片（PNG、JPG、BMP、TIFF、ICO、SVG 或 OIP）。';
+  String get pictureConvUnsupported => '该文件不是受支持的图片（PNG、JPG、BMP、TIFF、ICO、SVG 或 OIP）。';
 
   @override
   String get pictureConvSubtitle => '在 PNG、JPG、BMP、TIFF、ICO、SVG 和 OIP 之间转换';
@@ -9050,8 +9002,7 @@ class LZh extends L {
   String get schemConvTitle => 'Minecraft 建筑文件';
 
   @override
-  String get schemConvSubtitle =>
-      '在 bp、schem、litematic、schematic、nbt 和 mcstructure 之间转换';
+  String get schemConvSubtitle => '在 bp、schem、litematic、schematic、nbt 和 mcstructure 之间转换';
 
   @override
   String get schemConvPickPrompt => '点击选择建筑';
@@ -9126,11 +9077,7 @@ class LZh extends L {
   }
 
   @override
-  String schemViewerDownloadProgress(
-    String stage,
-    String received,
-    String total,
-  ) {
+  String schemViewerDownloadProgress(String stage, String received, String total) {
     return '$stage $received/$total';
   }
 
@@ -9234,8 +9181,7 @@ class LZh extends L {
   String get vidDownResizeTitle => '调整分辨率';
 
   @override
-  String get vidDownResizeBody =>
-      '限制画面高度（例如 1080p → 720p）并保持宽高比。对高分辨率视频来说，这是最能节省空间的方式。';
+  String get vidDownResizeBody => '限制画面高度（例如 1080p → 720p）并保持宽高比。对高分辨率视频来说，这是最能节省空间的方式。';
 
   @override
   String get vidDownQualityTitle => '质量 (CRF)';
@@ -9253,8 +9199,7 @@ class LZh extends L {
   String get vidDownH265Title => '重新编码为 H.265';
 
   @override
-  String get vidDownH265Body =>
-      '使用较新的 HEVC 编码：在相同画质下比 H.264 小约 40–50%，但编码更慢，且旧播放器兼容性较差。';
+  String get vidDownH265Body => '使用较新的 HEVC 编码：在相同画质下比 H.264 小约 40–50%，但编码更慢，且旧播放器兼容性较差。';
 
   @override
   String get vidDownAudioBitrateTitle => '降低音频码率';
@@ -9281,8 +9226,7 @@ class LZh extends L {
   String get vidDownWebmTitle => '转换为 WebM (VP9)';
 
   @override
-  String get vidDownWebmBody =>
-      '重新编码为 VP9/WebM 格式：通常比 H.264 更小，非常适合网页。编码较慢，输出 .webm 文件。';
+  String get vidDownWebmBody => '重新编码为 VP9/WebM 格式：通常比 H.264 更小，非常适合网页。编码较慢，输出 .webm 文件。';
 
   @override
   String vidDownSmaller(String percent, String saved) {
@@ -9318,8 +9262,7 @@ class LZh extends L {
   String get worldConvPlatformUnsupported => '世界转换仅支持 Windows 和 Linux。';
 
   @override
-  String get worldConvIntro =>
-      '转换前请先在 Minecraft 中关闭此世界。选择其文件夹或导出的 .mcworld / .zip 文件，也可以在下方粘贴路径。原始文件保持不变。';
+  String get worldConvIntro => '转换前请先在 Minecraft 中关闭此世界。选择其文件夹或导出的 .mcworld / .zip 文件，也可以在下方粘贴路径。原始文件保持不变。';
 
   @override
   String get worldConvChooseFolder => '选择世界文件夹';
@@ -9337,12 +9280,7 @@ class LZh extends L {
   String get worldConvLoad => '加载世界';
 
   @override
-  String worldConvCensusLine(
-    String edition,
-    int entities,
-    int localPlayers,
-    int remotePlayers,
-  ) {
+  String worldConvCensusLine(String edition, int entities, int localPlayers, int remotePlayers) {
     String _temp0 = intl.Intl.pluralLogic(
       entities,
       locale: localeName,
@@ -9365,15 +9303,13 @@ class LZh extends L {
   String get worldConvTargetVersion => '目标 Minecraft 版本';
 
   @override
-  String get worldConvVersionNote =>
-      '支持 Java 1.8.8–26.3 与基岩版 1.12–1.26.60 的正式版格式。目标版本早于 Java 1.13 或基岩版 1.18.30 时，需要排除实体和玩家。选中的不兼容记录会导致错误。自定义维度不被支持。';
+  String get worldConvVersionNote => '支持 Java 1.8.8–26.3 与基岩版 1.12–1.26.60 的正式版格式。目标版本早于 Java 1.13 或基岩版 1.18.30 时，需要排除实体和玩家。选中的不兼容记录会导致错误。自定义维度不被支持。';
 
   @override
   String get worldConvEntitiesTitle => '转换实体';
 
   @override
-  String get worldConvEntitiesBody =>
-      '生物、宠物、村民、载具和乘客。每个源实体都必须能匹配到已保存的输出记录，否则转换失败。仍在空中飞行的投射物只会列出，不会被带过去。';
+  String get worldConvEntitiesBody => '生物、宠物、村民、载具和乘客。每个源实体都必须能匹配到已保存的输出记录，否则转换失败。仍在空中飞行的投射物只会列出，不会被带过去。';
 
   @override
   String get worldConvPlayersTitle => '转换玩家';
@@ -9390,8 +9326,7 @@ class LZh extends L {
   String get worldConvStatsTitle => '保留统计数据';
 
   @override
-  String get worldConvStatsBody =>
-      'Java 版统计数据会被存档，以便转换回 Java 版。基岩版没有与之兼容的单个世界统计格式。';
+  String get worldConvStatsBody => 'Java 版统计数据会被存档，以便转换回 Java 版。基岩版没有与之兼容的单个世界统计格式。';
 
   @override
   String get worldConvChooseOutput => '选择输出位置';
@@ -9427,11 +9362,7 @@ class LZh extends L {
   String get worldEditionBedrock => '基岩版';
 
   @override
-  String worldConvEntityUnrepresentable(
-    String target,
-    String entity,
-    String minimum,
-  ) {
+  String worldConvEntityUnrepresentable(String target, String entity, String minimum) {
     return '$target 无法表示 $entity。请选择 $minimum 或更新的版本，或排除实体。';
   }
 
@@ -9442,8 +9373,7 @@ class LZh extends L {
   String get worldConvWrongTargetVersion => '保存的世界版本与目标版本不符。';
 
   @override
-  String get worldConvAdditionalPlayers =>
-      '额外玩家需要 Java UUID / Bedrock XUID 映射。玩家转换目前仅支持单人世界。';
+  String get worldConvAdditionalPlayers => '额外玩家需要 Java UUID / Bedrock XUID 映射。玩家转换目前仅支持单人世界。';
 
   @override
   String get worldConvLocalPlayerMissing => '本地玩家未能转移。';
@@ -9474,8 +9404,7 @@ class LZh extends L {
   String get worldConvMissingAudit => '缺少已保存世界的审计信息。';
 
   @override
-  String get worldConvVersionEngineMissing =>
-      '此版本缺少 Minecraft 版本转换引擎。请安装同时包含两个世界转换引擎的桌面版本。';
+  String get worldConvVersionEngineMissing => '此版本缺少 Minecraft 版本转换引擎。请安装同时包含两个世界转换引擎的桌面版本。';
 
   @override
   String worldConvVersionConversionFailed(String detail) {
@@ -9522,16 +9451,13 @@ class LZh extends L {
   String get worldConvOutputExists => '输出路径已存在。请选择新名称。';
 
   @override
-  String get worldConvJavaTooOldForRecords =>
-      '1.13 之前的 Java 版本无法安全保存实体/玩家记录。请选择 Java 1.13 或更新版本，或关闭“转换实体”和“转换玩家”。原世界未更改。';
+  String get worldConvJavaTooOldForRecords => '1.13 之前的 Java 版本无法安全保存实体/玩家记录。请选择 Java 1.13 或更新版本，或关闭“转换实体”和“转换玩家”。原世界未更改。';
 
   @override
-  String get worldConvBedrockTooOldForRecords =>
-      '1.18.30 之前的基岩版目标需要这个转换器无法安全写入的旧版实体/玩家存储。请选择更新的目标，或排除这些记录。原世界未更改。';
+  String get worldConvBedrockTooOldForRecords => '1.18.30 之前的基岩版目标需要这个转换器无法安全写入的旧版实体/玩家存储。请选择更新的目标，或排除这些记录。原世界未更改。';
 
   @override
-  String get worldConvOlderJavaCannotRead =>
-      '这个较旧的 Java 目标无法安全读取所选的较新实体/玩家结构。请选择更新的 Java 版本，或排除这些记录。原世界未更改。';
+  String get worldConvOlderJavaCannotRead => '这个较旧的 Java 目标无法安全读取所选的较新实体/玩家结构。请选择更新的 Java 版本，或排除这些记录。原世界未更改。';
 
   @override
   String get worldConvUnsupportedTarget => '不支持的目标版本。';
@@ -9549,8 +9475,7 @@ class LZh extends L {
   String get worldConvJavaStatsRestored => '已从存档恢复 Java 统计数据。';
 
   @override
-  String get worldConvJavaStatsArchived =>
-      'Java 统计数据已存档，以便之后转换回 Java。基岩版无法显示这些数据。';
+  String get worldConvJavaStatsArchived => 'Java 统计数据已存档，以便之后转换回 Java。基岩版无法显示这些数据。';
 
   @override
   String get worldConvArchiveUnsafePath => '世界存档包含不安全的文件路径。';
@@ -10333,8 +10258,7 @@ class LZh extends L {
   String get passwordsErrorEnterPassword => '请输入密码。';
 
   @override
-  String get passwordsErrorInvalidTotp =>
-      '这不像是有效的 2FA 密钥（应为 base32，例如 JBSWY3DPEHPK3PXP）。';
+  String get passwordsErrorInvalidTotp => '这不像是有效的 2FA 密钥（应为 base32，例如 JBSWY3DPEHPK3PXP）。';
 
   @override
   String passwordsErrorPickImage(String error) {
@@ -10345,8 +10269,7 @@ class LZh extends L {
   String get passwordsWeakTitle => '弱密码';
 
   @override
-  String get passwordsWeakBody =>
-      '此密码在极其常见或曾泄露的密码列表中，拥有该列表的人可能会猜到它。请使用“生成”按钮获取强密码，或仍然保存。';
+  String get passwordsWeakBody => '此密码在极其常见或曾泄露的密码列表中，拥有该列表的人可能会猜到它。请使用“生成”按钮获取强密码，或仍然保存。';
 
   @override
   String get passwordsSaveAnyway => '仍然保存';
@@ -10645,29 +10568,25 @@ class LZh extends L {
   String get accountOverviewConnectGithubTitle => '连接你的 GitHub 账户';
 
   @override
-  String get accountOverviewConnectGithubSubtitle =>
-      '在一处查看你的提交、星标、下载、仓库、问题和工作流运行记录，以及你的 Copilot、存储和计算配额。';
+  String get accountOverviewConnectGithubSubtitle => '在一处查看你的提交、星标、下载、仓库、问题和工作流运行记录，以及你的 Copilot、存储和计算配额。';
 
   @override
   String get accountOverviewConnectGithubButton => '连接 GitHub';
 
   @override
-  String get accountOverviewGithubPrivacy =>
-      'luma 会将你的个人访问令牌加密保存在此设备上，并直接与 api.github.com 通信。你的 GitHub 账户信息不会发送到 luma 服务器，使用此插件也无需任何账户。';
+  String get accountOverviewGithubPrivacy => 'luma 会将你的个人访问令牌加密保存在此设备上，并直接与 api.github.com 通信。你的 GitHub 账户信息不会发送到 luma 服务器，使用此插件也无需任何账户。';
 
   @override
   String get accountOverviewConnectYoutubeTitle => '连接你的 YouTube 频道';
 
   @override
-  String get accountOverviewConnectYoutubeSubtitle =>
-      '在一处查看你的订阅者、观看次数、最近上传的视频，以及深入的分析数据——观看时长、流量来源和订阅者趋势。';
+  String get accountOverviewConnectYoutubeSubtitle => '在一处查看你的订阅者、观看次数、最近上传的视频，以及深入的分析数据——观看时长、流量来源和订阅者趋势。';
 
   @override
   String get accountOverviewConnectYoutubeButton => '连接 YouTube';
 
   @override
-  String get accountOverviewYoutubePrivacy =>
-      'luma 会将你的 Google OAuth 凭据加密保存在此设备上，并直接与 Google 通信。你的账户信息不会发送到 luma 服务器，使用此插件也无需 luma 账户。';
+  String get accountOverviewYoutubePrivacy => 'luma 会将你的 Google OAuth 凭据加密保存在此设备上，并直接与 Google 通信。你的账户信息不会发送到 luma 服务器，使用此插件也无需 luma 账户。';
 
   @override
   String get accountOverviewGithubRateLimited => '已达到 GitHub 速率限制，请稍后再试。';
@@ -10694,8 +10613,7 @@ class LZh extends L {
   String get accountOverviewGithubUnexpectedProfile => 'GitHub 返回了意外的个人资料数据。';
 
   @override
-  String get accountOverviewGithubUnexpectedGraphql =>
-      'GitHub 返回了意外的 GraphQL 数据。';
+  String get accountOverviewGithubUnexpectedGraphql => 'GitHub 返回了意外的 GraphQL 数据。';
 
   @override
   String get accountOverviewGithubContributionsFailed => 'GitHub 无法读取你的贡献图。';
@@ -10710,8 +10628,7 @@ class LZh extends L {
   String get accountOverviewBillingItemCopilot => 'Copilot 用量';
 
   @override
-  String get accountOverviewGithubBillingNoAccess =>
-      '此令牌无法读取账单信息。经典令牌需要 \"user\" 权限范围；细粒度令牌需要 \"Plan\" 权限（只读）。';
+  String get accountOverviewGithubBillingNoAccess => '此令牌无法读取账单信息。经典令牌需要 \"user\" 权限范围；细粒度令牌需要 \"Plan\" 权限（只读）。';
 
   @override
   String accountOverviewGithubBillingMissing(String items) {
@@ -10728,8 +10645,7 @@ class LZh extends L {
   String get accountOverviewModrinthNoUser => 'Modrinth 上没有这个名字的用户。';
 
   @override
-  String get accountOverviewModrinthTokenRejected =>
-      'Modrinth 拒绝了该令牌，请检查它是否具有 analytics 权限。';
+  String get accountOverviewModrinthTokenRejected => 'Modrinth 拒绝了该令牌，请检查它是否具有 analytics 权限。';
 
   @override
   String get accountOverviewModrinthRateLimited => '已达到 Modrinth 速率限制，请稍后再试。';
@@ -10743,8 +10659,7 @@ class LZh extends L {
   String get accountOverviewModrinthUnexpectedPayload => 'Modrinth 返回了意外的用户数据。';
 
   @override
-  String get accountOverviewCurseforgeKeyRejected =>
-      'CurseForge 拒绝了该 API 密钥，请在 CurseForge for Studios 控制台中生成一个。';
+  String get accountOverviewCurseforgeKeyRejected => 'CurseForge 拒绝了该 API 密钥，请在 CurseForge for Studios 控制台中生成一个。';
 
   @override
   String accountOverviewCurseforgeHttpError(String code) {
@@ -10763,24 +10678,19 @@ class LZh extends L {
   }
 
   @override
-  String get accountOverviewCurseforgeNeedAuthor =>
-      '请添加你的 CurseForge 作者 ID，或单独跟踪项目。';
+  String get accountOverviewCurseforgeNeedAuthor => '请添加你的 CurseForge 作者 ID，或单独跟踪项目。';
 
   @override
-  String get accountOverviewCurseforgeNeedKeyToInclude =>
-      '添加 CurseForge API 密钥即可将其包含在内。';
+  String get accountOverviewCurseforgeNeedKeyToInclude => '添加 CurseForge API 密钥即可将其包含在内。';
 
   @override
-  String get accountOverviewModrinthNeedUsername =>
-      '添加你的 Modrinth 用户名即可将其包含在内。';
+  String get accountOverviewModrinthNeedUsername => '添加你的 Modrinth 用户名即可将其包含在内。';
 
   @override
-  String get accountOverviewPmcNeedUsername =>
-      '添加你的 Planet Minecraft 用户名即可将其包含在内。';
+  String get accountOverviewPmcNeedUsername => '添加你的 Planet Minecraft 用户名即可将其包含在内。';
 
   @override
-  String get accountOverviewPmcNeedsBrowser =>
-      'Planet Minecraft 需要内置浏览器，而此平台不支持。';
+  String get accountOverviewPmcNeedsBrowser => 'Planet Minecraft 需要内置浏览器，而此平台不支持。';
 
   @override
   String get accountOverviewCurseforgeTrackedProjects => '已跟踪的项目';
@@ -10843,8 +10753,7 @@ class LZh extends L {
   String get accountOverviewSpotifyPaginationStalled => 'Spotify 最近播放的分页没有前进。';
 
   @override
-  String get accountOverviewSpotifyHistoryGap =>
-      'Spotify 历史记录未追溯到上次统计的播放，部分播放可能缺失。';
+  String get accountOverviewSpotifyHistoryGap => 'Spotify 历史记录未追溯到上次统计的播放，部分播放可能缺失。';
 
   @override
   String accountOverviewSpotifyWarningListeningTotal(String error) {
@@ -10998,13 +10907,7 @@ class LZh extends L {
   }
 
   @override
-  String accountOverviewMeterSemantics(
-    String label,
-    String used,
-    String total,
-    String unit,
-    String percent,
-  ) {
+  String accountOverviewMeterSemantics(String label, String used, String total, String unit, String percent) {
     return '$label：已用 $used / $total $unit，$percent';
   }
 
@@ -11014,11 +10917,7 @@ class LZh extends L {
   }
 
   @override
-  String accountOverviewStatSemanticsCaption(
-    String label,
-    String value,
-    String caption,
-  ) {
+  String accountOverviewStatSemanticsCaption(String label, String value, String caption) {
     return '$label：$value。$caption';
   }
 
@@ -11059,8 +10958,7 @@ class LZh extends L {
   String get accountOverviewNoWorkflowRuns => '没有工作流运行记录';
 
   @override
-  String get accountOverviewNoWorkflowRunsSub =>
-      'luma 会检查你最近推送的十二个代码仓库。其中任一仓库有 CI 记录后，运行结果就会显示在这里。';
+  String get accountOverviewNoWorkflowRunsSub => 'luma 会检查你最近推送的十二个代码仓库。其中任一仓库有 CI 记录后，运行结果就会显示在这里。';
 
   @override
   String get accountOverviewNoRunsMatch => '没有匹配的运行记录';
@@ -11136,8 +11034,7 @@ class LZh extends L {
   String get githubConnectHideToken => '隐藏令牌';
 
   @override
-  String get githubConnectTokenPrivacy =>
-      '令牌在此设备上加密保存，仅发送到 api.github.com，从不会发送到 luma 服务器。';
+  String get githubConnectTokenPrivacy => '令牌在此设备上加密保存，仅发送到 api.github.com，从不会发送到 luma 服务器。';
 
   @override
   String get githubConnectAction => '连接';
@@ -11176,8 +11073,7 @@ class LZh extends L {
   String get githubAllowanceTitle => '你的每月配额';
 
   @override
-  String get githubAllowanceIntro =>
-      'GitHub 会显示你已使用的量，但不一定显示套餐包含的额度。从账单页面填入数字后，仪表会显示进度条；留空则改为显示原始用量。';
+  String get githubAllowanceIntro => 'GitHub 会显示你已使用的量，但不一定显示套餐包含的额度。从账单页面填入数字后，仪表会显示进度条；留空则改为显示原始用量。';
 
   @override
   String get githubAllowanceOpenBilling => '打开 GitHub 账单';
@@ -11590,8 +11486,7 @@ class LZh extends L {
   }
 
   @override
-  String get ghUsageStorageSummed =>
-      '直接汇总每个私有仓库的 Actions 构件大小——GitHub 没有 Packages 存储的 API，因此不包含在内。';
+  String get ghUsageStorageSummed => '直接汇总每个私有仓库的 Actions 构件大小——GitHub 没有 Packages 存储的 API，因此不包含在内。';
 
   @override
   String get ghUsagePackagesBandwidth => 'Packages 带宽';
@@ -11617,8 +11512,7 @@ class LZh extends L {
   String get ghUsageAdjustAllowances => '调整你的额度';
 
   @override
-  String get ghUsageFootnote =>
-      'GitHub 会报告用量，但并不总是提供对应的额度。没有进度条的仪表正在等待你在账单页面上查看的数据。';
+  String get ghUsageFootnote => 'GitHub 会报告用量，但并不总是提供对应的额度。没有进度条的仪表正在等待你在账单页面上查看的数据。';
 
   @override
   String get ghUsageDaysLeft => '本周期剩余天数';
@@ -11675,13 +11569,7 @@ class LZh extends L {
   String get mcMetricViews => '浏览量';
 
   @override
-  String mcChartSemantics(
-    String metric,
-    String fromDate,
-    String toDate,
-    String low,
-    String high,
-  ) {
+  String mcChartSemantics(String metric, String fromDate, String toDate, String low, String high) {
     return '$fromDate 至 $toDate 的$metric：从 $low 到 $high';
   }
 
@@ -11707,8 +11595,7 @@ class LZh extends L {
   String get mcChartOneDay => '目前只记录了一天';
 
   @override
-  String get mcChartCollecting =>
-      '这些平台只公布累计总数而不提供历史数据，因此 luma 每天记录一个数据点。有两个数据点后才会显示折线。';
+  String get mcChartCollecting => '这些平台只公布累计总数而不提供历史数据，因此 luma 每天记录一个数据点。有两个数据点后才会显示折线。';
 
   @override
   String get mcViewProjects => '项目';
@@ -11814,8 +11701,7 @@ class LZh extends L {
   String get mcPmcAddUsername => '添加你的 Planet Minecraft 用户名即可将其纳入统计。';
 
   @override
-  String get mcPmcApproximate =>
-      'Planet Minecraft 在列表页会将超过一千的浏览量和下载量取整（如“1.1k”），因此这些总数是近似值。钻石和收藏数是精确的。';
+  String get mcPmcApproximate => 'Planet Minecraft 在列表页会将超过一千的浏览量和下载量取整（如“1.1k”），因此这些总数是近似值。钻石和收藏数是精确的。';
 
   @override
   String get mcPmcViewsDownloadsOverTime => '随时间变化的浏览量与下载量';
@@ -11903,8 +11789,7 @@ class LZh extends L {
   String get mcSetupTitle => '追踪你的 Minecraft 内容';
 
   @override
-  String get mcSetupSubtitle =>
-      '将 CurseForge、Modrinth 和 Planet Minecraft 汇集到一个面板中——下载量、关注者、浏览量及随时间变化的趋势。';
+  String get mcSetupSubtitle => '将 CurseForge、Modrinth 和 Planet Minecraft 汇集到一个面板中——下载量、关注者、浏览量及随时间变化的趋势。';
 
   @override
   String get mcReqModrinthTitle => 'Modrinth——仅需用户名';
@@ -11916,15 +11801,13 @@ class LZh extends L {
   String get mcReqCurseforgeTitle => 'CurseForge——需要 API 密钥';
 
   @override
-  String get mcReqCurseforgeBody =>
-      'CurseForge 不提供匿名访问。请添加一个密钥，并填写你的数字作者 ID 或单个项目链接。';
+  String get mcReqCurseforgeBody => 'CurseForge 不提供匿名访问。请添加一个密钥，并填写你的数字作者 ID 或单个项目链接。';
 
   @override
   String get mcReqPmcTitle => 'Planet Minecraft——仅需用户名';
 
   @override
-  String get mcReqPmcBody =>
-      'PMC 没有 API，因此 luma 通过内置浏览器读取你的公开资料。仅限 Windows 和 Android。';
+  String get mcReqPmcBody => 'PMC 没有 API，因此 luma 通过内置浏览器读取你的公开资料。仅限 Windows 和 Android。';
 
   @override
   String get mcSetupPlatformsTitle => 'Minecraft 平台';
@@ -11942,8 +11825,7 @@ class LZh extends L {
   String get mcSetupModrinthToken => '访问令牌（可选）';
 
   @override
-  String get mcSetupModrinthTokenHelper =>
-      '仅在需要真实下载历史时才需要。没有它，luma 会根据每日快照自行绘制图表。';
+  String get mcSetupModrinthTokenHelper => '仅在需要真实下载历史时才需要。没有它，luma 会根据每日快照自行绘制图表。';
 
   @override
   String get mcSetupModrinthTokenLink => 'Modrinth 令牌设置';
@@ -11979,8 +11861,7 @@ class LZh extends L {
   String get mcSetupAuthorIdHint => '数字 ID，例如 123456';
 
   @override
-  String get mcSetupAuthorIdHelper =>
-      'CurseForge 按数字 ID 筛选，不提供按用户名查找。可留空，改为逐个跟踪项目。';
+  String get mcSetupAuthorIdHelper => 'CurseForge 按数字 ID 筛选，不提供按用户名查找。可留空，改为逐个跟踪项目。';
 
   @override
   String get mcSetupTrackTitle => '跟踪单个项目';
@@ -12014,8 +11895,7 @@ class LZh extends L {
   String get mcSetupPmcUsernameHint => '例如 cyprezz';
 
   @override
-  String get mcSetupPmcUnsupported =>
-      '此平台没有内嵌浏览器引擎，因此无法在此读取 Planet Minecraft。Windows 和 Android 可以。';
+  String get mcSetupPmcUnsupported => '此平台没有内嵌浏览器引擎，因此无法在此读取 Planet Minecraft。Windows 和 Android 可以。';
 
   @override
   String get mcSetupPrivacy => '每个密钥都在本设备上加密，且仅发送到其所属的平台。没有任何内容会发送到 luma 服务器。';
@@ -12027,8 +11907,7 @@ class LZh extends L {
   String get mcSetupDisconnectTitle => '断开所有平台？';
 
   @override
-  String get mcSetupDisconnectBody =>
-      '已保存的密钥、缓存的数字以及 luma 记录的下载历史都将从本设备删除。历史数据无法重新获取——CurseForge 和 Planet Minecraft 不提供过往数据。';
+  String get mcSetupDisconnectBody => '已保存的密钥、缓存的数字以及 luma 记录的下载历史都将从本设备删除。历史数据无法重新获取——CurseForge 和 Planet Minecraft 不提供过往数据。';
 
   @override
   String get accountOverviewKeepIt => '保留';
@@ -12043,8 +11922,7 @@ class LZh extends L {
   String get pmcBrowserNotReady => '内嵌浏览器尚未就绪。';
 
   @override
-  String get pmcDidNotFinishLoading =>
-      'Planet Minecraft 未能加载完成。Cloudflare 可能正在对此设备进行验证。';
+  String get pmcDidNotFinishLoading => 'Planet Minecraft 未能加载完成。Cloudflare 可能正在对此设备进行验证。';
 
   @override
   String get spotifyConnectTitle => '连接 Spotify';
@@ -12067,8 +11945,7 @@ class LZh extends L {
   String get spotifyClientIdHint => '粘贴你的客户端 ID';
 
   @override
-  String get spotifySetupSteps =>
-      '1. 在 Spotify 开发者控制台（Web API）中创建一个应用。\n2. 将 http://127.0.0.1:8888/callback 和 http://127.0.0.1/callback 都添加为重定向 URI。保留带 8888 端口的 URI，以兼容现有设置；当 8888 端口被占用时，不含端口的 URI 可让 luma 自动使用空闲端口。\n3. 在此粘贴应用的客户端 ID，然后通过浏览器登录。开发模式的应用需要 Spotify Premium。';
+  String get spotifySetupSteps => '1. 在 Spotify 开发者控制台（Web API）中创建一个应用。\n2. 将 http://127.0.0.1:8888/callback 和 http://127.0.0.1/callback 都添加为重定向 URI。保留带 8888 端口的 URI，以兼容现有设置；当 8888 端口被占用时，不含端口的 URI 可让 luma 自动使用空闲端口。\n3. 在此粘贴应用的客户端 ID，然后通过浏览器登录。开发模式的应用需要 Spotify Premium。';
 
   @override
   String get spotifyOpenDashboard => '打开 Spotify 开发者控制台';
@@ -12114,8 +11991,7 @@ class LZh extends L {
   }
 
   @override
-  String get spotifyEstimateNote =>
-      '根据 Spotify 可用的近期播放中完整的歌曲时长估算。请定期刷新以保持总数最新。';
+  String get spotifyEstimateNote => '根据 Spotify 可用的近期播放中完整的歌曲时长估算。请定期刷新以保持总数最新。';
 
   @override
   String get spotifyFavoritesTitle => '你的最爱';
@@ -12204,13 +12080,7 @@ class LZh extends L {
   String get youtubeChartNotEnoughData => '数据还不够。';
 
   @override
-  String youtubeChartSemantics(
-    String unit,
-    String start,
-    String end,
-    String low,
-    String high,
-  ) {
+  String youtubeChartSemantics(String unit, String start, String end, String low, String high) {
     return '$start 至 $end 的$unit：$low 至 $high';
   }
 
@@ -12237,8 +12107,7 @@ class LZh extends L {
   String get youtubeClientSecret => '客户端密钥';
 
   @override
-  String get youtubeCredentialsNote =>
-      '这些信息会加密保存在本设备上。连接时会在浏览器中打开 Google 登录页面；你的账户信息不会发送到 luma 服务器。';
+  String get youtubeCredentialsNote => '这些信息会加密保存在本设备上。连接时会在浏览器中打开 Google 登录页面；你的账户信息不会发送到 luma 服务器。';
 
   @override
   String get youtubeSignIn => '使用 Google 登录';
@@ -12247,23 +12116,19 @@ class LZh extends L {
   String get youtubeDisconnectTitle => '断开 YouTube 连接？';
 
   @override
-  String get youtubeDisconnectBody =>
-      '已保存的凭据和所有缓存数字都将从本设备删除。你的 Google 账户本身不受影响。';
+  String get youtubeDisconnectBody => '已保存的凭据和所有缓存数字都将从本设备删除。你的 Google 账户本身不受影响。';
 
   @override
   String get youtubeSetupStep1 => '在 Google Cloud Console 中创建一个项目。';
 
   @override
-  String get youtubeSetupStep2 =>
-      '在“OAuth consent screen”下，将其设置为 Testing，并将你自己的 Google 账户添加为测试用户。';
+  String get youtubeSetupStep2 => '在“OAuth consent screen”下，将其设置为 Testing，并将你自己的 Google 账户添加为测试用户。';
 
   @override
-  String get youtubeSetupStep3 =>
-      '在“Library”下，启用“YouTube Data API v3”和“YouTube Analytics API”。';
+  String get youtubeSetupStep3 => '在“Library”下，启用“YouTube Data API v3”和“YouTube Analytics API”。';
 
   @override
-  String get youtubeSetupStep4 =>
-      '在“Credentials”下，创建类型为“Desktop app”的 OAuth 客户端 ID，然后将其 ID 和密钥粘贴到上方。';
+  String get youtubeSetupStep4 => '在“Credentials”下，创建类型为“Desktop app”的 OAuth 客户端 ID，然后将其 ID 和密钥粘贴到上方。';
 
   @override
   String get youtubeOpenConsole => '打开 Google Cloud Console';
@@ -12442,8 +12307,7 @@ class LZh extends L {
   String get youtubeApiRejectedToken => 'Google 拒绝了访问令牌。';
 
   @override
-  String get youtubeApiForbidden =>
-      'Google 拒绝了该请求。该频道可能还没有可用的分析数据，或者需要在你的 Google Cloud 项目中启用此 API。';
+  String get youtubeApiForbidden => 'Google 拒绝了该请求。该频道可能还没有可用的分析数据，或者需要在你的 Google Cloud 项目中启用此 API。';
 
   @override
   String youtubeApiHttpStatus(String status) {
@@ -12482,8 +12346,7 @@ class LZh extends L {
   String get youtubeOAuthNoAccessToken => 'Google 没有返回访问令牌。';
 
   @override
-  String get youtubeOAuthNoRefreshToken =>
-      'Google 没有返回刷新令牌。请在 myaccount.google.com/permissions 中移除 luma 的访问权限，然后重新尝试连接。';
+  String get youtubeOAuthNoRefreshToken => 'Google 没有返回刷新令牌。请在 myaccount.google.com/permissions 中移除 luma 的访问权限，然后重新尝试连接。';
 
   @override
   String get youtubeStageChannel => '正在读取你的频道';
@@ -12524,8 +12387,7 @@ class LZh extends L {
   }
 
   @override
-  String get aiDetectorDisclaimer =>
-      '启发式风格分析——基于句子长度和用词的计算，并不能证明任何事情。正式的人工写作可能看起来像机器写的；经过编辑的机器输出可能看起来像人写的。带名字的结论依赖于文本本身携带的签名，而签名可能被去除或伪造。统计计算在本设备上完成。登录后，文本还会发送到 luma 服务器进行 AI 模型审查。';
+  String get aiDetectorDisclaimer => '启发式风格分析——基于句子长度和用词的计算，并不能证明任何事情。正式的人工写作可能看起来像机器写的；经过编辑的机器输出可能看起来像人写的。带名字的结论依赖于文本本身携带的签名，而签名可能被去除或伪造。统计计算在本设备上完成。登录后，文本还会发送到 luma 服务器进行 AI 模型审查。';
 
   @override
   String get aiDetectorInputTitle => '审查一段文字';
@@ -12579,8 +12441,7 @@ class LZh extends L {
   String get aiDetectorWatermarkMatch => '匹配签名';
 
   @override
-  String get aiDetectorSummarySigned =>
-      '文本自带签名——扫描发现了携带 Claude 水印的隐藏标记，因此这是来源认定，而不是对风格的猜测。';
+  String get aiDetectorSummarySigned => '文本自带签名——扫描发现了携带 Claude 水印的隐藏标记，因此这是来源认定，而不是对风格的猜测。';
 
   @override
   String aiDetectorSummaryBased(int words, int sentences) {
@@ -12606,8 +12467,7 @@ class LZh extends L {
   String get aiDetectorDeepCheckTitle => 'AI 模型审查';
 
   @override
-  String get aiDetectorDeepCheckSignIn =>
-      '登录已获批准的 luma 账号，即可让 AI 模型同时审查文本。下方是本地分析结果。';
+  String get aiDetectorDeepCheckSignIn => '登录已获批准的 luma 账号，即可让 AI 模型同时审查文本。下方是本地分析结果。';
 
   @override
   String get aiDetectorDeepCheckReading => 'AI 模型正在阅读文本……';
@@ -12652,15 +12512,13 @@ class LZh extends L {
   String get aiDetectorNothingFlagged => '没有标记任何内容';
 
   @override
-  String get aiDetectorNothingFlaggedBody =>
-      '没有套话、没有隐藏字符，也没有公式化的开头。这段文字的每一部分读起来都像是人手写的。';
+  String get aiDetectorNothingFlaggedBody => '没有套话、没有隐藏字符，也没有公式化的开头。这段文字的每一部分读起来都像是人手写的。';
 
   @override
   String get aiDetectorHighlightsTitle => '检查命中的所有内容，原位标出';
 
   @override
-  String get aiDetectorHighlightsLegend =>
-      '每个标记的样式取决于其权重，而不仅是颜色：波浪线表示签名，实线表示强特征，点线表示弱特征。';
+  String get aiDetectorHighlightsLegend => '每个标记的样式取决于其权重，而不仅是颜色：波浪线表示签名，实线表示强特征，点线表示弱特征。';
 
   @override
   String aiDetectorTruncated(int limit) {
@@ -12814,8 +12672,7 @@ class LZh extends L {
   String get aiAgentFieldModel => '首选模型（可选）';
 
   @override
-  String get aiAgentModelHint =>
-      'Claude Code 用 sonnet，opencode 用 anthropic/claude-sonnet-5';
+  String get aiAgentModelHint => 'Claude Code 用 sonnet，opencode 用 anthropic/claude-sonnet-5';
 
   @override
   String get aiAgentFieldInstructions => '指令';
@@ -12952,8 +12809,7 @@ class LZh extends L {
   String get aiUsageNoLogsTitle => '未找到本地 AI 用量日志';
 
   @override
-  String get aiUsageNoLogsSubtitle =>
-      'AI 用量会读取本设备上 Claude Code（~/.claude/projects）、Codex CLI（~/.codex/sessions）、Antigravity（~/.gemini/antigravity）、OpenCode（~/.local/share/opencode）和 Freebuff（~/.config/freebuff-desktop/projects）的会话日志，并记录 luma 自带助手的每次调用。除非你在设置中开启 AI 用量同步，否则数据不会离开本设备；开启后还会汇总你其他设备的用量。请先在这里使用其中一个工具，然后重新扫描。';
+  String get aiUsageNoLogsSubtitle => 'AI 用量会读取本设备上 Claude Code（~/.claude/projects）、Codex CLI（~/.codex/sessions）、Antigravity（~/.gemini/antigravity）、OpenCode（~/.local/share/opencode）和 Freebuff（~/.config/freebuff-desktop/projects）的会话日志，并记录 luma 自带助手的每次调用。除非你在设置中开启 AI 用量同步，否则数据不会离开本设备；开启后还会汇总你其他设备的用量。请先在这里使用其中一个工具，然后重新扫描。';
 
   @override
   String get aiUsageRescan => '重新扫描';
@@ -12962,8 +12818,7 @@ class LZh extends L {
   String get aiUsageClaudeProjectsTitle => 'Claude Projects 用量';
 
   @override
-  String get aiUsageClaudeProjectsHint =>
-      'Claude Projects 线程在云端运行，只有当线程把用量导出到此文件夹后才会显示在这里。创建后，请在 Claude 桌面应用中添加该文件夹，以便线程写入。';
+  String get aiUsageClaudeProjectsHint => 'Claude Projects 线程在云端运行，只有当线程把用量导出到此文件夹后才会显示在这里。创建后，请在 Claude 桌面应用中添加该文件夹，以便线程写入。';
 
   @override
   String get aiUsageClaudeProjectsCreate => '创建文件夹';
@@ -13054,22 +12909,19 @@ class LZh extends L {
   String get aiUsageTotalTokens => '总 token 数';
 
   @override
-  String get aiUsageTotalTokensTooltip =>
-      '时间范围内所有轮次的输入 + 输出 token。不含缓存写入和缓存读取。';
+  String get aiUsageTotalTokensTooltip => '时间范围内所有轮次的输入 + 输出 token。不含缓存写入和缓存读取。';
 
   @override
   String get aiUsageCacheReads => '缓存读取';
 
   @override
-  String get aiUsageCacheReadsTooltip =>
-      '时间范围内所有轮次重复读取的缓存上下文：按大幅折扣计费，且不计入“总 token 数”。';
+  String get aiUsageCacheReadsTooltip => '时间范围内所有轮次重复读取的缓存上下文：按大幅折扣计费，且不计入“总 token 数”。';
 
   @override
   String get aiUsageEstCost => '估算费用';
 
   @override
-  String get aiUsageEstCostTooltip =>
-      '按 API 费率估算的费用，包括以折扣价计算的缓存读写。订阅套餐（Max/Pro）的计费方式与这种按 token 的估算不同。';
+  String get aiUsageEstCostTooltip => '按 API 费率估算的费用，包括以折扣价计算的缓存读写。订阅套餐（Max/Pro）的计费方式与这种按 token 的估算不同。';
 
   @override
   String get aiUsageTurns => '轮次';
@@ -13087,8 +12939,7 @@ class LZh extends L {
   String get aiUsageUnbillableNote => '* 不包括超出其提供商已知定价的模型用量';
 
   @override
-  String get aiUsageAntigravityNote =>
-      'Antigravity 的数字根据消息长度估算，它不会在本地记录真实的 token 用量，因此不像 Claude Code/Codex CLI 那样精确。费用（标有 ~）仅对可识别的 Gemini/Claude 模型显示，且比另外两个来源更粗略。';
+  String get aiUsageAntigravityNote => 'Antigravity 的数字根据消息长度估算，它不会在本地记录真实的 token 用量，因此不像 Claude Code/Codex CLI 那样精确。费用（标有 ~）仅对可识别的 Gemini/Claude 模型显示，且比另外两个来源更粗略。';
 
   @override
   String get aiUsagePickWiderRange => '选择更长的时间范围以查看每日明细';
@@ -13148,14 +12999,7 @@ class LZh extends L {
   String get aiUsageOther => '其他';
 
   @override
-  String aiUsageTooltipDay(
-    String day,
-    String input,
-    String output,
-    String cacheRead,
-    String cacheWrite,
-    String cost,
-  ) {
+  String aiUsageTooltipDay(String day, String input, String output, String cacheRead, String cacheWrite, String cost) {
     return '$day\n输入：$input\n输出：$output\n缓存读取：$cacheRead\n缓存写入：$cacheWrite\n$cost';
   }
 
@@ -13195,8 +13039,7 @@ class LZh extends L {
   String get aiUsageAvgHourly => '每小时平均分布';
 
   @override
-  String get aiUsageAnthropicPeakTooltip =>
-      'Anthropic 于 2026 年 3 月为 Claude Code 公布了这一时段；Pro/Max 的限速削减已于 2026 年 5 月 6 日取消，但这些时段仍被广泛提及。';
+  String get aiUsageAnthropicPeakTooltip => 'Anthropic 于 2026 年 3 月为 Claude Code 公布了这一时段；Pro/Max 的限速削减已于 2026 年 5 月 6 日取消，但这些时段仍被广泛提及。';
 
   @override
   String aiUsageAnthropicPeak(String start, String end) {
@@ -13204,8 +13047,7 @@ class LZh extends L {
   }
 
   @override
-  String get aiUsageHourlyHint =>
-      '时间范围内各天的每小时 token 平均数，按本地时间显示。高亮柱位于上述时段内（工作日太平洋时间 5–11 点）。';
+  String get aiUsageHourlyHint => '时间范围内各天的每小时 token 平均数，按本地时间显示。高亮柱位于上述时段内（工作日太平洋时间 5–11 点）。';
 
   @override
   String aiUsageHourlyTooltip(String hour, String tokens, String turns) {
@@ -13221,19 +13063,13 @@ class LZh extends L {
   }
 
   @override
-  String get aiUsageProjectSourceNote =>
-      '仅适用于 Claude Code、Codex CLI 和 OpenCode。Antigravity 没有可靠的项目来源，因此归入“未知项目”。';
+  String get aiUsageProjectSourceNote => '仅适用于 Claude Code、Codex CLI 和 OpenCode。Antigravity 没有可靠的项目来源，因此归入“未知项目”。';
 
   @override
   String get aiUsageUnknownProject => '未知项目';
 
   @override
-  String aiUsageProjectTooltip(
-    String input,
-    String output,
-    int turns,
-    int sessions,
-  ) {
+  String aiUsageProjectTooltip(String input, String output, int turns, int sessions) {
     return '输入：$input · 输出：$output\n$turns 轮 · $sessions 个会话';
   }
 
@@ -13246,8 +13082,7 @@ class LZh extends L {
   }
 
   @override
-  String get aiUsageProvidersHint =>
-      '每一轮 OpenCode 请求被路由到的提供商。每个提供商都按普通付费 API 密钥的方式定价，包括 OpenCode 自身的“免费”模型，以及本应用未专门支持的任何提供商。两者都按估算费率显示，而不是照单全收或显示为不适用。真正运行在你自己硬件上的提供商（Ollama、llama.cpp 等）仍会显示真实的 \$0.00。';
+  String get aiUsageProvidersHint => '每一轮 OpenCode 请求被路由到的提供商。每个提供商都按普通付费 API 密钥的方式定价，包括 OpenCode 自身的“免费”模型，以及本应用未专门支持的任何提供商。两者都按估算费率显示，而不是照单全收或显示为不适用。真正运行在你自己硬件上的提供商（Ollama、llama.cpp 等）仍会显示真实的 \$0.00。';
 
   @override
   String aiUsageModelCount(int count) {
@@ -13255,13 +13090,7 @@ class LZh extends L {
   }
 
   @override
-  String aiUsageProviderTooltip(
-    String input,
-    String output,
-    String cacheRead,
-    int turns,
-    String models,
-  ) {
+  String aiUsageProviderTooltip(String input, String output, String cacheRead, int turns, String models) {
     return '输入：$input · 输出：$output\n缓存读取：$cacheRead\n$turns 轮 · $models';
   }
 
@@ -13287,15 +13116,13 @@ class LZh extends L {
   String get aiUsageTokens => 'Token';
 
   @override
-  String get aiUsageTokensHeaderTip =>
-      '仅计入新 token：输入 + 输出 + 首次缓存写入。不包括缓存读取（对先前上下文的重复复用）。该数值见上方的“缓存读取”卡片。';
+  String get aiUsageTokensHeaderTip => '仅计入新 token：输入 + 输出 + 首次缓存写入。不包括缓存读取（对先前上下文的重复复用）。该数值见上方的“缓存读取”卡片。';
 
   @override
   String get aiUsageCost => '费用';
 
   @override
-  String get aiUsageCostHeaderTip =>
-      '提供商为 luma 调用报告的美元费用（如有）；否则为按模型或厂商 API 费率的估算。“不适用”表示无法确定费用。';
+  String get aiUsageCostHeaderTip => '提供商为 luma 调用报告的美元费用（如有）；否则为按模型或厂商 API 费率的估算。“不适用”表示无法确定费用。';
 
   @override
   String get aiUsageHeatmapTitle => '贡献热图';
@@ -13371,8 +13198,7 @@ class LZh extends L {
   String get cs2DatasetSubtitle => 'T 方走向';
 
   @override
-  String get cs2DatasetDescription =>
-      '比较 A 点、B 点和其他回合。导入回放时，采用成功安放的位置，或最后一次尝试安放的位置。';
+  String get cs2DatasetDescription => '比较 A 点、B 点和其他回合。导入回放时，采用成功安放的位置，或最后一次尝试安放的位置。';
 
   @override
   String get cs2DatasetPublished => '已发布数据库';
@@ -13467,8 +13293,7 @@ class LZh extends L {
   String get cs2DatasetOther => '其他／无点位';
 
   @override
-  String get cs2DatasetManualHelp =>
-      '按顺序输入同一段 T 方比赛的连续回合，用逗号或空格分隔 A、B 和 Other。';
+  String get cs2DatasetManualHelp => '按顺序输入同一段 T 方比赛的连续回合，用逗号或空格分隔 A、B 和 Other。';
 
   @override
   String get cs2DatasetMapId => 'CS2 地图 ID';
@@ -13774,8 +13599,7 @@ class LZh extends L {
   String get aiUsageAssetStudioUnsupported => '3D 工作室可在 Windows 和 Android 上运行';
 
   @override
-  String get aiUsageAssetStudioUnsupportedHint =>
-      '下载 HTML 即可在任何浏览器中打开此模型，离线也可使用。';
+  String get aiUsageAssetStudioUnsupportedHint => '下载 HTML 即可在任何浏览器中打开此模型，离线也可使用。';
 
   @override
   String get aiUsageAssetStudioUnavailable => '工作室不可用';
@@ -13869,8 +13693,7 @@ class LZh extends L {
   String get aiLeaderboardColumnIntelligence => '智能';
 
   @override
-  String get aiLeaderboardColumnIntelligenceHelp =>
-      'Artificial Analysis 的智能指数：其运行的所有基准测试的综合得分，取模型最佳推理强度下的结果';
+  String get aiLeaderboardColumnIntelligenceHelp => 'Artificial Analysis 的智能指数：其运行的所有基准测试的综合得分，取模型最佳推理强度下的结果';
 
   @override
   String get aiLeaderboardColumnCoding => '编程';
@@ -14021,8 +13844,7 @@ class LZh extends L {
   }
 
   @override
-  String get aiLeaderboardInsightsBlendedCostAxis =>
-      '混合成本 \$/100万令牌（输入:输出 8:1）';
+  String get aiLeaderboardInsightsBlendedCostAxis => '混合成本 \$/100万令牌（输入:输出 8:1）';
 
   @override
   String get aiLeaderboardInsightsTaskReasoning => '推理最佳';
@@ -14084,8 +13906,7 @@ class LZh extends L {
   String get aiLeaderboardDetailRatingIntelligence => '智能';
 
   @override
-  String get aiLeaderboardDetailRatingIntelligenceHelp =>
-      'Artificial Analysis 智能指数，取最佳推理强度';
+  String get aiLeaderboardDetailRatingIntelligenceHelp => 'Artificial Analysis 智能指数，取最佳推理强度';
 
   @override
   String get aiLeaderboardDetailRatingReasoning => '推理';
@@ -14179,8 +14000,7 @@ class LZh extends L {
   String get aiLeaderboardTableLoadFailed => '无法加载排行榜。请重试，或请服务器管理员刷新模型目录。';
 
   @override
-  String get aiLeaderboardTableSignInHint =>
-      '排行榜从 luma 服务器下载。请登录已批准的账户以获取，之后会缓存以便离线查看。';
+  String get aiLeaderboardTableSignInHint => '排行榜从 luma 服务器下载。请登录已批准的账户以获取，之后会缓存以便离线查看。';
 
   @override
   String get aiLeaderboardTableRefreshing => '正在刷新…';
@@ -14201,8 +14021,7 @@ class LZh extends L {
   String get aiLeaderboardTableDetailed => '详细';
 
   @override
-  String get aiLeaderboardTableDetailedTooltip =>
-      '每个模型与推理强度各占一行，因此每个强度档位按其自身分数排名';
+  String get aiLeaderboardTableDetailedTooltip => '每个模型与推理强度各占一行，因此每个强度档位按其自身分数排名';
 
   @override
   String aiLeaderboardTableModelsCount(int count) {
@@ -14299,15 +14118,13 @@ class LZh extends L {
   String get aiOsEmptyTitle => '暂无开放权重模型';
 
   @override
-  String get aiOsEmptySubtitle =>
-      '此计算器用于估算可下载权重的模型所需内存。当前目录中没有已知参数量的模型，请刷新排行榜后重试。';
+  String get aiOsEmptySubtitle => '此计算器用于估算可下载权重的模型所需内存。当前目录中没有已知参数量的模型，请刷新排行榜后重试。';
 
   @override
   String get aiOsWhatCanRunIt => '哪些硬件可以运行';
 
   @override
-  String get aiOsFootnote =>
-      '模型权重占用的内存是精确计算的。上下文开销根据参数量估算——目录中没有每个模型的层数或注意力结构，因此设计特殊的模型会有偏差。请预留余量。';
+  String get aiOsFootnote => '模型权重占用的内存是精确计算的。上下文开销根据参数量估算——目录中没有每个模型的层数或注意力结构，因此设计特殊的模型会有偏差。请预留余量。';
 
   @override
   String get aiOsFieldModel => '模型';
@@ -14514,8 +14331,7 @@ class LZh extends L {
   String get aiCathedralUnsupportedTitle => '此平台不可用';
 
   @override
-  String get aiCathedralUnsupportedBody =>
-      '大教堂测试需要 Windows 桌面版。移动端和 Linux 支持即将推出。';
+  String get aiCathedralUnsupportedBody => '大教堂测试需要 Windows 桌面版。移动端和 Linux 支持即将推出。';
 
   @override
   String get aiCathedralViewOutside => '外部';
@@ -14530,12 +14346,10 @@ class LZh extends L {
   String get aiCruiseIntro => '以真实比例探索一艘空无一人的游轮，从救生艇甲板步道到开放的上层甲板。';
 
   @override
-  String get aiCruiseGptDescription =>
-      'MSC Virtuosa 号在海上：漫步外甲板和 7 层救生艇步道，包含昼夜循环、天气以及接驳艇视角。';
+  String get aiCruiseGptDescription => 'MSC Virtuosa 号在海上：漫步外甲板和 7 层救生艇步道，包含昼夜循环、天气以及接驳艇视角。';
 
   @override
-  String get aiCruiseOpusDescription =>
-      'MSC Virtuosa 号以真实比例呈现在 WebGPU 海面上：漫步外甲板与 7 层救生艇步道，乘坐接驳艇贴近海面航行，可用无人机飞行或在港口靠岸，包含昼夜循环、体积云、雨、雾和雷暴。';
+  String get aiCruiseOpusDescription => 'MSC Virtuosa 号以真实比例呈现在 WebGPU 海面上：漫步外甲板与 7 层救生艇步道，乘坐接驳艇贴近海面航行，可用无人机飞行或在港口靠岸，包含昼夜循环、体积云、雨、雾和雷暴。';
 
   @override
   String get aiCruiseWindowsOnlyTitle => '需要 Windows 桌面版';
@@ -14574,12 +14388,10 @@ class LZh extends L {
   String get aiTestsKeyboardIntro => '每个模型对应一个以交互场景呈现的键盘。';
 
   @override
-  String get aiTestsEngineIntro =>
-      'V8 剖面 —— 实时三维交叉平面发动机基准测试，包含曲轴驱动的活塞、半速凸轮轴、同步气门、燃烧效果以及 30 秒帧率基准。';
+  String get aiTestsEngineIntro => 'V8 剖面 —— 实时三维交叉平面发动机基准测试，包含曲轴驱动的活塞、半速凸轮轴、同步气门、燃烧效果以及 30 秒帧率基准。';
 
   @override
-  String get aiTestsPagodaIntro =>
-      '五层宝塔上的春节 —— 一个交互式体素花园基准测试，包含程序化地形、动态元素和动态光照。';
+  String get aiTestsPagodaIntro => '五层宝塔上的春节 —— 一个交互式体素花园基准测试，包含程序化地形、动态元素和动态光照。';
 
   @override
   String get aiTestsSelectModel => '选择模型';
@@ -14693,12 +14505,10 @@ class LZh extends L {
   String get aiTestsPagodaDescSpaceBunny => '独立体素花园基准测试 —— 飞行岛屿、天空瀑布与五层宝塔';
 
   @override
-  String get aiTestsPagodaDescSonnetXhigh =>
-      'Sonnet 5.5 超高推理强度 —— 一座带瀑布和五层宝塔的悬浮花园岛';
+  String get aiTestsPagodaDescSonnetXhigh => 'Sonnet 5.5 超高推理强度 —— 一座带瀑布和五层宝塔的悬浮花园岛';
 
   @override
-  String get aiTestsPagodaDescGptSolXhigh =>
-      'GPT 6.1 Sol 超高推理强度 —— 带五层宝塔的春节体素花园';
+  String get aiTestsPagodaDescGptSolXhigh => 'GPT 6.1 Sol 超高推理强度 —— 带五层宝塔的春节体素花园';
 
   @override
   String get aiTestsPagodaDescGptSolLow => 'GPT 6.1 Sol 低推理强度 —— 带五层宝塔的春节体素花园';
@@ -14773,8 +14583,7 @@ class LZh extends L {
   String get aiTestMotherboardPcbTitle => '主板 PCB 测试';
 
   @override
-  String get aiTestMotherboardPcbBlurb =>
-      'Mini-ITX 主板设计：数据手册、计算、压降与热分布图，以及发热预测。';
+  String get aiTestMotherboardPcbBlurb => 'Mini-ITX 主板设计：数据手册、计算、压降与热分布图，以及发热预测。';
 
   @override
   String get aiTestBugFixingTitle => '缺陷修复';
@@ -14786,15 +14595,13 @@ class LZh extends L {
   String get aiTestDataAnalysisTitle => '数据分析';
 
   @override
-  String get aiTestDataAnalysisBlurb =>
-      '清理一份混乱的双币种导出数据，再还原一份 83 行的库存台账：共 43 个精确答案。';
+  String get aiTestDataAnalysisBlurb => '清理一份混乱的双币种导出数据，再还原一份 83 行的库存台账：共 43 个精确答案。';
 
   @override
   String get aiTestDocumentUnderstandingTitle => '文档理解';
 
   @override
-  String get aiTestDocumentUnderstandingBlurb =>
-      '将一份借用规则和一份经修订的货运合同应用于 28 个棘手案例。';
+  String get aiTestDocumentUnderstandingBlurb => '将一份借用规则和一份经修订的货运合同应用于 28 个棘手案例。';
 
   @override
   String get aiTestPlanningOptimizationTitle => '规划与优化';
@@ -14806,8 +14613,7 @@ class LZh extends L {
   String get aiTestSecurityReviewTitle => '安全审查';
 
   @override
-  String get aiTestSecurityReviewBlurb =>
-      '在 57 段代码中区分真正的漏洞与无害的相似写法，并找出能绕过 14 项检查的所有输入。';
+  String get aiTestSecurityReviewBlurb => '在 57 段代码中区分真正的漏洞与无害的相似写法，并找出能绕过 14 项检查的所有输入。';
 
   @override
   String get aiTestExcelTitle => 'Excel 工作簿';
@@ -14831,8 +14637,7 @@ class LZh extends L {
   String get aiTestLongitudeTitle => 'Longitude 发布资料包';
 
   @override
-  String get aiTestLongitudeBlurb =>
-      '一份任务，五个文件：观看每个模型用 luma 自己的工具规划一家全球交通公司，从演示文稿到影片。';
+  String get aiTestLongitudeBlurb => '一份任务，五个文件：观看每个模型用 luma 自己的工具规划一家全球交通公司，从演示文稿到影片。';
 
   @override
   String get aiTestToolsOwn => '自行调用工具';
@@ -14866,8 +14671,7 @@ class LZh extends L {
 
   @override
   String aiTestTokenCount(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -14916,8 +14720,7 @@ class LZh extends L {
   String get aiTestScorePartOneTitle => '仅原有任务';
 
   @override
-  String get aiTestScorePartOneSubtitle =>
-      '这些模型在测试加入难度大得多的第二部分之前就已运行。它们的得分对第一部分仍然有效，但不与上方的得分一起排名。';
+  String get aiTestScorePartOneSubtitle => '这些模型在测试加入难度大得多的第二部分之前就已运行。它们的得分对第一部分仍然有效，但不与上方的得分一起排名。';
 
   @override
   String aiTestScorePercent(int value) {
@@ -14934,36 +14737,31 @@ class LZh extends L {
   String get aiTestMinecraftModelsTitle => 'Minecraft 模型测试';
 
   @override
-  String get aiTestMinecraftModelsBlurb =>
-      '十个自带像素风纹理的 Minecraft 模型，从简单的木箱到布满动态纹理的巨型机器。';
+  String get aiTestMinecraftModelsBlurb => '十个自带像素风纹理的 Minecraft 模型，从简单的木箱到布满动态纹理的巨型机器。';
 
   @override
   String get aiTestMinecraftCloneTitle => 'Minecraft 复刻版';
 
   @override
-  String get aiTestMinecraftCloneBlurb =>
-      '可游玩的 3D 体素生存与创造沙盒，包含分块世界、生物群系、洞穴、合成、熔炼与生物。';
+  String get aiTestMinecraftCloneBlurb => '可游玩的 3D 体素生存与创造沙盒，包含分块世界、生物群系、洞穴、合成、熔炼与生物。';
 
   @override
   String get aiTestFighterJetTitle => '第六代战斗机';
 
   @override
-  String get aiTestFighterJetBlurb =>
-      '驾驶由模型原创设计的战斗机，体验动态驾驶舱、基于物理的飞行操控和虚构的空中训练演习。';
+  String get aiTestFighterJetBlurb => '驾驶由模型原创设计的战斗机，体验动态驾驶舱、基于物理的飞行操控和虚构的空中训练演习。';
 
   @override
   String get aiTestWeatherSimTitle => '天气模拟';
 
   @override
-  String get aiTestWeatherSimBlurb =>
-      '在交互式 3D 景观中观察超级单体、龙卷风、热带气旋、冬季风暴和晴朗天气的演变。';
+  String get aiTestWeatherSimBlurb => '在交互式 3D 景观中观察超级单体、龙卷风、热带气旋、冬季风暴和晴朗天气的演变。';
 
   @override
   String get aiTestMedievalBattleFilmTitle => '短片：中世纪战役';
 
   @override
-  String get aiTestMedievalBattleFilmBlurb =>
-      '一部30–45秒的实时渲染短片，呈现一场史诗般的中世纪战役，像预告片一样拍摄和剪辑。';
+  String get aiTestMedievalBattleFilmBlurb => '一部30–45秒的实时渲染短片，呈现一场史诗般的中世纪战役，像预告片一样拍摄和剪辑。';
 
   @override
   String get aiTestSpaceBattleFilmTitle => '短片：太空战役';
@@ -15011,22 +14809,19 @@ class LZh extends L {
   String get aiTestTransportHubTitle => '交通枢纽城市';
 
   @override
-  String get aiTestTransportHubBlurb =>
-      '一座港口城市，有机场、九艘真实船只、多层车站、地铁和有轨电车，全部按时刻表运行。';
+  String get aiTestTransportHubBlurb => '一座港口城市，有机场、九艘真实船只、多层车站、地铁和有轨电车，全部按时刻表运行。';
 
   @override
   String get aiTestAsciiAnimationsTitle => 'ASCII 动画';
 
   @override
-  String get aiTestAsciiAnimationsBlurb =>
-      '只用 ASCII 字符制作的三段动画：圣诞节、过山车和黄金时刻的美景。';
+  String get aiTestAsciiAnimationsBlurb => '只用 ASCII 字符制作的三段动画：圣诞节、过山车和黄金时刻的美景。';
 
   @override
   String get aiTestNightDriveFilmTitle => '赛博朋克夜驾';
 
   @override
-  String get aiTestNightDriveFilmBlurb =>
-      '代码生成视频测试：最长30秒，从车窗望出去，在雷雨中驶过赛博朋克城市里灯火通明的店铺。';
+  String get aiTestNightDriveFilmBlurb => '代码生成视频测试：最长30秒，从车窗望出去，在雷雨中驶过赛博朋克城市里灯火通明的店铺。';
 
   @override
   String get aiTestCyberpunkSvgTitle => '赛博朋克 SVG';
@@ -15120,8 +14915,7 @@ class LZh extends L {
   String get aiTestPcBlurb => '探索交互式 3D 游戏电脑配置，包含开机序列、RGB 灯效和硬件控制。';
 
   @override
-  String get aiTestPcBundledDesc =>
-      'HELIX 01 — 象牙白与铝材的展示机型，配有定制水冷回路、铰链玻璃侧板、爆炸图检视以及电源/RGB 控制。';
+  String get aiTestPcBundledDesc => 'HELIX 01 — 象牙白与铝材的展示机型，配有定制水冷回路、铰链玻璃侧板、爆炸图检视以及电源/RGB 控制。';
 
   @override
   String get aiTestPcPlatformBody => '电脑测试需要 Windows 桌面端。移动端和 Linux 支持即将推出。';
@@ -15177,38 +14971,31 @@ class LZh extends L {
   String get aiTestWebsiteLumaTitle => 'luma 网站';
 
   @override
-  String get aiTestWebsiteLumaBlurb =>
-      '为 luma 自己打造的网站：首屏是一整幅大广告，随后是你需要了解的全部信息。';
+  String get aiTestWebsiteLumaBlurb => '为 luma 自己打造的网站：首屏是一整幅大广告，随后是你需要了解的全部信息。';
 
   @override
-  String get aiTestServerRackBlurb =>
-      '完整的 42U 机架与单台服务器剖面视图：呈现机器如何装入机架的宏观架构，以及单个机箱内硬件的微观架构。';
+  String get aiTestServerRackBlurb => '完整的 42U 机架与单台服务器剖面视图：呈现机器如何装入机架的宏观架构，以及单个机箱内硬件的微观架构。';
 
   @override
   String get aiTestRackPlatformBody => '服务器机架测试需要 Windows 桌面端。';
 
   @override
-  String get aiTestRackSonnetLowDesc =>
-      '完整 42U 机架，以及 Sonnet 5.5 Low 对单台服务器的检视。';
+  String get aiTestRackSonnetLowDesc => '完整 42U 机架，以及 Sonnet 5.5 Low 对单台服务器的检视。';
 
   @override
-  String get aiTestRackSonnetXhighDesc =>
-      '一个 42U 机架，装有九台可检视的服务器；每台都会沿导轨滑出，进入单机剖面视图，支持爆炸图、剖切和气流模式。';
+  String get aiTestRackSonnetXhighDesc => '一个 42U 机架，装有九台可检视的服务器；每台都会沿导轨滑出，进入单机剖面视图，支持爆炸图、剖切和气流模式。';
 
   @override
   String get aiTestRackSonnetHighDesc => '带标签的 42U 机架，点开即进入每台服务器的详情视图，并附带气流模拟。';
 
   @override
-  String get aiTestRackOpusLowDesc =>
-      '一个布好线的 42U 机架，内有九台服务器，分属五种原型；每台都会滑出为开放机箱剖面，并提供爆炸图、剖切和避开障碍物的气流视图。';
+  String get aiTestRackOpusLowDesc => '一个布好线的 42U 机架，内有九台服务器，分属五种原型；每台都会滑出为开放机箱剖面，并提供爆炸图、剖切和避开障碍物的气流视图。';
 
   @override
-  String get aiTestRackOpusXhighDesc =>
-      '一个布线完善、功耗受控的 42U 机架，内含九台服务器，每台布局各不相同；每台都会解锁、沿导轨滑出，并展开为可悬停查看的剖面，提供爆炸图、剖切及已求解的气流视图。';
+  String get aiTestRackOpusXhighDesc => '一个布线完善、功耗受控的 42U 机架，内含九台服务器，每台布局各不相同；每台都会解锁、沿导轨滑出，并展开为可悬停查看的剖面，提供爆炸图、剖切及已求解的气流视图。';
 
   @override
-  String get aiTestRackMuseDesc =>
-      'RACKSCOPE·42U：一个布线完善的机架，附带机位浏览器和可检视的单台服务器视图。';
+  String get aiTestRackMuseDesc => 'RACKSCOPE·42U：一个布线完善的机架，附带机位浏览器和可检视的单台服务器视图。';
 
   @override
   String get airlineBuildingApronName => '停机坪';
@@ -15292,12 +15079,7 @@ class LZh extends L {
   String get airlineErrRouteUnavailable => '该航线不可用。';
 
   @override
-  String airlineErrOutOfRange(
-    String model,
-    String city,
-    String km,
-    String rangeKm,
-  ) {
+  String airlineErrOutOfRange(String model, String city, String km, String rangeKm) {
     return '$model无法抵达$city——航程需 $km 公里，而其航程仅 $rangeKm 公里。';
   }
 
@@ -15456,12 +15238,10 @@ class LZh extends L {
   String get airlineRoutesEstimateNote => '航线估算假设飞机全天运营。机场收入来自你所排定的航班。';
 
   @override
-  String get airlineSceneStartFailedWindows =>
-      '机场未能启动。请检查是否已安装 Microsoft Edge WebView2 运行时，然后重试。';
+  String get airlineSceneStartFailedWindows => '机场未能启动。请检查是否已安装 Microsoft Edge WebView2 运行时，然后重试。';
 
   @override
-  String get airlineSceneStartFailedAndroid =>
-      '机场未能启动。请更新 Android 系统 WebView，然后重试。';
+  String get airlineSceneStartFailedAndroid => '机场未能启动。请更新 Android 系统 WebView，然后重试。';
 
   @override
   String get airlineSceneConnectionLost => '与机场的连接中断。请重试以重新连接。';
@@ -15770,8 +15550,7 @@ class LZh extends L {
   }
 
   @override
-  String get airlineRoutesNoUsableAircraft =>
-      '目录中暂无飞机能从你的枢纽执飞此航线——你需要更长的跑道，或者这段航程超出了所有可购买机型的航程。';
+  String get airlineRoutesNoUsableAircraft => '目录中暂无飞机能从你的枢纽执飞此航线——你需要更长的跑道，或者这段航程超出了所有可购买机型的航程。';
 
   @override
   String airlineRoutesCanBeFlownBy(String names) {
@@ -15924,8 +15703,7 @@ class LZh extends L {
   String get autoClickerPressNewHotkey => '按下新的快捷键';
 
   @override
-  String get autoClickerWindowsOnlyBody =>
-      '自动点击器会模拟真实的鼠标点击，这只能在 luma 的 Windows 桌面版中使用。';
+  String get autoClickerWindowsOnlyBody => '自动点击器会模拟真实的鼠标点击，这只能在 luma 的 Windows 桌面版中使用。';
 
   @override
   String get autoClickerClicking => '正在点击…';
@@ -16139,8 +15917,7 @@ class LZh extends L {
   String get calcFunctionsTitle => '函数';
 
   @override
-  String get calcNothingPlotted =>
-      '还没有绘制任何内容。输入含 x 的表达式，例如 x^2 - 3 或 sin(x)，然后按“绘制”。';
+  String get calcNothingPlotted => '还没有绘制任何内容。输入含 x 的表达式，例如 x^2 - 3 或 sin(x)，然后按“绘制”。';
 
   @override
   String get calcFunctionHide => '隐藏';
@@ -16743,8 +16520,7 @@ class LZh extends L {
   String get cardWalletNoCardsSubtitle => '添加你的第一张积分或会员卡，它就会出现在这里，随时可以扫描。';
 
   @override
-  String get cardWalletReadOnlyNotice =>
-      '卡片在手机上添加，因为相机和 NFC 读取器都在手机上。开启卡包同步后，卡片会显示在这里供查看和出示。';
+  String get cardWalletReadOnlyNotice => '卡片在手机上添加，因为相机和 NFC 读取器都在手机上。开启卡包同步后，卡片会显示在这里供查看和出示。';
 
   @override
   String get cardWalletTapToScan => '轻触扫描';
@@ -16761,8 +16537,7 @@ class LZh extends L {
   String get cardWalletEmptyTag => '（空标签）';
 
   @override
-  String get cardWalletEmulationNote =>
-      '轻触扫描模拟功能在 luma 手机应用中运行。在此设备上，你可以复制标签数据，或扫描上方的二维码。';
+  String get cardWalletEmulationNote => '轻触扫描模拟功能在 luma 手机应用中运行。在此设备上，你可以复制标签数据，或扫描上方的二维码。';
 
   @override
   String get cardWalletCouldntScan => '无法扫描';
@@ -16943,8 +16718,7 @@ class LZh extends L {
   String get cardWalletNfcReadFailed => '无法读取该标签，它似乎是空的或不受支持。';
 
   @override
-  String get cardWalletNfcPaymentCardRefused =>
-      '这看起来是银行卡或信用卡——为了您的安全，luma 不会复制支付卡。请改为添加积分、酒店、交通或活动卡。';
+  String get cardWalletNfcPaymentCardRefused => '这看起来是银行卡或信用卡——为了您的安全，luma 不会复制支付卡。请改为添加积分、酒店、交通或活动卡。';
 
   @override
   String get cardWalletNfcEmptyTag => '无法从该标签读取任何内容，它可能是空的或已锁定。';
@@ -17002,8 +16776,7 @@ class LZh extends L {
   String get cloudFilesSignedOutTitle => '云文件需要同步';
 
   @override
-  String get cloudFilesSignedOutBody =>
-      '请在“设置 → 同步与账户”中登录你的同步服务器，然后回到这里上传文件。文件在上传前会在此设备上加密，服务器永远无法读取。';
+  String get cloudFilesSignedOutBody => '请在“设置 → 同步与账户”中登录你的同步服务器，然后回到这里上传文件。文件在上传前会在此设备上加密，服务器永远无法读取。';
 
   @override
   String get cloudFilesHeaderSubtitle => '加密文件存放在你的服务器上，可在所有设备访问。';
@@ -17241,8 +17014,7 @@ class LZh extends L {
   String get dataMgmtManageTagsTitle => '管理标签';
 
   @override
-  String get dataMgmtTagsExplainer =>
-      '标签可以添加到任意行，并用于对图表分组——例如按来源给收入行加标签，看看哪个来源收入最多。';
+  String get dataMgmtTagsExplainer => '标签可以添加到任意行，并用于对图表分组——例如按来源给收入行加标签，看看哪个来源收入最多。';
 
   @override
   String get dataMgmtNoTagsYet => '还没有标签。';
@@ -17328,8 +17100,7 @@ class LZh extends L {
   String get deviceHealthWindowsOnlyTitle => '设备健康仅支持 Windows';
 
   @override
-  String get deviceHealthWindowsOnlySubtitle =>
-      'CPU、驱动和 Defender 数据来自仅限 Windows 的 API，因此此插件目前只能在 Windows 上运行。';
+  String get deviceHealthWindowsOnlySubtitle => 'CPU、驱动和 Defender 数据来自仅限 Windows 的 API，因此此插件目前只能在 Windows 上运行。';
 
   @override
   String get deviceHealthReadingStatus => '正在读取系统状态…';
@@ -17355,8 +17126,7 @@ class LZh extends L {
   String get deviceHealthErrCpuRamUnavailable => '无法读取 CPU/内存数据。';
 
   @override
-  String get deviceHealthErrDefenderUnavailable =>
-      '无法读取 Windows Defender 状态——可能有其他杀毒软件在运行，或 Defender 服务已被禁用。';
+  String get deviceHealthErrDefenderUnavailable => '无法读取 Windows Defender 状态——可能有其他杀毒软件在运行，或 Defender 服务已被禁用。';
 
   @override
   String get deviceHealthErrListProcesses => '无法列出进程。';
@@ -17426,8 +17196,7 @@ class LZh extends L {
   String get deviceHealthCardScanForUpdates => '扫描更新';
 
   @override
-  String get deviceHealthCardAppUpdatesNotScanned =>
-      '尚未扫描——正在检查 winget 和 luma 的可用更新。';
+  String get deviceHealthCardAppUpdatesNotScanned => '尚未扫描——正在检查 winget 和 luma 的可用更新。';
 
   @override
   String deviceHealthCardUpdateAll(int count) {
@@ -17550,8 +17319,7 @@ class LZh extends L {
   String get deviceHealthCardOpenWindowsUpdate => '打开 Windows 更新';
 
   @override
-  String get deviceHealthCardGpuDisclaimer =>
-      'Windows 无法直接检查驱动是否为最新版本——这些按钮会打开真正能检查的工具。不会自动安装任何内容。';
+  String get deviceHealthCardGpuDisclaimer => 'Windows 无法直接检查驱动是否为最新版本——这些按钮会打开真正能检查的工具。不会自动安装任何内容。';
 
   @override
   String get deviceHealthCardProcessesTitle => '后台进程';
@@ -17560,8 +17328,7 @@ class LZh extends L {
   String get deviceHealthCardScanProcesses => '扫描进程';
 
   @override
-  String get deviceHealthCardProcessesNotScanned =>
-      '尚未扫描——此操作会读取所有正在运行的进程，因此不会自动执行。';
+  String get deviceHealthCardProcessesNotScanned => '尚未扫描——此操作会读取所有正在运行的进程，因此不会自动执行。';
 
   @override
   String deviceHealthCardProcessesSummary(int count) {
@@ -17613,8 +17380,7 @@ class LZh extends L {
   String get errandsEmptyTitle => '还没有事项';
 
   @override
-  String get errandsEmptySubtitle =>
-      '添加一个重复事项——每天、每周、每月或每隔几天——它会在到期当天出现在你的清单上。';
+  String get errandsEmptySubtitle => '添加一个重复事项——每天、每周、每月或每隔几天——它会在到期当天出现在你的清单上。';
 
   @override
   String get errandsAddErrand => '添加事项';
@@ -17991,8 +17757,7 @@ class LZh extends L {
   String get freeSketchGalleryEmpty => '您的画廊是空的';
 
   @override
-  String get freeSketchGalleryEmptyHint =>
-      '开始一幅新作品吧——铅笔、墨水、水彩、马克笔、喷枪和混合笔，支持图层、混合模式、对称和压感。可导出为 PNG、JPEG、Photoshop 或 OpenRaster。';
+  String get freeSketchGalleryEmptyHint => '开始一幅新作品吧——铅笔、墨水、水彩、马克笔、喷枪和混合笔，支持图层、混合模式、对称和压感。可导出为 PNG、JPEG、Photoshop 或 OpenRaster。';
 
   @override
   String freeSketchArtworkInfo(String size, int count, String updated) {
@@ -18332,11 +18097,7 @@ class LZh extends L {
   String get freeSketchListSeparator => '、';
 
   @override
-  String freeSketchBrushDescription(
-    String engine,
-    String traits,
-    String pressure,
-  ) {
+  String freeSketchBrushDescription(String engine, String traits, String pressure) {
     return '$engine$traits。$pressure';
   }
 
@@ -19059,8 +18820,7 @@ class LZh extends L {
   String get freeSketchPalmRejectionHint => '使用触控笔后，手指将用于平移和缩放而非绘画 — 防误触。';
 
   @override
-  String get freeSketchShortcutsHelp =>
-      '快捷键：B 画笔 · E 橡皮 · S 涂抹 · G 填充 · D 渐变 · U 形状 · L 选择 · V 变换 · I 吸管 · [ ] 大小 · X 交换颜色 · H 镜像视图 · 空格拖动平移 · R 拖动旋转 · Alt 点击取色 · Shift 点击画直线 · 双指轻点撤销 · 三指轻点重做。';
+  String get freeSketchShortcutsHelp => '快捷键：B 画笔 · E 橡皮 · S 涂抹 · G 填充 · D 渐变 · U 形状 · L 选择 · V 变换 · I 吸管 · [ ] 大小 · X 交换颜色 · H 镜像视图 · 空格拖动平移 · R 拖动旋转 · Alt 点击取色 · Shift 点击画直线 · 双指轻点撤销 · 三指轻点重做。';
 
   @override
   String get galleryCategoryPictures => '照片';
@@ -19402,8 +19162,7 @@ class LZh extends L {
   String get galleryPageScanOneFolder => '扫描一个文件夹';
 
   @override
-  String get galleryPageScanOneFolderBody =>
-      '所选文件夹内的全部内容（包括子文件夹）都会被包含，不会查看其他任何内容。';
+  String get galleryPageScanOneFolderBody => '所选文件夹内的全部内容（包括子文件夹）都会被包含，不会查看其他任何内容。';
 
   @override
   String get galleryPageWholeLibrary => '整个图库';
@@ -19524,8 +19283,7 @@ class LZh extends L {
   String get galleryPageNoOneRecognised => '尚未识别出任何人';
 
   @override
-  String get galleryPagePeopleStillSorting =>
-      '仍在整理图库——当某张脸出现在几张照片中后，人物就会显示在这里。';
+  String get galleryPagePeopleStillSorting => '仍在整理图库——当某张脸出现在几张照片中后，人物就会显示在这里。';
 
   @override
   String get galleryPagePeopleSortHint => '在相册页面整理图库后，经常一同出现在多张照片中的人物会显示在这里。';
@@ -19534,8 +19292,7 @@ class LZh extends L {
   String get galleryPageNoTripsYet => '还没有出行记录';
 
   @override
-  String get galleryPageNoTripsBody =>
-      '几天内拍摄的一系列照片（如周末出游、假期）会自动显示在这里。无需设置，也不需要 Nova。';
+  String get galleryPageNoTripsBody => '几天内拍摄的一系列照片（如周末出游、假期）会自动显示在这里。无需设置，也不需要 Nova。';
 
   @override
   String get galleryPageNothingSortedYet => '尚未整理任何内容';
@@ -19620,8 +19377,7 @@ class LZh extends L {
   }
 
   @override
-  String get galleryPageNothingFoundPoint =>
-      '在“图片”、“视频”或“下载”中未找到内容。请为图库指定一个文件夹，它会改为扫描该文件夹。';
+  String get galleryPageNothingFoundPoint => '在“图片”、“视频”或“下载”中未找到内容。请为图库指定一个文件夹，它会改为扫描该文件夹。';
 
   @override
   String get galleryPageStaysOnDevice => '照片和视频仍保存在本设备上，图库只是读取它们以便在此显示。';
@@ -19736,12 +19492,10 @@ class LZh extends L {
   String get galleryPageSmartUpsellTitle => '“人物”和“分类”是 Nova 的额外功能';
 
   @override
-  String get galleryPageSmartUpsellBodyModels =>
-      'Nova 会根据照片中的人物以及画面内容（食物、宠物、海洋等）对照片分组，使用在本设备上离线运行的模型。不会上传任何内容。';
+  String get galleryPageSmartUpsellBodyModels => 'Nova 会根据照片中的人物以及画面内容（食物、宠物、海洋等）对照片分组，使用在本设备上离线运行的模型。不会上传任何内容。';
 
   @override
-  String get galleryPageSmartUpsellBodyPhone =>
-      'Nova 会根据照片内容进行分组。完整的分类需要手机版的模型；本设备仍可免费使用“全景”和“地点”。';
+  String get galleryPageSmartUpsellBodyPhone => 'Nova 会根据照片内容进行分组。完整的分类需要手机版的模型；本设备仍可免费使用“全景”和“地点”。';
 
   @override
   String galleryPageUpgradeTo(String plan) {
@@ -19876,8 +19630,7 @@ class LZh extends L {
   String get cs2TrTitle => '聊天翻译';
 
   @override
-  String get cs2TrSubtitle =>
-      '在覆盖层中按颜色显示聊天，并翻译外语消息。只读取 CS2 写入的 console.log 文件。';
+  String get cs2TrSubtitle => '在覆盖层中按颜色显示聊天，并翻译外语消息。只读取 CS2 写入的 console.log 文件。';
 
   @override
   String get cs2TrSetupLaunchOptions => '在 Steam 中，将以下内容添加到 CS2 的启动选项：';
@@ -19947,8 +19700,7 @@ class LZh extends L {
   }
 
   @override
-  String get cs2TrHowItWorks =>
-      '每条外语消息都会带上“(translated from …)”标签。优先使用 Google 翻译，失败时改用 MyMemory。像“gg”这样的短拉丁字母词会被跳过，因为语言检测常会误判。';
+  String get cs2TrHowItWorks => '每条外语消息都会带上“(translated from …)”标签。优先使用 Google 翻译，失败时改用 MyMemory。像“gg”这样的短拉丁字母词会被跳过，因为语言检测常会误判。';
 
   @override
   String get cs2TrOutputTitle => '输出';
@@ -19982,15 +19734,13 @@ class LZh extends L {
   }
 
   @override
-  String get groceriesApiEnterFullAddress =>
-      '请输入完整的服务器地址，例如 https://groceries.example.com';
+  String get groceriesApiEnterFullAddress => '请输入完整的服务器地址，例如 https://groceries.example.com';
 
   @override
   String get groceriesApiOnlyHttp => '仅支持 http(s) 地址。';
 
   @override
-  String get groceriesApiPlainHttp =>
-      '普通 http 仅允许用于本地或家庭网络服务器。互联网上的服务器请使用 https://。';
+  String get groceriesApiPlainHttp => '普通 http 仅允许用于本地或家庭网络服务器。互联网上的服务器请使用 https://。';
 
   @override
   String groceriesApiServerError(String code) {
@@ -20023,8 +19773,7 @@ class LZh extends L {
   String get groceriesGateTitle => '购物清单包含在 Orbit 和 Nova 中';
 
   @override
-  String get groceriesGateSubtitle =>
-      '并排比较 Jumbo、Albert Heijn、Hoogvliet 和 Lidl 的价格，并建立按商店和货架自动分组、带实时合计的购物清单——Orbit 和 Nova 免费包含。';
+  String get groceriesGateSubtitle => '并排比较 Jumbo、Albert Heijn、Hoogvliet 和 Lidl 的价格，并建立按商店和货架自动分组、带实时合计的购物清单——Orbit 和 Nova 免费包含。';
 
   @override
   String groceriesUpgradeTo(String plan) {
@@ -20032,8 +19781,7 @@ class LZh extends L {
   }
 
   @override
-  String get groceriesOverviewSubtitle =>
-      '在 Jumbo、Albert Heijn、Hoogvliet 和 Lidl 中搜索商品，并按商店分组创建购物清单。';
+  String get groceriesOverviewSubtitle => '在 Jumbo、Albert Heijn、Hoogvliet 和 Lidl 中搜索商品，并按商店分组创建购物清单。';
 
   @override
   String get groceriesNewList => '新建清单';
@@ -20290,8 +20038,7 @@ class LZh extends L {
   }
 
   @override
-  String get groceriesBudgetNoIncome =>
-      '这个存钱罐还没有定期存入的钱。请在财务中添加固定分配或定期收入，或改用固定金额。';
+  String get groceriesBudgetNoIncome => '这个存钱罐还没有定期存入的钱。请在财务中添加固定分配或定期收入，或改用固定金额。';
 
   @override
   String get groceriesBudgetPercentIgnored => '按百分比的分配不计入，因为其金额无法提前确定。';
@@ -20312,40 +20059,34 @@ class LZh extends L {
   String get mlHowStep1Title => '你的涂鸦变成身体';
 
   @override
-  String get mlHowStep1Body =>
-      '每一笔都会按粗细盖印出来，并在相交处合并。随后细化到中心线，形成一张精确贴合你所画线条的骨骼图——圆环仍是圆环，火柴人仍是火柴人。抖动造成的短刺会被修剪，弯曲处保留关节，直线段则不保留，结果最多十八根骨骼，以便搜索能够在合理时间内完成。';
+  String get mlHowStep1Body => '每一笔都会按粗细盖印出来，并在相交处合并。随后细化到中心线，形成一张精确贴合你所画线条的骨骼图——圆环仍是圆环，火柴人仍是火柴人。抖动造成的短刺会被修剪，弯曲处保留关节，直线段则不保留，结果最多十八根骨骼，以便搜索能够在合理时间内完成。';
 
   @override
   String get mlHowStep2Title => '骨骼装上马达';
 
   @override
-  String get mlHowStep2Body =>
-      '骨骼是刚性的，通过距离约束连接在一起。两根骨骼相交处即为关节，每个关节都是一个弹簧阻尼器，追踪按正弦波摆动的目标角度：静止 + 中心 + 幅度 x sin(2π f t + 相位)。关节有强度上限，地面有普通的库仑摩擦，生物自身的动作无法改变其质心。前进必须被“推”出来。';
+  String get mlHowStep2Body => '骨骼是刚性的，通过距离约束连接在一起。两根骨骼相交处即为关节，每个关节都是一个弹簧阻尼器，追踪按正弦波摆动的目标角度：静止 + 中心 + 幅度 x sin(2π f t + 相位)。关节有强度上限，地面有普通的库仑摩擦，生物自身的动作无法改变其质心。前进必须被“推”出来。';
 
   @override
   String get mlHowStep3Title => '步态就是基因组';
 
   @override
-  String get mlHowStep3Body =>
-      '一个基因设定整个身体迈步的频率，然后每个关节再获得三个参数：摆动幅度、在周期中的摆动时机，以及绕哪个角度摆动。这一小把数字就是全部的“神经系统”。没有大脑在对世界做出反应，只有一个节奏，这就是为什么好的步态看起来很“固执”。';
+  String get mlHowStep3Body => '一个基因设定整个身体迈步的频率，然后每个关节再获得三个参数：摆动幅度、在周期中的摆动时机，以及绕哪个角度摆动。这一小把数字就是全部的“神经系统”。没有大脑在对世界做出反应，只有一个节奏，这就是为什么好的步态看起来很“固执”。';
 
   @override
   String get mlHowStep4Title => '每一代都有六十个同时运行';
 
   @override
-  String get mlHowStep4Body =>
-      '每个生物都有二十五秒的试跑，按行进的米数计分；头部着地的时间会被扣分；一旦越过 50 米，每节省一秒还有奖励。最好的四个原样保留，每轮加入五个全新的随机基因组以防种群停滞，其余个体则通过锦标赛选择、均匀交叉和高斯变异繁衍。';
+  String get mlHowStep4Body => '每个生物都有二十五秒的试跑，按行进的米数计分；头部着地的时间会被扣分；一旦越过 50 米，每节省一秒还有奖励。最好的四个原样保留，每轮加入五个全新的随机基因组以防种群停滞，其余个体则通过锦标赛选择、均匀交叉和高斯变异繁衍。';
 
   @override
   String get mlHowStep5Title => '然后它开始攀升';
 
   @override
-  String get mlHowStep5Body =>
-      '最佳曲线先快速上升然后趋于平缓，因为搜索已经找到一个局部技巧并在打磨它。平均曲线则参差不齐且远低于最佳线，这是变异仍在丢弃大部分尝试。重新开始会重新掷骰子，同一个身体往往会学会完全不同的步态。';
+  String get mlHowStep5Body => '最佳曲线先快速上升然后趋于平缓，因为搜索已经找到一个局部技巧并在打磨它。平均曲线则参差不齐且远低于最佳线，这是变异仍在丢弃大部分尝试。重新开始会重新掷骰子，同一个身体往往会学会完全不同的步态。';
 
   @override
-  String get mlHowFooter =>
-      '一切都在本设备上运行。种群在后台隔离线程中评估，因此在为下一代评分时，你正在观看的行走动画依然流畅。';
+  String get mlHowFooter => '一切都在本设备上运行。种群在后台隔离线程中评估，因此在为下一代评分时，你正在观看的行走动画依然流畅。';
 
   @override
   String get mlStepDrawCreature => '画出你的生物';
@@ -20387,8 +20128,7 @@ class LZh extends L {
   String get mlGenes => '基因';
 
   @override
-  String get mlDrawHelp =>
-      '笔画会被赋予粗细并在相交处连接，然后细化为中心线：淡紫色胶囊是骨骼，绿色圆点是关节，琥珀色是头部。重新绘制会让搜索从头开始。';
+  String get mlDrawHelp => '笔画会被赋予粗细并在相交处连接，然后细化为中心线：淡紫色胶囊是骨骼，绿色圆点是关节，琥珀色是头部。重新绘制会让搜索从头开始。';
 
   @override
   String get mlShowDrawing => '显示绘图';
@@ -20557,8 +20297,7 @@ class LZh extends L {
   String get mediaDlFfmpegNotInDownload => '在下载内容中找不到 ffmpeg.exe。';
 
   @override
-  String get mediaDlFfmpegNotOnPath =>
-      '在 PATH 中找不到 ffmpeg。请通过包管理器安装（例如 sudo apt install ffmpeg）后重试。';
+  String get mediaDlFfmpegNotOnPath => '在 PATH 中找不到 ffmpeg。请通过包管理器安装（例如 sudo apt install ffmpeg）后重试。';
 
   @override
   String mediaDlHttpFailed(String status, String url) {
@@ -20744,8 +20483,7 @@ class LZh extends L {
   String get mindMapLibraryEmptyTitle => '还没有思维导图';
 
   @override
-  String get mindMapLibraryEmptySubtitle =>
-      '在上方为它起个名字。你会从中心想法开始，按 Tab 键即可延伸分支，无需拖动。';
+  String get mindMapLibraryEmptySubtitle => '在上方为它起个名字。你会从中心想法开始，按 Tab 键即可延伸分支，无需拖动。';
 
   @override
   String get mindMapDeleteMapTooltip => '删除导图';
@@ -20830,8 +20568,7 @@ class LZh extends L {
   String get mindMapImportHint => '上线计划\n  调研\n    竞品\n  设计\n  发布';
 
   @override
-  String get mindMapImportHelp =>
-      '缩进表示子节点。制表符、空格、项目符号、编号和 Markdown 标题均可使用。以“> ”开头的行会成为备注。';
+  String get mindMapImportHelp => '缩进表示子节点。制表符、空格、项目符号、编号和 Markdown 标题均可使用。以“> ”开头的行会成为备注。';
 
   @override
   String mindMapNodesWillBeAdded(int count) {
@@ -21017,8 +20754,7 @@ class LZh extends L {
   }
 
   @override
-  String get mcCurseForgeNeedsKey =>
-      'CurseForge 需要 API 密钥。添加密钥后即可浏览 CurseForge。';
+  String get mcCurseForgeNeedsKey => 'CurseForge 需要 API 密钥。添加密钥后即可浏览 CurseForge。';
 
   @override
   String get mcTeamRoleOwner => '所有者';
@@ -21160,8 +20896,7 @@ class LZh extends L {
   }
 
   @override
-  String get mcNeoForgeInstallerNoNewProfile =>
-      'NeoForge 安装程序已运行，但未找到新的版本配置文件。';
+  String get mcNeoForgeInstallerNoNewProfile => 'NeoForge 安装程序已运行，但未找到新的版本配置文件。';
 
   @override
   String mcNeoForgeInstallerNoProfile(String versionId) {
@@ -21214,11 +20949,7 @@ class LZh extends L {
   }
 
   @override
-  String mcLaunchDownloadingLoaderLibrariesProgress(
-    String loader,
-    String done,
-    String total,
-  ) {
+  String mcLaunchDownloadingLoaderLibrariesProgress(String loader, String done, String total) {
     return '正在下载 $loader 库文件（$done/$total）…';
   }
 
@@ -21290,8 +21021,7 @@ class LZh extends L {
   }
 
   @override
-  String get mcCloudBackupNeedsAccount =>
-      '云端备份需要已批准的 luma 账户，请在“设置 → 同步与账户”中创建。';
+  String get mcCloudBackupNeedsAccount => '云端备份需要已批准的 luma 账户，请在“设置 → 同步与账户”中创建。';
 
   @override
   String get mcCloudStorageFull => '云端存储空间不足。';
@@ -21315,8 +21045,7 @@ class LZh extends L {
   String get mcMsAuthTimedOut => '等待登录超时。';
 
   @override
-  String get mcMsAuthNoXboxProfile =>
-      '此 Microsoft 账户没有 Xbox 个人资料，请前往 xbox.com 创建后重试。';
+  String get mcMsAuthNoXboxProfile => '此 Microsoft 账户没有 Xbox 个人资料，请前往 xbox.com 创建后重试。';
 
   @override
   String get mcMsAuthUnder18 => '此账户未满 18 岁，需要加入家庭组才能登录 Xbox 服务。';
@@ -21328,8 +21057,7 @@ class LZh extends L {
   String get mcMsAuthNoMinecraft => '此 Microsoft 账户未购买 Minecraft。';
 
   @override
-  String get mcMsAuthAppNotApproved =>
-      'Mojang 尚未批准此版本的 luma 使用 Microsoft 登录。你的账户没有问题，重新登录也无济于事。';
+  String get mcMsAuthAppNotApproved => 'Mojang 尚未批准此版本的 luma 使用 Microsoft 登录。你的账户没有问题，重新登录也无济于事。';
 
   @override
   String get mcPlayWithTitle => '启动方式';
@@ -21341,8 +21069,7 @@ class LZh extends L {
   String get mcPlayWithLumaHint => '由 luma 自己登录并启动游戏。';
 
   @override
-  String get mcPlayWithOfficialHint =>
-      'Minecraft Launcher 使用自己的登录，因此即使 luma 无法登录也能使用。luma 会在其中设置好实例并打开它，然后由你点击“开始游戏”。这种方式不支持游戏时长、日志以及直接进入世界或服务器。';
+  String get mcPlayWithOfficialHint => 'Minecraft Launcher 使用自己的登录，因此即使 luma 无法登录也能使用。luma 会在其中设置好实例并打开它，然后由你点击“开始游戏”。这种方式不支持游戏时长、日志以及直接进入世界或服务器。';
 
   @override
   String mcPlayWithHiddenHint(String launcher) {
@@ -21425,16 +21152,13 @@ class LZh extends L {
   }
 
   @override
-  String get mcOfficialMissing =>
-      'Minecraft Launcher 尚未安装或从未打开过。请从 minecraft.net 下载，打开一次并登录。';
+  String get mcOfficialMissing => 'Minecraft Launcher 尚未安装或从未打开过。请从 minecraft.net 下载，打开一次并登录。';
 
   @override
-  String get mcOfficialCloseFirst =>
-      '请关闭 Minecraft Launcher，然后再次点击“开始游戏”。它只在启动时读取更改。';
+  String get mcOfficialCloseFirst => '请关闭 Minecraft Launcher，然后再次点击“开始游戏”。它只在启动时读取更改。';
 
   @override
-  String get mcOfficialUnreadable =>
-      'luma 无法读取 Minecraft Launcher 的安装列表，因此未做任何更改。';
+  String get mcOfficialUnreadable => 'luma 无法读取 Minecraft Launcher 的安装列表，因此未做任何更改。';
 
   @override
   String mcOfficialSettingUp(String name) {
@@ -21486,8 +21210,7 @@ class LZh extends L {
   String get mcOfficialOfferTitle => 'luma 暂时无法为你登录';
 
   @override
-  String get mcOfficialOfferBody =>
-      '如果你已登录 Minecraft Launcher，可以暂时在那里游玩你的实例。你可以在启动器设置中切换回来。';
+  String get mcOfficialOfferBody => '如果你已登录 Minecraft Launcher，可以暂时在那里游玩你的实例。你可以在启动器设置中切换回来。';
 
   @override
   String mcMsAuthUnexpectedResponse(String status) {
@@ -21603,12 +21326,10 @@ class LZh extends L {
   String get minecraftLauncherNotWindowsTitle => '此平台不可用';
 
   @override
-  String get minecraftLauncherNotWindowsSubtitle =>
-      'LumaMC Launcher目前仅支持 Windows。';
+  String get minecraftLauncherNotWindowsSubtitle => 'LumaMC Launcher目前仅支持 Windows。';
 
   @override
-  String get minecraftLauncherOfflineNeedsMicrosoft =>
-      '请先登录拥有 Minecraft 的微软账户——离线档案仅用于之后在无网络时游玩，不能替代这一步。';
+  String get minecraftLauncherOfflineNeedsMicrosoft => '请先登录拥有 Minecraft 的微软账户——离线档案仅用于之后在无网络时游玩，不能替代这一步。';
 
   @override
   String get minecraftLauncherCloudBackups => '云备份';
@@ -21740,8 +21461,7 @@ class LZh extends L {
   String get minecraftLauncherCurseForgeNeedsKey => 'CurseForge 需要 API 密钥';
 
   @override
-  String get minecraftLauncherCurseForgeNeedsKeySubtitle =>
-      '只需添加一次你自己的免费密钥，CurseForge 的模组、资源包和光影就会显示在这里。';
+  String get minecraftLauncherCurseForgeNeedsKeySubtitle => '只需添加一次你自己的免费密钥，CurseForge 的模组、资源包和光影就会显示在这里。';
 
   @override
   String get minecraftLauncherAddApiKey => '添加 API 密钥';
@@ -21777,19 +21497,16 @@ class LZh extends L {
   String get minecraftLauncherNoAccounts => '还没有账户';
 
   @override
-  String get minecraftLauncherNoAccountsSubtitle =>
-      '请使用拥有 Minecraft 的微软账户登录以开始使用。之后你可以添加一个离线档案，以便在无网络时游玩。';
+  String get minecraftLauncherNoAccountsSubtitle => '请使用拥有 Minecraft 的微软账户登录以开始使用。之后你可以添加一个离线档案，以便在无网络时游玩。';
 
   @override
   String get minecraftLauncherMicrosoftUnavailable => '微软登录不可用';
 
   @override
-  String get minecraftLauncherMicrosoftUnavailableBody =>
-      '此版本缺少 Luma 的微软应用注册信息。请勿接受显示 Prism Launcher 的授权界面。';
+  String get minecraftLauncherMicrosoftUnavailableBody => '此版本缺少 Luma 的微软应用注册信息。请勿接受显示 Prism Launcher 的授权界面。';
 
   @override
-  String get minecraftLauncherDeviceCodeInstructions =>
-      '验证码显示在下方。请在刚刚打开的微软页面中输入：';
+  String get minecraftLauncherDeviceCodeInstructions => '验证码显示在下方。请在刚刚打开的微软页面中输入：';
 
   @override
   String get minecraftLauncherCopyCode => '复制验证码';
@@ -21850,8 +21567,7 @@ class LZh extends L {
   }
 
   @override
-  String get mcLauncherDeleteInstanceBody =>
-      '这会将该实例从你的库中移除。除非勾选下面的选项，否则其世界和其他文件会保留在磁盘上。';
+  String get mcLauncherDeleteInstanceBody => '这会将该实例从你的库中移除。除非勾选下面的选项，否则其世界和其他文件会保留在磁盘上。';
 
   @override
   String get mcLauncherAddAccountFirst => '请先在“账户”标签页中添加账户。';
@@ -21882,8 +21598,7 @@ class LZh extends L {
   String get mcLauncherNothingInstalled => '还没有安装任何内容';
 
   @override
-  String get mcLauncherNothingInstalledSubtitle =>
-      '在 Modrinth 或 CurseForge 中浏览模组、资源包和光影包。';
+  String get mcLauncherNothingInstalledSubtitle => '在 Modrinth 或 CurseForge 中浏览模组、资源包和光影包。';
 
   @override
   String get mcLauncherKindMods => '模组';
@@ -21969,8 +21684,7 @@ class LZh extends L {
   String get mcImportModeLink => '从原文件夹游玩';
 
   @override
-  String get mcImportLinkHint =>
-      '不会复制任何文件：luma 直接从另一个启动器的文件夹运行，因此你在这里更改的模组、世界和设置在那边也会改变。请勿同时在两个启动器中游玩同一个实例。';
+  String get mcImportLinkHint => '不会复制任何文件：luma 直接从另一个启动器的文件夹运行，因此你在这里更改的模组、世界和设置在那边也会改变。请勿同时在两个启动器中游玩同一个实例。';
 
   @override
   String get mcImportAlreadyLinked => '已链接';
@@ -22000,8 +21714,7 @@ class LZh extends L {
   String get mcImportModeMove => '移动到 luma';
 
   @override
-  String get mcImportMoveHint =>
-      '把实例的模组、世界和设置移动到 luma，这样不会重复占用空间。另一个启动器可能仍会显示该实例，但那里的内容会是空的。';
+  String get mcImportMoveHint => '把实例的模组、世界和设置移动到 luma，这样不会重复占用空间。另一个启动器可能仍会显示该实例，但那里的内容会是空的。';
 
   @override
   String mcImportMoveConfirm(int count) {
@@ -22014,8 +21727,7 @@ class LZh extends L {
   }
 
   @override
-  String get mcImportMoveConfirmBody =>
-      '世界、模组和设置将从另一个启动器中移走，之后无法再在那里游玩。请先关闭游戏和另一个启动器。';
+  String get mcImportMoveConfirmBody => '世界、模组和设置将从另一个启动器中移走，之后无法再在那里游玩。请先关闭游戏和另一个启动器。';
 
   @override
   String get mcImportMoveAction => '移动';
@@ -22040,8 +21752,7 @@ class LZh extends L {
   String get mcImportNoneFound => '未找到实例';
 
   @override
-  String get mcImportNoneFoundSubtitle =>
-      'luma 会在 ATLauncher、Modrinth App、Prism Launcher、MultiMC 和 CurseForge 中查找。如果你的实例在别处，请选择其文件夹。';
+  String get mcImportNoneFoundSubtitle => 'luma 会在 ATLauncher、Modrinth App、Prism Launcher、MultiMC 和 CurseForge 中查找。如果你的实例在别处，请选择其文件夹。';
 
   @override
   String get mcImportBrowseFolder => '选择文件夹…';
@@ -22292,8 +22003,7 @@ class LZh extends L {
   String get mcLauncherServersIntro => '租用一台 Minecraft 服务器，与朋友一起游玩你的实例。';
 
   @override
-  String get mcLauncherKineticBody =>
-      '支持整合包和插件，提供 24/7 支持和一键安装。通过此链接注册不会增加你的任何费用，同时支持 luma。';
+  String get mcLauncherKineticBody => '支持整合包和插件，提供 24/7 支持和一键安装。通过此链接注册不会增加你的任何费用，同时支持 luma。';
 
   @override
   String get mcLauncherBrowsePlans => '查看套餐';
@@ -22323,12 +22033,10 @@ class LZh extends L {
   String get mcLauncherNoRuntimes => '尚未下载任何运行时。';
 
   @override
-  String get mcLauncherCurseForgeKeySaved =>
-      'API 密钥已保存。浏览页面可以从 CurseForge 搜索和安装内容。';
+  String get mcLauncherCurseForgeKeySaved => 'API 密钥已保存。浏览页面可以从 CurseForge 搜索和安装内容。';
 
   @override
-  String get mcLauncherCurseForgeKeyAdd =>
-      '添加你自己的 API 密钥，以浏览和安装 CurseForge 内容。';
+  String get mcLauncherCurseForgeKeyAdd => '添加你自己的 API 密钥，以浏览和安装 CurseForge 内容。';
 
   @override
   String get mcLauncherChangeApiKey => '更改 API 密钥';
@@ -22556,8 +22264,7 @@ class LZh extends L {
   String get nfcRecordEditorSecurityOpen => '开放';
 
   @override
-  String get nfcRecordEditorWifiNote =>
-      '以文本记录的形式写入，大多数手机在碰触标签时都能读取。它不会像路由器自带的 Wi-Fi 二维码那样，让每台设备自动加入网络。';
+  String get nfcRecordEditorWifiNote => '以文本记录的形式写入，大多数手机在碰触标签时都能读取。它不会像路由器自带的 Wi-Fi 二维码那样，让每台设备自动加入网络。';
 
   @override
   String get nfcRecordEditorPhoneOptional => '电话（可选）';
@@ -22572,8 +22279,7 @@ class LZh extends L {
   String get nfcRecordEditorPackageName => '包名';
 
   @override
-  String get nfcRecordEditorAppHint =>
-      '在已安装该应用的手机上，进入“设置 → 应用 →（该应用）→ 高级 → 应用详情”即可找到。Android 读取标签时会提示打开或安装此应用。';
+  String get nfcRecordEditorAppHint => '在已安装该应用的手机上，进入“设置 → 应用 →（该应用）→ 高级 → 应用详情”即可找到。Android 读取标签时会提示打开或安装此应用。';
 
   @override
   String get nfcRecordEditorMimeType => 'MIME 类型';
@@ -22632,12 +22338,10 @@ class LZh extends L {
   String get nfcAndroidOnlyTitle => '仅限 Android';
 
   @override
-  String get nfcUnsupportedNotice =>
-      'NFC 标签编辑器需要 Android 的 NFC 硬件和读写接口，因此只能在 Android 手机或平板上使用，此处无法扫描或写入。';
+  String get nfcUnsupportedNotice => 'NFC 标签编辑器需要 Android 的 NFC 硬件和读写接口，因此只能在 Android 手机或平板上使用，此处无法扫描或写入。';
 
   @override
-  String get nfcErrNotNdef =>
-      '此标签不支持 NDEF，因此 luma 无法编辑。大多数空白 NFC 贴纸和卡片都支持，请换一个标签试试。';
+  String get nfcErrNotNdef => '此标签不支持 NDEF，因此 luma 无法编辑。大多数空白 NFC 贴纸和卡片都支持，请换一个标签试试。';
 
   @override
   String get nfcErrNotAvailable => '此设备不支持 NFC 编辑。';
@@ -22747,8 +22451,7 @@ class LZh extends L {
   String get nfcWriteLockTitle => '写入并锁定此标签？';
 
   @override
-  String get nfcWriteLockBody =>
-      '这将先写入下方的记录，然后将标签永久设为只读。此后任何内容都无法再写入它，包括 luma 和其他应用。';
+  String get nfcWriteLockBody => '这将先写入下方的记录，然后将标签永久设为只读。此后任何内容都无法再写入它，包括 luma 和其他应用。';
 
   @override
   String get nfcWriteLockAction => '写入并锁定';
@@ -22771,8 +22474,7 @@ class LZh extends L {
   String get nfcNoTemplatesTitle => '暂无模板';
 
   @override
-  String get nfcNoTemplatesBody =>
-      '在“编辑器”标签中组合一组记录，再保存到这里，即可反复写入相同的标签内容，很适合批量制作贴纸。';
+  String get nfcNoTemplatesBody => '在“编辑器”标签中组合一组记录，再保存到这里，即可反复写入相同的标签内容，很适合批量制作贴纸。';
 
   @override
   String nfcTemplateRecordsSummary(int count, String kinds) {
@@ -23049,8 +22751,7 @@ class LZh extends L {
   String get recipeBookSignInToBrowseTitle => '登录以浏览公开食谱';
 
   @override
-  String get recipeBookSignInToBrowseSubtitle =>
-      '公开食谱通过你的同步账户分享。请在 设置 → 同步与账户 中登录，即可浏览、发布、评分和评价。';
+  String get recipeBookSignInToBrowseSubtitle => '公开食谱通过你的同步账户分享。请在 设置 → 同步与账户 中登录，即可浏览、发布、评分和评价。';
 
   @override
   String get recipeBookCouldNotLoadPublic => '无法加载公开食谱';
@@ -23394,8 +23095,7 @@ class LZh extends L {
   String get mafiaRoleCountingPlayersInLobby => '大厅中的玩家';
 
   @override
-  String get mafiaRoleCountingLowCountWarning =>
-      '维基指出7名以下玩家的数据可能不准确，请将此人数仅作参考。';
+  String get mafiaRoleCountingLowCountWarning => '维基指出7名以下玩家的数据可能不准确，请将此人数仅作参考。';
 
   @override
   String mafiaRoleCountingClaimedOfTotal(int claimed, int total) {
@@ -23529,11 +23229,7 @@ class LZh extends L {
   }
 
   @override
-  String schoolQuizPdfQuestionTitlePassage(
-    String number,
-    String subject,
-    String passage,
-  ) {
+  String schoolQuizPdfQuestionTitlePassage(String number, String subject, String passage) {
     return '第 $number 题 - $subject - 文本 $passage';
   }
 
@@ -23548,19 +23244,16 @@ class LZh extends L {
   }
 
   @override
-  String get schoolQuizPdfNameDateLine =>
-      '姓名：........................................  日期：........................';
+  String get schoolQuizPdfNameDateLine => '姓名：........................................  日期：........................';
 
   @override
-  String get schoolQuizPdfInstructions =>
-      '请仔细阅读每道题。勾选答案或填写所需答案。若有多个答案，题目会说明需要选择几个。';
+  String get schoolQuizPdfInstructions => '请仔细阅读每道题。勾选答案或填写所需答案。若有多个答案，题目会说明需要选择几个。';
 
   @override
   String get schoolQuizPdfDisclaimer => '自编练习材料，并非官方 IEP 考试或学校建议。';
 
   @override
-  String get schoolQuizPdfAnswerBlank =>
-      '答案：.....................................';
+  String get schoolQuizPdfAnswerBlank => '答案：.....................................';
 
   @override
   String get schoolQuizPdfAnswersHeading => '答案';
@@ -23602,8 +23295,7 @@ class LZh extends L {
   String get schoolPtaTitle => '实验：定性分析';
 
   @override
-  String get schoolPtaIntro =>
-      '练习 HAVO 5 定性分析实验考试。可选择备考手册中的一组物质，或参加包含四瓶未知物质的模拟考试。实验内容为荷兰语。';
+  String get schoolPtaIntro => '练习 HAVO 5 定性分析实验考试。可选择备考手册中的一组物质，或参加包含四瓶未知物质的模拟考试。实验内容为荷兰语。';
 
   @override
   String get schoolPtaLevel => '级别';
@@ -23784,8 +23476,7 @@ class LZh extends L {
   String get schoolPtaWorksheet => '实验记录表';
 
   @override
-  String get schoolPtaFormulaHint =>
-      '写出每种候选物质的化学式和物态符号。配平反应方程式，遇到氧化还原反应时先写出半反应式。';
+  String get schoolPtaFormulaHint => '写出每种候选物质的化学式和物态符号。配平反应方程式，遇到氧化还原反应时先写出半反应式。';
 
   @override
   String get schoolPtaAddStep => '添加实验';
@@ -24025,11 +23716,7 @@ class LZh extends L {
   String get schoolFlashcardsNoCardsSub => '添加一张正反面卡片即可开始复习。';
 
   @override
-  String schoolFlashcardsReviewStats(
-    int reviews,
-    int accuracy,
-    String seconds,
-  ) {
+  String schoolFlashcardsReviewStats(int reviews, int accuracy, String seconds) {
     String _temp0 = intl.Intl.pluralLogic(
       reviews,
       locale: localeName,
@@ -24155,11 +23842,7 @@ class LZh extends L {
   String get schoolGradeNoComponentsSub => '添加带权重的项目，例如“期中”或“期末”。';
 
   @override
-  String schoolGradeComponentScored(
-    String weight,
-    String earned,
-    String total,
-  ) {
+  String schoolGradeComponentScored(String weight, String earned, String total) {
     return '权重 $weight% · $earned/$total';
   }
 
@@ -24333,8 +24016,7 @@ class LZh extends L {
   String get schoolPdfOrderMixed => '混合';
 
   @override
-  String get schoolPdfOrderHelp =>
-      '共用同一段阅读材料的题目会保持在一起。选择“按科目”时，每个后续科目都从新的一页开始。';
+  String get schoolPdfOrderHelp => '共用同一段阅读材料的题目会保持在一起。选择“按科目”时，每个后续科目都从新的一页开始。';
 
   @override
   String get schoolPdfExtraWritingSpace => '额外书写空间';
@@ -24415,8 +24097,7 @@ class LZh extends L {
   String get schoolTestsWhatYouGet => '你将获得';
 
   @override
-  String get schoolTestsWhatYouGetBody =>
-      '题目会平均分配到各个主题，让你练习不同的能力。请仔细阅读每道题的要求：有时选择答案，有时填写内容。只有批改之后才能看到解析。';
+  String get schoolTestsWhatYouGetBody => '题目会平均分配到各个主题，让你练习不同的能力。请仔细阅读每道题的要求：有时选择答案，有时填写内容。只有批改之后才能看到解析。';
 
   @override
   String get schoolTestsChooseFirst => '请先选择科目';
@@ -24470,12 +24151,7 @@ class LZh extends L {
   }
 
   @override
-  String schoolTestsResultMeta(
-    String subject,
-    String duration,
-    String perQuestion,
-    int skipped,
-  ) {
+  String schoolTestsResultMeta(String subject, String duration, String perQuestion, int skipped) {
     String _temp0 = intl.Intl.pluralLogic(
       skipped,
       locale: localeName,
@@ -24570,8 +24246,7 @@ class LZh extends L {
   String get secureChatNeedsSyncTitle => '聊天需要同步';
 
   @override
-  String get secureChatNeedsSyncBody =>
-      '请在“设置 → 同步与账户”中登录，即可邀请他人并聊天。消息在本设备上进行端到端加密，服务器只转发密文。';
+  String get secureChatNeedsSyncBody => '请在“设置 → 同步与账户”中登录，即可邀请他人并聊天。消息在本设备上进行端到端加密，服务器只转发密文。';
 
   @override
   String get secureChatHeading => '聊天';
@@ -24650,8 +24325,7 @@ class LZh extends L {
   String get secureChatInviteTitle => '发起加密聊天';
 
   @override
-  String get secureChatInviteBody =>
-      '对方下次打开 Luma 时会在“聊天 → 邀请”中看到邀请。接受后，每条消息都会端到端加密，只有你们两人能读取。';
+  String get secureChatInviteBody => '对方下次打开 Luma 时会在“聊天 → 邀请”中看到邀请。接受后，每条消息都会端到端加密，只有你们两人能读取。';
 
   @override
   String get secureChatSendInvite => '发送邀请';
@@ -24787,55 +24461,46 @@ class LZh extends L {
   String get serverTycoonBoostOverclockName => '超频';
 
   @override
-  String get serverTycoonBoostOverclockDescription =>
-      '让每台机架设备超出规格 25%。耗电增加 30%，发热也更高。';
+  String get serverTycoonBoostOverclockDescription => '让每台机架设备超出规格 25%。耗电增加 30%，发热也更高。';
 
   @override
   String get serverTycoonBoostMarketingPushName => '营销推广';
 
   @override
-  String get serverTycoonBoostMarketingPushDescription =>
-      '广告投放每天带来一份额外合同报价，并使合同报酬提高 15%。';
+  String get serverTycoonBoostMarketingPushDescription => '广告投放每天带来一份额外合同报价，并使合同报酬提高 15%。';
 
   @override
   String get serverTycoonBoostColdSnapName => '寒潮';
 
   @override
-  String get serverTycoonBoostColdSnapDescription =>
-      '租用的便携式冷水机提供多 20% 的散热余量，硬件也更稳定。';
+  String get serverTycoonBoostColdSnapDescription => '租用的便携式冷水机提供多 20% 的散热余量，硬件也更稳定。';
 
   @override
   String get serverTycoonBoostSurgePricingName => '高峰加价';
 
   @override
-  String get serverTycoonBoostSurgePricingDescription =>
-      '连续两天收取高峰价：期间服务收入增加 35%。';
+  String get serverTycoonBoostSurgePricingDescription => '连续两天收取高峰价：期间服务收入增加 35%。';
 
   @override
   String get serverTycoonCompanyBakeryBlurb => '一家家庭面包店，只想把菜单放到网上，又不希望网站崩溃。';
 
   @override
-  String get serverTycoonCompanyPixelPalsBlurb =>
-      '独立游戏工作室，需要为社区 Discord 托管机器人。';
+  String get serverTycoonCompanyPixelPalsBlurb => '独立游戏工作室，需要为社区 Discord 托管机器人。';
 
   @override
-  String get serverTycoonCompanyStreamForgeBlurb =>
-      '一个直播主合作组，需要在播客之夜使用稳定可靠的语音服务器。';
+  String get serverTycoonCompanyStreamForgeBlurb => '一个直播主合作组，需要在播客之夜使用稳定可靠的语音服务器。';
 
   @override
-  String get serverTycoonCompanyNimbusSoftBlurb =>
-      '一家 SaaS 初创公司，将其预发布 API 环境外包给你。';
+  String get serverTycoonCompanyNimbusSoftBlurb => '一家 SaaS 初创公司，将其预发布 API 环境外包给你。';
 
   @override
   String get serverTycoonCompanyDataVaultBlurb => '备份转售商，正在寻找便宜又可靠的云存储容量。';
 
   @override
-  String get serverTycoonCompanyCraftedRealmsBlurb =>
-      '一个 Minecraft 社区网络，出租多余的玩家名额。';
+  String get serverTycoonCompanyCraftedRealmsBlurb => '一个 Minecraft 社区网络，出租多余的玩家名额。';
 
   @override
-  String get serverTycoonCompanyQuantumQuarryBlurb =>
-      '数据分析公司，希望使用托管数据库，而无需运维团队。';
+  String get serverTycoonCompanyQuantumQuarryBlurb => '数据分析公司，希望使用托管数据库，而无需运维团队。';
 
   @override
   String get serverTycoonCompanyAegisSecureBlurb => '一家隐私公司，以自有品牌转售 VPN 节点。';
@@ -24850,32 +24515,25 @@ class LZh extends L {
   String get serverTycoonCompanyOmniCorpBlurb => '大型企业巨头。要求苛刻，但支票总能兑现，从不跳票。';
 
   @override
-  String get serverTycoonCompanyDockerHarborBlurb =>
-      '一家原生容器初创公司，在建设自有集群期间需要编排算力。';
+  String get serverTycoonCompanyDockerHarborBlurb => '一家原生容器初创公司，在建设自有集群期间需要编排算力。';
 
   @override
-  String get serverTycoonCompanyCodeForgeDevOpsBlurb =>
-      '一家开发工具公司，将其 CI/CD 构建集群和预发布 API 外包出去。';
+  String get serverTycoonCompanyCodeForgeDevOpsBlurb => '一家开发工具公司，将其 CI/CD 构建集群和预发布 API 外包出去。';
 
   @override
-  String get serverTycoonCompanyMegacastNetworkBlurb =>
-      '一家播客网络，需要低延迟语音和流媒体中继容量用于现场活动。';
+  String get serverTycoonCompanyMegacastNetworkBlurb => '一家播客网络，需要低延迟语音和流媒体中继容量用于现场活动。';
 
   @override
-  String get serverTycoonCompanyStreamVerseBlurb =>
-      '一个流媒体平台，需要边缘 CDN 容量和中继节点，以应对观众高峰。';
+  String get serverTycoonCompanyStreamVerseBlurb => '一个流媒体平台，需要边缘 CDN 容量和中继节点，以应对观众高峰。';
 
   @override
-  String get serverTycoonCompanyNexusContainersBlurb =>
-      '一家企业容器平台，同时租用编排算力和后端存储容量。';
+  String get serverTycoonCompanyNexusContainersBlurb => '一家企业容器平台，同时租用编排算力和后端存储容量。';
 
   @override
-  String get serverTycoonCompanyOmnibuildCollectiveBlurb =>
-      '一个独立工作室联合体，需要 CI/CD 运行器、游戏服务器和监控服务。';
+  String get serverTycoonCompanyOmnibuildCollectiveBlurb => '一个独立工作室联合体，需要 CI/CD 运行器、游戏服务器和监控服务。';
 
   @override
-  String get serverTycoonCompanyTitanCloudBlurb =>
-      '一家超大规模云服务商，在扩张期间出租容器、数据库和 AI 算力。';
+  String get serverTycoonCompanyTitanCloudBlurb => '一家超大规模云服务商，在扩张期间出租容器、数据库和 AI 算力。';
 
   @override
   String get serverTycoonCoolerStockName => '原装 CPU 散热器';
@@ -24935,8 +24593,7 @@ class LZh extends L {
   String get serverTycoonIncidentDriveName => '硬盘故障';
 
   @override
-  String get serverTycoonIncidentDriveDescription =>
-      '这台机器的一块硬盘刚刚损坏。更换硬盘即可恢复完整服务。';
+  String get serverTycoonIncidentDriveDescription => '这台机器的一块硬盘刚刚损坏。更换硬盘即可恢复完整服务。';
 
   @override
   String get serverTycoonIncidentDriveAction => '更换硬盘';
@@ -24954,8 +24611,7 @@ class LZh extends L {
   String get serverTycoonIncidentViralName => '爆红需求激增';
 
   @override
-  String get serverTycoonIncidentViralDescription =>
-      '你的一项服务刚刚爆红！当天剩余时间内获得额外收入。';
+  String get serverTycoonIncidentViralDescription => '你的一项服务刚刚爆红！当天剩余时间内获得额外收入。';
 
   @override
   String get serverTycoonIncidentViralAction => '太棒了！';
@@ -24984,8 +24640,7 @@ class LZh extends L {
   String get serverTycoonLicenseGameHosting => '游戏托管许可证';
 
   @override
-  String get serverTycoonLicenseGameHostingDesc =>
-      '合法地为付费客户托管 Minecraft 及其他游戏服务器。';
+  String get serverTycoonLicenseGameHostingDesc => '合法地为付费客户托管 Minecraft 及其他游戏服务器。';
 
   @override
   String get serverTycoonLicenseCloudStorage => '云存储许可证';
@@ -25033,8 +24688,7 @@ class LZh extends L {
   String get serverTycoonLicenseContainerHosting => '容器托管许可证';
 
   @override
-  String get serverTycoonLicenseContainerHostingDesc =>
-      '合法地为客户运营 Docker/Kubernetes 容器编排平台。';
+  String get serverTycoonLicenseContainerHostingDesc => '合法地为客户运营 Docker/Kubernetes 容器编排平台。';
 
   @override
   String get serverTycoonLicenseStreamingHosting => '流媒体托管许可证';
@@ -25151,106 +24805,91 @@ class LZh extends L {
   String get serverTycoonResearchResearchWing => '研究大楼';
 
   @override
-  String get serverTycoonResearchResearchWingDesc =>
-      '配备实验台设备的正式实验室空间。每天增加 2.5 研究点，并增加一个队列槽位。';
+  String get serverTycoonResearchResearchWingDesc => '配备实验台设备的正式实验室空间。每天增加 2.5 研究点，并增加一个队列槽位。';
 
   @override
   String get serverTycoonResearchRndDivision => '研发部门';
 
   @override
-  String get serverTycoonResearchRndDivisionDesc =>
-      '配备专职人员的研发部门。每天增加 6.0 研究点，并增加第三个队列槽位。';
+  String get serverTycoonResearchRndDivisionDesc => '配备专职人员的研发部门。每天增加 6.0 研究点，并增加第三个队列槽位。';
 
   @override
   String get serverTycoonResearchAutomatedTelemetry => '自动遥测';
 
   @override
-  String get serverTycoonResearchAutomatedTelemetryDesc =>
-      '机架会自行上报性能数据，因此应用关闭时机群仍会继续赚钱。离线收益增加 15%。';
+  String get serverTycoonResearchAutomatedTelemetryDesc => '机架会自行上报性能数据，因此应用关闭时机群仍会继续赚钱。离线收益增加 15%。';
 
   @override
   String get serverTycoonResearchLightsOutOperations => '无人值守运营';
 
   @override
-  String get serverTycoonResearchLightsOutOperationsDesc =>
-      '机房整夜无人值守运行。离线收益再增加 20%。';
+  String get serverTycoonResearchLightsOutOperationsDesc => '机房整夜无人值守运行。离线收益再增加 20%。';
 
   @override
   String get serverTycoonResearchContinuousOptimization => '持续优化';
 
   @override
-  String get serverTycoonResearchContinuousOptimizationDesc =>
-      '一项持续进行的渐进式调优计划。每一级为所有服务收入增加 2%，且级数没有上限。';
+  String get serverTycoonResearchContinuousOptimizationDesc => '一项持续进行的渐进式调优计划。每一级为所有服务收入增加 2%，且级数没有上限。';
 
   @override
   String get serverTycoonResearchKernelTuning => '内核调优';
 
   @override
-  String get serverTycoonResearchKernelTuningDesc =>
-      '调度器和中断（IRQ）调优可使每个 CPU 多产出 8% 的有效工作。';
+  String get serverTycoonResearchKernelTuningDesc => '调度器和中断（IRQ）调优可使每个 CPU 多产出 8% 的有效工作。';
 
   @override
   String get serverTycoonResearchHypervisorOptimization => 'Hypervisor 优化';
 
   @override
-  String get serverTycoonResearchHypervisorOptimizationDesc =>
-      '半虚拟化驱动和 CPU 绑定可减少虚拟化开销，再释放 12% 的 CPU 算力。';
+  String get serverTycoonResearchHypervisorOptimizationDesc => '半虚拟化驱动和 CPU 绑定可减少虚拟化开销，再释放 12% 的 CPU 算力。';
 
   @override
   String get serverTycoonResearchOverclockProfiles => '超频配置';
 
   @override
-  String get serverTycoonResearchOverclockProfilesDesc =>
-      '为每颗芯片单独调校的频率可增加 15% 的 CPU 算力，但散热余量减少 10%。';
+  String get serverTycoonResearchOverclockProfilesDesc => '为每颗芯片单独调校的频率可增加 15% 的 CPU 算力，但散热余量减少 10%。';
 
   @override
   String get serverTycoonResearchSiliconBinning => '芯片分级筛选';
 
   @override
-  String get serverTycoonResearchSiliconBinningDesc =>
-      '精心挑选的芯片运行更凉爽、更快速：CPU 算力增加 18%，散热余量增加 10%。';
+  String get serverTycoonResearchSiliconBinningDesc => '精心挑选的芯片运行更凉爽、更快速：CPU 算力增加 18%，散热余量增加 10%。';
 
   @override
   String get serverTycoonResearchBlockDedup => '块级去重';
 
   @override
-  String get serverTycoonResearchBlockDedupDesc =>
-      '相同的数据块只存储一次，使每项服务所需的存储减少 10%。';
+  String get serverTycoonResearchBlockDedupDesc => '相同的数据块只存储一次，使每项服务所需的存储减少 10%。';
 
   @override
   String get serverTycoonResearchCompressionI => '在线压缩';
 
   @override
-  String get serverTycoonResearchCompressionIDesc =>
-      '在写入磁盘前压缩数据，再减少 12% 的存储需求。';
+  String get serverTycoonResearchCompressionIDesc => '在写入磁盘前压缩数据，再减少 12% 的存储需求。';
 
   @override
   String get serverTycoonResearchCompressionIi => '自适应压缩';
 
   @override
-  String get serverTycoonResearchCompressionIiDesc =>
-      '针对不同工作负载的压缩算法可再减少 15% 的存储需求。';
+  String get serverTycoonResearchCompressionIiDesc => '针对不同工作负载的压缩算法可再减少 15% 的存储需求。';
 
   @override
   String get serverTycoonResearchTieredCaching => '分层缓存';
 
   @override
-  String get serverTycoonResearchTieredCachingDesc =>
-      '热数据由内存和 NVMe 提供服务，客户满意度提升 5%。';
+  String get serverTycoonResearchTieredCachingDesc => '热数据由内存和 NVMe 提供服务，客户满意度提升 5%。';
 
   @override
   String get serverTycoonResearchMeshNetworking => '网状组网';
 
   @override
-  String get serverTycoonResearchMeshNetworkingDesc =>
-      '学习运行第二台路由器，使机架可分布在不同的 ISP 连接上。';
+  String get serverTycoonResearchMeshNetworkingDesc => '学习运行第二台路由器，使机架可分布在不同的 ISP 连接上。';
 
   @override
   String get serverTycoonResearchPacketShaping => '数据包整形';
 
   @override
-  String get serverTycoonResearchPacketShapingDesc =>
-      '更智能的排队机制可减少每项服务消耗的带宽 10%。';
+  String get serverTycoonResearchPacketShapingDesc => '更智能的排队机制可减少每项服务消耗的带宽 10%。';
 
   @override
   String get serverTycoonResearchBackboneRouting => '骨干网路由';
@@ -25262,8 +24901,7 @@ class LZh extends L {
   String get serverTycoonResearchQosPrioritization => 'QoS 优先级';
 
   @override
-  String get serverTycoonResearchQosPrioritizationDesc =>
-      '对延迟敏感的流量优先处理，客户满意度提升 4%。';
+  String get serverTycoonResearchQosPrioritizationDesc => '对延迟敏感的流量优先处理，客户满意度提升 4%。';
 
   @override
   String get serverTycoonResearchFiberBackhaul => '光纤回传';
@@ -25275,29 +24913,25 @@ class LZh extends L {
   String get serverTycoonResearchAnycastEdge => 'Anycast 边缘节点';
 
   @override
-  String get serverTycoonResearchAnycastEdgeDesc =>
-      '流量会到达最近的边缘节点，再减少 15% 的带宽需求。';
+  String get serverTycoonResearchAnycastEdgeDesc => '流量会到达最近的边缘节点，再减少 15% 的带宽需求。';
 
   @override
   String get serverTycoonResearchHyperscaleNetworking => '超大规模网络';
 
   @override
-  String get serverTycoonResearchHyperscaleNetworkingDesc =>
-      '软件定义网络让你总共运营最多八台路由器。';
+  String get serverTycoonResearchHyperscaleNetworkingDesc => '软件定义网络让你总共运营最多八台路由器。';
 
   @override
   String get serverTycoonResearchPowerTuning => '功耗调优';
 
   @override
-  String get serverTycoonResearchPowerTuningDesc =>
-      '降压运行和更智能的风扇曲线可使你的电费降低 10%。';
+  String get serverTycoonResearchPowerTuningDesc => '降压运行和更智能的风扇曲线可使你的电费降低 10%。';
 
   @override
   String get serverTycoonResearchLiquidCoolingI => '液冷研究';
 
   @override
-  String get serverTycoonResearchLiquidCoolingIDesc =>
-      '自研冷却回路为每台机架增加 12% 的散热余量。';
+  String get serverTycoonResearchLiquidCoolingIDesc => '自研冷却回路为每台机架增加 12% 的散热余量。';
 
   @override
   String get serverTycoonResearchSmartPdu => '智能配电';
@@ -25309,29 +24943,25 @@ class LZh extends L {
   String get serverTycoonResearchLiquidCoolingIi => '直接芯片冷却';
 
   @override
-  String get serverTycoonResearchLiquidCoolingIiDesc =>
-      '直接贴装在芯片上的冷板再增加 15% 的散热余量。';
+  String get serverTycoonResearchLiquidCoolingIiDesc => '直接贴装在芯片上的冷板再增加 15% 的散热余量。';
 
   @override
   String get serverTycoonResearchRenewableEnergy => '可再生能源合同';
 
   @override
-  String get serverTycoonResearchRenewableEnergyDesc =>
-      '太阳能和风能购电协议可再降低 15% 的电费。';
+  String get serverTycoonResearchRenewableEnergyDesc => '太阳能和风能购电协议可再降低 15% 的电费。';
 
   @override
   String get serverTycoonResearchImmersionCooling => '浸没式冷却';
 
   @override
-  String get serverTycoonResearchImmersionCoolingDesc =>
-      '整机浸入绝缘液体中：散热余量增加 25%，温度也更加稳定。';
+  String get serverTycoonResearchImmersionCoolingDesc => '整机浸入绝缘液体中：散热余量增加 25%，温度也更加稳定。';
 
   @override
   String get serverTycoonResearchWasteHeatRecovery => '余热回收';
 
   @override
-  String get serverTycoonResearchWasteHeatRecoveryDesc =>
-      '将排出的热量出售给区域供热网络，再降低 12% 的电费。';
+  String get serverTycoonResearchWasteHeatRecoveryDesc => '将排出的热量出售给区域供热网络，再降低 12% 的电费。';
 
   @override
   String get serverTycoonResearchBulkPurchasing => '批量采购';
@@ -25349,15 +24979,13 @@ class LZh extends L {
   String get serverTycoonResearchRunbookAutomation => '运行手册自动化';
 
   @override
-  String get serverTycoonResearchRunbookAutomationDesc =>
-      '有据可查的自动化响应机制，让到达你面前的事件减少 20%。';
+  String get serverTycoonResearchRunbookAutomationDesc => '有据可查的自动化响应机制，让到达你面前的事件减少 20%。';
 
   @override
   String get serverTycoonResearchSupplyChainOptimization => '供应链优化';
 
   @override
-  String get serverTycoonResearchSupplyChainOptimizationDesc =>
-      '精简的采购流程使每台新机架再降低 15% 的价格。';
+  String get serverTycoonResearchSupplyChainOptimizationDesc => '精简的采购流程使每台新机架再降低 15% 的价格。';
 
   @override
   String get serverTycoonResearchAccountManagers => '客户经理';
@@ -25369,22 +24997,19 @@ class LZh extends L {
   String get serverTycoonResearchReputationManagement => '声誉管理';
 
   @override
-  String get serverTycoonResearchReputationManagementDesc =>
-      '公开的状态页面和主动沟通可使客户满意度提升 4%。';
+  String get serverTycoonResearchReputationManagementDesc => '公开的状态页面和主动沟通可使客户满意度提升 4%。';
 
   @override
   String get serverTycoonResearchPremiumSlas => '高级 SLA';
 
   @override
-  String get serverTycoonResearchPremiumSlasDesc =>
-      '客户愿意为之付费的可用性保障等级：每项服务的收入增加 8%。';
+  String get serverTycoonResearchPremiumSlasDesc => '客户愿意为之付费的可用性保障等级：每项服务的收入增加 8%。';
 
   @override
   String get serverTycoonResearchEnterpriseSales => '企业销售部门';
 
   @override
-  String get serverTycoonResearchEnterpriseSalesDesc =>
-      '专门的企业销售团队让你可同时管理多一份合同。';
+  String get serverTycoonResearchEnterpriseSalesDesc => '专门的企业销售团队让你可同时管理多一份合同。';
 
   @override
   String get serverTycoonResearchAutoRenewal => '自动续约合同';
@@ -25396,8 +25021,7 @@ class LZh extends L {
   String get serverTycoonServiceDiscordBotName => 'Discord 机器人';
 
   @override
-  String get serverTycoonServiceDiscordBotDesc =>
-      '面向 Discord 社区的轻量级机器人。几乎不占用 CPU 或带宽。';
+  String get serverTycoonServiceDiscordBotDesc => '面向 Discord 社区的轻量级机器人。几乎不占用 CPU 或带宽。';
 
   @override
   String get serverTycoonServiceDiscordBotCapacity => '机器人实例';
@@ -25406,8 +25030,7 @@ class LZh extends L {
   String get serverTycoonServiceStaticWebsiteName => '静态网站';
 
   @override
-  String get serverTycoonServiceStaticWebsiteDesc =>
-      '没有后端的 HTML/CSS 网站。任何规模下运行成本都很低。';
+  String get serverTycoonServiceStaticWebsiteDesc => '没有后端的 HTML/CSS 网站。任何规模下运行成本都很低。';
 
   @override
   String get serverTycoonServiceStaticWebsiteCapacity => '每月 1k 访客';
@@ -25416,8 +25039,7 @@ class LZh extends L {
   String get serverTycoonServiceDynamicWebsiteApiName => '动态网站 / API';
 
   @override
-  String get serverTycoonServiceDynamicWebsiteApiDesc =>
-      '服务端渲染的网站和 API 端点。需要真正的 CPU 和内存。';
+  String get serverTycoonServiceDynamicWebsiteApiDesc => '服务端渲染的网站和 API 端点。需要真正的 CPU 和内存。';
 
   @override
   String get serverTycoonServiceDynamicWebsiteApiCapacity => '请求等级';
@@ -25435,8 +25057,7 @@ class LZh extends L {
   String get serverTycoonServiceVoiceServerName => '语音服务器';
 
   @override
-  String get serverTycoonServiceVoiceServerDesc =>
-      '低延迟语音聊天托管（类似 TeamSpeak/Mumble）。';
+  String get serverTycoonServiceVoiceServerDesc => '低延迟语音聊天托管（类似 TeamSpeak/Mumble）。';
 
   @override
   String get serverTycoonServiceVoiceServerCapacity => '同时在线语音用户';
@@ -25445,8 +25066,7 @@ class LZh extends L {
   String get serverTycoonServiceMinecraftServerName => 'Minecraft 服务器';
 
   @override
-  String get serverTycoonServiceMinecraftServerDesc =>
-      '高 CPU 占用，内存/存储/网络占用中等。对延迟敏感。';
+  String get serverTycoonServiceMinecraftServerDesc => '高 CPU 占用，内存/存储/网络占用中等。对延迟敏感。';
 
   @override
   String get serverTycoonServiceMinecraftServerCapacity => '玩家位';
@@ -25455,8 +25075,7 @@ class LZh extends L {
   String get serverTycoonServiceGenericGameServerName => '游戏服务器（生存/沙盒）';
 
   @override
-  String get serverTycoonServiceGenericGameServerDesc =>
-      '类似 Rust/Valheim 的专用服务器。每个玩家位比 Minecraft 更占资源。';
+  String get serverTycoonServiceGenericGameServerDesc => '类似 Rust/Valheim 的专用服务器。每个玩家位比 Minecraft 更占资源。';
 
   @override
   String get serverTycoonServiceGenericGameServerCapacity => '玩家位';
@@ -25465,8 +25084,7 @@ class LZh extends L {
   String get serverTycoonServiceCloudStorageName => '云存储';
 
   @override
-  String get serverTycoonServiceCloudStorageDesc =>
-      '个人云存储和文件托管。占用大量存储，但不占用太多 CPU。';
+  String get serverTycoonServiceCloudStorageDesc => '个人云存储和文件托管。占用大量存储，但不占用太多 CPU。';
 
   @override
   String get serverTycoonServiceCloudStorageCapacity => '存储客户（约 50GB）';
@@ -25511,8 +25129,7 @@ class LZh extends L {
   String get serverTycoonServiceAiInferenceName => 'AI 推理托管';
 
   @override
-  String get serverTycoonServiceAiInferenceDesc =>
-      '基于 CPU 的推理工作负载。极度消耗 CPU 和内存。';
+  String get serverTycoonServiceAiInferenceDesc => '基于 CPU 的推理工作负载。极度消耗 CPU 和内存。';
 
   @override
   String get serverTycoonServiceAiInferenceCapacity => '推理请求等级';
@@ -25521,8 +25138,7 @@ class LZh extends L {
   String get serverTycoonServiceContainerHostingName => '容器托管';
 
   @override
-  String get serverTycoonServiceContainerHostingDesc =>
-      'Docker/Kubernetes 容器编排。CPU、内存和存储负载均衡。';
+  String get serverTycoonServiceContainerHostingDesc => 'Docker/Kubernetes 容器编排。CPU、内存和存储负载均衡。';
 
   @override
   String get serverTycoonServiceContainerHostingCapacity => '容器 Pod';
@@ -25540,8 +25156,7 @@ class LZh extends L {
   String get serverTycoonServiceCiCdRunnerName => 'CI/CD 流水线运行器';
 
   @override
-  String get serverTycoonServiceCiCdRunnerDesc =>
-      '托管的构建和部署运行器。CPU 负载呈突发性，存储 I/O 量大。';
+  String get serverTycoonServiceCiCdRunnerDesc => '托管的构建和部署运行器。CPU 负载呈突发性，存储 I/O 量大。';
 
   @override
   String get serverTycoonServiceCiCdRunnerCapacity => '同时运行的构建流水线';
@@ -25586,15 +25201,13 @@ class LZh extends L {
   String get serverTycoonStaffSysadminName => 'Jordan 系统管理员';
 
   @override
-  String get serverTycoonStaffSysadminDesc =>
-      '悄悄处理小故障（过热、冷却泄漏、DDoS），在它们让你付出任何代价之前解决。';
+  String get serverTycoonStaffSysadminDesc => '悄悄处理小故障（过热、冷却泄漏、DDoS），在它们让你付出任何代价之前解决。';
 
   @override
   String get serverTycoonStaffElectricianName => 'Sam 电工';
 
   @override
-  String get serverTycoonStaffElectricianDesc =>
-      '让你的布线和 PDU 保持高效，再为你的电费额外节省 8%。';
+  String get serverTycoonStaffElectricianDesc => '让你的布线和 PDU 保持高效，再为你的电费额外节省 8%。';
 
   @override
   String get serverTycoonStaffSalesRepName => 'Casey 销售代表';
@@ -25606,22 +25219,19 @@ class LZh extends L {
   String get serverTycoonStaffSysadminSeniorName => 'Riley 高级系统管理员';
 
   @override
-  String get serverTycoonStaffSysadminSeniorDesc =>
-      '经验丰富的运维老手，几乎总能解决故障。可与 Jordan 叠加。';
+  String get serverTycoonStaffSysadminSeniorDesc => '经验丰富的运维老手，几乎总能解决故障。可与 Jordan 叠加。';
 
   @override
   String get serverTycoonStaffElectricianMasterName => 'Drew 首席电工';
 
   @override
-  String get serverTycoonStaffElectricianMasterDesc =>
-      '持证工业电工，再为你的电费节省 12%。可与 Sam 叠加。';
+  String get serverTycoonStaffElectricianMasterDesc => '持证工业电工，再为你的电费节省 12%。可与 Sam 叠加。';
 
   @override
   String get serverTycoonStaffSalesDirectorName => 'Morgan 销售总监';
 
   @override
-  String get serverTycoonStaffSalesDirectorDesc =>
-      '人脉广泛的总监，每天再带来一份报价，谈判也更强硬。可与 Casey 叠加。';
+  String get serverTycoonStaffSalesDirectorDesc => '人脉广泛的总监，每天再带来一份报价，谈判也更强硬。可与 Casey 叠加。';
 
   @override
   String get serverTycoonDriveGeneric500gbHdd => '通用 500GB 机械硬盘';
@@ -25642,12 +25252,10 @@ class LZh extends L {
   String get serverTycoonDriveKioxiaCm7Nvme => 'Kioxia CM7-R 15.36TB 企业级 NVMe';
 
   @override
-  String get serverTycoonDriveMicron9400Nvme =>
-      'Micron 9400 Pro 30.72TB 企业级 NVMe';
+  String get serverTycoonDriveMicron9400Nvme => 'Micron 9400 Pro 30.72TB 企业级 NVMe';
 
   @override
-  String get serverTycoonDriveSolidigmD5Nvme =>
-      'Solidigm D5-P5336 61.44TB 企业级 NVMe';
+  String get serverTycoonDriveSolidigmD5Nvme => 'Solidigm D5-P5336 61.44TB 企业级 NVMe';
 
   @override
   String get serverTycoonDriveGeneric128gbSsd => '通用 128GB SATA 固态硬盘';
@@ -25659,11 +25267,7 @@ class LZh extends L {
   String get serverTycoonGradePc => 'PC';
 
   @override
-  String serverTycoonBuildPartGradeMismatch(
-    String part,
-    String grade,
-    String rig,
-  ) {
+  String serverTycoonBuildPartGradeMismatch(String part, String grade, String rig) {
     return '$part 是$grade硬件，不适用于$rig主机';
   }
 
@@ -25678,21 +25282,12 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonBuildSocketMismatch(
-    String cpu,
-    String cpuSocket,
-    String board,
-    String boardSocket,
-  ) {
+  String serverTycoonBuildSocketMismatch(String cpu, String cpuSocket, String board, String boardSocket) {
     return '$cpu 使用 $cpuSocket 插槽，$board 需要 $boardSocket';
   }
 
   @override
-  String serverTycoonBuildRamSlotsExceeded(
-    String board,
-    int slots,
-    int sticks,
-  ) {
+  String serverTycoonBuildRamSlotsExceeded(String board, int slots, int sticks) {
     String _temp0 = intl.Intl.pluralLogic(
       slots,
       locale: localeName,
@@ -25707,12 +25302,7 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonBuildRamTypeMismatch(
-    String stick,
-    String stickType,
-    String board,
-    String boardType,
-  ) {
+  String serverTycoonBuildRamTypeMismatch(String stick, String stickType, String board, String boardType) {
     return '$stick 是 $stickType，$board 需要 $boardType';
   }
 
@@ -25722,11 +25312,7 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonBuildRamCapExceeded(
-    String board,
-    int maxGb,
-    int installedGb,
-  ) {
+  String serverTycoonBuildRamCapExceeded(String board, int maxGb, int installedGb) {
     return '$board 最多支持 ${maxGb}GB 内存，当前已安装 ${installedGb}GB';
   }
 
@@ -25751,11 +25337,7 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonBuildPowerExceeded(
-    int watts,
-    String psu,
-    int ratingWatts,
-  ) {
+  String serverTycoonBuildPowerExceeded(int watts, String psu, int ratingWatts) {
     return '预计最大功耗 ${watts}W 超过了 $psu 的 ${ratingWatts}W 额定功率';
   }
 
@@ -26157,11 +25739,7 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonServiceNodeStats(
-    String capacity,
-    String unit,
-    String income,
-  ) {
+  String serverTycoonServiceNodeStats(String capacity, String unit, String income) {
     return '$capacity $unit · $income';
   }
 
@@ -26187,13 +25765,7 @@ class LZh extends L {
   String get serverTycoonErrorGeneric => '错误';
 
   @override
-  String serverTycoonOfferSubtitle(
-    String capacity,
-    String unit,
-    int days,
-    String payout,
-    String bonus,
-  ) {
+  String serverTycoonOfferSubtitle(String capacity, String unit, int days, String payout, String bonus) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
@@ -26208,11 +25780,7 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonContractNeeds(
-    String capacity,
-    String unit,
-    String payout,
-  ) {
+  String serverTycoonContractNeeds(String capacity, String unit, String payout) {
     return '需要服务 $capacity $unit • $payout';
   }
 
@@ -26227,11 +25795,7 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonResearchProgress(
-    String accrued,
-    String needed,
-    String rate,
-  ) {
+  String serverTycoonResearchProgress(String accrued, String needed, String rate) {
     return '$accrued / $needed RP · $rate/天';
   }
 
@@ -26359,11 +25923,7 @@ class LZh extends L {
   String get serverTycoonNoGoalsToday => '今天没有目标。';
 
   @override
-  String serverTycoonGoalProgressReward(
-    String progress,
-    String target,
-    String rep,
-  ) {
+  String serverTycoonGoalProgressReward(String progress, String target, String rep) {
     return '$progress / $target · +$rep 声望';
   }
 
@@ -26520,13 +26080,7 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonReqRam(
-    String type,
-    int used,
-    int slots,
-    String maxGb,
-    String ecc,
-  ) {
+  String serverTycoonReqRam(String type, int used, int slots, String maxGb, String ecc) {
     return '支持 $type · 已用 $used/$slots 个插槽，最大 ${maxGb}GB$ecc';
   }
 
@@ -26581,8 +26135,7 @@ class LZh extends L {
   }
 
   @override
-  String get serverTycoonRepoOneProjectAtATime =>
-      '一次只能进行一个项目——建造研发实验室分支以获得更多队列位';
+  String get serverTycoonRepoOneProjectAtATime => '一次只能进行一个项目——建造研发实验室分支以获得更多队列位';
 
   @override
   String serverTycoonRepoResearchSlotsBusy(String slots) {
@@ -26752,20 +26305,12 @@ class LZh extends L {
   }
 
   @override
-  String serverTycoonRepoContractCompleted(
-    String company,
-    String bonus,
-    String rep,
-  ) {
+  String serverTycoonRepoContractCompleted(String company, String bonus, String rep) {
     return '$company合同已完成：+$bonus 奖金，+$rep 声望';
   }
 
   @override
-  String serverTycoonRepoContractFailed(
-    String company,
-    String capacity,
-    String rep,
-  ) {
+  String serverTycoonRepoContractFailed(String company, String capacity, String rep) {
     return '$company合同失败（需要 $capacity 的服务容量）：-$rep 声望';
   }
 
@@ -26778,8 +26323,7 @@ class LZh extends L {
   String get sftpHostStorageAccessTitle => '其他设备暂时看不到你的文件';
 
   @override
-  String get sftpHostStorageAccessBody =>
-      '在 luma 获得\"所有文件访问权限\"之前，Android 会隐藏其他应用创建的照片和文件。在此之前，另一台设备看到的这个文件夹是空的。';
+  String get sftpHostStorageAccessBody => '在 luma 获得\"所有文件访问权限\"之前，Android 会隐藏其他应用创建的照片和文件。在此之前，另一台设备看到的这个文件夹是空的。';
 
   @override
   String get sftpHostWaitingForSettings => '等待设置…';
@@ -26876,8 +26420,7 @@ class LZh extends L {
   String get sftpHostAccessReadWritePassword => '读写 · 仅需密码';
 
   @override
-  String get sftpHostPairingInstructions =>
-      '在另一台设备上打开此插件，点击“添加连接”，选择“另一台 luma 设备”，然后输入：';
+  String get sftpHostPairingInstructions => '在另一台设备上打开此插件，点击“添加连接”，选择“另一台 luma 设备”，然后输入：';
 
   @override
   String get sftpHostNoNetwork => '没有网络连接';
@@ -26965,8 +26508,7 @@ class LZh extends L {
   String get sftpHostEmptyClients => '目前没有人在读取此文件夹。在您点击“停止”或关闭 luma 之前，它会一直共享。';
 
   @override
-  String get sftpHostSecurityNote =>
-      '两台设备会根据配对密码协商出一个密钥，然后加密彼此之间的所有内容。luma 的服务器不参与其中，也永远看不到文件夹、密码或文件。只有您选择的文件夹可以被访问。只要 luma 处于打开状态，共享就会持续进行，完成后请点击“停止”。';
+  String get sftpHostSecurityNote => '两台设备会根据配对密码协商出一个密钥，然后加密彼此之间的所有内容。luma 的服务器不参与其中，也永远看不到文件夹、密码或文件。只有您选择的文件夹可以被访问。只要 luma 处于打开状态，共享就会持续进行，完成后请点击“停止”。';
 
   @override
   String get sftpHostNoAddress => '此设备没有地址。';
@@ -27195,12 +26737,10 @@ class LZh extends L {
   String get sftpThisDeviceCredentialsTitle => '本设备的凭据';
 
   @override
-  String get sftpThisDeviceCredentialsHelp =>
-      '在另一台设备上打开此插件，点击“添加连接”，选择“另一台 luma 设备”，然后输入以下信息。';
+  String get sftpThisDeviceCredentialsHelp => '在另一台设备上打开此插件，点击“添加连接”，选择“另一台 luma 设备”，然后输入以下信息。';
 
   @override
-  String get sftpThisDeviceUserNameNote =>
-      '用户名仅用于区分设备。luma 只通过密码配对——这不是 SSH 登录,本设备账户的任何信息都不会因此暴露。';
+  String get sftpThisDeviceUserNameNote => '用户名仅用于区分设备。luma 只通过密码配对——这不是 SSH 登录,本设备账户的任何信息都不会因此暴露。';
 
   @override
   String get sftpThisDeviceNewPassword => '新密码';
@@ -27209,8 +26749,7 @@ class LZh extends L {
   String get sftpThisDeviceStatusChooseTitle => '选择要共享的文件夹';
 
   @override
-  String get sftpThisDeviceStatusChooseBody =>
-      '选择文件夹之前无法访问任何内容。只共享该文件夹,不会共享其上级目录。';
+  String get sftpThisDeviceStatusChooseBody => '选择文件夹之前无法访问任何内容。只共享该文件夹,不会共享其上级目录。';
 
   @override
   String get sftpThisDeviceStatusOpeningTitle => '正在打开本设备…';
@@ -27273,8 +26812,7 @@ class LZh extends L {
   String get sftpThisDeviceEmptyClients => '尚无设备读取此文件夹。请在另一台设备连接期间保持此页面打开。';
 
   @override
-  String get sftpThisDeviceLifetimeNote =>
-      '本设备仅在此页面打开时可以访问。返回或将 luma 切换到后台,监听即会关闭,所有已连接的设备都会在传输中途断开。如果需要在做其他事情时保持传输,请改用“共享”标签页。两台设备会根据配对密码协商出密钥,并对彼此之间的所有内容加密;luma 的服务器不参与其中,也永远看不到文件夹、密码或文件。';
+  String get sftpThisDeviceLifetimeNote => '本设备仅在此页面打开时可以访问。返回或将 luma 切换到后台,监听即会关闭,所有已连接的设备都会在传输中途断开。如果需要在做其他事情时保持传输,请改用“共享”标签页。两台设备会根据配对密码协商出密钥,并对彼此之间的所有内容加密;luma 的服务器不参与其中,也永远看不到文件夹、密码或文件。';
 
   @override
   String get sftpHostKeyChangedTitle => '此服务器的密钥已更改';
@@ -27683,8 +27221,7 @@ class LZh extends L {
   String get sftpUpsellTitle => 'SFTP 包含在 Orbit 和 Nova 中';
 
   @override
-  String get sftpUpsellBody =>
-      '使用主机地址、用户名、密码和端口连接到你自己的服务器，同时浏览两侧并拖放文件。连接直接从本设备到你的服务器，不经过任何 luma 服务器。';
+  String get sftpUpsellBody => '使用主机地址、用户名、密码和端口连接到你自己的服务器，同时浏览两侧并拖放文件。连接直接从本设备到你的服务器，不经过任何 luma 服务器。';
 
   @override
   String sftpUpgradeTo(String plan) {
@@ -27811,8 +27348,7 @@ class LZh extends L {
   String get sftpNearbyTitle => '附近的设备';
 
   @override
-  String get sftpNearbyEmpty =>
-      '目前没有其他 luma 设备在共享。在另一台设备上打开此插件并进入“共享”，它就会出现在这里。';
+  String get sftpNearbyEmpty => '目前没有其他 luma 设备在共享。在另一台设备上打开此插件并进入“共享”，它就会出现在这里。';
 
   @override
   String sftpNearbyOtherVersion(String address) {
@@ -27865,8 +27401,7 @@ class LZh extends L {
   String get sftpSiteManagerSubtitle => '你打开文件的位置，仅保存在本设备上。';
 
   @override
-  String get sftpPrivacyNote =>
-      '文件直接从本设备传到另一端，不经过任何 luma 服务器；已保存的密码在本设备上加密保存，从不同步。';
+  String get sftpPrivacyNote => '文件直接从本设备传到另一端，不经过任何 luma 服务器；已保存的密码在本设备上加密保存，从不同步。';
 
   @override
   String get sftpPasswordSavedTooltip => '密码已保存，并在本设备上加密';
@@ -27902,12 +27437,10 @@ class LZh extends L {
   String get sftpTransportLumaDevice => '另一台 luma 设备';
 
   @override
-  String get sftpLumaDeviceHint =>
-      '你自己打开了 luma 的笔记本、电脑或手机。在那台设备上进入“共享”（或“本设备”），抄下地址、端口和配对密码。';
+  String get sftpLumaDeviceHint => '你自己打开了 luma 的笔记本、电脑或手机。在那台设备上进入“共享”（或“本设备”），抄下地址、端口和配对密码。';
 
   @override
-  String get sftpSshServerHint =>
-      '通过 SSH 登录的网站主机、NAS、树莓派或其他电脑。管理它的人会给你地址、用户名和密码。';
+  String get sftpSshServerHint => '通过 SSH 登录的网站主机、NAS、树莓派或其他电脑。管理它的人会给你地址、用户名和密码。';
 
   @override
   String get sftpSiteNameHintLuma => '我的笔记本';
@@ -28022,15 +27555,13 @@ class LZh extends L {
   String get sftpShareNothingYet => '尚未共享任何内容';
 
   @override
-  String get sftpShareEmptyHint =>
-      '从左侧拖入文件，或使用 +。这里的所有内容都会出现在你其他设备的同一文件夹中，直接通过你的网络发送，从不经过 luma 服务器。';
+  String get sftpShareEmptyHint => '从左侧拖入文件，或使用 +。这里的所有内容都会出现在你其他设备的同一文件夹中，直接通过你的网络发送，从不经过 luma 服务器。';
 
   @override
   String get sftpShareOpen => '打开';
 
   @override
-  String get sftpShareLookingForDevices =>
-      '正在本网络上查找你的其他设备。请在其中一台上打开 luma，并登录同一账户。';
+  String get sftpShareLookingForDevices => '正在本网络上查找你的其他设备。请在其中一台上打开 luma，并登录同一账户。';
 
   @override
   String get sftpShareSyncOff => '设备同步已关闭。请在“设置 → 同步与账户”中开启，以连接你的其他设备。';
@@ -28073,8 +27604,7 @@ class LZh extends L {
   String get sftpShareSignInFirstTitle => '请先在两台设备上登录';
 
   @override
-  String get sftpShareSignInFirstBody =>
-      '共享文件夹通过你自己的网络，在登录同一 luma 账户的设备之间直接传输文件。请在每台设备的“设置 → 同步与账户”中设置设备同步，然后再回到这里。';
+  String get sftpShareSignInFirstBody => '共享文件夹通过你自己的网络，在登录同一 luma 账户的设备之间直接传输文件。请在每台设备的“设置 → 同步与账户”中设置设备同步，然后再回到这里。';
 
   @override
   String get sftpShareOpenSettings => '打开设置';
@@ -28132,12 +27662,10 @@ class LZh extends L {
   }
 
   @override
-  String get sendToDevicesNoPeers =>
-      '此网络上暂时没有其他设备。你发送的内容会先放在共享文件夹中，一旦有设备出现就会发送过去。';
+  String get sendToDevicesNoPeers => '此网络上暂时没有其他设备。你发送的内容会先放在共享文件夹中，一旦有设备出现就会发送过去。';
 
   @override
-  String get sendToDevicesSyncOff =>
-      '设备同步已关闭。请在“设置”→“同步与账户”中打开，你的其他设备就能接收这些内容。';
+  String get sendToDevicesSyncOff => '设备同步已关闭。请在“设置”→“同步与账户”中打开，你的其他设备就能接收这些内容。';
 
   @override
   String get sendToDevicesHere => '在线';
@@ -28146,8 +27674,7 @@ class LZh extends L {
   String get sendToDevicesAway => '离线';
 
   @override
-  String get sendToDevicesUnavailable =>
-      '此设备上没有运行共享文件夹。它随 Orbit 和 Nova 提供，需要在此设备和你要发送到的设备上，于“设置”→“同步与账户”中开启设备同步。';
+  String get sendToDevicesUnavailable => '此设备上没有运行共享文件夹。它随 Orbit 和 Nova 提供，需要在此设备和你要发送到的设备上，于“设置”→“同步与账户”中开启设备同步。';
 
   @override
   String get bingoExportSaveTitle => '将 BINGO 卡片保存为 PDF';
@@ -28356,8 +27883,7 @@ class LZh extends L {
   String get cardGamesDealAgain => '再发一局';
 
   @override
-  String get cardGamesBlackjackHint =>
-      '在不超过 21 点的前提下比庄家更接近 21 点。A 可算作 1 或 11 点。';
+  String get cardGamesBlackjackHint => '在不超过 21 点的前提下比庄家更接近 21 点。A 可算作 1 或 11 点。';
 
   @override
   String get cardGamesHold => '保留';
@@ -28469,8 +27995,7 @@ class LZh extends L {
   String get smallGamesExportTitle => '导出宾果卡片';
 
   @override
-  String get smallGamesExportDescription =>
-      '生成一个可打印的 PDF，包含唯一的 5×5 卡片，每页以 2×2 排列四张。最后一页可以少于四张。每张卡片中央都是免费格。';
+  String get smallGamesExportDescription => '生成一个可打印的 PDF，包含唯一的 5×5 卡片，每页以 2×2 排列四张。最后一页可以少于四张。每张卡片中央都是免费格。';
 
   @override
   String get smallGamesNumberOfCards => '卡片数量';
@@ -28513,8 +28038,7 @@ class LZh extends L {
   }
 
   @override
-  String get smallGamesMinesHint =>
-      '点击揭开方格。长按、右键或使用插旗模式来标记地雷。第一次点击总是安全的；点击周围地雷已全部标记的数字会打开相邻方格。';
+  String get smallGamesMinesHint => '点击揭开方格。长按、右键或使用插旗模式来标记地雷。第一次点击总是安全的；点击周围地雷已全部标记的数字会打开相邻方格。';
 
   @override
   String get smallGamesMinesWon => '棋盘已清空，玩得好！';
@@ -28643,8 +28167,7 @@ class LZh extends L {
   String get smartHomeHubsFound => '已找到的网关';
 
   @override
-  String get smartHomeNoHubFound =>
-      '未找到网关。请检查 DIRIGERA 是否已开机，并确保此设备与其位于同一个家庭网络中。';
+  String get smartHomeNoHubFound => '未找到网关。请检查 DIRIGERA 是否已开机，并确保此设备与其位于同一个家庭网络中。';
 
   @override
   String get smartHomeFindMyHub => '查找我的网关';
@@ -28800,8 +28323,7 @@ class LZh extends L {
   String get smartHomeHubConnectionReadFailed => '无法从安全存储中读取已保存的网关连接。';
 
   @override
-  String get smartHomeDiscoverFailed =>
-      '无法在本地网络中搜索 DIRIGERA 网关。请检查本地网络权限后重试，或输入其 IP 地址。';
+  String get smartHomeDiscoverFailed => '无法在本地网络中搜索 DIRIGERA 网关。请检查本地网络权限后重试，或输入其 IP 地址。';
 
   @override
   String get smartHomePresetNeedsNameAndLamp => '请为预设命名并至少选择一盏灯。';
@@ -28839,8 +28361,7 @@ class LZh extends L {
   }
 
   @override
-  String get smartHomeHubNoResponse =>
-      'DIRIGERA 网关没有响应。请确保此设备和网关处于同一家庭网络，然后重新查找网关。访客 Wi-Fi 或 VPN 可能会阻止连接。';
+  String get smartHomeHubNoResponse => 'DIRIGERA 网关没有响应。请确保此设备和网关处于同一家庭网络，然后重新查找网关。访客 Wi-Fi 或 VPN 可能会阻止连接。';
 
   @override
   String get smartHomeHubUnreachable => '无法连接 DIRIGERA 网关。请检查其连接后重试。';
@@ -28894,15 +28415,13 @@ class LZh extends L {
   }
 
   @override
-  String get steamCs2SignInExplain =>
-      'Steam 会在公开库存中隐藏你最近 7 天内获得的物品。登录 Steam 即可立即包含这些物品。你是在 Steam 自己的页面上登录：luma 永远看不到你的密码，登录状态只保存在本设备上。';
+  String get steamCs2SignInExplain => 'Steam 会在公开库存中隐藏你最近 7 天内获得的物品。登录 Steam 即可立即包含这些物品。你是在 Steam 自己的页面上登录：luma 永远看不到你的密码，登录状态只保存在本设备上。';
 
   @override
   String get steamCs2SignInButton => '登录 Steam';
 
   @override
-  String get steamCs2PurchaseHistoryExplain =>
-      '登录 Steam 即可为库存中匹配的物品导入社区市场购买价格（含购买手续费），查看盈亏。其他货币按当前汇率换算为美元。你手动输入的成本保持不变。礼物、交易和开箱的成本需要手动设置。';
+  String get steamCs2PurchaseHistoryExplain => '登录 Steam 即可为库存中匹配的物品导入社区市场购买价格（含购买手续费），查看盈亏。其他货币按当前汇率换算为美元。你手动输入的成本保持不变。礼物、交易和开箱的成本需要手动设置。';
 
   @override
   String get steamCs2PurchaseHistoryLoading => '正在导入 Steam 购买价格…';
@@ -28919,12 +28438,10 @@ class LZh extends L {
   String get steamCs2SessionActive => '已登录 Steam。已包含交易保护中的物品。';
 
   @override
-  String get steamCs2SessionExpired =>
-      '你的 Steam 登录已失效，因此只读取了公开库存。重新登录即可包含交易保护中的物品。';
+  String get steamCs2SessionExpired => '你的 Steam 登录已失效，因此只读取了公开库存。重新登录即可包含交易保护中的物品。';
 
   @override
-  String get steamCs2SessionOtherAccount =>
-      '你登录的 Steam 账户与此个人资料不同，因此无法读取交易保护中的物品。';
+  String get steamCs2SessionOtherAccount => '你登录的 Steam 账户与此个人资料不同，因此无法读取交易保护中的物品。';
 
   @override
   String get steamCs2SessionFailed => 'luma 这次无法通过你的 Steam 登录读取，因此使用了公开库存。';
@@ -28933,8 +28450,7 @@ class LZh extends L {
   String get steamCs2SignedOut => '已退出 Steam。';
 
   @override
-  String get steamCs2SignInWindowNote =>
-      '请在下方 Steam 自己的页面上登录。luma 永远看不到你的密码；登录状态只保存在本设备上，仅用于读取你的 CS2 库存。';
+  String get steamCs2SignInWindowNote => '请在下方 Steam 自己的页面上登录。luma 永远看不到你的密码；登录状态只保存在本设备上，仅用于读取你的 CS2 库存。';
 
   @override
   String steamCs2OfflineSyncFailed(String error) {
@@ -28955,8 +28471,7 @@ class LZh extends L {
   String get steamApiEnterIdOrUrl => '请输入你的 Steam ID 或个人资料链接。';
 
   @override
-  String get steamApiNotSteamIdOrUrl =>
-      '这看起来不是 Steam ID 或个人资料链接。请使用 17 位数字 ID，或你个人资料的完整链接。';
+  String get steamApiNotSteamIdOrUrl => '这看起来不是 Steam ID 或个人资料链接。请使用 17 位数字 ID，或你个人资料的完整链接。';
 
   @override
   String steamApiUnknownProfile(String vanity) {
@@ -28964,49 +28479,56 @@ class LZh extends L {
   }
 
   @override
-  String get steamApiNoGames =>
-      'Steam 没有返回任何游戏。请打开 Steam 隐私设置，将“游戏详情”设为公开，然后重试。';
+  String get steamApiNoGames => 'Steam 没有返回任何游戏。请打开 Steam 隐私设置，将“游戏详情”设为公开，然后重试。';
 
   @override
-  String get steamApiRejectedKey =>
-      'Steam 拒绝了该 API 密钥。请在“连接”中检查，或在 steamcommunity.com/dev/apikey 生成新密钥。';
+  String get steamApiRejectedKey => 'Steam 拒绝了该 API 密钥。请在“连接”中检查，或在 steamcommunity.com/dev/apikey 生成新密钥。';
 
   @override
   String get steamApiRateLimited => 'Steam 正在限制此设备的请求。请等待几分钟后重试。';
 
   @override
   String steamApiUnreachable(String task) {
-    String _temp0 = intl.Intl.selectLogic(task, {
-      'resolveProfile': '查找该个人资料名称',
-      'readLibrary': '读取你的游戏库',
-      'readStorePage': '读取该商店页面',
-      'searchStore': '搜索商店',
-      'other': '完成该操作',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      task,
+      {
+        'resolveProfile': '查找该个人资料名称',
+        'readLibrary': '读取你的游戏库',
+        'readStorePage': '读取该商店页面',
+        'searchStore': '搜索商店',
+        'other': '完成该操作',
+      },
+    );
     return '无法连接 Steam 以$_temp0。请检查网络连接后重试。';
   }
 
   @override
   String steamApiHttpError(String task, int status) {
-    String _temp0 = intl.Intl.selectLogic(task, {
-      'resolveProfile': '查找该个人资料名称',
-      'readLibrary': '读取你的游戏库',
-      'readStorePage': '读取该商店页面',
-      'searchStore': '搜索商店',
-      'other': '完成该操作',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      task,
+      {
+        'resolveProfile': '查找该个人资料名称',
+        'readLibrary': '读取你的游戏库',
+        'readStorePage': '读取该商店页面',
+        'searchStore': '搜索商店',
+        'other': '完成该操作',
+      },
+    );
     return 'Steam 无法$_temp0（HTTP $status）。';
   }
 
   @override
   String steamApiUnreadable(String task) {
-    String _temp0 = intl.Intl.selectLogic(task, {
-      'resolveProfile': '查找该个人资料名称',
-      'readLibrary': '读取你的游戏库',
-      'readStorePage': '读取该商店页面',
-      'searchStore': '搜索商店',
-      'other': '完成该操作',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      task,
+      {
+        'resolveProfile': '查找该个人资料名称',
+        'readLibrary': '读取你的游戏库',
+        'readStorePage': '读取该商店页面',
+        'searchStore': '搜索商店',
+        'other': '完成该操作',
+      },
+    );
     return 'Steam 返回了无法读取的响应（$_temp0）。';
   }
 
@@ -29024,23 +28546,29 @@ class LZh extends L {
 
   @override
   String itadApiUnreachable(String task) {
-    String _temp0 = intl.Intl.selectLogic(task, {
-      'lookupGame': '查找该游戏',
-      'priceHistory': '读取该价格历史',
-      'readGame': '读取该游戏',
-      'other': '完成该操作',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      task,
+      {
+        'lookupGame': '查找该游戏',
+        'priceHistory': '读取该价格历史',
+        'readGame': '读取该游戏',
+        'other': '完成该操作',
+      },
+    );
     return '无法连接 luma 服务器以$_temp0。请检查网络连接后重试。';
   }
 
   @override
   String itadApiHttpError(String task, int status) {
-    String _temp0 = intl.Intl.selectLogic(task, {
-      'lookupGame': '查找该游戏',
-      'priceHistory': '读取该价格历史',
-      'readGame': '读取该游戏',
-      'other': '完成该操作',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      task,
+      {
+        'lookupGame': '查找该游戏',
+        'priceHistory': '读取该价格历史',
+        'readGame': '读取该游戏',
+        'other': '完成该操作',
+      },
+    );
     return '无法$_temp0（HTTP $status）。';
   }
 
@@ -29107,8 +28635,7 @@ class LZh extends L {
   String get cs2CalcGameFee => 'CS2 手续费（10%）';
 
   @override
-  String get cs2CalcDisclaimer =>
-      '仅为估算。两项手续费分别计算并向下取整到分，每项最低 1 分。Steam 对其他货币的处理方式可能不同。';
+  String get cs2CalcDisclaimer => '仅为估算。两项手续费分别计算并向下取整到分，每项最低 1 分。Steam 对其他货币的处理方式可能不同。';
 
   @override
   String get cs2MarketOfflineTitle => '离线时继续保存';
@@ -29261,11 +28788,7 @@ class LZh extends L {
   }
 
   @override
-  String cs2MarketTileLabelCasePinned(
-    String name,
-    String rarity,
-    String caseName,
-  ) {
+  String cs2MarketTileLabelCasePinned(String name, String rarity, String caseName) {
     return '$name，$rarity。来自 $caseName。已置顶';
   }
 
@@ -29464,8 +28987,7 @@ class LZh extends L {
   String get cs2ChartNoHistory => '暂无历史';
 
   @override
-  String get cs2ChartNoHistoryHint =>
-      'Steam 市场本身不提供历史价格——追踪此商品后，luma 会从此刻开始记录。';
+  String get cs2ChartNoHistoryHint => 'Steam 市场本身不提供历史价格——追踪此商品后，luma 会从此刻开始记录。';
 
   @override
   String get cs2ChartNoReadingsInRange => '此范围内没有读数';
@@ -29518,15 +29040,13 @@ class LZh extends L {
   String get cs2StartPriceStartingPrice => '起始价格';
 
   @override
-  String get cs2StartPriceStartingPriceHelper =>
-      '您的购入价，或用于计算盈亏的价格，不从 Steam 获取。';
+  String get cs2StartPriceStartingPriceHelper => '您的购入价，或用于计算盈亏的价格，不从 Steam 获取。';
 
   @override
   String get cs2TrackedEmptyTitle => '尚未追踪任何物品';
 
   @override
-  String get cs2TrackedEmptySubtitle =>
-      '在“浏览”中追踪一件物品即可开始监控其价格，它会显示在这里与其他追踪项目一起。';
+  String get cs2TrackedEmptySubtitle => '在“浏览”中追踪一件物品即可开始监控其价格，它会显示在这里与其他追踪项目一起。';
 
   @override
   String cs2TrackedNoMatchTitle(String query) {
@@ -29631,8 +29151,7 @@ class LZh extends L {
   String get steamAccountIdLabel => 'Steam ID 或个人资料链接';
 
   @override
-  String get steamAccountIdHelper =>
-      '您的 17 位数字 ID，或类似 steamcommunity.com/id/yourname 的链接。';
+  String get steamAccountIdHelper => '您的 17 位数字 ID，或类似 steamcommunity.com/id/yourname 的链接。';
 
   @override
   String get steamAccountErrorNoKey => '请粘贴您的 Steam Web API 密钥。';
@@ -29647,15 +29166,13 @@ class LZh extends L {
   String get steamAccountDisconnect => '断开连接';
 
   @override
-  String get steamAccountEncryptedNote =>
-      '您的密钥以加密形式保存在此设备上，仅发送给 Steam，绝不会发送到 luma 服务器。';
+  String get steamAccountEncryptedNote => '您的密钥以加密形式保存在此设备上，仅发送给 Steam，绝不会发送到 luma 服务器。';
 
   @override
   String get steamAccountPrivacyNote => '只有在隐私设置中将“游戏详情”设为公开，Steam 才会返回您的游戏库。';
 
   @override
-  String get steamAccountHistoryNote =>
-      '价格历史同样需要登录 luma 账户——它通过服务器获取，因此无需单独的密钥。';
+  String get steamAccountHistoryNote => '价格历史同样需要登录 luma 账户——它通过服务器获取，因此无需单独的密钥。';
 
   @override
   String get steamDetailNoLongerInLibraryTitle => '该游戏已不在您的游戏库中';
@@ -29769,8 +29286,7 @@ class LZh extends L {
   }
 
   @override
-  String get steamDetailStopTrackingOwned =>
-      '这将把它从您追踪的游戏中移除，并删除本设备上的价格历史。它仍在您的 Steam 游戏库中，因此之后刷新游戏库时会重新添加。';
+  String get steamDetailStopTrackingOwned => '这将把它从您追踪的游戏中移除，并删除本设备上的价格历史。它仍在您的 Steam 游戏库中，因此之后刷新游戏库时会重新添加。';
 
   @override
   String get steamDetailStopTrackingUnowned => '这将把它从您追踪的游戏中移除，并删除本设备上的价格历史。';
@@ -29845,8 +29361,7 @@ class LZh extends L {
   String get steamChartSignInTitle => '登录以查看价格历史';
 
   @override
-  String get steamChartSignInBody =>
-      'Steam 只公布游戏的当前价格。登录的 luma 账户可读取其往年价格，无需查找或粘贴额外密钥。';
+  String get steamChartSignInBody => 'Steam 只公布游戏的当前价格。登录的 luma 账户可读取其往年价格，无需查找或粘贴额外密钥。';
 
   @override
   String steamChartNoHistoryOver(String range) {
@@ -29892,8 +29407,7 @@ class LZh extends L {
   String get steamTrackerTitle => '价格追踪';
 
   @override
-  String get steamTrackerSubtitleDisconnected =>
-      '正在追踪价格——连接 Steam 账户即可一次性添加您的游戏库。';
+  String get steamTrackerSubtitleDisconnected => '正在追踪价格——连接 Steam 账户即可一次性添加您的游戏库。';
 
   @override
   String get steamTrackerSubtitleNoSync => '已连接。刷新游戏库以导入。';
@@ -29966,8 +29480,7 @@ class LZh extends L {
   String get subwayBuilderNotOnLinuxTitle => '在 Linux 上不可用';
 
   @override
-  String get subwayBuilderNotOnLinuxSubtitle =>
-      'Subway Builder 需要内嵌的 WebView，而此平台暂不支持。';
+  String get subwayBuilderNotOnLinuxSubtitle => 'Subway Builder 需要内嵌的 WebView，而此平台暂不支持。';
 
   @override
   String get textLibraryClassroomSignIn => '请登录已获批准的 luma 账户以使用教室。';
@@ -30110,12 +29623,10 @@ class LZh extends L {
   }
 
   @override
-  String get transportTrackerAddKeyToSeeShips =>
-      '添加免费的 AISStream.io API 密钥即可查看实时船只。';
+  String get transportTrackerAddKeyToSeeShips => '添加免费的 AISStream.io API 密钥即可查看实时船只。';
 
   @override
-  String get transportTrackerConnectedWaiting =>
-      '已连接，正在等待位置报告。繁忙航道几秒内即可显示；远洋可能需要更长时间。';
+  String get transportTrackerConnectedWaiting => '已连接，正在等待位置报告。繁忙航道几秒内即可显示；远洋可能需要更长时间。';
 
   @override
   String transportTrackerNoVesselsYet(String label) {
@@ -30123,8 +29634,7 @@ class LZh extends L {
   }
 
   @override
-  String get transportTrackerNoAisYet =>
-      '尚未收到 AIS 消息。如果一直为零，可能是密钥被拒绝，或此区域没有报告流量。';
+  String get transportTrackerNoAisYet => '尚未收到 AIS 消息。如果一直为零，可能是密钥被拒绝，或此区域没有报告流量。';
 
   @override
   String transportTrackerAisMessagesCount(int count) {
@@ -30205,8 +29715,7 @@ class LZh extends L {
   String get transportTrackerLastUpdate => '最后更新';
 
   @override
-  String get transportTrackerInterpolatedNote =>
-      '根据时刻表估算——列车不会在开放数据中广播其位置，因此这是站点之间的插值结果。';
+  String get transportTrackerInterpolatedNote => '根据时刻表估算——列车不会在开放数据中广播其位置，因此这是站点之间的插值结果。';
 
   @override
   String get transportTrackerDownloadingStops => '正在下载站点名称（约 1.4 MB，仅一次）…';
@@ -30265,15 +29774,13 @@ class LZh extends L {
   String get transportTrackerShips => '船舶';
 
   @override
-  String get transportTrackerShipsSubtitle =>
-      '全球实时 AIS 船舶位置。需要你自己的免费 AISStream.io 密钥。';
+  String get transportTrackerShipsSubtitle => '全球实时 AIS 船舶位置。需要你自己的免费 AISStream.io 密钥。';
 
   @override
   String get transportTrackerTransitTitle => '公共交通 — 荷兰';
 
   @override
-  String get transportTrackerTransitSubtitle =>
-      '来自荷兰开放数据源的实时火车、地铁、有轨电车、公交车和渡轮。无需密钥。';
+  String get transportTrackerTransitSubtitle => '来自荷兰开放数据源的实时火车、地铁、有轨电车、公交车和渡轮。无需密钥。';
 
   @override
   String get transportTrackerModes => '方式';
@@ -30282,8 +29789,7 @@ class LZh extends L {
   String get transportTrackerKeyDialogTitle => 'AISStream.io API 密钥';
 
   @override
-  String get transportTrackerGetKeyHint =>
-      '在 aisstream.io 获取免费密钥：登录后从控制台复制你的 API 密钥。';
+  String get transportTrackerGetKeyHint => '在 aisstream.io 获取免费密钥：登录后从控制台复制你的 API 密钥。';
 
   @override
   String get transportTrackerKeyHintReplace => '输入新密钥以替换';
@@ -30298,8 +29804,7 @@ class LZh extends L {
   String get transportTrackerHideKey => '隐藏密钥';
 
   @override
-  String get transportTrackerKeyPrivacyNote =>
-      '仅保存在此设备上并加密存储。追踪时直接发送至 aisstream.io，绝不会发送到任何 luma 服务器。';
+  String get transportTrackerKeyPrivacyNote => '仅保存在此设备上并加密存储。追踪时直接发送至 aisstream.io，绝不会发送到任何 luma 服务器。';
 
   @override
   String get vesselCategoryCargo => '货船';
@@ -30379,8 +29884,7 @@ class LZh extends L {
   String get usageWindowsOnlyTitle => '仅限 Windows';
 
   @override
-  String get usageWindowsOnlySubtitle =>
-      '用量统计会读取前台窗口，这只能在 luma 的 Windows 桌面版中完成。';
+  String get usageWindowsOnlySubtitle => '用量统计会读取前台窗口，这只能在 luma 的 Windows 桌面版中完成。';
 
   @override
   String get usageStatusPaused => '已暂停';
@@ -30624,8 +30128,7 @@ class LZh extends L {
   String get whiteboardEmptyTitle => '还没有画板';
 
   @override
-  String get whiteboardEmptySubtitle =>
-      '在上方为它命名，然后开始绘制。可使用画笔、形状、箭头和便签，整个画板会随时自动保存。';
+  String get whiteboardEmptySubtitle => '在上方为它命名，然后开始绘制。可使用画笔、形状、箭头和便签，整个画板会随时自动保存。';
 
   @override
   String get whiteboardRenameTooltip => '重命名画板';
@@ -30747,8 +30250,7 @@ class LZh extends L {
   String get worthCounterNoProducts => '还没有商品';
 
   @override
-  String get worthCounterEmptySubtitle =>
-      '添加一个商品并填写单件价值，然后用 + 和 - 计数。总价值显示在底部。';
+  String get worthCounterEmptySubtitle => '添加一个商品并填写单件价值，然后用 + 和 - 计数。总价值显示在底部。';
 
   @override
   String get worthCounterDeleteProductTitle => '删除商品？';
@@ -30957,8 +30459,7 @@ class LZh extends L {
   String get financeImportUseDecisionModel => '使用决策模型';
 
   @override
-  String get financeImportDecisionModelPrivacy =>
-      '通过零数据保留端点将交易备注、收支方向和资金罐名称发送给 OpenRouter。';
+  String get financeImportDecisionModelPrivacy => '通过零数据保留端点将交易备注、收支方向和资金罐名称发送给 OpenRouter。';
 
   @override
   String get financeImportDecisionModelUnavailable => '决策模型未能处理完毕。请检查剩余交易。';
@@ -31262,12 +30763,7 @@ class LZh extends L {
   }
 
   @override
-  String financeDebtsPayoffOutlook(
-    String verb,
-    String date,
-    int count,
-    String interest,
-  ) {
+  String financeDebtsPayoffOutlook(String verb, String date, int count, String interest) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -31388,8 +30884,7 @@ class LZh extends L {
   String get financeDebtsEnterBalance => '请以金额形式输入余额。';
 
   @override
-  String get financeDebtsAdjustExplainer =>
-      '请输入最新对账单上的余额。差额会作为调整项（利息、费用）记录，不会改动你的交易。';
+  String get financeDebtsAdjustExplainer => '请输入最新对账单上的余额。差额会作为调整项（利息、费用）记录，不会改动你的交易。';
 
   @override
   String get financeDebtsCurrentBalance => '当前余额';
@@ -31412,11 +30907,7 @@ class LZh extends L {
   String get financePlanningNoBudgets => '还没有预算';
 
   @override
-  String financePlanningSpentOfBudget(
-    String spent,
-    String budget,
-    String month,
-  ) {
+  String financePlanningSpentOfBudget(String spent, String budget, String month) {
     return '$spent / $budget · $month';
   }
 
@@ -31462,11 +30953,7 @@ class LZh extends L {
   String get financeForecast90Days => '90天';
 
   @override
-  String financeForecastBelowZero(
-    String date,
-    String lowest,
-    String lowestDate,
-  ) {
+  String financeForecastBelowZero(String date, String lowest, String lowestDate) {
     return '将于 $date 跌破 €0 — 最低 $lowest（$lowestDate）。';
   }
 
@@ -31790,11 +31277,7 @@ class LZh extends L {
   }
 
   @override
-  String financeRecurringRowBillSubtitle(
-    String cadence,
-    int days,
-    String date,
-  ) {
+  String financeRecurringRowBillSubtitle(String cadence, int days, String date) {
     return '$cadence · 账单，提前 $days 天提醒 · 下次 $date';
   }
 
@@ -31912,12 +31395,7 @@ class LZh extends L {
   String get financeSubsCadenceMonthly => '每月';
 
   @override
-  String financeSubsRowDetail(
-    String cadence,
-    String amount,
-    String count,
-    String date,
-  ) {
+  String financeSubsRowDetail(String cadence, String amount, String count, String date) {
     return '$cadence · $amount · 出现 $count 次 · 最近 $date';
   }
 
@@ -32106,8 +31584,7 @@ class LZh extends L {
   String get financeReconInvalidBalances => '请以欧元输入有效的期初和期末余额。';
 
   @override
-  String get financeReconIntro =>
-      '请输入开始日期前一刻的期初余额，以及结束日期结束时的期末余额。Luma 会计入所有钱袋的收入和支出；钱袋之间的分配不会改变这一余额。';
+  String get financeReconIntro => '请输入开始日期前一刻的期初余额，以及结束日期结束时的期末余额。Luma 会计入所有钱袋的收入和支出；钱袋之间的分配不会改变这一余额。';
 
   @override
   String get financeReconStartDate => '开始日期';
@@ -32131,8 +31608,7 @@ class LZh extends L {
   String get financeReconClearEntries => '清除对账单明细';
 
   @override
-  String get financeReconOptionalHelp =>
-      '可选：读取导出的交易文件以查找明细。请在上方输入对账单余额；加载文件不会添加任何内容。';
+  String get financeReconOptionalHelp => '可选：读取导出的交易文件以查找明细。请在上方输入对账单余额；加载文件不会添加任何内容。';
 
   @override
   String financeReconEntriesLoaded(int count) {
@@ -32177,8 +31653,7 @@ class LZh extends L {
   }
 
   @override
-  String get financeReconCheckHint =>
-      '请检查期初余额、日期和已包含的明细。如果您记录了多个银行账户，请在下方排除属于其他账户的资金变动。建议并不代表某条明细有误。';
+  String get financeReconCheckHint => '请检查期初余额、日期和已包含的明细。如果您记录了多个银行账户，请在下方排除属于其他账户的资金变动。建议并不代表某条明细有误。';
 
   @override
   String financeReconClosingFromFile(String amount) {
@@ -32186,8 +31661,7 @@ class LZh extends L {
   }
 
   @override
-  String get financeReconFileDoesNotReach =>
-      '文件明细与期初余额无法得出对账单期末余额。请检查导出文件是否涵盖整个期间。';
+  String get financeReconFileDoesNotReach => '文件明细与期初余额无法得出对账单期末余额。请检查导出文件是否涵盖整个期间。';
 
   @override
   String financeReconOutsidePeriod(int count) {
@@ -32846,8 +32320,7 @@ class LZh extends L {
   String get devicesSetupTitle => '在设备之间直接同步';
 
   @override
-  String get devicesSetupBody =>
-      '无需服务器——只需在你的设备之间共享一个邮箱和密码，仅用于在 Wi-Fi 中互相识别。已有 luma 云账户？请在上方登录，这项功能会自动开启。';
+  String get devicesSetupBody => '无需服务器——只需在你的设备之间共享一个邮箱和密码，仅用于在 Wi-Fi 中互相识别。已有 luma 云账户？请在上方登录，这项功能会自动开启。';
 
   @override
   String get devicesErrorInvalidEmail => '请输入有效的邮箱地址。';
@@ -32859,12 +32332,10 @@ class LZh extends L {
   String get devicesEnableTitle => '启用设备同步';
 
   @override
-  String get devicesEnableBody =>
-      '在每台要配对的设备上输入相同的邮箱和密码——它们永远不会离开这台设备，也不会接触服务器。它们只用来证明你的设备属于同一个人。';
+  String get devicesEnableBody => '在每台要配对的设备上输入相同的邮箱和密码——它们永远不会离开这台设备，也不会接触服务器。它们只用来证明你的设备属于同一个人。';
 
   @override
-  String get devicesPasswordWarning =>
-      '如果在配对第二台设备时输错密码，它就不会被识别为同一个账户——没有服务器可以用来核对或重置。';
+  String get devicesPasswordWarning => '如果在配对第二台设备时输错密码，它就不会被识别为同一个账户——没有服务器可以用来核对或重置。';
 
   @override
   String devicesLocalOnly(String email) {
@@ -32933,8 +32404,7 @@ class LZh extends L {
   String get devicesHotspotTitle => '没有共享 Wi-Fi？请使用热点';
 
   @override
-  String get devicesHotspotBody =>
-      '发现功能只能找到同一网络中的设备。如果你的手机使用移动数据而非 Wi-Fi，就没有可以互相找到的局域网——请改为开启手机自带的热点，并让另一台设备连接它。两台设备都连上同一网络后，这里的一切都会完全相同地运行。';
+  String get devicesHotspotBody => '发现功能只能找到同一网络中的设备。如果你的手机使用移动数据而非 Wi-Fi，就没有可以互相找到的局域网——请改为开启手机自带的热点，并让另一台设备连接它。两台设备都连上同一网络后，这里的一切都会完全相同地运行。';
 
   @override
   String get devicesHotspotStep1 => '在手机上：设置 → 网络和互联网 → 热点和网络共享 → 开启 Wi-Fi 热点。';
@@ -32955,8 +32425,7 @@ class LZh extends L {
   String get devicesTurnOffTitle => '关闭设备同步？';
 
   @override
-  String get devicesTurnOffBody =>
-      '这会断开所有已配对的设备，并忘记本设备的同步身份。你随时可以用相同的邮箱和密码重新设置。';
+  String get devicesTurnOffBody => '这会断开所有已配对的设备，并忘记本设备的同步身份。你随时可以用相同的邮箱和密码重新设置。';
 
   @override
   String get devicesErrorHostPort => '请输入主机地址和有效端口（1–65535）。';
@@ -32965,8 +32434,7 @@ class LZh extends L {
   String get devicesConnectManualTitle => '手动连接';
 
   @override
-  String get devicesManualBody =>
-      '当发现功能无法看到另一台设备时使用，例如防火墙阻止了 mDNS。请输入对方“设备”界面中显示的地址。';
+  String get devicesManualBody => '当发现功能无法看到另一台设备时使用，例如防火墙阻止了 mDNS。请输入对方“设备”界面中显示的地址。';
 
   @override
   String get devicesHost => '主机';
@@ -33002,8 +32470,7 @@ class LZh extends L {
   String get settingsHomeScreenTitle => '你的主屏幕';
 
   @override
-  String get settingsHomeScreenSub =>
-      '排列和调整方块大小，固定你常用的内容，并选择要显示的内容。布局会在相同设备格式内同步。';
+  String get settingsHomeScreenSub => '排列和调整方块大小，固定你常用的内容，并选择要显示的内容。布局会在相同设备格式内同步。';
 
   @override
   String get settingsHomeScreenEdit => '编辑主屏幕';
@@ -33012,8 +32479,7 @@ class LZh extends L {
   String get syncSettingsHeadline => '在每台设备上保留你的内容';
 
   @override
-  String get syncSettingsSignedOutBody =>
-      '设置账户后，可在设备之间同步功能，支持 Google、GitHub 或邮箱加密码登录。所有内容在离开本设备前都会加密；只有在你为每项功能开启后才会同步。你也可以完全不使用服务器，通过自己的网络配对设备。';
+  String get syncSettingsSignedOutBody => '设置账户后，可在设备之间同步功能，支持 Google、GitHub 或邮箱加密码登录。所有内容在离开本设备前都会加密；只有在你为每项功能开启后才会同步。你也可以完全不使用服务器，通过自己的网络配对设备。';
 
   @override
   String get syncSettingsSessionExpired => '你的云端会话已过期，请重新登录。';
@@ -33077,8 +32543,7 @@ class LZh extends L {
   String get syncSettingsWhatSyncs => '从本设备同步的内容';
 
   @override
-  String get syncSettingsWhatSyncsBody =>
-      '默认全部关闭。只有你在这里开启的内容才会离开本设备，并在上传前用你的密码加密。首次开启已有同步数据的功能时，服务器上的副本会替换本设备上的副本。';
+  String get syncSettingsWhatSyncsBody => '默认全部关闭。只有你在这里开启的内容才会离开本设备，并在上传前用你的密码加密。首次开启已有同步数据的功能时，服务器上的副本会替换本设备上的副本。';
 
   @override
   String get syncSettingsAutomaticTooltip => '偏好设置、助手记忆和匹配设备的主页布局始终同步，无法关闭。';
@@ -33210,8 +32675,7 @@ class LZh extends L {
   String get syncSettingsConfirmNewPassword => '确认新密码';
 
   @override
-  String get syncSettingsPasswordReencryptNote =>
-      '所有已同步的数据都将用新密码重新加密。其他设备会要求你重新登录。';
+  String get syncSettingsPasswordReencryptNote => '所有已同步的数据都将用新密码重新加密。其他设备会要求你重新登录。';
 
   @override
   String get syncSettingsPasswordTooShort => '请至少使用 10 个字符。';
@@ -33232,15 +32696,13 @@ class LZh extends L {
   String get syncSettingsDeleteAccount => '删除账户…';
 
   @override
-  String get syncSettingsDataSyncsDirectly =>
-      '这些数据直接与已配对的设备同步。请见下方的“设备”来连接或关闭设备。';
+  String get syncSettingsDataSyncsDirectly => '这些数据直接与已配对的设备同步。请见下方的“设备”来连接或关闭设备。';
 
   @override
   String get syncSettingsRecoveryKeySetUp => '已设置恢复密钥 — 即使忘记密码，也不会丢失已同步的数据。';
 
   @override
-  String get syncSettingsRecoveryKeyMissing =>
-      '没有恢复密钥。如果忘记密码，重置密码会清除服务器上你已同步的数据。';
+  String get syncSettingsRecoveryKeyMissing => '没有恢复密钥。如果忘记密码，重置密码会清除服务器上你已同步的数据。';
 
   @override
   String get syncSettingsManage => '管理…';
@@ -33252,8 +32714,7 @@ class LZh extends L {
   String get syncSettingsRecoveryKeyCopied => '恢复密钥已复制。';
 
   @override
-  String get syncSettingsRecoveryKeyWriteDown =>
-      '请把它记下来，或保存在密码管理器中。luma 不会保存副本，也无法再次显示。';
+  String get syncSettingsRecoveryKeyWriteDown => '请把它记下来，或保存在密码管理器中。luma 不会保存副本，也无法再次显示。';
 
   @override
   String get syncSettingsRecoveryKeyFooter => '如果忘记密码，请在重置页面输入此密钥，你已同步的数据将会保留。';
@@ -33268,12 +32729,10 @@ class LZh extends L {
   String get syncSettingsYourRecoveryKey => '你的恢复密钥';
 
   @override
-  String get syncSettingsRecoveryHasKeyBody =>
-      '此账户已有恢复密钥。如果你丢失了它，请重新生成一个 — 一旦生成，旧密钥会立即失效。';
+  String get syncSettingsRecoveryHasKeyBody => '此账户已有恢复密钥。如果你丢失了它，请重新生成一个 — 一旦生成，旧密钥会立即失效。';
 
   @override
-  String get syncSettingsRecoveryNoKeyBody =>
-      '你的同步数据使用由密码派生的密钥加密，因此任何人（包括服务器）都无法读取。这也意味着，忘记密码通常会清除这些数据。\n\n恢复密钥是另一种进入账户的方式。请妥善保存，这样重置密码时所有已同步的数据都会保留。';
+  String get syncSettingsRecoveryNoKeyBody => '你的同步数据使用由密码派生的密钥加密，因此任何人（包括服务器）都无法读取。这也意味着，忘记密码通常会清除这些数据。\n\n恢复密钥是另一种进入账户的方式。请妥善保存，这样重置密码时所有已同步的数据都会保留。';
 
   @override
   String get syncSettingsMakeNewKey => '生成新密钥';
@@ -33332,12 +32791,10 @@ class LZh extends L {
   String get syncSettingsAskDeleteTitle => '申请删除我的数据';
 
   @override
-  String get syncSettingsDeletionPendingBody =>
-      '你已有一条等待处理的申请。如果想发送另一条，请先在“同步与账户”面板中撤回它。';
+  String get syncSettingsDeletionPendingBody => '你已有一条等待处理的申请。如果想发送另一条，请先在“同步与账户”面板中撤回它。';
 
   @override
-  String get syncSettingsDeletionRequestBody =>
-      '这将向服务器管理员发送申请，要求删除你的账户以及服务器上保存的所有同步快照。在管理员接受之前不会删除任何内容，你设备上的数据也不会受到影响。';
+  String get syncSettingsDeletionRequestBody => '这将向服务器管理员发送申请，要求删除你的账户以及服务器上保存的所有同步快照。在管理员接受之前不会删除任何内容，你设备上的数据也不会受到影响。';
 
   @override
   String get syncSettingsWhyOptional => '原因（可选）';
@@ -33355,8 +32812,7 @@ class LZh extends L {
   String get syncSettingsDeleteAccountTitle => '删除账户？';
 
   @override
-  String get syncSettingsDeleteAccountBody =>
-      '这将永久删除你的账户以及服务器上所有的同步快照。你设备上的数据不会受影响。请输入密码以确认。';
+  String get syncSettingsDeleteAccountBody => '这将永久删除你的账户以及服务器上所有的同步快照。你设备上的数据不会受影响。请输入密码以确认。';
 
   @override
   String get syncSettingsDeleteForever => '永久删除';
@@ -33547,12 +33003,10 @@ class LZh extends L {
   String get sceneAirlineTycoonViewMode => '视图模式';
 
   @override
-  String get sceneAirlineTycoonAirfieldRunwaysStandsAndBuildingsT =>
-      '飞行区：跑道、停机位和建筑（T）';
+  String get sceneAirlineTycoonAirfieldRunwaysStandsAndBuildingsT => '飞行区：跑道、停机位和建筑（T）';
 
   @override
-  String get sceneAirlineTycoonAirportModeZoomInOnTheTerminalAndFurnishIt =>
-      '机场模式：放大航站楼并布置大厅（T）';
+  String get sceneAirlineTycoonAirportModeZoomInOnTheTerminalAndFurnishIt => '机场模式：放大航站楼并布置大厅（T）';
 
   @override
   String get sceneAirlineTycoonFitAirport => '显示整个机场';
@@ -33588,15 +33042,13 @@ class LZh extends L {
   String get sceneAirlineTycoonYourFirstDeparture => '你的首次起飞';
 
   @override
-  String get sceneAirlineTycoonSignARegionalAirlineOrOpenYourOwnRoute =>
-      '签约一家支线航空公司，或开通自己的航线。';
+  String get sceneAirlineTycoonSignARegionalAirlineOrOpenYourOwnRoute => '签约一家支线航空公司，或开通自己的航线。';
 
   @override
   String get sceneAirlineTycoonCheckTheFlightSchedule => '查看航班时刻表。';
 
   @override
-  String get sceneAirlineTycoonResumeYourAirportAndFollowTheTurnaround =>
-      '继续机场模拟并观察飞机周转。';
+  String get sceneAirlineTycoonResumeYourAirportAndFollowTheTurnaround => '继续机场模拟并观察飞机周转。';
 
   @override
   String get sceneAirlineTycoonMeetTheAirlines => '了解航空公司';
@@ -33678,8 +33130,7 @@ class LZh extends L {
   String get syncServiceEmailVerificationNotPending => '此设备上没有待处理的邮箱验证。';
 
   @override
-  String get syncServiceRecoveryKeyIncomplete =>
-      '恢复密钥不完整。它由 8 组、每组 4 个字母和数字组成。';
+  String get syncServiceRecoveryKeyIncomplete => '恢复密钥不完整。它由 8 组、每组 4 个字母和数字组成。';
 
   @override
   String get syncServiceNoRecoveryKey => '此账户没有恢复密钥。留空仍可重置；服务器上的同步副本将被删除。';
@@ -33694,8 +33145,7 @@ class LZh extends L {
   String get syncServiceWrongDevicePassword => '此设备现有同步身份的密码错误。';
 
   @override
-  String get syncServicePasswordReencryptFailed =>
-      '密码已更改，但部分同步数据无法重新加密。旧密钥已保留在此设备的安全存储中以供恢复。请保留此设备及其数据。';
+  String get syncServicePasswordReencryptFailed => '密码已更改，但部分同步数据无法重新加密。旧密钥已保留在此设备的安全存储中以供恢复。请保留此设备及其数据。';
 
   @override
   String get syncCollectionInvalidSnapshot => '快照无效。';
@@ -33998,64 +33448,49 @@ class LZh extends L {
   }
 
   @override
-  String get aiDetectorSignatureExplanation =>
-      '文本自行表明作者身份：以产品语境提及 Claude 或 Anthropic，而非普通人名。这属于直接归属证据，其优先级高于下方所有风格统计。';
+  String get aiDetectorSignatureExplanation => '文本自行表明作者身份：以产品语境提及 Claude 或 Anthropic，而非普通人名。这属于直接归属证据，其优先级高于下方所有风格统计。';
 
   @override
-  String get aiDetectorAssistantExplanation =>
-      '典型聊天助手措辞表明文本来自与模型的对话，但无法确定具体模型，因此判定不点名，仅提高分数。';
+  String get aiDetectorAssistantExplanation => '典型聊天助手措辞表明文本来自与模型的对话，但无法确定具体模型，因此判定不点名，仅提高分数。';
 
   @override
-  String get aiDetectorNoWatermarkExplanation =>
-      '没有不可见字符，也没有自称 Claude 的内容。这并不能证明是人写的：很多 AI 生成的文本根本没有签名，所以下面的风格检查仍然是关键。';
+  String get aiDetectorNoWatermarkExplanation => '没有不可见字符，也没有自称 Claude 的内容。这并不能证明是人写的：很多 AI 生成的文本根本没有签名，所以下面的风格检查仍然是关键。';
 
   @override
-  String get aiDetectorBurstinessExplanationHigh =>
-      '每句话的长度都很接近。人类写作通常长短交替；稳定的句长可能意味着生成器在保持统一节奏。';
+  String get aiDetectorBurstinessExplanationHigh => '每句话的长度都很接近。人类写作通常长短交替；稳定的句长可能意味着生成器在保持统一节奏。';
 
   @override
-  String get aiDetectorBurstinessExplanationLow =>
-      '句长自然变化，这是人类作者常有的特征，也是模型较难模仿的特点。';
+  String get aiDetectorBurstinessExplanationLow => '句长自然变化，这是人类作者常有的特征，也是模型较难模仿的特点。';
 
   @override
-  String get aiDetectorPhraseExplanationHigh =>
-      '这些词语和句式在模型生成文本中比日常人类写作更常见。下方每个标签都对应文本中的字面匹配。';
+  String get aiDetectorPhraseExplanationHigh => '这些词语和句式在模型生成文本中比日常人类写作更常见。下方每个标签都对应文本中的字面匹配。';
 
   @override
-  String get aiDetectorPhraseExplanationLow =>
-      '未发现模型常用的固定表达。这本身不支持人类写作判断，因为许多生成文本也会避开它们。因此本项不参与评分，而非降低分数。';
+  String get aiDetectorPhraseExplanationLow => '未发现模型常用的固定表达。这本身不支持人类写作判断，因为许多生成文本也会避开它们。因此本项不参与评分，而非降低分数。';
 
   @override
-  String get aiDetectorExtremesExplanationHigh =>
-      '没有一句话特别短，也没有一句话特别长。人们会自然地混用两者，而生成器往往停留在安全的中间范围。';
+  String get aiDetectorExtremesExplanationHigh => '没有一句话特别短，也没有一句话特别长。人们会自然地混用两者，而生成器往往停留在安全的中间范围。';
 
   @override
-  String get aiDetectorExtremesExplanationLow =>
-      '文本既有简短句，也有长句，符合未经润色的人类写作常见特点。';
+  String get aiDetectorExtremesExplanationLow => '文本既有简短句，也有长句，符合未经润色的人类写作常见特点。';
 
   @override
-  String get aiDetectorVoiceExplanationHigh =>
-      '几乎没有“我”“我们”“你”、随意用语或直接提问。生成文本常采用这种疏离语气，但正式的人类写作也如此，因此其权重低于节奏检查。';
+  String get aiDetectorVoiceExplanationHigh => '几乎没有“我”“我们”“你”、随意用语或直接提问。生成文本常采用这种疏离语气，但正式的人类写作也如此，因此其权重低于节奏检查。';
 
   @override
-  String get aiDetectorVoiceExplanationLow =>
-      '文本采用个人化语气，包含代词和随意表达，而生成文本通常不会在无提示时主动使用这些措辞。';
+  String get aiDetectorVoiceExplanationLow => '文本采用个人化语气，包含代词和随意表达，而生成文本通常不会在无提示时主动使用这些措辞。';
 
   @override
-  String get aiDetectorFormattingExplanationHigh =>
-      '文本结构类似聊天模型回答：标题、项目列表和粗体标签。复制到其他位置后，这种结构仍会保留。';
+  String get aiDetectorFormattingExplanationHigh => '文本结构类似聊天模型回答：标题、项目列表和粗体标签。复制到其他位置后，这种结构仍会保留。';
 
   @override
-  String get aiDetectorFormattingExplanationLow =>
-      '文本采用普通散文形式，而非格式化聊天回答。许多生成文本也采用散文形式，因此本项只在检测到相关结构时计分。';
+  String get aiDetectorFormattingExplanationLow => '文本采用普通散文形式，而非格式化聊天回答。许多生成文本也采用散文形式，因此本项只在检测到相关结构时计分。';
 
   @override
-  String get aiDetectorContrastExplanationHigh =>
-      '先提出某种回答再予以否定的句式，例如“并非只是 X，而是 Y”“真正的问题是”，是模型常用来显得有见解的修辞手法。';
+  String get aiDetectorContrastExplanationHigh => '先提出某种回答再予以否定的句式，例如“并非只是 X，而是 Y”“真正的问题是”，是模型常用来显得有见解的修辞手法。';
 
   @override
-  String get aiDetectorContrastExplanationLow =>
-      '未发现模型常用的先铺垫再否定句式。仅凭其缺失无法得出结论。';
+  String get aiDetectorContrastExplanationLow => '未发现模型常用的先铺垫再否定句式。仅凭其缺失无法得出结论。';
 
   @override
   String aiDetectorOpenersExplanationHigh(int used, int total) {
@@ -34066,15 +33501,13 @@ class LZh extends L {
   String get aiDetectorOpenersExplanationLow => '句子并不依赖正式连接词开头。这本身不能说明作者身份。';
 
   @override
-  String get aiDetectorContractionsExplanationHigh =>
-      '几乎没有“don’t”“it’s”等英语缩写形式。生成文本通常偏向更生硬的完整形式。';
+  String get aiDetectorContractionsExplanationHigh => '几乎没有“don’t”“it’s”等英语缩写形式。生成文本通常偏向更生硬的完整形式。';
 
   @override
   String get aiDetectorContractionsExplanationLow => '缩写形式的使用频率符合人类自然写作。';
 
   @override
-  String get aiDetectorDashExplanationHigh =>
-      '破折号的使用远超普通人类写作中的常见频率，是模型广为人知的习惯。';
+  String get aiDetectorDashExplanationHigh => '破折号的使用远超普通人类写作中的常见频率，是模型广为人知的习惯。';
 
   @override
   String get aiDetectorDashExplanationLow => '破折号使用频率在正常范围内。';
@@ -34083,15 +33516,13 @@ class LZh extends L {
   String get aiDetectorDashExplanationNone => '未发现破折号，但这不能支持任何一方的判断。';
 
   @override
-  String get aiDetectorPassiveExplanationHigh =>
-      '大量使用“was designed to”“is considered”等被动结构，会淡化动作主体，这是生成文本的常见特征。';
+  String get aiDetectorPassiveExplanationHigh => '大量使用“was designed to”“is considered”等被动结构，会淡化动作主体，这是生成文本的常见特征。';
 
   @override
   String get aiDetectorPassiveExplanationLow => '被动语态保持在正常水平，大多数生成文本也如此。';
 
   @override
-  String get aiDetectorParagraphExplanationHigh =>
-      '所有段落长度几乎一致，像是被均匀分配到容器中。人类草稿通常长短不一。';
+  String get aiDetectorParagraphExplanationHigh => '所有段落长度几乎一致，像是被均匀分配到容器中。人类草稿通常长短不一。';
 
   @override
   String get aiDetectorParagraphExplanationLow => '段落长度自然变化。';
@@ -34102,8 +33533,7 @@ class LZh extends L {
   }
 
   @override
-  String get aiDetectorRepeatedOpenersExplanationLow =>
-      '句子开头多样，符合多数文本的常见特点，无论其来源如何。';
+  String get aiDetectorRepeatedOpenersExplanationLow => '句子开头多样，符合多数文本的常见特点，无论其来源如何。';
 
   @override
   String get aiDetectorPhraseNoMatches => '无匹配';
@@ -34210,16 +33640,13 @@ class LZh extends L {
   String get airportArrivalZoneHelp => '此设施应放在进港大厅，供乘客入场、购票、值机和安检。请先划定进港大厅区域。';
 
   @override
-  String get airportDepartureZoneHelp =>
-      '此设施应放在出港大厅，供到达乘客领取行李、通关并离开。请先划定出港大厅区域。';
+  String get airportDepartureZoneHelp => '此设施应放在出港大厅，供到达乘客领取行李、通关并离开。请先划定出港大厅区域。';
 
   @override
-  String get airportMainInArrival =>
-      '商店、餐饮、座位和登机口应放在主大厅。此处为进港大厅，仅可放置入口、售票、值机和安检设施。';
+  String get airportMainInArrival => '商店、餐饮、座位和登机口应放在主大厅。此处为进港大厅，仅可放置入口、售票、值机和安检设施。';
 
   @override
-  String get airportMainInDeparture =>
-      '商店、餐饮、座位和登机口应放在主大厅。此处为出港大厅，仅可放置行李领取、海关和出口设施。';
+  String get airportMainInDeparture => '商店、餐饮、座位和登机口应放在主大厅。此处为出港大厅，仅可放置行李领取、海关和出口设施。';
 
   @override
   String get airportFacilityRunwayName => '跑道 · 1,800 米';
@@ -34249,22 +33676,19 @@ class LZh extends L {
   String get airportFacilityStandRegionalName => '支线停机位';
 
   @override
-  String get airportFacilityStandRegionalDescription =>
-      '可停放 45 吨以下的涡桨飞机和支线喷气机。需要滑行道、服务道路及附近的登机口。';
+  String get airportFacilityStandRegionalDescription => '可停放 45 吨以下的涡桨飞机和支线喷气机。需要滑行道、服务道路及附近的登机口。';
 
   @override
   String get airportFacilityStandName => '远机位';
 
   @override
-  String get airportFacilityStandDescription =>
-      '适用于所有飞机。乘客乘坐摆渡车。需要滑行道、服务道路及附近的登机口。';
+  String get airportFacilityStandDescription => '适用于所有飞机。乘客乘坐摆渡车。需要滑行道、服务道路及附近的登机口。';
 
   @override
   String get airportFacilityStandContactName => '近机位 · 登机桥';
 
   @override
-  String get airportFacilityStandContactDescription =>
-      '紧贴航站楼建造。乘客步行登机：无需摆渡车，登机更快，旅客更满意。';
+  String get airportFacilityStandContactDescription => '紧贴航站楼建造。乘客步行登机：无需摆渡车，登机更快，旅客更满意。';
 
   @override
   String get airportFacilityServiceRoadName => '服务道路';
@@ -34276,22 +33700,19 @@ class LZh extends L {
   String get airportFacilityTerminalName => '航站楼';
 
   @override
-  String get airportFacilityTerminalDescription =>
-      '整个航站楼共用一个大厅。可按需并排建造，并在机场模式中免费划分地板：道路侧为进港区，中部为主大厅，出港区供到达乘客使用。';
+  String get airportFacilityTerminalDescription => '整个航站楼共用一个大厅。可按需并排建造，并在机场模式中免费划分地板：道路侧为进港区，中部为主大厅，出港区供到达乘客使用。';
 
   @override
   String get airportFacilityTerminalLandsideName => '进港大厅';
 
   @override
-  String get airportFacilityTerminalLandsideDescription =>
-      '旧版独立进港大厅。请改用航站楼地板分区。';
+  String get airportFacilityTerminalLandsideDescription => '旧版独立进港大厅。请改用航站楼地板分区。';
 
   @override
   String get airportFacilityTerminalReclaimName => '出港大厅';
 
   @override
-  String get airportFacilityTerminalReclaimDescription =>
-      '旧版独立出港大厅。请改用航站楼地板分区。';
+  String get airportFacilityTerminalReclaimDescription => '旧版独立出港大厅。请改用航站楼地板分区。';
 
   @override
   String get airportFacilityHangarName => '维修机库';
@@ -34315,8 +33736,7 @@ class LZh extends L {
   String get airportFacilityVehicleDepotName => '车辆库';
 
   @override
-  String get airportFacilityVehicleDepotDescription =>
-      '选择此车辆库以购买服务车辆，并将其连接到服务道路。';
+  String get airportFacilityVehicleDepotDescription => '选择此车辆库以购买服务车辆，并将其连接到服务道路。';
 
   @override
   String get airportFacilityTowerName => '塔台';
@@ -34340,29 +33760,25 @@ class LZh extends L {
   String get airportFacilityInfoDeskName => '问讯处';
 
   @override
-  String get airportFacilityInfoDeskDescription =>
-      '工作人员解答问题并指引方向。每个已连接的问讯处都能提高整个航站楼的乘客满意度。';
+  String get airportFacilityInfoDeskDescription => '工作人员解答问题并指引方向。每个已连接的问讯处都能提高整个航站楼的乘客满意度。';
 
   @override
   String get airportFacilityCheckInCounterName => '人工值机柜台';
 
   @override
-  String get airportFacilityCheckInCounterDescription =>
-      '两名工作人员及行李托运点：每个游戏分钟处理 10 名乘客。计入值机柜台。';
+  String get airportFacilityCheckInCounterDescription => '两名工作人员及行李托运点：每个游戏分钟处理 10 名乘客。计入值机柜台。';
 
   @override
   String get airportFacilityTicketMachineName => '售票机';
 
   @override
-  String get airportFacilityTicketMachineDescription =>
-      '柜台旁的自助值机：每个游戏分钟处理 4 名乘客。';
+  String get airportFacilityTicketMachineDescription => '柜台旁的自助值机：每个游戏分钟处理 4 名乘客。';
 
   @override
   String get airportFacilitySecurityName => '安检通道';
 
   @override
-  String get airportFacilitySecurityDescription =>
-      '进港大厅与主大厅之间的护照及行李检查：每个游戏分钟处理 6 名乘客。必需设施。';
+  String get airportFacilitySecurityDescription => '进港大厅与主大厅之间的护照及行李检查：每个游戏分钟处理 6 名乘客。必需设施。';
 
   @override
   String get airportFacilityCustomsName => '海关';
@@ -34374,8 +33790,7 @@ class LZh extends L {
   String get airportFacilityCheckOutName => '到达出口';
 
   @override
-  String get airportFacilityCheckOutDescription =>
-      '到达乘客在此完成出港手续，经最近的门前往路边。每个游戏分钟处理 10 人。必需设施。';
+  String get airportFacilityCheckOutDescription => '到达乘客在此完成出港手续，经最近的门前往路边。每个游戏分钟处理 10 人。必需设施。';
 
   @override
   String get airportFacilitySeatingName => '座位';
@@ -34405,57 +33820,49 @@ class LZh extends L {
   String get airportFacilityVendingMachineName => '自动售货机';
 
   @override
-  String get airportFacilityVendingMachineDescription =>
-      '替代咖啡馆的便捷小吃：每位乘客消费 3 欧元，用时一分钟。';
+  String get airportFacilityVendingMachineDescription => '替代咖啡馆的便捷小吃：每位乘客消费 3 欧元，用时一分钟。';
 
   @override
   String get airportFacilityPerfumeShopName => '香水店';
 
   @override
-  String get airportFacilityPerfumeShopDescription =>
-      '顾客少但客单价高：四分之一的乘客在此消费 90 欧元。';
+  String get airportFacilityPerfumeShopDescription => '顾客少但客单价高：四分之一的乘客在此消费 90 欧元。';
 
   @override
   String get airportFacilityFlowerShopName => '花店';
 
   @override
-  String get airportFacilityFlowerShopDescription =>
-      '安检后的鲜花店：每位乘客消费 16 欧元，用时两分钟。';
+  String get airportFacilityFlowerShopDescription => '安检后的鲜花店：每位乘客消费 16 欧元，用时两分钟。';
 
   @override
   String get airportFacilityFoodShopName => '免税食品饮料店';
 
   @override
-  String get airportFacilityFoodShopDescription =>
-      '安检后的零食、糖果和冷饮区：每位乘客消费 20 欧元，用时两分半钟。';
+  String get airportFacilityFoodShopDescription => '安检后的零食、糖果和冷饮区：每位乘客消费 20 欧元，用时两分半钟。';
 
   @override
   String get airportFacilityKioskName => '报刊亭';
 
   @override
-  String get airportFacilityKioskDescription =>
-      '安检后的人工报刊和小吃柜台：每位乘客消费 9 欧元，用时九十秒。';
+  String get airportFacilityKioskDescription => '安检后的人工报刊和小吃柜台：每位乘客消费 9 欧元，用时九十秒。';
 
   @override
   String get airportFacilityRestaurantName => '餐厅';
 
   @override
-  String get airportFacilityRestaurantDescription =>
-      '替代咖啡馆的堂食餐厅：每位乘客消费 26 欧元，用时五分钟，候机更愉快。';
+  String get airportFacilityRestaurantDescription => '替代咖啡馆的堂食餐厅：每位乘客消费 26 欧元，用时五分钟，候机更愉快。';
 
   @override
   String get airportFacilityCoffeeToGoName => '外带咖啡';
 
   @override
-  String get airportFacilityCoffeeToGoDescription =>
-      '安检后的快捷浓缩咖啡：每位乘客消费 6 欧元，用时九十秒。';
+  String get airportFacilityCoffeeToGoDescription => '安检后的快捷浓缩咖啡：每位乘客消费 6 欧元，用时九十秒。';
 
   @override
   String get airportFacilityFoodCartName => '餐车';
 
   @override
-  String get airportFacilityFoodCartDescription =>
-      '适合狭小角落的平价外带摊位：每位乘客消费 4 欧元，用时一分钟。';
+  String get airportFacilityFoodCartDescription => '适合狭小角落的平价外带摊位：每位乘客消费 4 欧元，用时一分钟。';
 
   @override
   String get airportFacilityShopName => '免税店';
@@ -34467,15 +33874,13 @@ class LZh extends L {
   String get airportFacilityClothingShopName => '时装店';
 
   @override
-  String get airportFacilityClothingShopDescription =>
-      '安检后的免税服装：每位乘客消费 18 欧元，用时三分钟。';
+  String get airportFacilityClothingShopDescription => '安检后的免税服装：每位乘客消费 18 欧元，用时三分钟。';
 
   @override
   String get airportFacilityLuxuryBoutiqueName => '奢侈品店';
 
   @override
-  String get airportFacilityLuxuryBoutiqueDescription =>
-      '安检后的高档针织服装：每位乘客消费 26 欧元，用时四分钟，候机更加平静。';
+  String get airportFacilityLuxuryBoutiqueDescription => '安检后的高档针织服装：每位乘客消费 26 欧元，用时四分钟，候机更加平静。';
 
   @override
   String get airportFacilityLoungeName => '高级休息室';
@@ -34495,29 +33900,25 @@ class LZh extends L {
   String get airportFacilityVipLoungeName => '贵宾休息室和酒吧';
 
   @override
-  String get airportFacilityVipLoungeDescription =>
-      '头等舱候机区：每位乘客消费 35 欧元，候机更加愉快。';
+  String get airportFacilityVipLoungeDescription => '头等舱候机区：每位乘客消费 35 欧元，候机更加愉快。';
 
   @override
   String get airportFacilityBinsName => '分类垃圾桶';
 
   @override
-  String get airportFacilityBinsDescription =>
-      '分类收集废物、纸张和瓶子。干净的航站楼让乘客满意：每组提高 4% 清洁度，从 60% 至最多 100%。';
+  String get airportFacilityBinsDescription => '分类收集废物、纸张和瓶子。干净的航站楼让乘客满意：每组提高 4% 清洁度，从 60% 至最多 100%。';
 
   @override
   String get airportFacilityArcadeName => '游戏厅';
 
   @override
-  String get airportFacilityArcadeDescription =>
-      '街机、空气曲棍球和抓娃娃机：每位乘客消费 12 欧元，大幅改善候机心情。';
+  String get airportFacilityArcadeDescription => '街机、空气曲棍球和抓娃娃机：每位乘客消费 12 欧元，大幅改善候机心情。';
 
   @override
   String get airportFacilityCasinoName => '赌场';
 
   @override
-  String get airportFacilityCasinoDescription =>
-      '老虎机、轮盘和牌桌：每位乘客消费 40 欧元，显著改善候机心情。';
+  String get airportFacilityCasinoDescription => '老虎机、轮盘和牌桌：每位乘客消费 40 欧元，显著改善候机心情。';
 
   @override
   String get airportFacilityPlantName => '棕榈盆栽';
@@ -34541,8 +33942,7 @@ class LZh extends L {
   String get airportFacilityInfoPanelName => '航班信息屏';
 
   @override
-  String get airportFacilityInfoPanelDescription =>
-      '立柱上的小型出发信息屏。成本更低，但与大型信息牌具有相同的减压效果。';
+  String get airportFacilityInfoPanelDescription => '立柱上的小型出发信息屏。成本更低，但与大型信息牌具有相同的减压效果。';
 
   @override
   String get sceneAssetStudioAirformAssetStudio => 'Airform 资源工作室';
@@ -34677,8 +34077,7 @@ class LZh extends L {
   String get sceneAssetStudioResetCameraF => '重置相机 (F)';
 
   @override
-  String get sceneAssetStudioOnlyDonorHelpersNoTexturesFontsOrExternalA =>
-      '仅使用供体辅助资源。不含纹理、字体或外部资源。';
+  String get sceneAssetStudioOnlyDonorHelpersNoTexturesFontsOrExternalA => '仅使用供体辅助资源。不含纹理、字体或外部资源。';
 
   @override
   String get sceneAssetStudioViewWiring => '视图连线';
@@ -34768,8 +34167,7 @@ class LZh extends L {
   String get sceneAssetStudioRealChecksOnYourLiveModel => '对当前模型执行真实检查。';
 
   @override
-  String get sceneAssetStudioUsesPreviewHelpersConfirmWith =>
-      '使用预览辅助资源。请使用以下内容确认：';
+  String get sceneAssetStudioUsesPreviewHelpersConfirmWith => '使用预览辅助资源。请使用以下内容确认：';
 
   @override
   String get sceneAssetStudioAirportmodelsBakeG => 'AirportModels.bake(g)';
@@ -34829,15 +34227,13 @@ class LZh extends L {
   String get sceneAssetStudioFindYourAngle => '找到合适的角度';
 
   @override
-  String get sceneAssetStudioDragToOrbitScrollToZoomOrHoldShiftWhileDra =>
-      '拖动以环绕查看，滚动以缩放，或按住 Shift 拖动以平移。使用视图菜单可精确切换正面、侧面和顶部视图。';
+  String get sceneAssetStudioDragToOrbitScrollToZoomOrHoldShiftWhileDra => '拖动以环绕查看，滚动以缩放，或按住 Shift 拖动以平移。使用视图菜单可精确切换正面、侧面和顶部视图。';
 
   @override
   String get sceneAssetStudioMakeSureItFits => '确认尺寸合适';
 
   @override
-  String get sceneAssetStudioAdjustTheFootprintInMetersOpenChecksToInsp =>
-      '以米为单位调整占地尺寸。打开“检查项”查看边界、颜色属性和辅助函数调用预算。';
+  String get sceneAssetStudioAdjustTheFootprintInMetersOpenChecksToInsp => '以米为单位调整占地尺寸。打开“检查项”查看边界、颜色属性和辅助函数调用预算。';
 
   @override
   String get sceneAssetStudioGrid => '网格';
@@ -34849,12 +34245,10 @@ class LZh extends L {
   String get sceneAssetStudioGiveItAHome => '为它安排位置';
 
   @override
-  String get sceneAssetStudioExportTheFunctionIntoYourExistingHelperSco =>
-      '将函数导出到现有辅助作用域，添加 JavaScript 设施分支，并注册 Dart 目录条目。发布前使用你的供体进行烘焙。';
+  String get sceneAssetStudioExportTheFunctionIntoYourExistingHelperSco => '将函数导出到现有辅助作用域，添加 JavaScript 设施分支，并注册 Dart 目录条目。发布前使用你的供体进行烘焙。';
 
   @override
-  String get sceneAssetStudioThePreviewAdapterUsesCenteredBoxesAndSizeS =>
-      '预览适配器使用居中的方盒和按尺寸构建的轻量网格。模型不需要外部文件、材质，也不会逐帧分配几何体。设置保存在此浏览器中。';
+  String get sceneAssetStudioThePreviewAdapterUsesCenteredBoxesAndSizeS => '预览适配器使用居中的方盒和按尺寸构建的轻量网格。模型不需要外部文件、材质，也不会逐帧分配几何体。设置保存在此浏览器中。';
 
   @override
   String get sceneCityPlannerMetroplanStadsplanner => 'MetroPlan — 城市规划师';
@@ -34980,16 +34374,13 @@ class LZh extends L {
   String get sceneCityPlannerWegsegmentVerwijderd => '道路路段已删除。';
 
   @override
-  String get sceneCityPlannerHierKunJeNietBouwenWaterBergWegOfBezet =>
-      '此处无法建造（水域、山地、道路或已占用）。';
+  String get sceneCityPlannerHierKunJeNietBouwenWaterBergWegOfBezet => '此处无法建造（水域、山地、道路或已占用）。';
 
   @override
-  String get sceneCityPlannerDeVormMoetNAaneengeslotenGeheelZijn =>
-      '形状必须是一个连通整体。';
+  String get sceneCityPlannerDeVormMoetNAaneengeslotenGeheelZijn => '形状必须是一个连通整体。';
 
   @override
-  String get sceneCityPlannerLetOpDitGebouwHeeftNogGeenWegHetWerktPasAl =>
-      '注意：此建筑尚未连接道路。旁边有道路后才能运作。';
+  String get sceneCityPlannerLetOpDitGebouwHeeftNogGeenWegHetWerktPasAl => '注意：此建筑尚未连接道路。旁边有道路后才能运作。';
 
   @override
   String get sceneCityPlannerHaltesMoetenOpEenWegLiggen => '站点必须建在道路上。';
@@ -34998,8 +34389,7 @@ class LZh extends L {
   String get sceneCityPlannerOnvoldoendeGeldVoorDezeHalte => '建造此站点的资金不足。';
 
   @override
-  String get sceneCityPlannerEenLijnHeeftMinstens2HaltesNodig =>
-      '线路至少需要 2 个站点。';
+  String get sceneCityPlannerEenLijnHeeftMinstens2HaltesNodig => '线路至少需要 2 个站点。';
 
   @override
   String get sceneCityPlannerSpelOpgeslagen => '游戏已保存。';
@@ -35014,19 +34404,16 @@ class LZh extends L {
   String get sceneCityPlannerSaveBestandBeschadigd => '存档文件已损坏。';
 
   @override
-  String get sceneCityPlannerDezeSaveKomtVanEenOudereVersieOfAndereKaar =>
-      '此存档来自较旧版本或不同地图尺寸，无法加载。';
+  String get sceneCityPlannerDezeSaveKomtVanEenOudereVersieOfAndereKaar => '此存档来自较旧版本或不同地图尺寸，无法加载。';
 
   @override
   String get sceneCityPlannerSpelGeladen => '游戏已加载。';
 
   @override
-  String get sceneCityPlannerSandboxEenLeegWitCanvasOnbeperktGeldAllesO =>
-      '沙盒模式！空白画布：资金无限，全部解锁。建造梦想中的城市吧。';
+  String get sceneCityPlannerSandboxEenLeegWitCanvasOnbeperktGeldAllesO => '沙盒模式！空白画布：资金无限，全部解锁。建造梦想中的城市吧。';
 
   @override
-  String get sceneCityPlannerNieuweKaartBeginMetEenWegHuizenEenAkkerEnE =>
-      '新地图！从道路、房屋、农田和水泵开始。';
+  String get sceneCityPlannerNieuweKaartBeginMetEenWegHuizenEenAkkerEnE => '新地图！从道路、房屋、农田和水泵开始。';
 
   @override
   String get sceneCityPlannerLijnVerwijderen => '删除线路';
@@ -35038,38 +34425,31 @@ class LZh extends L {
   String get sceneCityPlannerDezeSaveVerwijderen => '删除此存档？';
 
   @override
-  String get sceneCityPlannerSleepVrijOverDeKaartDeEngineMaaktErAutomat =>
-      '在地图上自由拖动 — 引擎会自动生成平滑道路。交叉道路会自动形成路口。';
+  String get sceneCityPlannerSleepVrijOverDeKaartDeEngineMaaktErAutomat => '在地图上自由拖动 — 引擎会自动生成平滑道路。交叉道路会自动形成路口。';
 
   @override
-  String get sceneCityPlannerKlikOmEenRotondeTePlaatsenSluitErWegenOpAa =>
-      '点击放置环岛，并连接道路。';
+  String get sceneCityPlannerKlikOmEenRotondeTePlaatsenSluitErWegenOpAa => '点击放置环岛，并连接道路。';
 
   @override
-  String get sceneCityPlannerKlikHaltesOpWegenDubbelklikOfEnterOmDeLijn =>
-      '在道路上点击设置站点；双击或按 Enter 完成线路。';
+  String get sceneCityPlannerKlikHaltesOpWegenDubbelklikOfEnterOmDeLijn => '在道路上点击设置站点；双击或按 Enter 完成线路。';
 
   @override
   String get sceneCityPlannerOnvoldoendeGeld => '资金不足。';
 
   @override
-  String get sceneCityPlannerKlikOpEenGebouwOmHetTeInspecterenEnAanTePa =>
-      '点击建筑以查看并调整。';
+  String get sceneCityPlannerKlikOpEenGebouwOmHetTeInspecterenEnAanTePa => '点击建筑以查看并调整。';
 
   @override
   String get sceneCityPlannerTips => '提示：';
 
   @override
-  String get sceneCityPlannerTekenGebouwenInElkeVormDoorCellenTeSlepen =>
-      '· 拖动网格单元可绘制任意形状的建筑。';
+  String get sceneCityPlannerTekenGebouwenInElkeVormDoorCellenTeSlepen => '· 拖动网格单元可绘制任意形状的建筑。';
 
   @override
-  String get sceneCityPlannerGebouwenHebbenEenWegNodigEnStroomWaterViaD =>
-      '· 建筑需要道路，并通过道路网络接入电力和供水。';
+  String get sceneCityPlannerGebouwenHebbenEenWegNodigEnStroomWaterViaD => '· 建筑需要道路，并通过道路网络接入电力和供水。';
 
   @override
-  String get sceneCityPlannerGebruikDeHeatmapsAnalyseOfRechtsbovenOmPro =>
-      '· 使用热力图（分析面板或右上角）查找问题。';
+  String get sceneCityPlannerGebruikDeHeatmapsAnalyseOfRechtsbovenOmPro => '· 使用热力图（分析面板或右上角）查找问题。';
 
   @override
   String get sceneSpaceColonySol10800 => 'Sol 1 · 08:00';
@@ -35099,8 +34479,7 @@ class LZh extends L {
   String get sceneSpaceColonyTutorial => '❓ 教程';
 
   @override
-  String get sceneSpaceColonyDragWasdToPanScrollToZoomClickToBuildRight =>
-      '拖动 / WASD 平移 · 滚动缩放 · 点击建造 · 右键取消 · 悬停地块查看信息 · 点击殖民者查看属性。在矿石（橙色）或晶体（紫色）矿脉上放置采矿钻机，在冰面（浅蓝色）放置水提取器。古代遗迹（灰紫色）可从车库派遣探测车探索。';
+  String get sceneSpaceColonyDragWasdToPanScrollToZoomClickToBuildRight => '拖动 / WASD 平移 · 滚动缩放 · 点击建造 · 右键取消 · 悬停地块查看信息 · 点击殖民者查看属性。在矿石（橙色）或晶体（紫色）矿脉上放置采矿钻机，在冰面（浅蓝色）放置水提取器。古代遗迹（灰紫色）可从车库派遣探测车探索。';
 
   @override
   String get sceneSpaceColonyMinimap => '小地图';
@@ -35115,15 +34494,13 @@ class LZh extends L {
   String get sceneSpaceColonyWelcomeToSpaceColony => '🚀 欢迎来到 Space Colony';
 
   @override
-  String get sceneSpaceColonyYouVeLandedWith3ColonistsALandingModuleASm =>
-      '你带着 3 名殖民者、着陆舱、小型电池、太阳能板和基础材料降落。你的任务是让所有人活下去，并发展自给自足的殖民地。';
+  String get sceneSpaceColonyYouVeLandedWith3ColonistsALandingModuleASm => '你带着 3 名殖民者、着陆舱、小型电池、太阳能板和基础材料降落。你的任务是让所有人活下去，并发展自给自足的殖民地。';
 
   @override
   String get sceneSpaceColonyBeforeAnythingElse => '首先';
 
   @override
-  String get sceneSpaceColonyPlaceTheseFiveBuildingsWithoutThemYourColo =>
-      '，放置以下五种建筑——否则一两天内殖民地就会失去电力、空气或水：';
+  String get sceneSpaceColonyPlaceTheseFiveBuildingsWithoutThemYourColo => '，放置以下五种建筑——否则一两天内殖民地就会失去电力、空气或水：';
 
   @override
   String get sceneSpaceColonySolarPanel => '太阳能板';
@@ -35132,8 +34509,7 @@ class LZh extends L {
   String get sceneSpaceColonyPowerDuringTheDay => '— 白天供电。';
 
   @override
-  String get sceneSpaceColonyStoresPowerSoSystemsKeepRunningAtNight =>
-      '— 储存电力，让系统在夜间继续运行。';
+  String get sceneSpaceColonyStoresPowerSoSystemsKeepRunningAtNight => '— 储存电力，让系统在夜间继续运行。';
 
   @override
   String get sceneSpaceColonyOxygenGenerator => '制氧机';
@@ -35145,19 +34521,16 @@ class LZh extends L {
   String get sceneSpaceColonyWaterExtractor => '水提取器';
 
   @override
-  String get sceneSpaceColonyPlaceItOnAnIceFieldLightBlueTilesForAWater =>
-      '— 放在冰原（浅蓝地块）上以获取水源。';
+  String get sceneSpaceColonyPlaceItOnAnIceFieldLightBlueTilesForAWater => '— 放在冰原（浅蓝地块）上以获取水源。';
 
   @override
   String get sceneSpaceColonyMiningRig => '采矿钻机';
 
   @override
-  String get sceneSpaceColonyPlaceItOnAMetalDepositOrangeTilesSoYouCanK =>
-      '— 放在金属矿脉（橙色）上，以便继续建造。';
+  String get sceneSpaceColonyPlaceItOnAMetalDepositOrangeTilesSoYouCanK => '— 放在金属矿脉（橙色）上，以便继续建造。';
 
   @override
-  String get sceneSpaceColonyWatchTheResourceBarAtTheTopAnythingShownIn =>
-      '留意顶部资源栏——红色表示资源不足。矿石和晶体矿脉会逐渐枯竭，请继续探索新矿脉。点击殖民者姓名查看详细属性。随时可通过 ❓ 教程按钮重新打开。';
+  String get sceneSpaceColonyWatchTheResourceBarAtTheTopAnythingShownIn => '留意顶部资源栏——红色表示资源不足。矿石和晶体矿脉会逐渐枯竭，请继续探索新矿脉。点击殖民者姓名查看详细属性。随时可通过 ❓ 教程按钮重新打开。';
 
   @override
   String get sceneSpaceColonyLetSGo => '开始吧！';
@@ -35178,8 +34551,7 @@ class LZh extends L {
   String get sceneSpaceColonyNewColony => '新殖民地';
 
   @override
-  String get sceneSpaceColonyHungerOSleepHappyHealth =>
-      '饥饿 / 氧气 / 睡眠 / 快乐 / 健康';
+  String get sceneSpaceColonyHungerOSleepHappyHealth => '饥饿 / 氧气 / 睡眠 / 快乐 / 健康';
 
   @override
   String get sceneSpaceColonyNextSkillUp => '· 下一个技能提升：%';
@@ -35257,8 +34629,7 @@ class LZh extends L {
   String get sceneSubwayBuilderLongHopsOnRealStationsAndTracks => '长途经由真实车站和轨道';
 
   @override
-  String get sceneSubwayBuilderVeryLongHopsVeryFastFewStopsRealStationsAn =>
-      '超长途、极快、少停靠 — 使用真实车站和轨道';
+  String get sceneSubwayBuilderVeryLongHopsVeryFastFewStopsRealStationsAn => '超长途、极快、少停靠 — 使用真实车站和轨道';
 
   @override
   String get sceneSubwayBuilderSelectPan => '选择 / 平移';
@@ -35270,8 +34641,7 @@ class LZh extends L {
   String get sceneSubwayBuilderBulldoze => '拆除';
 
   @override
-  String get sceneSubwayBuilderFetchEveryOfficialRailwayStationCurrentlyO =>
-      '获取当前屏幕内所有官方铁路车站';
+  String get sceneSubwayBuilderFetchEveryOfficialRailwayStationCurrentlyO => '获取当前屏幕内所有官方铁路车站';
 
   @override
   String get sceneSubwayBuilderLoadStations => '加载车站';
@@ -35346,8 +34716,7 @@ class LZh extends L {
   String get sceneSubwayBuilderAlreadyOnThisDraft => '已在此草稿中';
 
   @override
-  String get sceneSubwayBuilderTreasuryIsInTheRedConsiderALoanOrHigherFar =>
-      '国库赤字 — 可考虑贷款或提高票价';
+  String get sceneSubwayBuilderTreasuryIsInTheRedConsiderALoanOrHigherFar => '国库赤字 — 可考虑贷款或提高票价';
 
   @override
   String get sceneSubwayBuilderCouldNotConnectToTheRoom => '无法连接到房间：';
@@ -35356,8 +34725,7 @@ class LZh extends L {
   String get sceneSubwayBuilderCouldNotReachTheCoOpServer => '无法连接合作服务器';
 
   @override
-  String get sceneSubwayBuilderLostConnectionToTheRoomReconnecting =>
-      '与房间断开连接 — 正在重新连接…';
+  String get sceneSubwayBuilderLostConnectionToTheRoomReconnecting => '与房间断开连接 — 正在重新连接…';
 
   @override
   String get sceneSubwayBuilderRunningTheClockForThisRoom => '管理此房间的时钟';
@@ -35381,12 +34749,10 @@ class LZh extends L {
   String get sceneSubwayBuilderRoom => '房间';
 
   @override
-  String get sceneSubwayBuilderNoLinesYetPickAModePlaceStopsThenConnectTh =>
-      '还没有线路。选择模式、放置站点，然后使用线路工具连接。';
+  String get sceneSubwayBuilderNoLinesYetPickAModePlaceStopsThenConnectTh => '还没有线路。选择模式、放置站点，然后使用线路工具连接。';
 
   @override
-  String get sceneSubwayBuilderToggleOvernight22000500Service =>
-      '切换夜间服务（22:00–05:00）';
+  String get sceneSubwayBuilderToggleOvernight22000500Service => '切换夜间服务（22:00–05:00）';
 
   @override
   String get sceneSubwayBuilderToggleWeekendService => '切换周末服务';
@@ -35416,24 +34782,19 @@ class LZh extends L {
   String get sceneSubwayBuilderEnterARoomCode => '输入房间代码';
 
   @override
-  String get sceneSubwayBuilderTurnOff2DModeInSettingsToTiltTheCamera =>
-      '在设置中关闭 2D 模式以倾斜视角';
+  String get sceneSubwayBuilderTurnOff2DModeInSettingsToTiltTheCamera => '在设置中关闭 2D 模式以倾斜视角';
 
   @override
-  String get sceneSubwayBuilderLoadingOfficialStationsInView =>
-      '正在加载当前视图中的官方车站…';
+  String get sceneSubwayBuilderLoadingOfficialStationsInView => '正在加载当前视图中的官方车站…';
 
   @override
-  String get sceneSubwayBuilderStationLookupFailedTheMapDataServiceIsBusy =>
-      '车站查询失败 — 地图数据服务繁忙，请重试';
+  String get sceneSubwayBuilderStationLookupFailedTheMapDataServiceIsBusy => '车站查询失败 — 地图数据服务繁忙，请重试';
 
   @override
-  String get sceneSubwayBuilderNoNewOfficialStationsFoundInView =>
-      '当前视图中没有新的官方车站';
+  String get sceneSubwayBuilderNoNewOfficialStationsFoundInView => '当前视图中没有新的官方车站';
 
   @override
-  String get sceneSubwayBuilderOnlyWhoeverIsRunningTheClockManagesTheTrea =>
-      '只有控制时钟的人可以管理国库。';
+  String get sceneSubwayBuilderOnlyWhoeverIsRunningTheClockManagesTheTrea => '只有控制时钟的人可以管理国库。';
 
   @override
   String aiDetectorHiddenCharacterEvidence(String name, int count) {
@@ -35543,7 +34904,13 @@ class LZh extends L {
 
   @override
   String aiDetectorPhraseEvidence(String phrase, int count, String soft) {
-    String _temp0 = intl.Intl.selectLogic(soft, {'true': '（弱匹配）', 'other': ''});
+    String _temp0 = intl.Intl.selectLogic(
+      soft,
+      {
+        'true': '（弱匹配）',
+        'other': '',
+      },
+    );
     return '“$phrase” ×$count$_temp0';
   }
 
@@ -35558,11 +34925,7 @@ class LZh extends L {
   }
 
   @override
-  String aiDetectorEvidenceVoiceCounts(
-    int pronouns,
-    int informal,
-    int questions,
-  ) {
+  String aiDetectorEvidenceVoiceCounts(int pronouns, int informal, int questions) {
     return '$pronouns 个人称代词，$informal 个随意用词，$questions 个问题';
   }
 
@@ -35962,20 +35325,12 @@ class LZh extends L {
   }
 
   @override
-  String airportLedgerTicketFlight(
-    Object destination,
-    Object flightId,
-    Object returnSuffix,
-  ) {
+  String airportLedgerTicketFlight(Object destination, Object flightId, Object returnSuffix) {
     return '$destination $flightId$returnSuffix';
   }
 
   @override
-  String airportLedgerUpgradeLevel(
-    Object facility,
-    Object attribute,
-    Object level,
-  ) {
+  String airportLedgerUpgradeLevel(Object facility, Object attribute, Object level) {
     return '$facility：$attribute等级 $level';
   }
 
@@ -36051,10 +35406,7 @@ class LZh extends L {
   String get aiUsageUnknownModel => '未知模型';
 
   @override
-  String sceneAirlineTycoonUpgradeAttributeToLevel(
-    String attribute,
-    String level,
-  ) {
+  String sceneAirlineTycoonUpgradeAttributeToLevel(String attribute, String level) {
     return '将$attribute升级到 $level 级';
   }
 
@@ -36215,11 +35567,7 @@ class LZh extends L {
   }
 
   @override
-  String sceneSubwayDraftStopsCostTunnel(
-    Object count,
-    Object distance,
-    Object cost,
-  ) {
+  String sceneSubwayDraftStopsCostTunnel(Object count, Object distance, Object cost) {
     return '$count 个站点 · $distance · $cost（含水下隧道）— 按 Enter 修建，按 Esc 取消。';
   }
 
@@ -36347,8 +35695,7 @@ class LZh extends L {
   String get sceneSubwayAchievementIntercityExpress => '城际快线';
 
   @override
-  String get sceneSubwayAchievementIntercityExpressSub =>
-      '同一线路上两座相距 15 公里以上的真实车站';
+  String get sceneSubwayAchievementIntercityExpressSub => '同一线路上两座相距 15 公里以上的真实车站';
 
   @override
   String get sceneSubwayAchievementAirportLink => '机场连接线';
@@ -36372,8 +35719,7 @@ class LZh extends L {
   String get sceneSubwayAchievementCityNeverSleeps => '不夜城';
 
   @override
-  String get sceneSubwayAchievementCityNeverSleepsSub =>
-      '所有线路整夜运营并服务 10,000 名乘客';
+  String get sceneSubwayAchievementCityNeverSleepsSub => '所有线路整夜运营并服务 10,000 名乘客';
 
   @override
   String get sceneSubwayAchievementInTheBlack => '扭亏为盈';
@@ -36455,11 +35801,7 @@ class LZh extends L {
   }
 
   @override
-  String sceneSubwayLinePanelFleetHeadway(
-    Object count,
-    Object vehicle,
-    Object headway,
-  ) {
+  String sceneSubwayLinePanelFleetHeadway(Object count, Object vehicle, Object headway) {
     return '车队 $count 辆$vehicle · 间隔 $headway';
   }
 
@@ -36548,8 +35890,7 @@ class LZh extends L {
   String get sceneSubwayStatsPlayDaysForData => '运行几天后即可查看数据…';
 
   @override
-  String get sceneSubwayCoopSignedOut =>
-      '合作房间与 Luma 账户关联，以支持邀请和成员管理。请在应用账户设置中登录后返回。';
+  String get sceneSubwayCoopSignedOut => '合作房间与 Luma 账户关联，以支持邀请和成员管理。请在应用账户设置中登录后返回。';
 
   @override
   String sceneSubwayCoopRoomCodeTitle(Object code) {
@@ -36557,8 +35898,7 @@ class LZh extends L {
   }
 
   @override
-  String get sceneSubwayCoopRoomCodeDescription =>
-      '任何拥有代码或收到邀请的人都可以加入并共同建设此网络。';
+  String get sceneSubwayCoopRoomCodeDescription => '任何拥有代码或收到邀请的人都可以加入并共同建设此网络。';
 
   @override
   String get sceneSubwayCoopClockYou => '你正在控制此房间的时钟。';
@@ -36584,8 +35924,7 @@ class LZh extends L {
   String get sceneSubwayCoopLoadingRooms => '正在加载你的房间…';
 
   @override
-  String get sceneSubwayCoopRoomsEmpty =>
-      '与好友共同建设同一网络 — 通过聊天邀请或分享房间代码。在线玩家会让时钟继续运行，你可以随时离开并重新加入。';
+  String get sceneSubwayCoopRoomsEmpty => '与好友共同建设同一网络 — 通过聊天邀请或分享房间代码。在线玩家会让时钟继续运行，你可以随时离开并重新加入。';
 
   @override
   String get sceneSubwayCoopCreateRoom => '创建新房间';
@@ -36634,8 +35973,7 @@ class LZh extends L {
   }
 
   @override
-  String get sftpHostTooManyPairingFailures =>
-      '此设备尝试了过多错误的配对密码。请等待几分钟，或显示新的配对密码并使用它。';
+  String get sftpHostTooManyPairingFailures => '此设备尝试了过多错误的配对密码。请等待几分钟，或显示新的配对密码并使用它。';
 
   @override
   String sftpHostTooManyDevices(Object maxClients) {
@@ -37029,22 +36367,19 @@ class LZh extends L {
   String get sceneCityPlannerDataHavenlogistiek => '港口物流';
 
   @override
-  String get sceneCityPlannerDataOntgrendeltDeHavenMaterialenToerisme =>
-      '解锁港口（物资和旅游）。';
+  String get sceneCityPlannerDataOntgrendeltDeHavenMaterialenToerisme => '解锁港口（物资和旅游）。';
 
   @override
   String get sceneCityPlannerDataAiVerkeersbeheer => '人工智能交通管理';
 
   @override
-  String get sceneCityPlannerData30Wegcapaciteit20Files =>
-      '道路通行能力增加30%，拥堵减少20%。';
+  String get sceneCityPlannerData30Wegcapaciteit20Files => '道路通行能力增加30%，拥堵减少20%。';
 
   @override
   String get sceneCityPlannerDataAutonomeVoertuigen => '自动驾驶车辆';
 
   @override
-  String get sceneCityPlannerData25ParkeerbehoefteSnellereReistijden =>
-      '停车需求减少25%，出行时间缩短。';
+  String get sceneCityPlannerData25ParkeerbehoefteSnellereReistijden => '停车需求减少25%，出行时间缩短。';
 
   @override
   String get sceneCityPlannerDataModernBeton => '现代混凝土';
@@ -37062,15 +36397,13 @@ class LZh extends L {
   String get sceneCityPlannerDataWolkenkrabbers => '摩天大楼';
 
   @override
-  String get sceneCityPlannerDataOntgrendeltWoontorensTot40Verdiepingen =>
-      '解锁最高40层的住宅塔楼。';
+  String get sceneCityPlannerDataOntgrendeltWoontorensTot40Verdiepingen => '解锁最高40层的住宅塔楼。';
 
   @override
   String get sceneCityPlannerDataSlimmeGebouwen => '智能建筑';
 
   @override
-  String get sceneCityPlannerData20EnergieEnWaterverbruikVanGebouwen =>
-      '建筑能源和用水消耗降低20%。';
+  String get sceneCityPlannerData20EnergieEnWaterverbruikVanGebouwen => '建筑能源和用水消耗降低20%。';
 
   @override
   String get sceneCityPlannerDataWindenergie => '风能';
@@ -37088,23 +36421,19 @@ class LZh extends L {
   String get sceneCityPlannerDataGascentrales => '燃气电厂';
 
   @override
-  String get sceneCityPlannerDataOntgrendeltGascentralesSchonerDanKolen =>
-      '解锁燃气电厂（比燃煤更清洁）。';
+  String get sceneCityPlannerDataOntgrendeltGascentralesSchonerDanKolen => '解锁燃气电厂（比燃煤更清洁）。';
 
   @override
   String get sceneCityPlannerDataWaterkracht => '水力发电';
 
   @override
-  String get sceneCityPlannerDataOntgrendeltWaterkrachtcentralesAanWater =>
-      '解锁水力发电站（需靠近水域）。';
+  String get sceneCityPlannerDataOntgrendeltWaterkrachtcentralesAanWater => '解锁水力发电站（需靠近水域）。';
 
   @override
   String get sceneCityPlannerDataEnergieopslag => '储能';
 
   @override
-  String
-  get sceneCityPlannerDataOntgrendeltBatterijenDemptSchommelingenVanWindZon =>
-      '解锁电池，平抑风能和太阳能波动。';
+  String get sceneCityPlannerDataOntgrendeltBatterijenDemptSchommelingenVanWindZon => '解锁电池，平抑风能和太阳能波动。';
 
   @override
   String get sceneCityPlannerDataKernenergie => '核能';
@@ -37119,16 +36448,13 @@ class LZh extends L {
   String get sceneCityPlannerDataOntgrendeltDeFusiereactor => '解锁聚变反应堆。';
 
   @override
-  String get sceneCityPlannerDataOntgrendeltGroteDrinkwaterzuivering =>
-      '解锁大型饮用水净化厂。';
+  String get sceneCityPlannerDataOntgrendeltGroteDrinkwaterzuivering => '解锁大型饮用水净化厂。';
 
   @override
   String get sceneCityPlannerDataModernRiool => '现代排水系统';
 
   @override
-  String
-  get sceneCityPlannerDataOntgrendeltRioolwaterzuiveringMinderVervuiling =>
-      '解锁污水处理，减少污染。';
+  String get sceneCityPlannerDataOntgrendeltRioolwaterzuiveringMinderVervuiling => '解锁污水处理，减少污染。';
 
   @override
   String get sceneCityPlannerDataRecycling => '回收利用';
@@ -37140,8 +36466,7 @@ class LZh extends L {
   String get sceneCityPlannerDataAfvalenergie => '垃圾能源';
 
   @override
-  String get sceneCityPlannerDataOntgrendeltDeAfvalenergiecentrale =>
-      '解锁垃圾发电厂。';
+  String get sceneCityPlannerDataOntgrendeltDeAfvalenergiecentrale => '解锁垃圾发电厂。';
 
   @override
   String get sceneCityPlannerDataGroeneDaken => '绿色屋顶';
@@ -37159,103 +36484,85 @@ class LZh extends L {
   String get sceneCityPlannerDataVerticalFarming => '垂直农业';
 
   @override
-  String get sceneCityPlannerDataOntgrendeltVerticalFarmsInDeStad =>
-      '解锁城市垂直农场。';
+  String get sceneCityPlannerDataOntgrendeltVerticalFarmsInDeStad => '解锁城市垂直农场。';
 
   @override
   String get sceneCityPlannerDataBeterOnderwijs => '改善教育';
 
   @override
-  String get sceneCityPlannerData25SchoolcapaciteitEnKwaliteit =>
-      '学校容量和教育质量提高25%。';
+  String get sceneCityPlannerData25SchoolcapaciteitEnKwaliteit => '学校容量和教育质量提高25%。';
 
   @override
   String get sceneCityPlannerDataModerneZorg => '现代医疗';
 
   @override
-  String get sceneCityPlannerData25ZorgcapaciteitGezondereInwoners =>
-      '医疗容量提高25%，居民更健康。';
+  String get sceneCityPlannerData25ZorgcapaciteitGezondereInwoners => '医疗容量提高25%，居民更健康。';
 
   @override
   String get sceneCityPlannerDataSocialeWoningbouw => '社会住房';
 
   @override
-  String get sceneCityPlannerDataGoedkoperWonenTevredenheidLageInkomens =>
-      '降低住房成本，提高低收入居民满意度。';
+  String get sceneCityPlannerDataGoedkoperWonenTevredenheidLageInkomens => '降低住房成本，提高低收入居民满意度。';
 
   @override
   String get sceneCityPlannerDataSubsidieZonnepanelen => '太阳能板补贴';
 
   @override
-  String get sceneCityPlannerDataGebouwenWekkenZelfWatStroomOp8Netvraag =>
-      '建筑自行发电，电网需求降低8%。';
+  String get sceneCityPlannerDataGebouwenWekkenZelfWatStroomOp8Netvraag => '建筑自行发电，电网需求降低8%。';
 
   @override
   String get sceneCityPlannerDataBelastingOpVervuiling => '污染税';
 
   @override
-  String
-  get sceneCityPlannerDataExtraInkomsten10Industrieproductie15Vervuiling =>
-      '增加收入，工业产出降低10%，污染减少15%。';
+  String get sceneCityPlannerDataExtraInkomsten10Industrieproductie15Vervuiling => '增加收入，工业产出降低10%，污染减少15%。';
 
   @override
   String get sceneCityPlannerDataKernenergieVerbieden => '禁止核能';
 
   @override
-  String
-  get sceneCityPlannerDataKerncentralesWordenUitgeschakeldSommigeInwonersBlijAnderenNiet =>
-      '关闭核电站，部分居民赞同，其他居民不赞同。';
+  String get sceneCityPlannerDataKerncentralesWordenUitgeschakeldSommigeInwonersBlijAnderenNiet => '关闭核电站，部分居民赞同，其他居民不赞同。';
 
   @override
   String get sceneCityPlannerDataLokaleLandbouwStimuleren => '支持本地农业';
 
   @override
-  String get sceneCityPlannerData25OpbrengstVanAkkersKassenEnBoerderijen =>
-      '耕地、温室和农场产量提高25%。';
+  String get sceneCityPlannerData25OpbrengstVanAkkersKassenEnBoerderijen => '耕地、温室和农场产量提高25%。';
 
   @override
   String get sceneCityPlannerDataGoedkopeVoedselimport => '低价食品进口';
 
   @override
-  String
-  get sceneCityPlannerDataVoedseltekortenWordenGoedkoperOpgevangen40Importkosten =>
-      '弥补食品短缺更便宜，进口成本降低40%。';
+  String get sceneCityPlannerDataVoedseltekortenWordenGoedkoperOpgevangen40Importkosten => '弥补食品短缺更便宜，进口成本降低40%。';
 
   @override
   String get sceneCityPlannerDataBenzinebelasting => '燃油税';
 
   @override
-  String get sceneCityPlannerDataInkomsten10AutoverkeerKleineTevredenheid =>
-      '增加收入，汽车流量减少10%，满意度略有下降。';
+  String get sceneCityPlannerDataInkomsten10AutoverkeerKleineTevredenheid => '增加收入，汽车流量减少10%，满意度略有下降。';
 
   @override
   String get sceneCityPlannerDataElektrischRijdenStimuleren => '鼓励电动车';
 
   @override
-  String get sceneCityPlannerData30VerkeersvervuilingEnergievraag =>
-      '交通污染减少30%，能源需求增加。';
+  String get sceneCityPlannerData30VerkeersvervuilingEnergievraag => '交通污染减少30%，能源需求增加。';
 
   @override
   String get sceneCityPlannerDataOvSubsidie => '公共交通补贴';
 
   @override
-  String get sceneCityPlannerDataGratisErOV40OVGebruikMinderFiles =>
-      '免费或优惠公共交通：使用率提高40%，拥堵减少。';
+  String get sceneCityPlannerDataGratisErOV40OVGebruikMinderFiles => '免费或优惠公共交通：使用率提高40%，拥堵减少。';
 
   @override
   String get sceneCityPlannerDataGroeneGebouwenVerplicht => '强制绿色建筑';
 
   @override
-  String get sceneCityPlannerData15Bouwkosten20EnergieverbruikNieuweGebouwen =>
-      '建造成本增加15%，新建筑能耗降低20%。';
+  String get sceneCityPlannerData15Bouwkosten20EnergieverbruikNieuweGebouwen => '建造成本增加15%，新建筑能耗降低20%。';
 
   @override
   String get sceneCityPlannerDataGoedkopeWoningbouw => '经济适用房';
 
   @override
-  String
-  get sceneCityPlannerDataTevredenheidEnSnellereMigratieBijWoningtekort =>
-      '住房短缺时提高满意度并加快迁入。';
+  String get sceneCityPlannerDataTevredenheidEnSnellereMigratieBijWoningtekort => '住房短缺时提高满意度并加快迁入。';
 
   @override
   String get sceneCityPlannerDataKaartweergaveNormaal => '地图视图：普通';
@@ -37300,8 +36607,7 @@ class LZh extends L {
   String get sceneCityPlannerDataEgaliserenGras => '平整地形（→草地）';
 
   @override
-  String get sceneCityPlannerDataMaaktBosHeuvelZandBouwrijp =>
-      '使森林、丘陵和沙地可用于建造。';
+  String get sceneCityPlannerDataMaaktBosHeuvelZandBouwrijp => '使森林、丘陵和沙地可用于建造。';
 
   @override
   String get sceneCityPlannerDataWaterGraven => '挖掘水域';
@@ -37313,8 +36619,7 @@ class LZh extends L {
   String get sceneCityPlannerDataBosPlanten => '种植森林';
 
   @override
-  String get sceneCityPlannerDataPlantBosMinderVervuilingMooierWonen =>
-      '种植森林，减少污染，改善居住环境。';
+  String get sceneCityPlannerDataPlantBosMinderVervuilingMooierWonen => '种植森林，减少污染，改善居住环境。';
 
   @override
   String get sceneCityPlannerDataVruchtbareGrondVoorAkkers => '适合种植作物的肥沃土地。';
@@ -37323,184 +36628,151 @@ class LZh extends L {
   String get sceneSpaceColonyDataLandingModule => 'Módulo de aterrizaje';
 
   @override
-  String
-  get sceneSpaceColonyDataYourStartingHomeGeneratesATrickleOfPowerAndSheltersColonists =>
-      'Tu refugio inicial. Genera un poco de energía y da cobijo a los colonos.';
+  String get sceneSpaceColonyDataYourStartingHomeGeneratesATrickleOfPowerAndSheltersColonists => 'Tu refugio inicial. Genera un poco de energía y da cobijo a los colonos.';
 
   @override
   String get sceneSpaceColonyDataSolarPanel => 'Panel solar';
 
   @override
-  String get sceneSpaceColonyData6PowerDuringTheDay =>
-      '+6 de energía durante el día.';
+  String get sceneSpaceColonyData6PowerDuringTheDay => '+6 de energía durante el día.';
 
   @override
   String get sceneSpaceColonyDataWindTurbine => 'Turbina eólica';
 
   @override
-  String get sceneSpaceColonyData4PowerDayAndNightBoostedDuringDustStorms =>
-      '+4 de energía día y noche. Aumenta durante las tormentas de polvo.';
+  String get sceneSpaceColonyData4PowerDayAndNightBoostedDuringDustStorms => '+4 de energía día y noche. Aumenta durante las tormentas de polvo.';
 
   @override
   String get sceneSpaceColonyDataBattery => 'Batería';
 
   @override
-  String get sceneSpaceColonyDataStores120PowerForTheNight =>
-      'Almacena 120 unidades de energía para la noche.';
+  String get sceneSpaceColonyDataStores120PowerForTheNight => 'Almacena 120 unidades de energía para la noche.';
 
   @override
   String get sceneSpaceColonyDataGeothermalPlant => 'Central geotérmica';
 
   @override
-  String get sceneSpaceColonyData18PowerMustBeBuiltOnALavaZone =>
-      '+18 de energía. Debe construirse en una zona de lava.';
+  String get sceneSpaceColonyData18PowerMustBeBuiltOnALavaZone => '+18 de energía. Debe construirse en una zona de lava.';
 
   @override
   String get sceneSpaceColonyDataNuclearReactor => 'Reactor nuclear';
 
   @override
-  String get sceneSpaceColonyData45PowerDayAndNight =>
-      '+45 de energía día y noche.';
+  String get sceneSpaceColonyData45PowerDayAndNight => '+45 de energía día y noche.';
 
   @override
   String get sceneSpaceColonyDataOxygenGenerator => 'Generador de oxígeno';
 
   @override
-  String get sceneSpaceColonyDataElectrolysesWater6OHUsesPowerAndALittleWater =>
-      'Electroliza agua: +6 O₂/h; consume energía y un poco de agua.';
+  String get sceneSpaceColonyDataElectrolysesWater6OHUsesPowerAndALittleWater => 'Electroliza agua: +6 O₂/h; consume energía y un poco de agua.';
 
   @override
   String get sceneSpaceColonyDataWaterExtractor => 'Extractor de agua';
 
   @override
-  String get sceneSpaceColonyData5WaterHMustBeBuiltOnAnIceField =>
-      '+5 de agua/h. Debe construirse en un campo de hielo.';
+  String get sceneSpaceColonyData5WaterHMustBeBuiltOnAnIceField => '+5 de agua/h. Debe construirse en un campo de hielo.';
 
   @override
   String get sceneSpaceColonyDataWaterRecycler => 'Reciclador de agua';
 
   @override
-  String get sceneSpaceColonyData25WaterHAnywhereReclaimedFromWaste =>
-      '+2,5 de agua/h en cualquier lugar, recuperada de residuos.';
+  String get sceneSpaceColonyData25WaterHAnywhereReclaimedFromWaste => '+2,5 de agua/h en cualquier lugar, recuperada de residuos.';
 
   @override
   String get sceneSpaceColonyDataGreenhouse => 'Invernadero';
 
   @override
-  String
-  get sceneSpaceColonyData3FoodAnd1OPerHourUsesWaterFarmingSkillBoostsYield =>
-      '+3 de comida y +1 O₂ por hora. Consume agua. La habilidad de cultivo aumenta la producción.';
+  String get sceneSpaceColonyData3FoodAnd1OPerHourUsesWaterFarmingSkillBoostsYield => '+3 de comida y +1 O₂ por hora. Consume agua. La habilidad de cultivo aumenta la producción.';
 
   @override
   String get sceneSpaceColonyDataHydroponicFarm => 'Granja hidropónica';
 
   @override
-  String get sceneSpaceColonyData7FoodHHighDensityFarming =>
-      '+7 de comida/h mediante cultivo de alta densidad.';
+  String get sceneSpaceColonyData7FoodHHighDensityFarming => '+7 de comida/h mediante cultivo de alta densidad.';
 
   @override
   String get sceneSpaceColonyDataMiningRig => 'Equipo minero';
 
   @override
-  String
-  get sceneSpaceColonyData25MetalHMustBeOnAMetalDepositMiningSkillBoostsYield =>
-      '+2,5 de metal/h. Debe colocarse sobre un yacimiento metálico. La habilidad minera aumenta la producción.';
+  String get sceneSpaceColonyData25MetalHMustBeOnAMetalDepositMiningSkillBoostsYield => '+2,5 de metal/h. Debe colocarse sobre un yacimiento metálico. La habilidad minera aumenta la producción.';
 
   @override
   String get sceneSpaceColonyDataCrystalExtractor => 'Extractor de cristales';
 
   @override
-  String get sceneSpaceColonyData08AlienCrystalHMustBeOnACrystalDeposit =>
-      '+0,8 de cristal alienígena/h. Debe colocarse sobre un yacimiento de cristales.';
+  String get sceneSpaceColonyData08AlienCrystalHMustBeOnACrystalDeposit => '+0,8 de cristal alienígena/h. Debe colocarse sobre un yacimiento de cristales.';
 
   @override
   String get sceneSpaceColonyDataGlassworks => 'Fábrica de vidrio';
 
   @override
-  String get sceneSpaceColonyDataSmeltsSand2GlassH =>
-      'Funde arena: +2 de vidrio/h.';
+  String get sceneSpaceColonyDataSmeltsSand2GlassH => 'Funde arena: +2 de vidrio/h.';
 
   @override
   String get sceneSpaceColonyDataElectronicsFab => 'Fábrica de electrónica';
 
   @override
-  String get sceneSpaceColonyData15ElectronicsHConsumes1MetalH =>
-      '+1,5 de componentes electrónicos/h; consume 1 metal/h.';
+  String get sceneSpaceColonyData15ElectronicsHConsumes1MetalH => '+1,5 de componentes electrónicos/h; consume 1 metal/h.';
 
   @override
   String get sceneSpaceColonyDataLivingQuarters => 'Módulos habitacionales';
 
   @override
-  String get sceneSpaceColonyDataHouses3ColonistsAndLetsThemSleepComfortably =>
-      'Aloja a 3 colonos y les permite dormir cómodamente.';
+  String get sceneSpaceColonyDataHouses3ColonistsAndLetsThemSleepComfortably => 'Aloja a 3 colonos y les permite dormir cómodamente.';
 
   @override
   String get sceneSpaceColonyDataPark => 'Parque';
 
   @override
-  String
-  get sceneSpaceColonyDataAGreenOasisAmongTheDustSlowlyBoostsColonistHappinessNoResearchRequired =>
-      'Un oasis verde entre el polvo. Aumenta poco a poco la felicidad de los colonos. No requiere investigación.';
+  String get sceneSpaceColonyDataAGreenOasisAmongTheDustSlowlyBoostsColonistHappinessNoResearchRequired => 'Un oasis verde entre el polvo. Aumenta poco a poco la felicidad de los colonos. No requiere investigación.';
 
   @override
   String get sceneSpaceColonyDataLaboratory => 'Laboratorio';
 
   @override
-  String get sceneSpaceColonyData15ScienceHScienceSkillBoostsOutput =>
-      '+1,5 de ciencia/h. La habilidad científica aumenta la producción.';
+  String get sceneSpaceColonyData15ScienceHScienceSkillBoostsOutput => '+1,5 de ciencia/h. La habilidad científica aumenta la producción.';
 
   @override
   String get sceneSpaceColonyDataMedicalBay => 'Enfermería';
 
   @override
-  String get sceneSpaceColonyDataSlowlyHealsSickAndInjuredColonists =>
-      'Cura poco a poco a los colonos enfermos y heridos.';
+  String get sceneSpaceColonyDataSlowlyHealsSickAndInjuredColonists => 'Cura poco a poco a los colonos enfermos y heridos.';
 
   @override
   String get sceneSpaceColonyDataStorageDepot => 'Depósito de almacenamiento';
 
   @override
-  String get sceneSpaceColonyData150CapacityForAllMaterials =>
-      '+150 de capacidad para todos los materiales.';
+  String get sceneSpaceColonyData150CapacityForAllMaterials => '+150 de capacidad para todos los materiales.';
 
   @override
   String get sceneSpaceColonyDataDroneBay => 'Hangar de drones';
 
   @override
-  String get sceneSpaceColonyDataAutomation25OutputFromAllProducersStacks =>
-      'Automatización: +25 % de producción de todos los productores (acumulable).';
+  String get sceneSpaceColonyDataAutomation25OutputFromAllProducersStacks => 'Automatización: +25 % de producción de todos los productores (acumulable).';
 
   @override
   String get sceneSpaceColonyDataTradeBeacon => 'Baliza comercial';
 
   @override
-  String
-  get sceneSpaceColonyDataEvery24hSells5CrystalToEarthFor20Metal10GlassAnd6Electronics =>
-      'Cada 24 h, vende 5 cristales a la Tierra a cambio de 20 metales, 10 vidrios y 6 componentes electrónicos.';
+  String get sceneSpaceColonyDataEvery24hSells5CrystalToEarthFor20Metal10GlassAnd6Electronics => 'Cada 24 h, vende 5 cristales a la Tierra a cambio de 20 metales, 10 vidrios y 6 componentes electrónicos.';
 
   @override
   String get sceneSpaceColonyDataVehicleGarage => 'Garaje de vehículos';
 
   @override
-  String
-  get sceneSpaceColonyDataUnlocksRoverDispatchSendARoverToExploreAnAncientRuinsTileForAOneTimeReward =>
-      'Desbloquea las expediciones: envía un rover a una casilla de Ruinas antiguas para obtener una recompensa única.';
+  String get sceneSpaceColonyDataUnlocksRoverDispatchSendARoverToExploreAnAncientRuinsTileForAOneTimeReward => 'Desbloquea las expediciones: envía un rover a una casilla de Ruinas antiguas para obtener una recompensa única.';
 
   @override
   String get sceneSpaceColonyDataObservatory => 'Observatorio';
 
   @override
-  String
-  get sceneSpaceColonyData1ScienceHAndGivesEarlyWarningOfIncomingMeteorsHalvingTheDamageTheyDeal =>
-      '+1 de ciencia/h y avisa con antelación de los meteoritos, reduciendo a la mitad el daño que causan.';
+  String get sceneSpaceColonyData1ScienceHAndGivesEarlyWarningOfIncomingMeteorsHalvingTheDamageTheyDeal => '+1 de ciencia/h y avisa con antelación de los meteoritos, reduciendo a la mitad el daño que causan.';
 
   @override
   String get sceneSpaceColonyDataDefenseTurret => 'Torreta defensiva';
 
   @override
-  String
-  get sceneSpaceColonyDataAutomaticallyShootsDownIncomingMeteorsBeforeTheyHit75InterceptChance =>
-      'Derriba automáticamente los meteoritos antes del impacto: 75 % de probabilidad de interceptarlos.';
+  String get sceneSpaceColonyDataAutomaticallyShootsDownIncomingMeteorsBeforeTheyHit75InterceptChance => 'Derriba automáticamente los meteoritos antes del impacto: 75 % de probabilidad de interceptarlos.';
 
   @override
   String get sceneSpaceColonyDataWindTurbines => 'Turbinas eólicas';
@@ -37509,22 +36781,19 @@ class LZh extends L {
   String get sceneSpaceColonyDataEnergy => 'Energía';
 
   @override
-  String get sceneSpaceColonyDataUnlocksWindPowerWorksAtNight =>
-      'Desbloquea la energía eólica, que también funciona de noche.';
+  String get sceneSpaceColonyDataUnlocksWindPowerWorksAtNight => 'Desbloquea la energía eólica, que también funciona de noche.';
 
   @override
   String get sceneSpaceColonyDataGeothermalPower => 'Energía geotérmica';
 
   @override
-  String get sceneSpaceColonyDataUnlocksGeothermalPlantsOnLavaZones =>
-      'Desbloquea las centrales geotérmicas en zonas de lava.';
+  String get sceneSpaceColonyDataUnlocksGeothermalPlantsOnLavaZones => 'Desbloquea las centrales geotérmicas en zonas de lava.';
 
   @override
   String get sceneSpaceColonyDataNuclearPower => 'Energía nuclear';
 
   @override
-  String get sceneSpaceColonyDataUnlocksTheNuclearReactor =>
-      'Desbloquea el reactor nuclear.';
+  String get sceneSpaceColonyDataUnlocksTheNuclearReactor => 'Desbloquea el reactor nuclear.';
 
   @override
   String get sceneSpaceColonyDataHydroponics => 'Hidroponía';
@@ -37533,22 +36802,19 @@ class LZh extends L {
   String get sceneSpaceColonyDataBiology => 'Biología';
 
   @override
-  String get sceneSpaceColonyDataUnlocksHighYieldHydroponicFarms =>
-      'Desbloquea granjas hidropónicas de alto rendimiento.';
+  String get sceneSpaceColonyDataUnlocksHighYieldHydroponicFarms => 'Desbloquea granjas hidropónicas de alto rendimiento.';
 
   @override
   String get sceneSpaceColonyDataWaterRecycling => 'Reciclaje de agua';
 
   @override
-  String get sceneSpaceColonyDataUnlocksWaterRecyclersNoIceNeeded =>
-      'Desbloquea los recicladores de agua (no necesitan hielo).';
+  String get sceneSpaceColonyDataUnlocksWaterRecyclersNoIceNeeded => 'Desbloquea los recicladores de agua (no necesitan hielo).';
 
   @override
   String get sceneSpaceColonyDataMedicine => 'Medicina';
 
   @override
-  String get sceneSpaceColonyDataUnlocksTheMedicalBay =>
-      'Desbloquea la enfermería.';
+  String get sceneSpaceColonyDataUnlocksTheMedicalBay => 'Desbloquea la enfermería.';
 
   @override
   String get sceneSpaceColonyDataCrystalExtraction => 'Extracción de cristales';
@@ -37557,22 +36823,19 @@ class LZh extends L {
   String get sceneSpaceColonyDataEngineering => 'Ingeniería';
 
   @override
-  String get sceneSpaceColonyDataUnlocksCrystalExtractors =>
-      'Desbloquea los extractores de cristales.';
+  String get sceneSpaceColonyDataUnlocksCrystalExtractors => 'Desbloquea los extractores de cristales.';
 
   @override
   String get sceneSpaceColonyDataImprovedBatteries => 'Baterías mejoradas';
 
   @override
-  String get sceneSpaceColonyDataBatteriesStore60Power =>
-      'Las baterías almacenan +60 unidades de energía.';
+  String get sceneSpaceColonyDataBatteriesStore60Power => 'Las baterías almacenan +60 unidades de energía.';
 
   @override
   String get sceneSpaceColonyDataRobotics => 'Robótica';
 
   @override
-  String get sceneSpaceColonyDataUnlocksDroneBays25Production =>
-      'Desbloquea hangares de drones (+25 % de producción).';
+  String get sceneSpaceColonyDataUnlocksDroneBays25Production => 'Desbloquea hangares de drones (+25 % de producción).';
 
   @override
   String get sceneSpaceColonyDataOrbitalTrade => 'Comercio orbital';
@@ -37581,39 +36844,31 @@ class LZh extends L {
   String get sceneSpaceColonyDataSpace => 'Espacio';
 
   @override
-  String get sceneSpaceColonyDataUnlocksTheTradeBeacon =>
-      'Desbloquea la baliza comercial.';
+  String get sceneSpaceColonyDataUnlocksTheTradeBeacon => 'Desbloquea la baliza comercial.';
 
   @override
   String get sceneSpaceColonyDataExplorationRovers => 'Rovers de exploración';
 
   @override
-  String
-  get sceneSpaceColonyDataUnlocksTheVehicleGarageAndObservatoryLettingYouExploreAncientRuins =>
-      'Desbloquea el garaje de vehículos y el observatorio para explorar las Ruinas antiguas.';
+  String get sceneSpaceColonyDataUnlocksTheVehicleGarageAndObservatoryLettingYouExploreAncientRuins => 'Desbloquea el garaje de vehículos y el observatorio para explorar las Ruinas antiguas.';
 
   @override
   String get sceneSpaceColonyDataAdvancedMining => 'Minería avanzada';
 
   @override
-  String get sceneSpaceColonyData50OutputFromMiningRigsAndCrystalExtractors =>
-      '+50 % de producción de equipos mineros y extractores de cristales.';
+  String get sceneSpaceColonyData50OutputFromMiningRigsAndCrystalExtractors => '+50 % de producción de equipos mineros y extractores de cristales.';
 
   @override
   String get sceneSpaceColonyDataDefenseSystems => 'Sistemas de defensa';
 
   @override
-  String
-  get sceneSpaceColonyDataUnlocksTheDefenseTurretWhichShootsDownIncomingMeteors =>
-      'Desbloquea la torreta defensiva, que derriba los meteoritos.';
+  String get sceneSpaceColonyDataUnlocksTheDefenseTurretWhichShootsDownIncomingMeteors => 'Desbloquea la torreta defensiva, que derriba los meteoritos.';
 
   @override
   String get sceneSpaceColonyDataTerraforming => 'Terraformación';
 
   @override
-  String
-  get sceneSpaceColonyDataCapstoneTechYourColonyIsNowAdvancedEnoughToBeginTerraformingThePlanet =>
-      'Tecnología final: tu colonia ya está lo bastante avanzada para iniciar la terraformación del planeta.';
+  String get sceneSpaceColonyDataCapstoneTechYourColonyIsNowAdvancedEnoughToBeginTerraformingThePlanet => 'Tecnología final: tu colonia ya está lo bastante avanzada para iniciar la terraformación del planeta.';
 
   @override
   String sceneCityPlannerDrawBuildingShape(Object building, Object cost) {
@@ -37784,8 +37039,7 @@ class LZh extends L {
   String get sceneSpaceColonyEventMeteorWarningNote => '（天文台减轻了撞击）';
 
   @override
-  String get sceneSpaceColonyEventLandingSuccess =>
-      '着陆成功。第 1 太阳日将在这片未探索的星球上开始。';
+  String get sceneSpaceColonyEventLandingSuccess => '着陆成功。第 1 太阳日将在这片未探索的星球上开始。';
 
   @override
   String get sceneSpaceColonyEventSurvivalTip => '保持氧气、食物和电力为正，才能生存。';
@@ -37794,10 +37048,7 @@ class LZh extends L {
   String get sceneSpaceColonyEventMoraleLow => '😠 士气低得危险，生产正受到影响。';
 
   @override
-  String sceneSpaceColonyEventDepositDepleted(
-    Object building,
-    Object resource,
-  ) {
+  String sceneSpaceColonyEventDepositDepleted(Object building, Object resource) {
     return '$building 下方的 $resource 矿藏已枯竭，建筑现已停用。请迁移或拆除。';
   }
 
@@ -37817,11 +37068,7 @@ class LZh extends L {
   }
 
   @override
-  String sceneSpaceColonyEventSkillImproved(
-    Object colonist,
-    Object level,
-    Object skill,
-  ) {
+  String sceneSpaceColonyEventSkillImproved(Object colonist, Object level, Object skill) {
     return '$colonist 将 $skill 提升到了 $level。';
   }
 
@@ -37836,8 +37083,7 @@ class LZh extends L {
   }
 
   @override
-  String get sceneSpaceColonyEventTradeBeacon =>
-      '贸易信标：售出 5 水晶 → +20 金属、+10 玻璃、+6 电子元件。';
+  String get sceneSpaceColonyEventTradeBeacon => '贸易信标：售出 5 水晶 → +20 金属、+10 玻璃、+6 电子元件。';
 
   @override
   String get sceneSpaceColonyEventDustStormPassed => '沙尘暴已结束。';
@@ -37899,10 +37145,7 @@ class LZh extends L {
   }
 
   @override
-  String sceneSpaceColonyEventMeteorDamage(
-    Object building,
-    Object observatoryNote,
-  ) {
+  String sceneSpaceColonyEventMeteorDamage(Object building, Object observatoryNote) {
     return '陨石雨损坏了 $building$observatoryNote';
   }
 
@@ -37997,12 +37240,10 @@ class LZh extends L {
   }
 
   @override
-  String get sceneSpaceColonyAlertTerraformUnlocked =>
-      '🌍 已解锁地球化改造，殖民地的未来有保障了！';
+  String get sceneSpaceColonyAlertTerraformUnlocked => '🌍 已解锁地球化改造，殖民地的未来有保障了！';
 
   @override
-  String get sceneSpaceColonyEventTerraformAchievement =>
-      '成就：地球化改造研究完成。长期生存已得到保障。';
+  String get sceneSpaceColonyEventTerraformAchievement => '成就：地球化改造研究完成。长期生存已得到保障。';
 
   @override
   String get sceneSpaceColonyEventGameSaved => '游戏已保存。';
@@ -38163,16 +37404,13 @@ class LZh extends L {
   }
 
   @override
-  String get sceneSubwayUiRailLineHint =>
-      '按顺序点击真实车站，路线将沿现有轨道铺设。按 Enter 完成，或再次点击首个车站以闭合环线。';
+  String get sceneSubwayUiRailLineHint => '按顺序点击真实车站，路线将沿现有轨道铺设。按 Enter 完成，或再次点击首个车站以闭合环线。';
 
   @override
-  String get sceneSubwayUiMetroLineHint =>
-      '按顺序点击车站以在其间挖掘隧道。按 Enter 完成，或再次点击首个车站以闭合环线。';
+  String get sceneSubwayUiMetroLineHint => '按顺序点击车站以在其间挖掘隧道。按 Enter 完成，或再次点击首个车站以闭合环线。';
 
   @override
-  String get sceneSubwayUiStreetLineHint =>
-      '按顺序点击站点，路线将沿真实街道铺设。按 Enter 完成，或再次点击首个站点以闭合环线。';
+  String get sceneSubwayUiStreetLineHint => '按顺序点击站点，路线将沿真实街道铺设。按 Enter 完成，或再次点击首个站点以闭合环线。';
 
   @override
   String get sceneSubwayUiBulldozeHint => '点击站点将其拆除（返还 25%）。点击线路可移除整条线路。';
@@ -38193,11 +37431,7 @@ class LZh extends L {
   }
 
   @override
-  String sceneSubwayUiDraftCostWater(
-    String count,
-    String distance,
-    String cost,
-  ) {
+  String sceneSubwayUiDraftCostWater(String count, String distance, String cost) {
     return '$count 个站点 · $distance · $cost（含水下隧道）— 按 Enter 建造，按 Esc 取消。';
   }
 
@@ -38284,11 +37518,7 @@ class LZh extends L {
   }
 
   @override
-  String sceneSubwayDisruptionNews(
-    Object disruption,
-    Object line,
-    Object hours,
-  ) {
+  String sceneSubwayDisruptionNews(Object disruption, Object line, Object hours) {
     return '⚠️ $line发生$disruption，预计延误约$hours小时';
   }
 
@@ -38346,19 +37576,12 @@ class LZh extends L {
   }
 
   @override
-  String sceneAirlineTycoonPlaceFacilityTitle(
-    Object facility,
-    Object rotation,
-  ) {
+  String sceneAirlineTycoonPlaceFacilityTitle(Object facility, Object rotation) {
     return '放置$facility · $rotation°';
   }
 
   @override
-  String sceneAirlineTycoonPlaceFacilityCostTitle(
-    Object facility,
-    Object cost,
-    Object rotation,
-  ) {
+  String sceneAirlineTycoonPlaceFacilityCostTitle(Object facility, Object cost, Object rotation) {
     return '放置$facility · $cost · $rotation°';
   }
 
@@ -38550,8 +37773,7 @@ class LZh extends L {
   String get sceneAssetStudioModelRestored => '模型已恢复原始规格';
 
   @override
-  String get sceneAssetStudioLiveValidationWebglRequired =>
-      '实时验证需要支持WebGL的浏览器。';
+  String get sceneAssetStudioLiveValidationWebglRequired => '实时验证需要支持WebGL的浏览器。';
 
   @override
   String get sceneAssetStudioAllGeometryChecksPassed => '全部6项几何检查通过';
@@ -38578,12 +37800,10 @@ class LZh extends L {
   String get sceneAssetStudioCatalogJewelryStoreName => '珠宝店';
 
   @override
-  String get sceneAssetStudioCatalogJewelryStoreDescription =>
-      '机场高端精品店，出售珠宝、腕表和奢华配饰。';
+  String get sceneAssetStudioCatalogJewelryStoreDescription => '机场高端精品店，出售珠宝、腕表和奢华配饰。';
 
   @override
-  String get sceneAssetStudioCatalogJewelryStoreKeywords =>
-      '镀金展示柜、皇家项链模特、腕表陈列区和咨询台';
+  String get sceneAssetStudioCatalogJewelryStoreKeywords => '镀金展示柜、皇家项链模特、腕表陈列区和咨询台';
 
   @override
   String get sceneAssetStudioCategoryRetail => '零售';
@@ -38592,12 +37812,10 @@ class LZh extends L {
   String get sceneAssetStudioCatalogOneWayCustomsName => '单向海关';
 
   @override
-  String get sceneAssetStudioCatalogOneWayCustomsDescription =>
-      '单向海关检查点，在抵达旅客继续行程前进行检查。';
+  String get sceneAssetStudioCatalogOneWayCustomsDescription => '单向海关检查点，在抵达旅客继续行程前进行检查。';
 
   @override
-  String get sceneAssetStudioCatalogOneWayCustomsKeywords =>
-      '地面方向箭头、玻璃通道、工作人员和检查闸门';
+  String get sceneAssetStudioCatalogOneWayCustomsKeywords => '地面方向箭头、玻璃通道、工作人员和检查闸门';
 
   @override
   String get sceneAssetStudioCategorySecurity => '安保';
@@ -38606,12 +37824,10 @@ class LZh extends L {
   String get sceneAssetStudioCatalogCoffeeToGoName => '外带咖啡';
 
   @override
-  String get sceneAssetStudioCatalogCoffeeToGoDescription =>
-      '为赶路的旅客提供外带咖啡、热饮和小吃。';
+  String get sceneAssetStudioCatalogCoffeeToGoDescription => '为赶路的旅客提供外带咖啡、热饮和小吃。';
 
   @override
-  String get sceneAssetStudioCatalogCoffeeToGoKeywords =>
-      '三面墙售货亭、意式咖啡机、咖啡师和刀旗招牌';
+  String get sceneAssetStudioCatalogCoffeeToGoKeywords => '三面墙售货亭、意式咖啡机、咖啡师和刀旗招牌';
 
   @override
   String get sceneAssetStudioCategoryFood => '餐饮';
@@ -38620,12 +37836,10 @@ class LZh extends L {
   String get sceneAssetStudioCatalogAirportArcadeName => '街机厅';
 
   @override
-  String get sceneAssetStudioCatalogAirportArcadeDescription =>
-      '旅客候机时可以游玩的娱乐街机厅。';
+  String get sceneAssetStudioCatalogAirportArcadeDescription => '旅客候机时可以游玩的娱乐街机厅。';
 
   @override
-  String get sceneAssetStudioCatalogAirportArcadeKeywords =>
-      '霓虹招牌、5 台复古街机、双人赛车座舱、气垫球和舞池';
+  String get sceneAssetStudioCatalogAirportArcadeKeywords => '霓虹招牌、5 台复古街机、双人赛车座舱、气垫球和舞池';
 
   @override
   String get sceneAssetStudioCategoryEntertainment => '娱乐';
@@ -38634,19 +37848,16 @@ class LZh extends L {
   String get sceneAssetStudioCatalogAirportCasinoName => '赌场休息厅';
 
   @override
-  String get sceneAssetStudioCatalogAirportCasinoDescription =>
-      '位于安检后的华丽赌场，设有老虎机、博彩桌和鸡尾酒吧，适合长时间转机旅客。';
+  String get sceneAssetStudioCatalogAirportCasinoDescription => '位于安检后的华丽赌场，设有老虎机、博彩桌和鸡尾酒吧，适合长时间转机旅客。';
 
   @override
-  String get sceneAssetStudioCatalogAirportCasinoKeywords =>
-      '金色立柱、老虎机组、纸牌桌和鸡尾酒吧';
+  String get sceneAssetStudioCatalogAirportCasinoKeywords => '金色立柱、老虎机组、纸牌桌和鸡尾酒吧';
 
   @override
   String get sceneAssetStudioCatalogFlowerShopName => '花店';
 
   @override
-  String get sceneAssetStudioCatalogFlowerShopDescription =>
-      '机场花店，出售鲜花、花束、盆栽和小礼品。';
+  String get sceneAssetStudioCatalogFlowerShopDescription => '机场花店，出售鲜花、花束、盆栽和小礼品。';
 
   @override
   String get sceneAssetStudioCatalogFlowerShopKeywords => '藤架入口、花墙、花束桌和冷藏柜';
@@ -38655,19 +37866,16 @@ class LZh extends L {
   String get sceneAssetStudioCatalogCustomsCheckerName => '海关检查';
 
   @override
-  String get sceneAssetStudioCatalogCustomsCheckerDescription =>
-      '检查抵达旅客及其行李的海关检查点。';
+  String get sceneAssetStudioCatalogCustomsCheckerDescription => '检查抵达旅客及其行李的海关检查点。';
 
   @override
-  String get sceneAssetStudioCatalogCustomsCheckerKeywords =>
-      '工作人员检查、人工行李桌、受控海关通道';
+  String get sceneAssetStudioCatalogCustomsCheckerKeywords => '工作人员检查、人工行李桌、受控海关通道';
 
   @override
   String get sceneAssetStudioCatalogFoodCartName => '餐车';
 
   @override
-  String get sceneAssetStudioCatalogFoodCartDescription =>
-      '由工作人员经营的小型餐车，出售快餐、小吃和饮料。';
+  String get sceneAssetStudioCatalogFoodCartDescription => '由工作人员经营的小型餐车，出售快餐、小吃和饮料。';
 
   @override
   String get sceneAssetStudioCatalogFoodCartKeywords => '带轮餐车、玻璃糕点柜、遮阳棚和咖啡站';
@@ -38676,12 +37884,10 @@ class LZh extends L {
   String get sceneAssetStudioCatalogFlightInfoPanelName => '航班信息屏';
 
   @override
-  String get sceneAssetStudioCatalogFlightInfoPanelDescription =>
-      '显示即将起飞航班和登机口的紧凑型航站楼显示屏。';
+  String get sceneAssetStudioCatalogFlightInfoPanelDescription => '显示即将起飞航班和登机口的紧凑型航站楼显示屏。';
 
   @override
-  String get sceneAssetStudioCatalogFlightInfoPanelKeywords =>
-      '单块竖屏、纤细底座、五行航班信息';
+  String get sceneAssetStudioCatalogFlightInfoPanelKeywords => '单块竖屏、纤细底座、五行航班信息';
 
   @override
   String get sceneAssetStudioCategoryPassenger => '旅客';
@@ -38690,19 +37896,16 @@ class LZh extends L {
   String get sceneAssetStudioCatalogFlightInformationBoardName => '航班信息牌';
 
   @override
-  String get sceneAssetStudioCatalogFlightInformationBoardDescription =>
-      '显示即将起飞的航班、出发时间、登机口和当前状态。';
+  String get sceneAssetStudioCatalogFlightInformationBoardDescription => '显示即将起飞的航班、出发时间、登机口和当前状态。';
 
   @override
-  String get sceneAssetStudioCatalogFlightInformationBoardKeywords =>
-      '双面航班信息显示屏、航班行、状态颜色、双时钟';
+  String get sceneAssetStudioCatalogFlightInformationBoardKeywords => '双面航班信息显示屏、航班行、状态颜色、双时钟';
 
   @override
   String get sceneAssetStudioCatalogTrashBinsName => '垃圾桶';
 
   @override
-  String get sceneAssetStudioCatalogTrashBinsDescription =>
-      '用于保持航站楼整洁的垃圾桶和回收桶。';
+  String get sceneAssetStudioCatalogTrashBinsDescription => '用于保持航站楼整洁的垃圾桶和回收桶。';
 
   @override
   String get sceneAssetStudioCatalogTrashBinsKeywords => '三分类回收站、独立投口、颜色标识条';
@@ -38714,118 +37917,97 @@ class LZh extends L {
   String get sceneAssetStudioCatalogInformationDeskName => '问讯台';
 
   @override
-  String get sceneAssetStudioCatalogInformationDeskDescription =>
-      '机场问讯中心，提供工作人员协助和自助信息服务。';
+  String get sceneAssetStudioCatalogInformationDeskDescription => '机场问讯中心，提供工作人员协助和自助信息服务。';
 
   @override
-  String get sceneAssetStudioCatalogInformationDeskKeywords =>
-      '两个服务台、两名员工、独立自助屏幕';
+  String get sceneAssetStudioCatalogInformationDeskKeywords => '两个服务台、两名员工、独立自助屏幕';
 
   @override
   String get sceneAssetStudioCatalogAirportRestaurantName => '餐厅';
 
   @override
-  String get sceneAssetStudioCatalogAirportRestaurantDescription =>
-      '机场全服务餐厅，提供堂食和新鲜烹制的餐点。';
+  String get sceneAssetStudioCatalogAirportRestaurantDescription => '机场全服务餐厅，提供堂食和新鲜烹制的餐点。';
 
   @override
-  String get sceneAssetStudioCatalogAirportRestaurantKeywords =>
-      '迎宾入口、多样化餐区、酒吧和开放式厨房';
+  String get sceneAssetStudioCatalogAirportRestaurantKeywords => '迎宾入口、多样化餐区、酒吧和开放式厨房';
 
   @override
   String get sceneAssetStudioCatalogPerfumeCornerShopName => '香水店';
 
   @override
-  String get sceneAssetStudioCatalogPerfumeCornerShopDescription =>
-      '高端转角店，出售奢华免税香水和香氛。';
+  String get sceneAssetStudioCatalogPerfumeCornerShopDescription => '高端转角店，出售奢华免税香水和香氛。';
 
   @override
-  String get sceneAssetStudioCatalogPerfumeCornerShopKeywords =>
-      'L 形转角门面、橱窗陈列、试香托盘';
+  String get sceneAssetStudioCatalogPerfumeCornerShopKeywords => 'L 形转角门面、橱窗陈列、试香托盘';
 
   @override
   String get sceneAssetStudioCatalogDutyFreeFoodDrinksName => '免税食品饮料店';
 
   @override
-  String get sceneAssetStudioCatalogDutyFreeFoodDrinksDescription =>
-      '机场免税店，出售食品、小吃和饮料。';
+  String get sceneAssetStudioCatalogDutyFreeFoodDrinksDescription => '机场免税店，出售食品、小吃和饮料。';
 
   @override
-  String get sceneAssetStudioCatalogDutyFreeFoodDrinksKeywords =>
-      '开放式店面、备货充足的货架、冷饮墙';
+  String get sceneAssetStudioCatalogDutyFreeFoodDrinksKeywords => '开放式店面、备货充足的货架、冷饮墙';
 
   @override
   String get sceneAssetStudioCatalogCheckoutCounterName => '收银台';
 
   @override
-  String get sceneAssetStudioCatalogCheckoutCounterDescription =>
-      '由店员服务的零售收银台，供旅客结账。';
+  String get sceneAssetStudioCatalogCheckoutCounterDescription => '由店员服务的零售收银台，供旅客结账。';
 
   @override
-  String get sceneAssetStudioCatalogCheckoutCounterKeywords =>
-      '人工收银台、刷卡终端、装袋区和短队列';
+  String get sceneAssetStudioCatalogCheckoutCounterKeywords => '人工收银台、刷卡终端、装袋区和短队列';
 
   @override
   String get sceneAssetStudioCatalogCheckInCounterName => '值机柜台';
 
   @override
-  String get sceneAssetStudioCatalogCheckInCounterDescription =>
-      '由航空公司工作人员办理旅客值机和托运行李。';
+  String get sceneAssetStudioCatalogCheckInCounterDescription => '由航空公司工作人员办理旅客值机和托运行李。';
 
   @override
-  String get sceneAssetStudioCatalogCheckInCounterKeywords =>
-      '人工柜台、行李传送带和秤、引导队列';
+  String get sceneAssetStudioCatalogCheckInCounterKeywords => '人工柜台、行李传送带和秤、引导队列';
 
   @override
   String get sceneAssetStudioCatalogVipLoungeName => '贵宾休息厅';
 
   @override
-  String get sceneAssetStudioCatalogVipLoungeDescription =>
-      '专属头等舱机场休息厅，配有豪华座椅和茶点。';
+  String get sceneAssetStudioCatalogVipLoungeDescription => '专属头等舱机场休息厅，配有豪华座椅和茶点。';
 
   @override
-  String get sceneAssetStudioCatalogVipLoungeKeywords =>
-      '烟熏胡桃木、天鹅绒切斯特菲尔德沙发、鸡尾酒吧和出发屏';
+  String get sceneAssetStudioCatalogVipLoungeKeywords => '烟熏胡桃木、天鹅绒切斯特菲尔德沙发、鸡尾酒吧和出发屏';
 
   @override
   String get sceneAssetStudioCatalogCozyClothingName => 'Noir & Co. Atelier';
 
   @override
-  String get sceneAssetStudioCatalogCozyClothingDescription =>
-      '为出发旅客打造的暗色优雅奢侈时装精品店。';
+  String get sceneAssetStudioCatalogCozyClothingDescription => '为出发旅客打造的暗色优雅奢侈时装精品店。';
 
   @override
-  String get sceneAssetStudioCatalogCozyClothingKeywords =>
-      '浓缩咖啡色木材、擦亮黄铜、天鹅绒休息区';
+  String get sceneAssetStudioCatalogCozyClothingKeywords => '浓缩咖啡色木材、擦亮黄铜、天鹅绒休息区';
 
   @override
   String get sceneAssetStudioCatalogDutyFreeClothingName => '免税服装店';
 
   @override
-  String get sceneAssetStudioCatalogDutyFreeClothingDescription =>
-      '机场时装和服装店，面向出发旅客。';
+  String get sceneAssetStudioCatalogDutyFreeClothingDescription => '机场时装和服装店，面向出发旅客。';
 
   @override
-  String get sceneAssetStudioCatalogDutyFreeClothingKeywords =>
-      '开放式店面、衣架和模特、收银台';
+  String get sceneAssetStudioCatalogDutyFreeClothingKeywords => '开放式店面、衣架和模特、收银台';
 
   @override
   String get sceneAssetStudioCatalogBaggageCarouselName => '行李转盘';
 
   @override
-  String get sceneAssetStudioCatalogBaggageCarouselDescription =>
-      '在行李提取转盘领取抵达旅客的行李。';
+  String get sceneAssetStudioCatalogBaggageCarouselDescription => '在行李提取转盘领取抵达旅客的行李。';
 
   @override
-  String get sceneAssetStudioCatalogBaggageCarouselKeywords =>
-      '环形传送带、金属槽边、行李提取指示柱';
+  String get sceneAssetStudioCatalogBaggageCarouselKeywords => '环形传送带、金属槽边、行李提取指示柱';
 
   @override
   String get sceneAssetStudioCatalogWaitingSeatsName => '候机座椅';
 
   @override
-  String get sceneAssetStudioCatalogWaitingSeatsDescription =>
-      '供机场候机区和登机口使用的旅客座椅。';
+  String get sceneAssetStudioCatalogWaitingSeatsDescription => '供机场候机区和登机口使用的旅客座椅。';
 
   @override
   String get sceneAssetStudioCatalogWaitingSeatsKeywords => '四把座椅、共用横梁、五个扶手';
@@ -38837,8 +38019,7 @@ class LZh extends L {
   String get sceneAssetStudioCatalogVendingMachineDescription => '为旅客提供小吃和饮料。';
 
   @override
-  String get sceneAssetStudioCatalogVendingMachineKeywords =>
-      '玻璃展示柜、三层商品货架、操作面板柱';
+  String get sceneAssetStudioCatalogVendingMachineKeywords => '玻璃展示柜、三层商品货架、操作面板柱';
 
   @override
   String get sceneAssetStudioCatalogTicketMachineName => '售票机';
@@ -39046,8 +38227,7 @@ class LZh extends L {
   String get mcToolsNoMatchBody => '换个词试试——每个工具都能按名称或用途搜索到。';
 
   @override
-  String get mcToolsDisclaimer =>
-      '非 Minecraft 官方产品。未经 Mojang 或 Microsoft 认可，亦与其无关。';
+  String get mcToolsDisclaimer => '非 Minecraft 官方产品。未经 Mojang 或 Microsoft 认可，亦与其无关。';
 
   @override
   String mcToolsCount(int count) {
@@ -39207,8 +38387,7 @@ class LZh extends L {
   String get mcToolCommandGenerator => '命令生成器';
 
   @override
-  String get mcToolCommandGeneratorBlurb =>
-      'give、summon、effect、teleport 等命令，自动帮你填好。';
+  String get mcToolCommandGeneratorBlurb => 'give、summon、effect、teleport 等命令，自动帮你填好。';
 
   @override
   String get mcToolAssetLibrary => '素材库';
@@ -39277,8 +38456,7 @@ class LZh extends L {
   String get mcPixEmptyBody => '绘制内容或选择图片即可查看 3D 效果。';
 
   @override
-  String get mcPixHelp =>
-      '滚轮缩放，按住右键拖动平移。Shift+点击从上一点画直线，Ctrl+点击拾取方块，[ 和 ] 调整画刷大小。';
+  String get mcPixHelp => '滚轮缩放，按住右键拖动平移。Shift+点击从上一点画直线，Ctrl+点击拾取方块，[ 和 ] 调整画刷大小。';
 
   @override
   String get mcPixSearch => '搜索方块';
@@ -39730,8 +38908,7 @@ class LZh extends L {
   String get mcEnchNeedTwo => '至少选择两个附魔才能合并成一本书。';
 
   @override
-  String get mcEnchTooExpensive =>
-      '在生存模式下，每种顺序都会出现“过于昂贵！”。请去掉一个附魔、换一件新物品，或关闭生存限制。';
+  String get mcEnchTooExpensive => '在生存模式下，每种顺序都会出现“过于昂贵！”。请去掉一个附魔、换一件新物品，或关闭生存限制。';
 
   @override
   String get mcEnchItem => '物品';
@@ -40019,30 +39196,25 @@ class LZh extends L {
   String get mcVillNotePrice => '价格随附魔等级变化';
 
   @override
-  String get mcOreTipCoal =>
-      '海平面以上随处可见；山地还有一条一直延伸到建筑上限的矿带。Y 136 以下接触空气的煤有一半会被跳过，所以地下洞穴里看到的更少。';
+  String get mcOreTipCoal => '海平面以上随处可见；山地还有一条一直延伸到建筑上限的矿带。Y 136 以下接触空气的煤有一半会被跳过，所以地下洞穴里看到的更少。';
 
   @override
-  String get mcOreTipIron =>
-      '两条矿带：一条较小，峰值在 Y 16；一条巨大的山地矿带，峰值接近 Y 232；另外 Y 72 以下有零散小矿脉。';
+  String get mcOreTipIron => '两条矿带：一条较小，峰值在 Y 16；一条巨大的山地矿带，峰值接近 Y 232；另外 Y 72 以下有零散小矿脉。';
 
   @override
   String get mcOreTipCopper => '峰值在 Y 48。溶洞在同样高度还会生成第二批更大的矿脉。';
 
   @override
-  String get mcOreTipGold =>
-      '峰值在 Y −16，最底部还有额外的小矿脉。恶地每个区块再增加 50 次生成尝试，范围 Y 32 到 Y 256。';
+  String get mcOreTipGold => '峰值在 Y −16，最底部还有额外的小矿脉。恶地每个区块再增加 50 次生成尝试，范围 Y 32 到 Y 256。';
 
   @override
   String get mcOreTipRedstone => '集中在世界底部。在基岩上方挖矿——大约 Y −58。';
 
   @override
-  String get mcOreTipLapis =>
-      '一条在 Y 0 处达到峰值的窄矿带，以及从 Y −64 到 64 的“埋藏”分布，永远不会出现在洞壁上。';
+  String get mcOreTipLapis => '一条在 Y 0 处达到峰值的窄矿带，以及从 Y −64 到 64 的“埋藏”分布，永远不会出现在洞壁上。';
 
   @override
-  String get mcOreTipDiamond =>
-      '越深越好，直到基岩。大多数接触空气的钻石会被丢弃，所以在 Y −58 开支道挖矿，而不是探索洞穴。';
+  String get mcOreTipDiamond => '越深越好，直到基岩。大多数接触空气的钻石会被丢弃，所以在 Y −58 开支道挖矿，而不是探索洞穴。';
 
   @override
   String get mcOreTipEmerald => '只在山地生物群系中以单个方块出现，峰值接近 Y 232。';
@@ -40054,8 +39226,7 @@ class LZh extends L {
   String get mcOreTipNetherGold => '在 Y 10 到 117 之间均匀分布；玄武岩三角洲数量翻倍。';
 
   @override
-  String get mcOreTipDebris =>
-      '主要位于 Y 8 到 24 之间，峰值在 Y 16。它从不暴露在空气中——用条带挖矿，或用床、TNT 快速清理。';
+  String get mcOreTipDebris => '主要位于 Y 8 到 24 之间，峰值在 Y 16。它从不暴露在空气中——用条带挖矿，或用床、TNT 快速清理。';
 
   @override
   String get mcOreBestLevel => '最佳挖矿高度';
@@ -40108,13 +39279,7 @@ class LZh extends L {
   }
 
   @override
-  String mcOrePlacementLine(
-    int min,
-    int max,
-    String shape,
-    String attempts,
-    int size,
-  ) {
+  String mcOrePlacementLine(int min, int max, String shape, String attempts, int size) {
     return 'Y $min 到 $max，$shape · $attempts · 规模 $size';
   }
 
@@ -40507,15 +39672,13 @@ class LZh extends L {
   String get mcCubeShrugs => '持有方块时，它不会受到……';
 
   @override
-  String get mcCubeShrugsNote =>
-      '它还能在水下呼吸、不会被冻住。爆炸仍然有效——即使正在吞方块，TNT 也能炸掉它——而且每次被免疫的攻击仍会把它击退。';
+  String get mcCubeShrugsNote => '它还能在水下呼吸、不会被冻住。爆炸仍然有效——即使正在吞方块，TNT 也能炸掉它——而且每次被免疫的攻击仍会把它击退。';
 
   @override
   String get mcCubeHow => '吞咽机制';
 
   @override
-  String get mcCubeHowBody =>
-      '只有成体立方会吞方块：拿着可吞方块右键它、让它走过掉落的方块，或用发射器喂它。方块会放进它的身体栏位；再喂一个就会替换并切换行为。持有方块时它不再四处游荡，而是被玩家和生物推来推去，击退距离取决于它的抗性。';
+  String get mcCubeHowBody => '只有成体立方会吞方块：拿着可吞方块右键它、让它走过掉落的方块，或用发射器喂它。方块会放进它的身体栏位；再喂一个就会替换并切换行为。持有方块时它不再四处游荡，而是被玩家和生物推来推去，击退距离取决于它的抗性。';
 
   @override
   String get mcCubeExplodes => '会爆炸';
@@ -40872,12 +40035,7 @@ class LZh extends L {
   String get mcArmorSmithing => '锻造';
 
   @override
-  String mcArmorSmithStep(
-    String template,
-    String armor,
-    String material,
-    String piece,
-  ) {
+  String mcArmorSmithStep(String template, String armor, String material, String piece) {
     return '$template + $armor + $material → 带纹饰的$piece';
   }
 
@@ -40960,8 +40118,7 @@ class LZh extends L {
   String get mcPlanUnreadable => '无法读取该文件';
 
   @override
-  String get mcPlanFormats =>
-      '支持 Litematica（.litematic）、Sponge（.schem）、Axiom（.bp）、MCEdit（.schematic）、结构方块（.nbt）和基岩版（.mcstructure）。';
+  String get mcPlanFormats => '支持 Litematica（.litematic）、Sponge（.schem）、Axiom（.bp）、MCEdit（.schematic）、结构方块（.nbt）和基岩版（.mcstructure）。';
 
   @override
   String get mcPlanFile => '文件';
@@ -41061,8 +40218,7 @@ class LZh extends L {
   String get mcOrgPointTitle => '指向你的原理图';
 
   @override
-  String get mcOrgPointBody =>
-      '选择存放原理图的文件夹——Litematica 的 “schematics” 文件夹、WorldEdit 的或任何其他文件夹。文件就地读取；只有重命名会修改磁盘内容。';
+  String get mcOrgPointBody => '选择存放原理图的文件夹——Litematica 的 “schematics” 文件夹、WorldEdit 的或任何其他文件夹。文件就地读取；只有重命名会修改磁盘内容。';
 
   @override
   String get mcOrgSearch => '按名称搜索';
@@ -41318,8 +40474,7 @@ class LZh extends L {
   String get mcMapChooseTitle => '选择一张图片';
 
   @override
-  String get mcMapChooseBody =>
-      '任意 PNG 或 JPG。图片会被切成 128 格的地图，匹配到地图能显示的颜色，再变成可粘贴或逐块建造的原理图。';
+  String get mcMapChooseBody => '任意 PNG 或 JPG。图片会被切成 128 格的地图，匹配到地图能显示的颜色，再变成可粘贴或逐块建造的原理图。';
 
   @override
   String get mcMapSavePng => '保存 PNG';
@@ -41465,8 +40620,7 @@ class LZh extends L {
   String get mcSkinFromUser => '通过用户名';
 
   @override
-  String get mcSkinHelp =>
-      '按住鼠标右键拖动（或使用“旋转”滑块）来转动模型；左键绘制。“绘制外层”会在帽子、外套、袖子和裤子那一层上绘制，而不是基础层。';
+  String get mcSkinHelp => '按住鼠标右键拖动（或使用“旋转”滑块）来转动模型；左键绘制。“绘制外层”会在帽子、外套、袖子和裤子那一层上绘制，而不是基础层。';
 
   @override
   String mcVersionAndNewer(String version) {
@@ -41539,8 +40693,7 @@ class LZh extends L {
   String get mcFlatPresetName => '数据包预设名称';
 
   @override
-  String get mcFlatDatapackNote =>
-      '保存会生成一个数据包压缩包，把它作为世界类型添加到“创建世界”界面（通过“数据包”拖入）。';
+  String get mcFlatDatapackNote => '保存会生成一个数据包压缩包，把它作为世界类型添加到“创建世界”界面（通过“数据包”拖入）。';
 
   @override
   String mcFlatDatapackDesc(String name) {
@@ -41626,8 +40779,7 @@ class LZh extends L {
   String get mcColorTry => '试一试';
 
   @override
-  String get mcColorHelp =>
-      '输入 & 代码，或用 &#RRGGBB 表示十六进制颜色（需要服务器有聊天插件；原版聊天只认识 16 种颜色）。';
+  String get mcColorHelp => '输入 & 代码，或用 &#RRGGBB 表示十六进制颜色（需要服务器有聊天插件；原版聊天只认识 16 种颜色）。';
 
   @override
   String get mcColorSection => '分节符（§）——告示牌、书、MOTD';
@@ -41718,8 +40870,7 @@ class LZh extends L {
   String get mcTellComponent => '文本组件';
 
   @override
-  String get mcTellNote =>
-      '使用 26.x 的组件字段名（click_event、hover_event），1.21.5 及更新版本需要这种写法。';
+  String get mcTellNote => '使用 26.x 的组件字段名（click_event、hover_event），1.21.5 及更新版本需要这种写法。';
 
   @override
   String get mcMotdLines => '行';
@@ -42198,8 +41349,7 @@ class LZh extends L {
   String get mcAssetNoSounds => '此版本没有音效';
 
   @override
-  String get mcAssetNoSoundsBody =>
-      '音效来自启动器的素材库，只有在游戏至少启动过一次后才会存在。资源包或下载的 jar 只有图片。';
+  String get mcAssetNoSoundsBody => '音效来自启动器的素材库，只有在游戏至少启动过一次后才会存在。资源包或下载的 jar 只有图片。';
 
   @override
   String get mcAssetPlay => '播放';
@@ -42453,8 +41603,7 @@ class LZh extends L {
   String get serverGateTeamClipboardTitle => '团队剪贴板需要已批准的账户';
 
   @override
-  String get serverGateTeamClipboardDescription =>
-      '看板保存在 luma 服务器上。请先登录已批准的账户，之后管理员才能把你加入团队。';
+  String get serverGateTeamClipboardDescription => '看板保存在 luma 服务器上。请先登录已批准的账户，之后管理员才能把你加入团队。';
 
   @override
   String teamClipboardSubtitle(int open, int finished) {
@@ -42561,8 +41710,7 @@ class LZh extends L {
   }
 
   @override
-  String get teamClipboardGateBodyNoEmail =>
-      '团队剪贴板仅限受邀使用。请让管理员在管理面板中添加你的 luma 账户，然后再检查一次。';
+  String get teamClipboardGateBodyNoEmail => '团队剪贴板仅限受邀使用。请让管理员在管理面板中添加你的 luma 账户，然后再检查一次。';
 
   @override
   String get teamClipboardGateCheckAgain => '再次检查';
@@ -42828,15 +41976,13 @@ class LZh extends L {
   String get aiTestDeciderTitle => 'Decider 测试（内容审核）';
 
   @override
-  String get aiDeciderIntro =>
-      '决策模型回答一套高难度的审核题：虚构的平台规则，正确判断取决于日期、计算、计数以及哪条规则优先。每个点是一个模型最近一次运行——从左到右是 1,000 道题的成本，越高表示答对越多。';
+  String get aiDeciderIntro => '决策模型回答一套高难度的审核题：虚构的平台规则，正确判断取决于日期、计算、计数以及哪条规则优先。每个点是一个模型最近一次运行——从左到右是 1,000 道题的成本，越高表示答对越多。';
 
   @override
   String get aiTestDeciderSupportTitle => 'Decider 测试（客服邮件）';
 
   @override
-  String get aiDeciderSupportIntro =>
-      '决策模型为高难度的客服邮件分类：虚构的公司，手册规定邮件该转给哪个部门、有多紧急。愤怒的邮件可能并不紧急，礼貌的邮件却可能十万火急。两个答案都正确才算答对。每个点是一个模型最近一次运行——从左到右是 1,000 道题的成本，越高表示答对越多。';
+  String get aiDeciderSupportIntro => '决策模型为高难度的客服邮件分类：虚构的公司，手册规定邮件该转给哪个部门、有多紧急。愤怒的邮件可能并不紧急，礼貌的邮件却可能十万火急。两个答案都正确才算答对。每个点是一个模型最近一次运行——从左到右是 1,000 道题的成本，越高表示答对越多。';
 
   @override
   String get aiDeciderDepartment => '部门正确';
@@ -42999,8 +42145,7 @@ class LZh extends L {
   String get cmdDashWindowsOnlyTitle => '命令面板仅限 Windows';
 
   @override
-  String get cmdDashWindowsOnlySubtitle =>
-      '它通过 cmd.exe 运行命令和 .bat 文件，因此目前只能在 Windows 上使用。';
+  String get cmdDashWindowsOnlySubtitle => '它通过 cmd.exe 运行命令和 .bat 文件，因此目前只能在 Windows 上使用。';
 
   @override
   String cmdDashSummary(int count, int running) {
@@ -43287,13 +42432,16 @@ class LZh extends L {
 
   @override
   String mapMakerCitySnapStatus(String kind) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'grid': '网格捕捉',
-      'vertex': '顶点捕捉',
-      'segment': '线段捕捉',
-      'intersection': '交点捕捉',
-      'other': '自由光标',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'grid': '网格捕捉',
+        'vertex': '顶点捕捉',
+        'segment': '线段捕捉',
+        'intersection': '交点捕捉',
+        'other': '自由光标',
+      },
+    );
     return '$_temp0';
   }
 
@@ -43439,8 +42587,7 @@ class LZh extends L {
   String get mealChefGateTitle => '餐食大厨是付费功能';
 
   @override
-  String get mealChefGateSubtitle =>
-      '升级到 Orbit 或 Nova，Nebula 就会为你规划餐食和购物清单。这会使用你每周的 Luma AI 额度。';
+  String get mealChefGateSubtitle => '升级到 Orbit 或 Nova，Nebula 就会为你规划餐食和购物清单。这会使用你每周的 Luma AI 额度。';
 
   @override
   String mealChefUpgradeTo(String plan) {
@@ -43451,12 +42598,10 @@ class LZh extends L {
   String get mealChefSignInTitle => '登录以使用餐食大厨';
 
   @override
-  String get mealChefSignInSubtitle =>
-      '大厨运行在 luma 服务器上。请在“设置 → 同步与账户”中使用已批准的账户登录。';
+  String get mealChefSignInSubtitle => '大厨运行在 luma 服务器上。请在“设置 → 同步与账户”中使用已批准的账户登录。';
 
   @override
-  String get mealChefGreeting =>
-      '你好！我是你的餐食大厨。我会规划一餐，并告诉你具体要买什么。首先：用餐的人中有人有过敏或不耐受吗？';
+  String get mealChefGreeting => '你好！我是你的餐食大厨。我会规划一餐，并告诉你具体要买什么。首先：用餐的人中有人有过敏或不耐受吗？';
 
   @override
   String get mealChefAskPeople => '有几个人用餐？';
@@ -43666,8 +42811,7 @@ class LZh extends L {
   String get wikiLinuxTitle => '打开离线 Wiki';
 
   @override
-  String get wikiLinuxSubtitle =>
-      'luma 在 Linux 上还没有内置网页视图，因此离线副本会在浏览器中打开。只要此页面保持打开，它就能继续使用。';
+  String get wikiLinuxSubtitle => 'luma 在 Linux 上还没有内置网页视图，因此离线副本会在浏览器中打开。只要此页面保持打开，它就能继续使用。';
 
   @override
   String get wikiLinuxOpen => '在浏览器中打开';
@@ -43706,8 +42850,7 @@ class LZh extends L {
   String get modelViewerEmptyTitle => '打开 GitHub 仓库';
 
   @override
-  String get modelViewerEmptyDescription =>
-      '粘贴仓库网址即可浏览其中的 GLB、glTF、FBX、OBJ、STL 和 PLY 文件。连接 GitHub 可访问私有仓库。';
+  String get modelViewerEmptyDescription => '粘贴仓库网址即可浏览其中的 GLB、glTF、FBX、OBJ、STL 和 PLY 文件。连接 GitHub 可访问私有仓库。';
 
   @override
   String modelViewerModelCount(int count) {
@@ -43775,8 +42918,7 @@ class LZh extends L {
   String get modelViewerOpenGithub => '打开 GitHub';
 
   @override
-  String get modelViewerTokenInstructions =>
-      '请使用细粒度 GitHub 令牌，并为要打开的仓库授予 Contents 只读权限。Luma 会将令牌安全地保存在此设备上。';
+  String get modelViewerTokenInstructions => '请使用细粒度 GitHub 令牌，并为要打开的仓库授予 Contents 只读权限。Luma 会将令牌安全地保存在此设备上。';
 
   @override
   String get modelViewerCreateToken => '创建 GitHub 令牌';
@@ -43905,16 +43047,13 @@ class LZh extends L {
   String get assistantArtifactsTemplateBudget => '月度预算';
 
   @override
-  String get assistantArtifactsTemplateTodoPrompt =>
-      '制作一份本周的清晰待办清单，按天分组，每项任务前加一个复选框，末尾附一小段备注。';
+  String get assistantArtifactsTemplateTodoPrompt => '制作一份本周的清晰待办清单，按天分组，每项任务前加一个复选框，末尾附一小段备注。';
 
   @override
-  String get assistantArtifactsTemplatePitchPrompt =>
-      '制作一份六页的项目提案幻灯片：标题页、问题、我们的方案、工作原理、时间线和下一步。';
+  String get assistantArtifactsTemplatePitchPrompt => '制作一份六页的项目提案幻灯片：标题页、问题、我们的方案、工作原理、时间线和下一步。';
 
   @override
-  String get assistantArtifactsTemplateBudgetPrompt =>
-      '制作一份月度预算表格，包含收入、固定支出和可变支出类别，计划与实际两列，以及自动求和的合计。';
+  String get assistantArtifactsTemplateBudgetPrompt => '制作一份月度预算表格，包含收入、固定支出和可变支出类别，计划与实际两列，以及自动求和的合计。';
 
   @override
   String get assistantProjectsAll => '全部项目';
@@ -43950,8 +43089,7 @@ class LZh extends L {
   String get assistantProjectDelete => '删除项目';
 
   @override
-  String get assistantProjectDeleteMessage =>
-      '这会删除该项目及其记忆。其中的聊天会回到主聊天列表；生成的文件保留在“产出文件”中。';
+  String get assistantProjectDeleteMessage => '这会删除该项目及其记忆。其中的聊天会回到主聊天列表；生成的文件保留在“产出文件”中。';
 
   @override
   String assistantProjectChatCount(int count) {
@@ -44009,8 +43147,7 @@ class LZh extends L {
   String get assistantProjectNotes => '项目笔记';
 
   @override
-  String get assistantProjectNotesEmpty =>
-      '添加背景、需求或助手应该知道的任何内容。此项目中的每个聊天都会读取这些笔记。';
+  String get assistantProjectNotesEmpty => '添加背景、需求或助手应该知道的任何内容。此项目中的每个聊天都会读取这些笔记。';
 
   @override
   String get assistantProjectNotesHint => '无论记忆设置如何，笔记都会随此项目中的每个聊天一起发送。';
@@ -44114,8 +43251,7 @@ class LZh extends L {
   String get aiWikiSearchCostTitle => '成本与性能';
 
   @override
-  String get aiWikiSearchCostHint =>
-      '检索得分与 OpenRouter 目录中每 100 万输入 token 价格的对比。价格可能来自缓存。悬停或点按某个点可查看模型详情。';
+  String get aiWikiSearchCostHint => '检索得分与 OpenRouter 目录中每 100 万输入 token 价格的对比。价格可能来自缓存。悬停或点按某个点可查看模型详情。';
 
   @override
   String get aiWikiSearchNoPrices => '此对比没有可用的模型价格。';
@@ -44133,8 +43269,7 @@ class LZh extends L {
   String get aiWikiSearchTitle => 'Wiki 搜索测试';
 
   @override
-  String get aiWikiSearchIntro =>
-      '嵌入模型需要在高度相似的干扰项中为虚构的参考段落排序。得分为前 10 名的平均倒数排名：第一个结果正确得 100%，排名越靠后得分越低。';
+  String get aiWikiSearchIntro => '嵌入模型需要在高度相似的干扰项中为虚构的参考段落排序。得分为前 10 名的平均倒数排名：第一个结果正确得 100%，排名越靠后得分越低。';
 
   @override
   String get aiWikiSearchComparison => '嵌入模型对比';
@@ -44212,15 +43347,13 @@ class LZh extends L {
   String get monitorSimHowToConnect => '连接方法';
 
   @override
-  String get monitorSimSteps =>
-      '1. 将电脑的 HDMI 输出接到 USB HDMI 采集卡。\n2. 把采集卡插到这台笔记本电脑上，然后在下方选择它。\n3. 开始预览。如果没有画面，请检查电脑是否已开机并输出受支持的信号。\n\n大多数笔记本电脑的 HDMI 接口是输出口，无法直接接收电脑的视频。请使用连接在该电脑上的键盘和鼠标进行操作。';
+  String get monitorSimSteps => '1. 将电脑的 HDMI 输出接到 USB HDMI 采集卡。\n2. 把采集卡插到这台笔记本电脑上，然后在下方选择它。\n3. 开始预览。如果没有画面，请检查电脑是否已开机并输出受支持的信号。\n\n大多数笔记本电脑的 HDMI 接口是输出口，无法直接接收电脑的视频。请使用连接在该电脑上的键盘和鼠标进行操作。';
 
   @override
   String get steamCs2InventoryTitle => 'Steam CS2 库存';
 
   @override
-  String get steamCs2InventoryIntro =>
-      '输入你的 Steam 个人资料链接或 17 位 Steam ID，即可导入 CS2 皮肤、印花、箱子以及市场上出售的其他物品。无需 Steam 密码或 API 密钥。';
+  String get steamCs2InventoryIntro => '输入你的 Steam 个人资料链接或 17 位 Steam ID，即可导入 CS2 皮肤、印花、箱子以及市场上出售的其他物品。无需 Steam 密码或 API 密钥。';
 
   @override
   String get steamCs2InventoryPublic => '你的 Steam 个人资料和库存必须设为公开，luma 才能读取。';
@@ -44229,8 +43362,7 @@ class LZh extends L {
   String get steamCs2InventoryPrivacy => '打开 Steam 隐私设置';
 
   @override
-  String get steamCs2InventoryRefreshNote =>
-      'CS2 Market 打开期间，luma 每六小时检查一次你的库存。你卖出或交易掉的物品会在下次检查时移除。断开连接后，已导入的物品会保留。';
+  String get steamCs2InventoryRefreshNote => 'CS2 Market 打开期间，luma 每六小时检查一次你的库存。你卖出或交易掉的物品会在下次检查时移除。断开连接后，已导入的物品会保留。';
 
   @override
   String get steamCs2Disconnect => '断开连接';
@@ -44405,8 +43537,7 @@ class LZh extends L {
   String get assistantUltraReasoning => 'Ultra Reasoning';
 
   @override
-  String get assistantUltraReasoningDescription =>
-      '先进行研究，再以最高强度多轮检查并改进答案。耗时更长，也会消耗更多额度。';
+  String get assistantUltraReasoningDescription => '先进行研究，再以最高强度多轮检查并改进答案。耗时更长，也会消耗更多额度。';
 
   @override
   String get assistantUltraReasoningPlan => '需要 Nova';
@@ -44441,8 +43572,7 @@ class LZh extends L {
   String get cs2OverlaysTitle => 'CS2 覆盖层';
 
   @override
-  String get cs2OverlaysSubtitle =>
-      '显示在游戏上方的透明窗口。它们只读取 CS2 自己输出的内容，从不触碰游戏，因此不会触发 VAC。';
+  String get cs2OverlaysSubtitle => '显示在游戏上方的透明窗口。它们只读取 CS2 自己输出的内容，从不触碰游戏，因此不会触发 VAC。';
 
   @override
   String get cs2OverlaysWindowsOnly => '覆盖层需要在运行 CS2 的 Windows 上使用。';
@@ -44457,8 +43587,7 @@ class LZh extends L {
   String get cs2BombTitle => '炸弹计时器';
 
   @override
-  String get cs2BombDescription =>
-      '从安放 C4 的那一刻起按秒倒计时。颜色表示是否还能拆除：白色表示谁都可以，橙色表示只有带拆弹器才行，红色表示已经来不及。';
+  String get cs2BombDescription => '从安放 C4 的那一刻起按秒倒计时。颜色表示是否还能拆除：白色表示谁都可以，橙色表示只有带拆弹器才行，红色表示已经来不及。';
 
   @override
   String get cs2BombSetupStep => '先安装一次游戏状态配置，然后重启 CS2。游戏只会在启动时读取它。';
@@ -44502,8 +43631,7 @@ class LZh extends L {
   String get cs2BombWaiting => '正在等待 CS2。如果游戏已经打开，请重启它以加载配置。';
 
   @override
-  String get cs2BombRestartNeeded =>
-      '安装配置时 CS2 已经在运行，所以它没有加载配置。关闭 CS2 并重新启动，计时器就会连接。';
+  String get cs2BombRestartNeeded => '安装配置时 CS2 已经在运行，所以它没有加载配置。关闭 CS2 并重新启动，计时器就会连接。';
 
   @override
   String get cs2BombConnected => '已连接到 CS2。';
@@ -44533,8 +43661,7 @@ class LZh extends L {
   String get cs2BombFuse => '引信时长（秒）';
 
   @override
-  String get cs2BombFuseHint =>
-      '竞技和优先模式中为 40。可输入小数（如 39.85），在计时偏早或偏晚时精确到毫秒进行校准。';
+  String get cs2BombFuseHint => '竞技和优先模式中为 40。可输入小数（如 39.85），在计时偏早或偏晚时精确到毫秒进行校准。';
 
   @override
   String cs2BombPortInUse(int port) {
@@ -44550,8 +43677,7 @@ class LZh extends L {
   String get cs2BombRunningHint => '拖动计时器可移动它；右键单击可关闭。';
 
   @override
-  String get cs2BombHowItWorks =>
-      '使用 CS2 的游戏状态集成（Game State Integration），这是 Valve 为覆盖层和直播提供的官方功能：游戏会把回合状态发送给本机上的 luma。不会读取游戏内存。';
+  String get cs2BombHowItWorks => '使用 CS2 的游戏状态集成（Game State Integration），这是 Valve 为覆盖层和直播提供的官方功能：游戏会把回合状态发送给本机上的 luma。不会读取游戏内存。';
 
   @override
   String get cs2MarketSellCalculator => '出售计算器';
@@ -44608,8 +43734,7 @@ class LZh extends L {
   String get mcKeyArtTitle => 'Minecraft 插画';
 
   @override
-  String get mcKeyArtHint =>
-      '启动器会显示 Mojang 为每个版本绘制的插画：在主页清晰显示，在其他页面则作为模糊背景。插画只会从 minecraft.net 下载一次（每个版本 10 到 60 MB），并保存在此设备上。';
+  String get mcKeyArtHint => '启动器会显示 Mojang 为每个版本绘制的插画：在主页清晰显示，在其他页面则作为模糊背景。插画只会从 minecraft.net 下载一次（每个版本 10 到 60 MB），并保存在此设备上。';
 
   @override
   String get mcKeyArtUse => '显示 Mojang 的插画';
@@ -44851,13 +43976,7 @@ class LZh extends L {
   }
 
   @override
-  String aiArenaBarTooltip(
-    String model,
-    String rating,
-    String low,
-    String high,
-    String votes,
-  ) {
+  String aiArenaBarTooltip(String model, String rating, String low, String high, String votes) {
     return '$model：$rating（$low–$high）· $votes';
   }
 
@@ -44892,8 +44011,7 @@ class LZh extends L {
   }
 
   @override
-  String get aiArenaResetBodyShared =>
-      '这会撤回你在此测试中的所有投票，其他人的投票仍保留在排行榜上。此操作无法撤销。';
+  String get aiArenaResetBodyShared => '这会撤回你在此测试中的所有投票，其他人的投票仍保留在排行榜上。此操作无法撤销。';
 
   @override
   String get aiArenaReport => '举报';
@@ -44969,8 +44087,7 @@ class LZh extends L {
   }
 
   @override
-  String get sceneAirlineTycoonStandingHelp =>
-      '航空公司会为每个航班打分。准时且乘客满意的航班会提高信誉和报酬。取消、未安排或延误的航班会降低信誉，低于 25% 时航空公司将停止签约，直到淡忘为止。';
+  String get sceneAirlineTycoonStandingHelp => '航空公司会为每个航班打分。准时且乘客满意的航班会提高信誉和报酬。取消、未安排或延误的航班会降低信誉，低于 25% 时航空公司将停止签约，直到淡忘为止。';
 
   @override
   String get notesAiTooltip => 'AI 助手：撰写文字和排版';
@@ -45011,8 +44128,7 @@ class LZh extends L {
   String get notesAiInserted => '已添加到笔记';
 
   @override
-  String get notesAiUnavailable =>
-      '要在笔记中使用 AI，请登录已获批准的 luma 账户，或在助手设置中添加你自己的 API 密钥。';
+  String get notesAiUnavailable => '要在笔记中使用 AI，请登录已获批准的 luma 账户，或在助手设置中添加你自己的 API 密钥。';
 
   @override
   String get notesAiActionContinue => '继续写';
@@ -45955,12 +45071,10 @@ class LZh extends L {
   String get mailEmptyFolder => '这里什么都没有';
 
   @override
-  String get mailEncryptedOnly =>
-      'luma 只使用加密连接：IMAP 使用 993 端口，SMTP 使用 465 端口或带 STARTTLS 的 587 端口。';
+  String get mailEncryptedOnly => 'luma 只使用加密连接：IMAP 使用 993 端口，SMTP 使用 465 端口或带 STARTTLS 的 587 端口。';
 
   @override
-  String get mailErrorAuth =>
-      '你的邮件服务商拒绝了此密码。Gmail、iCloud 和 Yahoo 需要使用应用专用密码，而不是常用密码。';
+  String get mailErrorAuth => '你的邮件服务商拒绝了此密码。Gmail、iCloud 和 Yahoo 需要使用应用专用密码，而不是常用密码。';
 
   @override
   String get mailErrorConnection => '无法通过安全连接访问邮件服务器。请检查网络连接和服务器设置。';
@@ -46038,8 +45152,7 @@ class LZh extends L {
   String get mailLock => '锁定';
 
   @override
-  String get mailLockedOffline =>
-      '无法连接到你的邮件服务器，因此此邮箱保持锁定。一旦邮件服务商能再次验证你的密码，它就会打开。';
+  String get mailLockedOffline => '无法连接到你的邮件服务器，因此此邮箱保持锁定。一旦邮件服务商能再次验证你的密码，它就会打开。';
 
   @override
   String get mailLockedSubtitle => '在你的邮件服务商在本设备上接受你的密码之前，此邮箱保持锁定。';
@@ -46198,12 +45311,10 @@ class LZh extends L {
   String get mailProviderOther => '其他';
 
   @override
-  String get mailGmailAppPasswordSteps =>
-      'Gmail 需要应用专用密码：先在 Google 账号中开启两步验证，然后创建一个并粘贴到这里。空格无关紧要。';
+  String get mailGmailAppPasswordSteps => 'Gmail 需要应用专用密码：先在 Google 账号中开启两步验证，然后创建一个并粘贴到这里。空格无关紧要。';
 
   @override
-  String get mailMicrosoftHint =>
-      'Outlook 在 Microsoft 自己的页面上登录。luma 永远看不到你的 Microsoft 密码，只会获得读取和发送邮件的权限。';
+  String get mailMicrosoftHint => 'Outlook 在 Microsoft 自己的页面上登录。luma 永远看不到你的 Microsoft 密码，只会获得读取和发送邮件的权限。';
 
   @override
   String get mailMicrosoftNotConfigured => '此版本的 luma 尚未设置 Microsoft 登录。';
@@ -46212,8 +45323,7 @@ class LZh extends L {
   String get mailSignInMicrosoft => '使用 Microsoft 登录';
 
   @override
-  String get mailMicrosoftDialogBody =>
-      '打开 Microsoft 登录页面，输入此代码并授权 luma。完成后此窗口会自动继续。';
+  String get mailMicrosoftDialogBody => '打开 Microsoft 登录页面，输入此代码并授权 luma。完成后此窗口会自动继续。';
 
   @override
   String get mailMicrosoftCopyAndOpen => '复制代码并打开 Microsoft';
@@ -46361,22 +45471,19 @@ class LZh extends L {
   String get lanGamesTitle => '局域网游戏';
 
   @override
-  String get lanGamesSubtitle =>
-      '与登录同一账号的其他设备进行回合制游戏。游戏只通过本地网络传输，不经过 luma 服务器。';
+  String get lanGamesSubtitle => '与登录同一账号的其他设备进行回合制游戏。游戏只通过本地网络传输，不经过 luma 服务器。';
 
   @override
   String get lanGamesNeedsSignInTitle => '局域网游戏需要账号';
 
   @override
-  String get lanGamesNeedsSignInDescription =>
-      '局域网游戏让自己的设备互相竞技，因此这台设备必须先登录你的 luma 账号。游戏时不会向 luma 服务器发送任何内容。';
+  String get lanGamesNeedsSignInDescription => '局域网游戏让自己的设备互相竞技，因此这台设备必须先登录你的 luma 账号。游戏时不会向 luma 服务器发送任何内容。';
 
   @override
   String get lanGamesNoDevicesTitle => '没有其他已连接的设备';
 
   @override
-  String get lanGamesNoDevicesHint =>
-      '通过点对点同步将这台设备与另一台设备连接（同一网络、同一账号），它就会出现在这里。';
+  String get lanGamesNoDevicesHint => '通过点对点同步将这台设备与另一台设备连接（同一网络、同一账号），它就会出现在这里。';
 
   @override
   String get lanGamesRecentGames => '已结束的对局';
@@ -46589,8 +45696,7 @@ class LZh extends L {
   String get musicNoMusicTitle => '未找到音乐';
 
   @override
-  String get musicNoMusicBody =>
-      '在你的音乐文件夹中未找到可播放的音频文件。在下方添加文件夹，将其他位置存储的音乐包含进来。';
+  String get musicNoMusicBody => '在你的音乐文件夹中未找到可播放的音频文件。在下方添加文件夹，将其他位置存储的音乐包含进来。';
 
   @override
   String get musicScanning => '正在扫描你的音乐…';
@@ -46805,12 +45911,10 @@ class LZh extends L {
   String get emergencyInfoLockScreen => '在锁屏上显示';
 
   @override
-  String get emergencyInfoLockScreenDescription =>
-      '启用后，任何拿到这部手机的人都可以从锁屏查看已保存的信息。';
+  String get emergencyInfoLockScreenDescription => '启用后，任何拿到这部手机的人都可以从锁屏查看已保存的信息。';
 
   @override
-  String get emergencyInfoConsent =>
-      '手机锁定时，任何拿到这部手机的人都可以打开通知，查看你保存的医疗信息和紧急联系人。';
+  String get emergencyInfoConsent => '手机锁定时，任何拿到这部手机的人都可以打开通知，查看你保存的医疗信息和紧急联系人。';
 
   @override
   String get emergencyInfoAddDetailsFirst => '请至少添加一项医疗信息或一位紧急联系人，以显示信息卡。';
@@ -46819,12 +45923,10 @@ class LZh extends L {
   String get emergencyInfoLockScreenHint => '请锁定手机，然后点按紧急信息卡通知进行测试。';
 
   @override
-  String get emergencyInfoNotificationsBlocked =>
-      '请在 Android 设置中允许 Luma 发送通知，以显示信息卡。';
+  String get emergencyInfoNotificationsBlocked => '请在 Android 设置中允许 Luma 发送通知，以显示信息卡。';
 
   @override
-  String get emergencyInfoLockScreenBlocked =>
-      'Android 在锁屏上隐藏了信息卡。请在 Android 设置中允许锁屏通知显示内容。';
+  String get emergencyInfoLockScreenBlocked => 'Android 在锁屏上隐藏了信息卡。请在 Android 设置中允许锁屏通知显示内容。';
 
   @override
   String get emergencyInfoNotificationHidden => '信息卡通知目前处于隐藏状态。';
@@ -46854,8 +45956,7 @@ class LZh extends L {
   String get emergencyInfoSettingsFailed => '无法打开 Android 设置。';
 
   @override
-  String get emergencyInfoLockScreenRequiresAndroid10 =>
-      '从锁屏访问需要 Android 10 或更高版本。';
+  String get emergencyInfoLockScreenRequiresAndroid10 => '从锁屏访问需要 Android 10 或更高版本。';
 
   @override
   String get pluginNamePlantCare => '植物养护';
@@ -46984,31 +46085,17 @@ class LZh extends L {
   String get plantCareSchedule => '浇水计划';
 
   @override
-  String plantCareScheduleSummary(
-    int days,
-    String season,
-    String location,
-    String pot,
-  ) {
+  String plantCareScheduleSummary(int days, String season, String location, String pot) {
     return '每 $days 天 · $season · $location · $pot';
   }
 
   @override
-  String plantCareScheduleCalculation(
-    int base,
-    String location,
-    String pot,
-    String adjustment,
-  ) {
+  String plantCareScheduleCalculation(int base, String location, String pot, String adjustment) {
     return '基础 $base 天 × 位置系数 $location × 花盆系数 $pot。土壤湿度调整 $adjustment 天。';
   }
 
   @override
-  String plantCareGroundCalculation(
-    int base,
-    String location,
-    String adjustment,
-  ) {
+  String plantCareGroundCalculation(int base, String location, String adjustment) {
     return '基础 $base 天 × 位置系数 $location。土壤湿度调整 $adjustment 天。';
   }
 
@@ -47753,8 +46840,7 @@ class LZh extends L {
   String get mcStatsImport => '导入统计';
 
   @override
-  String get mcStatsImportHint =>
-      '将其他启动器记录的游戏时长计入你的总统计。那些启动器中的内容不会改变，再次导入只会更新数字，不会重复计算。';
+  String get mcStatsImportHint => '将其他启动器记录的游戏时长计入你的总统计。那些启动器中的内容不会改变，再次导入只会更新数字，不会重复计算。';
 
   @override
   String get mcStatsImportScanning => '正在查找其他启动器…';
@@ -47763,8 +46849,7 @@ class LZh extends L {
   String get mcStatsImportNone => '没有找到其他启动器';
 
   @override
-  String get mcStatsImportNoneHint =>
-      'luma 会查找 Modrinth App、Prism Launcher、MultiMC 和 CurseForge。如果你的启动器在别处，请选择其文件夹。';
+  String get mcStatsImportNoneHint => 'luma 会查找 Modrinth App、Prism Launcher、MultiMC 和 CurseForge。如果你的启动器在别处，请选择其文件夹。';
 
   @override
   String mcStatsImportNotRecorded(String launcher) {
@@ -47817,8 +46902,7 @@ class LZh extends L {
   String get mcContentFromFile => '从文件添加';
 
   @override
-  String get mcContentEmptyHint =>
-      '浏览 Modrinth 和 CurseForge，或将 .jar 和 .zip 文件拖到这里。';
+  String get mcContentEmptyHint => '浏览 Modrinth 和 CurseForge，或将 .jar 和 .zip 文件拖到这里。';
 
   @override
   String mcContentSearch(int count) {
@@ -47918,15 +47002,13 @@ class LZh extends L {
   String get mcCrashJavaTitle => 'Java 版本不对';
 
   @override
-  String get mcCrashJavaAdvice =>
-      '某个模组或游戏需要其他 Java 版本。请清空此实例设置中的 Java 路径，让 luma 自动选择，并检查模组是否适用于此 Minecraft 版本。';
+  String get mcCrashJavaAdvice => '某个模组或游戏需要其他 Java 版本。请清空此实例设置中的 Java 路径，让 luma 自动选择，并检查模组是否适用于此 Minecraft 版本。';
 
   @override
   String get mcCrashJvmArgsTitle => 'Java 不接受启动参数';
 
   @override
-  String get mcCrashJvmArgsAdvice =>
-      '某个 JVM 参数或内存范围不适用于此 Java 版本。请在此实例的设置中清除或修正。';
+  String get mcCrashJvmArgsAdvice => '某个 JVM 参数或内存范围不适用于此 Java 版本。请在此实例的设置中清除或修正。';
 
   @override
   String get mcCrashMissingTitle => '缺少必需的模组';
@@ -47956,15 +47038,13 @@ class LZh extends L {
   String get mcCrashGraphicsTitle => '显卡驱动出错';
 
   @override
-  String get mcCrashGraphicsAdvice =>
-      '请更新 NVIDIA、AMD 或 Intel 驱动，重启电脑，并在不使用光影的情况下重试。';
+  String get mcCrashGraphicsAdvice => '请更新 NVIDIA、AMD 或 Intel 驱动，重启电脑，并在不使用光影的情况下重试。';
 
   @override
   String get mcCrashCorruptTitle => '有文件损坏';
 
   @override
-  String get mcCrashCorruptAdvice =>
-      '请删除下面提到的模组并重新添加。如果是游戏文件，请在启动器设置中删除游戏文件以重新下载。';
+  String get mcCrashCorruptAdvice => '请删除下面提到的模组并重新添加。如果是游戏文件，请在启动器设置中删除游戏文件以重新下载。';
 
   @override
   String get mcCrashDiskTitle => '磁盘已满';
@@ -48034,8 +47114,7 @@ class LZh extends L {
   String get mcLauncherDeleteFilesToo => '同时删除其世界、模组和其他文件';
 
   @override
-  String get mcLauncherDeleteFilesWarning =>
-      '这会移除该实例并永久删除其文件夹，包括其中的所有世界和截图。此操作无法撤销。';
+  String get mcLauncherDeleteFilesWarning => '这会移除该实例并永久删除其文件夹，包括其中的所有世界和截图。此操作无法撤销。';
 
   @override
   String get mcLauncherVersionAndLoader => '版本与模组加载器';
@@ -48062,8 +47141,7 @@ class LZh extends L {
   String get mcLauncherRenewingSession => '正在更新 Microsoft 登录…';
 
   @override
-  String get mcLauncherRenewFailed =>
-      '无法更新 Microsoft 登录。单人游戏可正常使用；如需进入服务器，请在“账户”中重新登录。';
+  String get mcLauncherRenewFailed => '无法更新 Microsoft 登录。单人游戏可正常使用；如需进入服务器，请在“账户”中重新登录。';
 
   @override
   String get mcSessionEndedTitle => '请重新登录 Microsoft';
@@ -48511,8 +47589,7 @@ class LZh extends L {
   String get agentAlwaysOn => '常驻运行';
 
   @override
-  String get agentAlwaysOnDetail =>
-      '关闭窗口后 luma 仍会继续工作，并在有要事时提醒你。退出 luma 或电脑睡眠时会停止。';
+  String get agentAlwaysOnDetail => '关闭窗口后 luma 仍会继续工作，并在有要事时提醒你。退出 luma 或电脑睡眠时会停止。';
 
   @override
   String get agentWhileOpenDetail => '应用打开期间 luma 会持续关注，并在有要事时提醒你。';
@@ -48536,8 +47613,7 @@ class LZh extends L {
   String get agentWatch => '查看我的屏幕';
 
   @override
-  String get agentWatchDetail =>
-      'luma 会不时查看，只在能帮上忙时才出声。查看期间灵动岛会显示绿色眼睛。关闭灵动岛也会停止查看。';
+  String get agentWatchDetail => 'luma 会不时查看，只在能帮上忙时才出声。查看期间灵动岛会显示绿色眼睛。关闭灵动岛也会停止查看。';
 
   @override
   String get agentWatchConfirmTitle => '允许 luma 查看你的屏幕？';
@@ -48614,8 +47690,7 @@ class LZh extends L {
   String get agentTasksHeading => '持续关注';
 
   @override
-  String get agentTasksDetail =>
-      'luma 会自行检查，有新消息就告诉你。它可以搜索网页，读取你的笔记、日历、财务和 CS2 价格，但不能更改任何内容。';
+  String get agentTasksDetail => 'luma 会自行检查，有新消息就告诉你。它可以搜索网页，读取你的笔记、日历、财务和 CS2 价格，但不能更改任何内容。';
 
   @override
   String get agentTaskHint => '本月支出超过 400 欧元时告诉我';
@@ -48661,8 +47736,7 @@ class LZh extends L {
   String get agentLimitHeading => '每日上限';
 
   @override
-  String get agentLimitDetail =>
-      '后台检查会计入你的 AI 限额，达到此次数后 luma 当天不再检查。你自己提的问题不计入此处。';
+  String get agentLimitDetail => '后台检查会计入你的 AI 限额，达到此次数后 luma 当天不再检查。你自己提的问题不计入此处。';
 
   @override
   String agentChecksToday(int used, int limit) {
@@ -48760,8 +47834,7 @@ class LZh extends L {
   String get connectReadsMail => '允许助手阅读邮件';
 
   @override
-  String get connectReadsMailDetail =>
-      '当你询问邮件或它替你检查时，所打开的邮件会发送给你选择的 AI 模型。邮件仍保持未读。';
+  String get connectReadsMailDetail => '当你询问邮件或它替你检查时，所打开的邮件会发送给你选择的 AI 模型。邮件仍保持未读。';
 
   @override
   String get connectDisconnect => '断开连接';
@@ -48773,8 +47846,7 @@ class LZh extends L {
   String get connectWorking => '正在连接…';
 
   @override
-  String get connectGoogleSteps =>
-      '1. 在电脑上打开 Google 日历的设置。\n2. 在左侧“我的日历的设置”下选择你的日历。\n3. 在“集成日历”下复制“iCal 格式的私密地址”。\n\nluma 只能用它读取日历。任何拥有此链接的人也能读取，请勿分享。';
+  String get connectGoogleSteps => '1. 在电脑上打开 Google 日历的设置。\n2. 在左侧“我的日历的设置”下选择你的日历。\n3. 在“集成日历”下复制“iCal 格式的私密地址”。\n\nluma 只能用它读取日历。任何拥有此链接的人也能读取，请勿分享。';
 
   @override
   String get connectGoogleOpen => '打开 Google 日历设置';
@@ -48783,8 +47855,7 @@ class LZh extends L {
   String get connectGoogleField => 'iCal 私密地址';
 
   @override
-  String get connectOutlookExplain =>
-      '在微软官方页面输入此代码并允许读取日历。luma 不会看到你的密码，也无法更改任何内容。';
+  String get connectOutlookExplain => '在微软官方页面输入此代码并允许读取日历。luma 不会看到你的密码，也无法更改任何内容。';
 
   @override
   String get connectOutlookExpired => '微软要求重新登录。请断开此日历后重新添加。';
@@ -48811,8 +47882,7 @@ class LZh extends L {
   String get connectKeepTitle => 'Google Keep 记事';
 
   @override
-  String get connectKeepSteps =>
-      'Google 不允许应用读取个人账户的 Keep，因此 luma 会导入一份副本。\n\n1. 用 Google Takeout 仅导出 Keep 并下载 .zip。\n2. 在此选择该文件。\n\n记事会成为普通的 luma 笔记。之后在 Keep 中的更改不会同步；再次导入可添加新记事。';
+  String get connectKeepSteps => 'Google 不允许应用读取个人账户的 Keep，因此 luma 会导入一份副本。\n\n1. 用 Google Takeout 仅导出 Keep 并下载 .zip。\n2. 在此选择该文件。\n\n记事会成为普通的 luma 笔记。之后在 Keep 中的更改不会同步；再次导入可添加新记事。';
 
   @override
   String get connectKeepOpen => '打开 Google Takeout';
@@ -48841,8 +47911,7 @@ class LZh extends L {
   String get connectSources => '助手可查看的内容';
 
   @override
-  String get connectSourcesDetail =>
-      '回答问题需要时才会读取，也包括你的日历和财务。密码、加密聊天、卡包和紧急信息卡始终无法读取。';
+  String get connectSourcesDetail => '回答问题需要时才会读取，也包括你的日历和财务。密码、加密聊天、卡包和紧急信息卡始终无法读取。';
 
   @override
   String get connectSourceNotebooks => '笔记本';
@@ -48959,22 +48028,19 @@ class LZh extends L {
   String get aiTestRobotBattlesTitle => 'Robot Battles';
 
   @override
-  String get aiTestRobotBattlesBlurb =>
-      'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
+  String get aiTestRobotBattlesBlurb => 'Design a 3D combat robot, write its sandboxed AI, and prove your blueprint claims in deterministic arena matches.';
 
   @override
   String get chatCodeApproveEdits => '自动批准文件编辑';
 
   @override
-  String get chatCodeApproveEditsHint =>
-      '允许编程 CLI 直接修改项目中的文件而不询问。Codex 还可以在自己的沙盒中运行命令。';
+  String get chatCodeApproveEditsHint => '允许编程 CLI 直接修改项目中的文件而不询问。Codex 还可以在自己的沙盒中运行命令。';
 
   @override
   String get chatCodeApproveCommands => '自动批准命令和网页访问';
 
   @override
-  String get chatCodeApproveCommandsHint =>
-      '允许 OpenCode 在这台电脑上运行任何命令并打开网页而不询问。请仅对你信任的项目开启。';
+  String get chatCodeApproveCommandsHint => '允许 OpenCode 在这台电脑上运行任何命令并打开网页而不询问。请仅对你信任的项目开启。';
 
   @override
   String get companionHeading => '了解你';
@@ -48983,8 +48049,7 @@ class LZh extends L {
   String get companionEnable => '对我保持好奇';
 
   @override
-  String get companionEnableDetail =>
-      'luma 会在“助手”标签页向你提问，记住你说的话，并在之后再聊起。它不会问你的健康、财务、信仰或密码。';
+  String get companionEnableDetail => 'luma 会在“助手”标签页向你提问，记住你说的话，并在之后再聊起。它不会问你的健康、财务、信仰或密码。';
 
   @override
   String get companionMemoryOff => '记忆已关闭，因此 luma 无法了解你。';
@@ -49004,8 +48069,7 @@ class LZh extends L {
   }
 
   @override
-  String get companionPrivacyBodyLocal =>
-      '“助手”标签页中的对话在此设备上加密保存。它们不会同步，不会出现在“聊天”中，也不会包含在聊天导出里。\n\n你选择的模型在此设备上运行，因此对话不会发送给 AI 提供商。网页搜索仍会发送搜索词。\n\nluma 记住的内容会存入“记忆”，它同样在此设备上加密，随你的账户同步，也会用于“聊天”。它为你创建的笔记、日程和文件会照常保存。';
+  String get companionPrivacyBodyLocal => '“助手”标签页中的对话在此设备上加密保存。它们不会同步，不会出现在“聊天”中，也不会包含在聊天导出里。\n\n你选择的模型在此设备上运行，因此对话不会发送给 AI 提供商。网页搜索仍会发送搜索词。\n\nluma 记住的内容会存入“记忆”，它同样在此设备上加密，随你的账户同步，也会用于“聊天”。它为你创建的笔记、日程和文件会照常保存。';
 
   @override
   String get companionDeleteAll => '删除所有对话';
@@ -49014,8 +48078,7 @@ class LZh extends L {
   String get companionDeleteTitle => '删除所有私密对话？';
 
   @override
-  String get companionDeleteBody =>
-      '这将删除“助手”标签页中的所有对话，以及 luma 还想问你的问题，且无法撤销。luma 记住的关于你的内容会保留在“记忆”中，直到你在那里删除。';
+  String get companionDeleteBody => '这将删除“助手”标签页中的所有对话，以及 luma 还想问你的问题，且无法撤销。luma 记住的关于你的内容会保留在“记忆”中，直到你在那里删除。';
 
   @override
   String get companionDeleted => '私密对话已删除';
@@ -49039,8 +48102,7 @@ class LZh extends L {
   String get companionLocked => '此消息已无法在此设备上打开。';
 
   @override
-  String get companionNoSecureStorage =>
-      'luma 无法访问此设备的安全存储，因此无法保证对话私密。没有保存或发送任何内容。';
+  String get companionNoSecureStorage => 'luma 无法访问此设备的安全存储，因此无法保证对话私密。没有保存或发送任何内容。';
 
   @override
   String get companionAskName => '你希望我怎么称呼你？';
@@ -49076,8 +48138,7 @@ class LZh extends L {
   String get assistantMemoryLockedTitle => '无法打开记忆';
 
   @override
-  String get assistantMemoryLocked =>
-      'luma 目前无法读取记忆，因为此设备的安全存储或文件不可用。没有更改或删除任何内容。';
+  String get assistantMemoryLocked => 'luma 目前无法读取记忆，因为此设备的安全存储或文件不可用。没有更改或删除任何内容。';
 
   @override
   String get mcLauncherBrowseViewList => '列表';
@@ -49151,8 +48212,7 @@ class LZh extends L {
   }
 
   @override
-  String get mcShareExplain =>
-      '这会保存一个包含下方列表的小文件。在 luma 中导入它的人会从 Modrinth 和 CurseForge 下载相同的版本。世界、设置和配置文件不包含在内。';
+  String get mcShareExplain => '这会保存一个包含下方列表的小文件。在 luma 中导入它的人会从 Modrinth 和 CurseForge 下载相同的版本。世界、设置和配置文件不包含在内。';
 
   @override
   String get mcSharePreparing => '正在整理列表…';
@@ -49161,8 +48221,7 @@ class LZh extends L {
   String get mcShareSave => '保存 Luma 文件';
 
   @override
-  String get mcShareNothing =>
-      '这里没有来自 Modrinth 或 CurseForge 的内容，因此文件只包含 Minecraft 版本和加载器。';
+  String get mcShareNothing => '这里没有来自 Modrinth 或 CurseForge 的内容，因此文件只包含 Minecraft 版本和加载器。';
 
   @override
   String mcShareCurseForgeNote(int count) {
@@ -49176,12 +48235,10 @@ class LZh extends L {
   String get mcShareLeftOutTitle => '不在文件中';
 
   @override
-  String get mcShareLeftOutExport =>
-      '这些文件不在 Modrinth 上，luma 也无法在 CurseForge 上识别它们。请单独发送。';
+  String get mcShareLeftOutExport => '这些文件不在 Modrinth 上，luma 也无法在 CurseForge 上识别它们。请单独发送。';
 
   @override
-  String get mcShareLookupFailed =>
-      '无法连接 Modrinth，因此 luma 无法查找这些文件。请稍后重试以包含更多文件。';
+  String get mcShareLookupFailed => '无法连接 Modrinth，因此 luma 无法查找这些文件。请稍后重试以包含更多文件。';
 
   @override
   String get mcShareImportTitle => '导入实例';
@@ -49477,8 +48534,7 @@ class LZh extends L {
   }
 
   @override
-  String get mcWorldZipNoWorld =>
-      '此 zip 中不是恰好包含一个 Minecraft 世界。世界是一个含有 level.dat 的文件夹。';
+  String get mcWorldZipNoWorld => '此 zip 中不是恰好包含一个 Minecraft 世界。世界是一个含有 level.dat 的文件夹。';
 
   @override
   String get mcWorldZipDamaged => '此 zip 已损坏或不完整，因此没有添加任何内容。';
@@ -49516,8 +48572,7 @@ class LZh extends L {
   String get mcWorldNoDataPacks => '还没有数据包';
 
   @override
-  String get mcWorldNoDataPacksHint =>
-      '在 Modrinth 或 CurseForge 上浏览并一键添加，或选择你已有的 zip 文件。';
+  String get mcWorldNoDataPacksHint => '在 Modrinth 或 CurseForge 上浏览并一键添加，或选择你已有的 zip 文件。';
 
   @override
   String get mcWorldDataPacksReopen => '更改会在你下次打开这个世界时生效。';
@@ -49563,8 +48618,7 @@ class LZh extends L {
   String get robotArenaTitle => '机器人竞技场';
 
   @override
-  String get robotArenaBlurb =>
-      '选择 2 到 6 个模型。它们的机器人会在 3D 竞技场中对战，每台都由模型自己编写的 AI 驱动。最后站立者获胜，或在 90 秒后剩余生命最多者获胜。';
+  String get robotArenaBlurb => '选择 2 到 6 个模型。它们的机器人会在 3D 竞技场中对战，每台都由模型自己编写的 AI 驱动。最后站立者获胜，或在 90 秒后剩余生命最多者获胜。';
 
   @override
   String robotArenaPick(int count, int max) {
@@ -49773,8 +48827,7 @@ class LZh extends L {
   String get chessGraphLabel => '全局评估曲线';
 
   @override
-  String get chessErrorNotALink =>
-      '这不是 chess.com 对局链接。链接形如 chess.com/game/live/123456。';
+  String get chessErrorNotALink => '这不是 chess.com 对局链接。链接形如 chess.com/game/live/123456。';
 
   @override
   String get chessErrorBadPgn => '该 PGN 没有着法，或包含无法执行的着法。';
@@ -51073,6 +50126,12 @@ class LZh extends L {
   String get homescreenShowTaskbar => '显示 luma 任务栏';
 
   @override
+  String get homescreenReplaceTaskbar => '替换 Windows 任务栏';
+
+  @override
+  String get homescreenReplaceTaskbarHint => 'luma 运行期间 Windows 任务栏会消失，此任务栏始终位于窗口上方。关闭此选项或退出 luma 即可恢复。';
+
+  @override
   String get homescreenDesign => '样式';
 
   @override
@@ -51130,8 +50189,7 @@ class LZh extends L {
   String get homescreenHideTaskbarHint => '将鼠标移到屏幕边缘即可显示。';
 
   @override
-  String get homescreenKeepRunning =>
-      '只要 luma 在运行，主屏幕就会显示，即使窗口已关闭。它显示在你的主显示器上。';
+  String get homescreenKeepRunning => '只要 luma 在运行，主屏幕就会显示，即使窗口已关闭。它显示在你的主显示器上。';
 
   @override
   String get homescreenAppMusic => '音乐';

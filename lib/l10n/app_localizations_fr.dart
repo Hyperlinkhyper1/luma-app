@@ -1832,6 +1832,58 @@ class LFr extends L {
       'Il n\'y a pas encore de plugins sur cet appareil.';
 
   @override
+  String get settingsShortcuts => 'Raccourcis';
+
+  @override
+  String get settingsShortcutsSub =>
+      'Placez un plugin sur le bureau ou la barre des tâches pour ouvrir luma directement dessus.';
+
+  @override
+  String get settingsShortcutsSubPhone =>
+      'Placez un plugin sur l\'écran d\'accueil pour ouvrir luma directement dessus.';
+
+  @override
+  String get settingsShortcutsChoose => 'Choisir des plugins';
+
+  @override
+  String get shortcutsDesktop => 'Bureau';
+
+  @override
+  String get shortcutsTaskbar => 'Barre des tâches';
+
+  @override
+  String get shortcutsHomeScreen => 'Écran d\'accueil';
+
+  @override
+  String get shortcutsNoneFound => 'Aucun plugin trouvé.';
+
+  @override
+  String get shortcutsDesktopFailed => 'Cela n\'a pas fonctionné. Réessayez.';
+
+  @override
+  String get shortcutsPinYourselfTitle => 'Épinglez-le vous-même';
+
+  @override
+  String shortcutsPinYourself(String name) {
+    return 'Windows n\'a pas laissé luma modifier la barre des tâches. Faites un clic droit sur le raccourci $name et choisissez Épingler à la barre des tâches. L\'option peut se trouver sous Afficher d\'autres options.';
+  }
+
+  @override
+  String get shortcutsShowInExplorer => 'Afficher le raccourci';
+
+  @override
+  String get shortcutsUnpinYourself =>
+      'Windows n\'a pas laissé luma modifier la barre des tâches. Faites-y un clic droit sur l\'icône et choisissez Détacher de la barre des tâches.';
+
+  @override
+  String get shortcutsHomeUnsupported =>
+      'Votre lanceur ne permet pas aux applications d\'ajouter des raccourcis.';
+
+  @override
+  String get shortcutsHomeRemoveYourself =>
+      'Vous seul pouvez le supprimer : appuyez longuement sur l\'icône de l\'écran d\'accueil.';
+
+  @override
   String get fullScreenShowBars => 'Afficher les barres';
 
   @override
@@ -54229,6 +54281,14 @@ class LFr extends L {
 
   @override
   String get homescreenShowTaskbar => 'Afficher une barre des tâches luma';
+
+  @override
+  String get homescreenReplaceTaskbar =>
+      'Remplacer la barre des tâches Windows';
+
+  @override
+  String get homescreenReplaceTaskbarHint =>
+      'La barre des tâches Windows disparaît tant que luma fonctionne, et celle-ci reste au-dessus des fenêtres. Désactivez l’option ou quittez luma pour la retrouver.';
 
   @override
   String get homescreenDesign => 'Style';

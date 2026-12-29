@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
+import '../../features/plugins/installed/homescreen_editor/native/windows_desktop.dart'
+    show giveWindowsTaskbarBack;
 import 'app_version.dart';
 import 'update_service.dart';
 import 'updating_screen.dart';
@@ -217,7 +219,10 @@ Future<void> _runInstall(
     // so this process needs to get out of its way. Android instead just
     // opened the system installer's own confirmation screen on top of us —
     // this process must keep running until the user taps "Install" there.
-    if (Platform.isWindows) exit(0);
+    if (Platform.isWindows) {
+      giveWindowsTaskbarBack();
+      exit(0);
+    }
     return;
   }
 

@@ -346,7 +346,13 @@ class _AlertRowState extends State<_AlertRow>
               children: [
                 _ServiceBadge(service: widget.alert.service, size: 32),
                 const SizedBox(width: 12),
-                Expanded(child: _text(context)),
+                Expanded(
+                  child: _AlertText(
+                    alert: widget.alert,
+                    now: widget.now,
+                    detailed: widget.selected,
+                  ),
+                ),
               ],
             ),
           ),
@@ -355,11 +361,80 @@ class _AlertRowState extends State<_AlertRow>
     );
   }
 
-  Widget _text(BuildContext context) {
+}
+
+/// The details of an alert that was tapped on the map, shown on top of it.
+class AlertCard extends StatelessWidget {
+  const AlertCard({super.key, required this.alert, required this.onClose});
+
+  final Alert112 alert;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Material(
+      color: luma.surface,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: luma.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(14, 14, 0, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ServiceBadge(service: alert.service, size: 32),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _AlertText(
+                      alert: alert,
+                      now: DateTime.now(),
+                      detailed: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: onClose,
+            icon: Icon(
+              Icons.close_rounded,
+              size: 18,
+              color: luma.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What an alert says: its headline and age, and the rest when [detailed].
+class _AlertText extends StatelessWidget {
+  const _AlertText({
+    required this.alert,
+    required this.now,
+    required this.detailed,
+  });
+
+  final Alert112 alert;
+  final DateTime now;
+  final bool detailed;
+
+  @override
+  Widget build(BuildContext context) {
     final t = L.of(context);
     final luma = context.luma;
-    final alert = widget.alert;
-    final minutes = widget.now.difference(alert.time).inMinutes;
+    final minutes = now.difference(alert.time).inMinutes;
     final ago = minutes < 1
         ? t.alerts112JustNow
         : minutes < 60
@@ -399,7 +474,7 @@ class _AlertRowState extends State<_AlertRow>
           ),
           style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
         ),
-        if (widget.selected) ..._details(context),
+        if (detailed) ..._details(context),
       ],
     );
   }
@@ -407,7 +482,6 @@ class _AlertRowState extends State<_AlertRow>
   List<Widget> _details(BuildContext context) {
     final t = L.of(context);
     final luma = context.luma;
-    final alert = widget.alert;
     final small = TextStyle(color: luma.textSecondary, fontSize: 12.5);
     final place = alert.place;
     return [

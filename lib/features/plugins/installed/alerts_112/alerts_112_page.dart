@@ -33,6 +33,10 @@ class _Alerts112PageState extends State<Alerts112Page>
   StreamSubscription<Alert112>? _arrivals;
   Timer? _nextArrival;
   String? _selectedId;
+
+  /// Whether the selected alert was tapped on the map. Its details are then
+  /// shown there, since its row may be far down the list.
+  bool _onMap = false;
   bool _mapReady = false;
   bool _mapFailed = false;
   bool _watching = false;
@@ -132,13 +136,18 @@ class _Alerts112PageState extends State<Alerts112Page>
   }
 
   void _select(Alert112? alert, {bool focus = false}) {
-    setState(() => _selectedId = alert?.id);
+    setState(() {
+      _selectedId = alert?.id;
+      _onMap = alert != null && !focus;
+    });
     _map.select(alert);
     if (focus && alert != null) _map.focus(alert);
   }
 
-  void _onRowTap(Alert112 alert) =>
-      _select(alert.id == _selectedId ? null : alert, focus: true);
+  void _onRowTap(Alert112 alert) => _select(
+    alert.id == _selectedId && !_onMap ? null : alert,
+    focus: true,
+  );
 
   void _onMapTap(String? id) => _select(
     _repository!.alerts.where((alert) => alert.id == id).firstOrNull,
@@ -158,7 +167,7 @@ class _Alerts112PageState extends State<Alerts112Page>
     final repository = _repository!;
     final panel = AlertPanel(
       repository: repository,
-      selectedId: _selectedId,
+      selectedId: _onMap ? null : _selectedId,
       onSelect: _onRowTap,
     );
     if (!AlertMap.supported) return panel;
@@ -186,6 +195,11 @@ class _Alerts112PageState extends State<Alerts112Page>
     final t = L.of(context);
     final luma = context.luma;
     final repository = _repository!;
+    final tapped = _onMap
+        ? repository.visibleAlerts
+              .where((alert) => alert.id == _selectedId)
+              .firstOrNull
+        : null;
     return Stack(
       children: [
         Positioned.fill(
@@ -235,6 +249,25 @@ class _Alerts112PageState extends State<Alerts112Page>
                   onTap: _map.showCountry,
                 ),
               ],
+            ),
+          ),
+        // Leaves the zoom buttons and the map's attribution uncovered.
+        if (tapped != null)
+          Positioned(
+            top: 64,
+            left: 52,
+            right: 12,
+            bottom: 40,
+            child: Align(
+              alignment: Alignment.bottomRight,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: AlertCard(
+                  key: ValueKey(tapped.id),
+                  alert: tapped,
+                  onClose: () => _select(null),
+                ),
+              ),
             ),
           ),
       ],
