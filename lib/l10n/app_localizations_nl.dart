@@ -15841,7 +15841,7 @@ class LNl extends L {
 
   @override
   String get aiTestToolsScaleDownHint =>
-      'De gratis modellen van ScaleDown doen de aanroepen en beoordelen de bestanden; het model doet de rest.';
+      'Het gratis model van ScaleDown doet de aanroepen en beoordeelt de bestanden; het model doet de rest.';
 
   @override
   String get aiTestOpenFile => 'Bestand openen';
@@ -16054,6 +16054,15 @@ class LNl extends L {
   @override
   String get aiTestsBlurb =>
       'Werkruimte voor experimenten die nog geen eigen sectie zijn.';
+
+  @override
+  String get aiTestsSearch => 'Zoeken';
+
+  @override
+  String get aiTestsSearchTitle => 'Benchmarks zoeken';
+
+  @override
+  String get aiTestsSearchHint => 'Naam van model of test';
 
   @override
   String get aiTestsRankings => 'Ranglijst';
@@ -22737,6 +22746,35 @@ class LNl extends L {
   String mcOfficialOpenFailed(String name) {
     return '“$name (luma)” staat klaar, maar luma kon de Minecraft Launcher niet openen. Open hem zelf en druk op Spelen.';
   }
+
+  @override
+  String get mcBedrockTitle => 'Bedrock Edition';
+
+  @override
+  String get mcBedrockName => 'Minecraft: Bedrock Edition';
+
+  @override
+  String get mcBedrockPreviewName => 'Minecraft Preview';
+
+  @override
+  String mcBedrockDetail(String version) {
+    return 'Bedrock $version · uit de Microsoft Store';
+  }
+
+  @override
+  String get mcBedrockNotInstalled =>
+      'Niet geïnstalleerd op deze pc. Je haalt het uit de Microsoft Store.';
+
+  @override
+  String get mcBedrockGet => 'Ophalen';
+
+  @override
+  String mcBedrockStartFailed(String name) {
+    return '$name is niet gestart. Kijk in de Microsoft Store of er een update is en probeer het opnieuw.';
+  }
+
+  @override
+  String get mcBedrockStoreFailed => 'luma kon de Microsoft Store niet openen.';
 
   @override
   String get mcOfficialUse => 'Minecraft Launcher gebruiken';

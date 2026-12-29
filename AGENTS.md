@@ -316,8 +316,17 @@ folder" has `McInstances.linkedDir` and runs in another launcher's folder.
 `McPaths.ownDir` is always luma's own folder: logs, natives, icons and everything
 else only luma needs goes there, and it is the only instance folder that may be
 deleted. "Move into luma" (`logic/instance_mover.dart`) is all or nothing: a failed
-move puts every file back, and an original is only deleted once all copies are
-complete. `test/minecraft_linked_instance_test.dart` guards both.
+move puts every file back, and an original is only deleted once every copy was compared
+with it. `test/minecraft_linked_instance_test.dart` guards both.
+
+**Moving or copying a player's files** goes through `SafeCopy` (`logic/safe_copy.dart`): a
+plain `rename` or `copy` in Dart replaces a file that is in its way, and a copy that is cut
+off looks like a whole file. A move that was cut off is recorded (`hand_over.json`, with
+`returning` on the way back, or `import_move.json`) and `VersionChange.recoverLocked`
+completes it with `InstanceMover.finish` before anything uses the files. When both places
+have a file and they differ, both stay: a world gets a name of its own, because mixing two
+breaks it, and other files go to `.luma-set-aside` in luma's folder. All of it runs in the
+`InstanceLock`. `test/minecraft_transfer_safety_test.dart` guards it.
 
 **Launcher-wide game settings** (`logic/shared_game_settings.dart`, `LauncherPrefs.shareKeybinds`,
 `LauncherPrefs.shareGameSettings`, `LauncherPrefs.sharedSettingsOff`). Shared Minecraft keybinds
@@ -391,6 +400,15 @@ the player presses Play there. Never read that launcher's account files, change 
 luma's own entry in the list, and write nothing while the launcher is open: it saves its
 own list over ours. `test/minecraft_official_launcher_test.dart` guards it.
 
+**Bedrock Edition** (`logic/bedrock_edition.dart`, `ui/bedrock_section.dart`) is only opened, never
+installed or changed: it comes from the Microsoft Store and signs in by itself, so it is not an
+instance and has no row in the database. `BedrockEdition` finds the game and its Preview in the
+registry's list of Store packages, reads the app id Windows starts it by from the package's own
+manifest (older ones have another), and watches the process. There is no Stop, because killing it can
+lose a world. Its logo is read from the game's own folder, so none goes into the repo or a marketplace
+screenshot. On Home a `BedrockChannel.id` can stand in `LauncherNav.featuredId`.
+`test/minecraft_bedrock_test.dart` guards it.
+
 **Playing through other launchers.** `LauncherPrefs.playWith` can also be Prism Launcher,
 MultiMC, ATLauncher, the Modrinth App or CurseForge (`logic/other_launchers/`, Windows only,
 and only the ones that are installed). Those only play from their own folders, so
@@ -398,7 +416,7 @@ and only the ones that are installed). Those only play from their own folders, s
 `McInstances.linkedDir`; choosing another launcher moves them back. `hand_over.json` in
 `McPaths.ownDir` tells such an instance from one that was imported as linked, which is started
 where it is and never moved. The record is written before the first file moves and the link
-after the last, so a move that was cut off can be undone: keep that order. Prism, MultiMC and
+after the last, so a move that was cut off is recognised: keep that order. Prism, MultiMC and
 ATLauncher start without their window (`--launch`). The Modrinth App's database is only read:
 luma opens an empty `.mrpack` with it, finds the instance by that pack's version, and starts it
 with the link its own shortcuts use. CurseForge can't be started with an instance, so the
@@ -515,8 +533,8 @@ Assistant. Each call really builds its file: Office files in document-runner
 (`document_runner/luma_tools.py`, which replays every call made on a file), the
 film in the renderer (`tool/film_render.mjs`). The replay's clock only counts
 time a model was working. In `scaledown_transit` the model writes steps;
-ScaleDown's two models make the calls and review the files, on ScaleDown's own
-API with `LUMA_SCALEDOWN_API_KEY` set and for free on OpenRouter without. They are
+ScaleDown's Toolcall makes the calls and reviews the files, only ever through its
+free OpenRouter id (`kToolcall`): Toolcall Fast and ScaleDown's own API cost money. It is
 limited by requests a day, not tokens, so one request turns all steps of a
 reply into calls (`make_calls`), one correction covers the steps that are left,
 and one review reads every changed file: keep it that way. Both are checked: `scaleDownMismatch` refuses a call that says something its step
@@ -536,8 +554,7 @@ same. That help never touches the facts: figures from `late-changes`, the taglin
 and unread sources stay out of it. A finished run that only failed those, or
 something that can't be undone (`_settledChecks`), counts as done and isn't
 offered for resuming. When a check changes, look at both. `set_theme` puts a
-file's theme right afterwards. When ScaleDown's own API fails in any way,
-the rest of the run asks OpenRouter.
+file's theme right afterwards.
 
 A model under test that only words a call differently still gets it carried out
 (`tidyToolArguments`), an edit of a file it forgot to create starts that file

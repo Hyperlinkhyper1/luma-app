@@ -1127,7 +1127,7 @@ class ToolBenchmarkResult {
 /// Asks the model for its next reply. [accumulator] is fed as it streams.
 typedef AskModel = Future<void> Function(List<Map<String, dynamic>> messages, List<Map<String, Object>>? tools, ToolTurnAccumulator accumulator);
 
-/// One answer of a ScaleDown model: always exactly one call.
+/// One answer of ScaleDown's model: always exactly one call.
 class ToolcallAnswer {
   const ToolcallAnswer(this.name, this.args, [this.usage = const AiCallUsage()]);
   final String name;
@@ -1164,8 +1164,8 @@ class _Routed {
   final Map<int, ToolcallAnswer> calls;
 }
 
-/// Asks ScaleDown's [model] for the one call that fits [text].
-typedef AskToolcall = Future<ToolcallAnswer> Function(String model, String instruction, String text, List<Map<String, Object>> tools);
+/// Asks ScaleDown's Toolcall for the one call that fits [text].
+typedef AskToolcall = Future<ToolcallAnswer> Function(String instruction, String text, List<Map<String, Object>> tools);
 
 /// Runs the whole job: asks, carries out the calls, answers, until the model
 /// is done. HTTP, keys and storage are the caller's ([ask], [toolcall]).
@@ -1573,22 +1573,17 @@ class ToolBenchmarkRun {
     return text.length > 3000 ? '${text.substring(0, 3000)}\n… ${text.length - 3000} more characters' : text;
   }
 
-  /// One request to a ScaleDown model, tried again while it is busy. Returns
-  /// its recorded call too, or null when the run was stopped. The free models
-  /// are limited by requests a day and a failed one counts too, so it tries
+  /// One request to ScaleDown's model, tried again while it is busy. Returns
+  /// its recorded call too, or null when the run was stopped. The free model
+  /// is limited by requests a day and a failed one counts too, so it tries
   /// few times, far apart.
-  Future<(int, ToolcallAnswer)?> _askScaleDown(String wanted, String instruction, String text, List<Map<String, Object>> tools, {bool review = false, int retries = 5}) async {
+  Future<(int, ToolcallAnswer)?> _askScaleDown(String instruction, String text, List<Map<String, Object>> tools, {bool review = false, int retries = 5}) async {
     for (var tries = 0;; tries++) {
-      // The two run on servers of their own: either can stand in for the
-      // other, except that only the larger one can read a whole review.
-      final model = review || tries < 2 || tries.isOdd
-          ? wanted
-          : wanted == kToolcallFast ? kToolcall : kToolcallFast;
       recorder.start();
-      final id = recorder.call(by: model == kToolcallFast ? 'Toolcall Fast' : 'Toolcall', review: review);
+      final id = recorder.call(by: 'Toolcall', review: review);
       final from = recorder.now;
       try {
-        final answer = await toolcall!(model, instruction, text, tools);
+        final answer = await toolcall!(instruction, text, tools);
         recorder.arguments(id, 0);
         recorder.pause();
         helper
@@ -1612,9 +1607,9 @@ class ToolBenchmarkRun {
 
   static const _route = 'Turn the step into exactly one tool call. Copy file names, sheet names, titles and numbers exactly as written. Leave out optional values the step does not mention.';
 
-  /// Has [model] turn the [steps] of a reply, from number [from] on, into
+  /// Has Toolcall turn the [steps] of a reply, from number [from] on, into
   /// their calls: all of them in one request, however many there are.
-  Future<_Routed?> _routeSteps(String model, List<ScaleDownStep> steps, int from, {String wrong = '', int retries = 5}) async {
+  Future<_Routed?> _routeSteps(List<ScaleDownStep> steps, int from, {String wrong = '', int retries = 5}) async {
     final left = steps.skip(from).toList();
     final files = workspace.files.keys.join(', ');
     String asked(ScaleDownStep step) => [
@@ -1631,7 +1626,7 @@ class ToolBenchmarkRun {
       if (files.isNotEmpty) '(The files there are${single ? '' : ' before these steps'}: $files.)',
       if (wrong.isNotEmpty) wrong,
     ].join('\n\n');
-    final made = await _askScaleDown(model, single ? _route : scaleDownBatchInstruction(), text,
+    final made = await _askScaleDown(single ? _route : scaleDownBatchInstruction(), text,
         single ? benchmarkToolDefinitions(scaleDown: true) : scaleDownBatchTools(), retries: retries);
     if (made == null) return null;
     final (id, answer) = made;
@@ -1682,10 +1677,10 @@ class ToolBenchmarkRun {
     if (steps.isEmpty) return false;
     final answers = <String>[];
     onProgress?.call('tool', 'ScaleDown');
-    var routed = await _routeSteps(kToolcallFast, steps, 0);
+    var routed = await _routeSteps(steps, 0);
     if (routed == null) return true;
     // One correction a reply, which covers every step that is left.
-    var corrected = false, larger = false;
+    var corrected = false, rerouted = false;
     for (final (i, step) in steps.indexed) {
       if (stopped()) return true;
       var made = _take(routed!, i);
@@ -1701,21 +1696,21 @@ class ToolBenchmarkRun {
           break;
         }
       }
-      var (answer, wrong) = await _apply(made, step, last: larger);
+      var (answer, wrong) = await _apply(made, step, last: rerouted);
       if (wrong != null && !corrected) {
-        // It went to the wrong place. The larger model gets this step and the
-        // ones after it, with the whole desk in view, before the model under
+        // It went to the wrong place. Toolcall gets this step and the
+        // ones after it again, with the whole desk in view, before the model under
         // test is bothered.
         corrected = true;
         try {
-          final again = await _routeSteps(kToolcall, steps, i,
+          final again = await _routeSteps(steps, i,
               wrong: made.$2.name.isEmpty
                   ? 'Step ${i + 1} got no call the last time.'
                   : 'For step ${i + 1} the call "${made.$2.name}(${jsonEncode(made.$2.args)})" was wrong: $wrong',
               retries: 1);
           if (again == null) return true;
           routed = again;
-          larger = true;
+          rerouted = true;
           made = _take(again, i);
           (answer, _) = await _apply(made, step, last: true);
         } on ToolTurnRetry {
@@ -1782,7 +1777,7 @@ class ToolBenchmarkRun {
     onProgress?.call('tool', 'review');
     final (int, ToolcallAnswer)? made;
     try {
-      made = await _askScaleDown(kToolcall, reviewInstruction, reviewText(workspace, files, prompt), reviewTools(files), review: true, retries: 3);
+      made = await _askScaleDown(reviewInstruction, reviewText(workspace, files, prompt), reviewTools(files), review: true, retries: 3);
     } on ToolTurnRetry {
       // Without a reviewer the files go out as they are: hours of work
       // don't depend on a free model being up.

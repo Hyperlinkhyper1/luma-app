@@ -12,15 +12,16 @@ import '../logic/library_view.dart';
 import '../logic/mc_paths.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
+import 'bedrock_section.dart';
 import 'home_discover_section.dart';
 import 'instance_card.dart';
 import 'jump_in_section.dart';
 import 'launcher_kit.dart';
 import 'playing_as_panel.dart';
 
-/// The Versions tab: "Jump in" with what was played last, then every
-/// instance as a searchable, sortable, groupable grid, and on wide windows
-/// a "Playing as" column.
+/// The Versions tab: "Jump in" with what was played last, Bedrock Edition,
+/// then every instance as a searchable, sortable, groupable grid, and on wide
+/// windows a "Playing as" column.
 class LauncherLibraryPage extends StatefulWidget {
   const LauncherLibraryPage({super.key});
 
@@ -106,6 +107,10 @@ class _LauncherLibraryPageState extends State<LauncherLibraryPage> {
                 repository: repository,
               ),
             ),
+          ),
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            sliver: SliverToBoxAdapter(child: BedrockSection()),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),

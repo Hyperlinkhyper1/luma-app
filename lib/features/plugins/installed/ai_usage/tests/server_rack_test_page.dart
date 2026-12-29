@@ -69,12 +69,19 @@ List<_BundledRackTest> _bundledRackTests(L t) => [
   ),
 ];
 
+List<AiBenchmark> bundledServerRackBenchmarks(L t) => [
+  for (final entry in _bundledRackTests(t)) entry.benchmark,
+];
+
 /// The **Server Rack Test** page: a 42U rack that opens into a single,
 /// per-archetype server slice. Bundled scenes remain available alongside
 /// uploaded server scenes, so the bundled entries work with
 /// no server account.
 class ServerRackTestPage extends StatefulWidget {
-  const ServerRackTestPage({super.key});
+  const ServerRackTestPage({super.key, this.openId});
+
+  /// Start on this entry; going back leaves the page.
+  final String? openId;
 
   @override
   State<ServerRackTestPage> createState() => _ServerRackTestPageState();
@@ -95,7 +102,21 @@ class _ServerRackTestPageState extends State<ServerRackTestPage> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    AiBenchmarkScope.of(context).load();
+    final repo = AiBenchmarkScope.of(context);
+    repo.load();
+    final open = widget.openId;
+    if (open != null) {
+      final upload = repo.byId(open);
+      if (upload != null) {
+        _uploadedModel = upload.model;
+        _uploadedScene = repo.sceneFile(upload.id);
+        _uploadedTokens = upload.tokenUse;
+      } else {
+        _selected = _bundledRackTests(
+          L.of(context),
+        ).where((rack) => rack.benchmark.id == open).firstOrNull;
+      }
+    }
     TestViewPrefs.loadBannerView('server_rack').then((banners) {
       if (mounted) setState(() => _bannerView = banners);
     });
@@ -146,12 +167,18 @@ class _ServerRackTestPageState extends State<ServerRackTestPage> {
     final selected = _selected;
     final back = IconButton(
       icon: const Icon(Icons.arrow_back_rounded),
-      onPressed: () => setState(() {
-        _selected = null;
-        _uploadedModel = null;
-        _uploadedScene = null;
-        _uploadedTokens = null;
-      }),
+      onPressed: () {
+        if (widget.openId != null) {
+          Navigator.of(context).pop();
+          return;
+        }
+        setState(() {
+          _selected = null;
+          _uploadedModel = null;
+          _uploadedScene = null;
+          _uploadedTokens = null;
+        });
+      },
     );
     if (selected != null || _uploadedScene != null) {
       return Scaffold(

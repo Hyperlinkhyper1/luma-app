@@ -41,27 +41,17 @@ const toolBenchmarks = <String, ({String label, bool scaleDown})>{
   ),
 };
 
-/// ScaleDown's models, by their free OpenRouter ids. Both only return a tool
-/// call, never
-/// text. The fast one (100k tokens of context) turns each step into its call.
-/// The other (1M) sees the whole desk: it has a second go at a call that went
-/// to the wrong place, and reviews every file before the job may end.
+/// ScaleDown's model, by its free OpenRouter id: the only one of theirs these
+/// tests may use, because Toolcall Fast and ScaleDown's own API cost money.
+/// It only returns a tool call, never text. It turns the steps into their
+/// calls, has a second go with the whole desk in view when a call went to the
+/// wrong place, and reviews every file before the job may end.
 ///
-/// Neither is taken at its word. A call that says something its step doesn't
+/// It isn't taken at its word. A call that says something its step doesn't
 /// is refused ([scaleDownMismatch]), and a review's finding only reaches the
 /// model when what it quotes is really there ([reviewNotes]). The replay shows
 /// the file checks before and after the review.
-const kToolcallFast = 'scaledown/toolcall-fast:free';
 const kToolcall = 'scaledown/toolcall:free';
-
-/// ScaleDown's own API, used instead of OpenRouter when the server has a
-/// ScaleDown key. It takes and answers the same chat completions.
-const kScaleDownEndpoint = 'https://api.scaledown.ai/v1/chat/completions';
-
-/// What ScaleDown's own API calls [openRouterId]: `toolcall-fast` for
-/// `scaledown/toolcall-fast:free`.
-String scaleDownModelId(String openRouterId) =>
-    openRouterId.split('/').last.split(':').first;
 
 /// What a generated page must start its data with to count as a replay.
 const _replayMarker = 'id="luma-replay"';

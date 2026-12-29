@@ -292,17 +292,26 @@ class SharedGameSettings {
     '${Platform.pathSeparator}luma-client.json',
   );
 
-  static Future<Map<String, String>> _readOptionsFile(File file) async {
+  static Future<Map<String, String>> _readOptionsFile(File file) async =>
+      await _tryOptionsFile(file) ?? {};
+
+  /// Null when it is there but can't be read, for instance because it is
+  /// locked. Then it must not be written either: everything in it would go.
+  static Future<Map<String, String>?> _tryOptionsFile(File file) async {
     try {
       if (!await file.exists()) return {};
       final bytes = await file.readAsBytes();
       return parseOptions(utf8.decode(bytes, allowMalformed: true));
     } on FileSystemException {
-      return {};
+      return null;
     }
   }
 
-  static Future<Map<String, dynamic>> _readJsonMap(File file) async {
+  static Future<Map<String, dynamic>> _readJsonMap(File file) async =>
+      await _tryJsonMap(file) ?? {};
+
+  /// Null in the same case as with [_tryOptionsFile].
+  static Future<Map<String, dynamic>?> _tryJsonMap(File file) async {
     try {
       if (!await file.exists()) return {};
       final decoded = jsonDecode(await file.readAsString());
@@ -310,7 +319,7 @@ class SharedGameSettings {
     } on FormatException {
       // Corrupt or half-written file: fall back cleanly.
     } on FileSystemException {
-      // Unreadable file: fall back cleanly.
+      return null;
     }
     return {};
   }
@@ -378,17 +387,18 @@ class SharedGameSettings {
     if (!useKeys && !useGeneral) return LaunchSettingsSnapshot.empty;
 
     final optionsFile = _instanceOptionsFile(instanceDir);
-    final currentOptions = await _readOptionsFile(optionsFile);
+    final currentOptions = await _tryOptionsFile(optionsFile);
     final sharedOptions = await _readOptionsFile(
       await _sharedOptionsFile(root),
     );
     final mergedOptions = mergeIntoInstance(
-      instanceOptions: currentOptions,
+      instanceOptions: currentOptions ?? {},
       sharedOptions: sharedOptions,
       includeKeybinds: useKeys,
       includeGeneral: useGeneral,
     );
-    if (!_sameStringMap(currentOptions, mergedOptions)) {
+    if (currentOptions != null &&
+        !_sameStringMap(currentOptions, mergedOptions)) {
       try {
         await _writeAtomic(optionsFile, formatOptions(mergedOptions));
       } on FileSystemException {
@@ -401,12 +411,14 @@ class SharedGameSettings {
       final clientFile = _instanceClientConfigFile(instanceDir);
       final clientFileExists = await clientFile.exists();
       final currentClient = clientFileExists
-          ? await _readJsonMap(clientFile)
+          ? await _tryJsonMap(clientFile)
           : <String, dynamic>{};
       final sharedClient = await _readJsonMap(
         await _sharedClientConfigFile(root),
       );
-      if (sharedClient.isNotEmpty && (includeLumaClient || clientFileExists)) {
+      if (currentClient != null &&
+          sharedClient.isNotEmpty &&
+          (includeLumaClient || clientFileExists)) {
         finalClientConfig = mergeClientConfigIntoInstance(
           instanceConfig: currentClient,
           sharedConfig: sharedClient,
@@ -422,7 +434,7 @@ class SharedGameSettings {
           }
         }
       } else {
-        finalClientConfig = currentClient;
+        finalClientConfig = currentClient ?? {};
       }
     }
 
@@ -451,15 +463,15 @@ class SharedGameSettings {
     if (await optionsFile.exists()) {
       final afterOptions = await _readOptionsFile(optionsFile);
       final sharedFile = await _sharedOptionsFile(root);
-      final sharedOptions = await _readOptionsFile(sharedFile);
+      final sharedOptions = await _tryOptionsFile(sharedFile);
       final updated = mergeIntoShared(
-        sharedOptions: sharedOptions,
+        sharedOptions: sharedOptions ?? {},
         afterOptions: afterOptions,
         beforeOptions: snapshot.optionsBefore,
         includeKeybinds: useKeys,
         includeGeneral: useGeneral,
       );
-      if (!_sameStringMap(sharedOptions, updated)) {
+      if (sharedOptions != null && !_sameStringMap(sharedOptions, updated)) {
         try {
           await _writeAtomic(sharedFile, formatOptions(updated));
           changed = true;
@@ -474,13 +486,14 @@ class SharedGameSettings {
       if (await clientFile.exists()) {
         final afterClient = await _readJsonMap(clientFile);
         final sharedClientFile = await _sharedClientConfigFile(root);
-        final sharedClient = await _readJsonMap(sharedClientFile);
+        final sharedClient = await _tryJsonMap(sharedClientFile);
         final updatedClient = mergeClientConfigIntoShared(
-          sharedConfig: sharedClient,
+          sharedConfig: sharedClient ?? {},
           afterConfig: afterClient,
           beforeConfig: snapshot.clientConfigBefore,
         );
-        if (jsonEncode(sharedClient) != jsonEncode(updatedClient)) {
+        if (sharedClient != null &&
+            jsonEncode(sharedClient) != jsonEncode(updatedClient)) {
           try {
             await _writeAtomic(
               sharedClientFile,

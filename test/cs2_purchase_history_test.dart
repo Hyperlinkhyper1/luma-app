@@ -176,6 +176,18 @@ void main() {
     },
   );
 
+  test('a removed history page does not read as a failed sign-in', () async {
+    final session = _Session((_) async => const Cs2InventoryPage(404, ''));
+    await expectLater(
+      _api().fetch(steamId: _id, session: session, assets: {'a': _hash}),
+      emitsError(
+        isA<Cs2InventoryException>()
+            .having((e) => e.status, 'status', 404)
+            .having((e) => e.message, 'message', contains('is connected')),
+      ),
+    );
+  });
+
   test(
     'does not guess from names, old IDs, sales, other accounts or reversed purchases',
     () async {

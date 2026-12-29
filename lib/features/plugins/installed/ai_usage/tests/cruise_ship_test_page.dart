@@ -50,7 +50,7 @@ const cruiseShipOpusAsset =
 
 /// Contestants bundled with the app, so they work with no server. A server
 /// entry with the same id replaces its fallback.
-List<AiBenchmark> _bundledCruiseShips(L t) => [
+List<AiBenchmark> bundledCruiseShips(L t) => [
   cruiseShipBenchmark(t),
   cruiseShipOpusBenchmark(t),
 ];
@@ -91,7 +91,10 @@ Future<_CruiseSceneSource> _cruiseSceneSource(
 }
 
 class CruiseShipTestPage extends StatefulWidget {
-  const CruiseShipTestPage({super.key});
+  const CruiseShipTestPage({super.key, this.openId});
+
+  /// Start on this entry; going back leaves the page.
+  final String? openId;
 
   @override
   State<CruiseShipTestPage> createState() => _CruiseShipTestPageState();
@@ -99,7 +102,7 @@ class CruiseShipTestPage extends StatefulWidget {
 
 class _CruiseShipTestPageState extends State<CruiseShipTestPage> {
   final _searchController = TextEditingController();
-  String? _selectedId;
+  late String? _selectedId = widget.openId;
   String _query = '';
   bool _bannerView = false;
   bool _started = false;
@@ -113,6 +116,14 @@ class _CruiseShipTestPageState extends State<CruiseShipTestPage> {
     TestViewPrefs.loadBannerView('cruise_ship').then((banners) {
       if (mounted) setState(() => _bannerView = banners);
     });
+  }
+
+  void _close() {
+    if (widget.openId != null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _selectedId = null);
+    }
   }
 
   @override
@@ -157,7 +168,7 @@ class _CruiseShipTestPageState extends State<CruiseShipTestPage> {
       builder: (context, _) {
         final serverEntries = repo.benchmarksOfKind('cruise_ship');
         final benchmarks = [
-          for (final fallback in _bundledCruiseShips(t))
+          for (final fallback in bundledCruiseShips(t))
             if (!serverEntries.any((entry) => entry.id == fallback.id))
               fallback,
           ...serverEntries,
@@ -179,7 +190,7 @@ class _CruiseShipTestPageState extends State<CruiseShipTestPage> {
                 : IconButton(
                     tooltip: t.aiBenchmarkBackToModels,
                     icon: const Icon(Icons.arrow_back_rounded),
-                    onPressed: () => setState(() => _selectedId = null),
+                    onPressed: _close,
                   ),
             bottom: selected == null
                 ? null

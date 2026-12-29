@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show compute;
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
@@ -16,6 +18,39 @@ import 'providers/ai_client.dart';
 import 'stock_images.dart';
 
 export 'assistant_file_policy.dart';
+
+/// A copy of a picture over the 4 MB limit that is small enough to send, or
+/// null when it can't be read. Models scale larger pictures down themselves.
+Uint8List? _shrinkPicture(Uint8List bytes) {
+  try {
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return null;
+    var picture = img.bakeOrientation(decoded);
+    if (picture.width > 2560 || picture.height > 2560) {
+      picture = picture.width >= picture.height
+          ? img.copyResize(
+              picture,
+              width: 2560,
+              interpolation: img.Interpolation.average,
+            )
+          : img.copyResize(
+              picture,
+              height: 2560,
+              interpolation: img.Interpolation.average,
+            );
+    }
+    if (picture.hasAlpha) {
+      final paper = img.Image(width: picture.width, height: picture.height)
+        ..clear(img.ColorRgb8(255, 255, 255));
+      picture = img.compositeImage(paper, picture);
+    }
+    for (final quality in const [88, 70, 50]) {
+      final jpeg = img.encodeJpg(picture, quality: quality);
+      if (jpeg.length <= 4 * 1024 * 1024) return jpeg;
+    }
+  } catch (_) {}
+  return null;
+}
 
 class AssistantAttachment {
   const AssistantAttachment({
@@ -135,6 +170,8 @@ class AssistantAttachment {
         extension,
   ];
 
+  static const _shrinkMaxBytes = 60 * 1024 * 1024;
+
   static Future<AssistantAttachment> fromFile(File file) async {
     final extension = p
         .extension(file.path)
@@ -162,6 +199,18 @@ class AssistantAttachment {
       return AssistantAttachment.localFile(file, size);
     }
     if (size > 4 * 1024 * 1024) {
+      if (imageExtensions.contains(extension) && size <= _shrinkMaxBytes) {
+        final small = await compute(_shrinkPicture, await file.readAsBytes());
+        if (small != null) {
+          return AssistantAttachment(
+            name: name,
+            mimeType: 'image/jpeg',
+            base64Data: base64Encode(small),
+            localPath: file.absolute.path,
+            sizeBytes: size,
+          );
+        }
+      }
       if (convertible) return AssistantAttachment.localFile(file, size);
       throw const FormatException('Each attachment must be smaller than 4 MB.');
     }
@@ -235,11 +284,16 @@ class AssistantAttachment {
     final escape = const HtmlEscape();
     if (isLocalFile) {
       final format = FileConversion.extensionOf(name);
+      final blind = imageExtensions.contains(format)
+          ? 'If the user asks what is in this picture, say that the selected '
+                'model can\'t see it and that another one can be picked in the '
+                'model menu. '
+          : '';
       final size = sizeBytes == null ? '' : ' size="${formatBytes(sizeBytes!)}"';
       return '<luma_attachment name="${escape.convert(name)}" '
           'format="$format"$size kept_on_device="true">\n'
           '[This file stays on the user\'s device and its contents are not '
-          'shown to you. To convert it, call convert_file with this name; '
+          'shown to you. ${blind}To convert it, call convert_file with this name; '
           'Luma converts it locally. It can become: '
           '${FileConversion.targetsFor(name).join(', ')}.]\n'
           '</luma_attachment>';

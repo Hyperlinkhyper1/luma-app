@@ -25,11 +25,66 @@ import 'test_view_prefs.dart';
 /// now. The roster comes from [AiBenchmarkScope], each scene downloads on
 /// first open and is cached on disk after that.
 class PagodaTestPage extends StatefulWidget {
-  const PagodaTestPage({super.key});
+  const PagodaTestPage({super.key, this.openId});
+
+  /// Start on this entry; going back leaves the page.
+  final String? openId;
 
   @override
   State<PagodaTestPage> createState() => _PagodaTestPageState();
 }
+
+/// The scenes that ship in the app.
+List<AiBenchmark> bundledPagodaBenchmarks(L t) => [
+    AiBenchmark(
+      id: 'pagoda_step5',
+      kind: 'pagoda',
+      model: 'Step 5',
+      description: t.aiTestsPagodaDescStep5,
+      sizeBytes: 0,
+      sha256: '',
+    ),
+    AiBenchmark(
+      id: 'pagoda_gpt6_luna_low',
+      kind: 'pagoda',
+      model: 'GPT 6 Luna (Low)',
+      description: t.aiTestsPagodaDescIndependent,
+      sizeBytes: 0,
+      sha256: '',
+    ),
+    AiBenchmark(
+      id: 'pagoda_space_bunny_xhigh',
+      kind: 'pagoda',
+      model: 'Space Bunny (Xhigh)',
+      description: t.aiTestsPagodaDescSpaceBunny,
+      sizeBytes: 0,
+      sha256: '',
+    ),
+    AiBenchmark(
+      id: 'pagoda_sonnet55_xhigh',
+      kind: 'pagoda',
+      model: 'Sonnet 5.5 (Xhigh)',
+      description: t.aiTestsPagodaDescSonnetXhigh,
+      sizeBytes: 0,
+      sha256: '',
+    ),
+    AiBenchmark(
+      id: 'pagoda_gpt_sol_61_xhigh',
+      kind: 'pagoda',
+      model: 'GPT 6.1 Sol (Xhigh)',
+      description: t.aiTestsPagodaDescGptSolXhigh,
+      sizeBytes: 0,
+      sha256: '',
+    ),
+    AiBenchmark(
+      id: 'pagoda_gpt_sol_61_low',
+      kind: 'pagoda',
+      model: 'GPT 6.1 Sol (Low)',
+      description: t.aiTestsPagodaDescGptSolLow,
+      sizeBytes: 0,
+      sha256: '',
+    ),
+];
 
 const _modelVendorPrefixes = <String, String>{
   'solar ': 'upstage',
@@ -223,7 +278,7 @@ class _PagodaTestPageState extends State<PagodaTestPage> {
     'pagoda_gpt_sol_61_xhigh': 'assets/tests/pagoda_gpt_sol_61_xhigh.html',
     'pagoda_gpt_sol_61_low': 'assets/tests/pagoda_gpt_sol_61_low.html',
   };
-  String? _selectedId;
+  late String? _selectedId = widget.openId;
   bool _bannerView = false;
   final _searchController = TextEditingController();
   String _query = '';
@@ -240,6 +295,14 @@ class _PagodaTestPageState extends State<PagodaTestPage> {
         setState(() => _bannerView = banners);
       }
     });
+  }
+
+  void _close() {
+    if (widget.openId != null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _selectedId = null);
+    }
   }
 
   @override
@@ -259,54 +322,7 @@ class _PagodaTestPageState extends State<PagodaTestPage> {
           ...repo
               .benchmarksOfKind('pagoda')
               .where((b) => !_nativeModelIds.contains(b.id)),
-          AiBenchmark(
-            id: 'pagoda_step5',
-            kind: 'pagoda',
-            model: 'Step 5',
-            description: t.aiTestsPagodaDescStep5,
-            sizeBytes: 0,
-            sha256: '',
-          ),
-          AiBenchmark(
-            id: 'pagoda_gpt6_luna_low',
-            kind: 'pagoda',
-            model: 'GPT 6 Luna (Low)',
-            description: t.aiTestsPagodaDescIndependent,
-            sizeBytes: 0,
-            sha256: '',
-          ),
-          AiBenchmark(
-            id: 'pagoda_space_bunny_xhigh',
-            kind: 'pagoda',
-            model: 'Space Bunny (Xhigh)',
-            description: t.aiTestsPagodaDescSpaceBunny,
-            sizeBytes: 0,
-            sha256: '',
-          ),
-          AiBenchmark(
-            id: 'pagoda_sonnet55_xhigh',
-            kind: 'pagoda',
-            model: 'Sonnet 5.5 (Xhigh)',
-            description: t.aiTestsPagodaDescSonnetXhigh,
-            sizeBytes: 0,
-            sha256: '',
-          ),
-          AiBenchmark(
-            id: 'pagoda_gpt_sol_61_xhigh',
-            kind: 'pagoda',
-            model: 'GPT 6.1 Sol (Xhigh)',
-            description: t.aiTestsPagodaDescGptSolXhigh,
-            sizeBytes: 0,
-            sha256: '',
-          ),
-          AiBenchmark(
-            id: 'pagoda_gpt_sol_61_low',
-            kind: 'pagoda',
-            model: 'GPT 6.1 Sol (Low)',
-            description: t.aiTestsPagodaDescGptSolLow,
-            sizeBytes: 0,
-            sha256: '',
-          ),
+          ...bundledPagodaBenchmarks(t),
         ];
         final query = _query.trim().toLowerCase();
         final filtered = query.isEmpty
@@ -515,7 +531,7 @@ class _PagodaTestPageState extends State<PagodaTestPage> {
           title: Text(t.aiTestsPagodaTitle),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => setState(() => _selectedId = null),
+            onPressed: _close,
           ),
           bottom: BenchmarkTokenBar(benchmark.tokenUse),
         ),
@@ -538,7 +554,7 @@ class _PagodaTestPageState extends State<PagodaTestPage> {
         title: Text(t.aiTestsPagodaTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => setState(() => _selectedId = null),
+          onPressed: _close,
         ),
         bottom: BenchmarkTokenBar(benchmark.tokenUse),
       ),

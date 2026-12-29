@@ -11,7 +11,9 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrob
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_views.dart';
 
 import 'clothes.dart';
+import 'faces.dart';
 import 'finds.dart';
+import 'footwear.dart';
 import 'gear.dart';
 import 'head.dart';
 import 'moves.dart';
@@ -46,6 +48,8 @@ void main() {
     ...wildGear,
     ...wildClothes,
     ...finds,
+    ...footwear,
+    ...faces,
   ]) {
     if (cosmetics.any((c) => c.id == design.id)) {
       throw StateError('Two designs are called ${design.id}');

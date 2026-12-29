@@ -196,8 +196,17 @@ void main() {
         'moustache',
         'monocle',
         'aviator_goggles',
+        'heart_glasses',
+        'bubblegum',
+        'masquerade_mask',
       };
-      const fixedFace = {'kitsune_mask', 'raven_mask', 'half_void'};
+      const fixedFace = {
+        'kitsune_mask',
+        'raven_mask',
+        'half_void',
+        'braided_beard',
+        'oni_mask',
+      };
       expect(
         cosmetics
             .where((c) => c.slot == CosmeticSlot.face)

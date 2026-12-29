@@ -867,8 +867,7 @@ const s = "y";
 
     Future<Api> createApi(
         {bool directProviders = false,
-        String? blenderJobsDir,
-        String? scaleDownApiKey}) async {
+        String? blenderJobsDir}) async {
       return Api(
           accounts,
           ServerConfig(
@@ -884,7 +883,6 @@ const s = "y";
             approvalMode: ApprovalMode.open,
             adminKey: 'test-admin-key',
             blenderJobsDir: blenderJobsDir,
-            scaleDownApiKey: scaleDownApiKey,
             mistralApiKey: null,
             googleApiKey: null,
             openRouterApiKey: 'fake-test-key',
@@ -992,7 +990,17 @@ const s = "y";
     });
     tearDown(() async {
       await finished();
-      await dir.delete(recursive: true);
+      // A run still saves its state after its result can be read, and Windows
+      // won't delete a folder with an open file in it.
+      for (var attempt = 1;; attempt++) {
+        try {
+          await dir.delete(recursive: true);
+          break;
+        } on FileSystemException {
+          if (attempt == 100) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      }
     });
 
     for (final (provider, model, deployedModel, host, header, auth) in [
@@ -2096,10 +2104,7 @@ const s = "y";
         expect(result['resultStatus'], 'PASS', reason: '$result');
       });
 
-      for (final (ownKey, gone) in [(false, false), (true, false), (true, true)]) {
-      test('a tool test asks the model for steps and ScaleDown for the calls'
-          '${ownKey ? ', on its own API with a ScaleDown key' : ''}'
-          '${gone ? ', until that has lost its model' : ''}',
+      test('a tool test asks the model for steps and ScaleDown\'s free model for the calls',
           () async {
         scenes =
             await AiBenchmarkStore.open(dir.path, documents: _PickyRunner());
@@ -2109,14 +2114,11 @@ const s = "y";
         await File('${blenderDir.path}/status.json').writeAsString(jsonEncode(
             {'updatedAtMs': DateTime.now().millisecondsSinceEpoch}));
         api = await createApi(
-            blenderJobsDir: blenderDir.path,
-            scaleDownApiKey: ownKey ? 'test-scaledown-key' : null);
+            blenderJobsDir: blenderDir.path);
         const path = '/admin/benchmarks/generate';
         final requests = <_BenchmarkPromptRequest>[];
         final sent = <Map<String, dynamic>>[];
-        // ScaleDown's own API has to answer at once here: the first time it
-        // doesn't, the rest of the run goes to OpenRouter.
-        var turns = 0, busy = !ownKey || gone;
+        var turns = 0, busy = true;
         HttpClientResponse respond(Map<String, dynamic> body) {
           sent.add(body);
           if (body['model'] == 'mistralai/mistral-nemo') {
@@ -2142,11 +2144,7 @@ const s = "y";
                       },
                     })}\n\ndata: [DONE]\n\n');
           }
-          if (gone && body['model'] == 'toolcall-fast') {
-            return _BenchmarkPromptResponse(HttpStatus.notFound,
-                '{"error":{"message":"The model \'toolcall-fast\' does not exist"}}');
-          }
-          // The free models are busy now and then.
+          // The free model is busy now and then.
           if (busy) {
             busy = false;
             return _BenchmarkPromptResponse(
@@ -2222,31 +2220,17 @@ const s = "y";
               return _BenchmarkPromptClient(request);
             });
         expect(result['resultStatus'], 'INCOMPLETE', reason: '$result');
-        expect(result['upstreamRetries'], gone ? 2 : (ownKey ? 0 : 1));
+        expect(result['upstreamRetries'], 1);
         final main = sent.where((b) => b['stream'] == true).toList();
         expect(main.first.containsKey('tools'), isFalse);
         expect((main.first['messages'] as List).last['content'],
             benchmarkPromptFor('scaledown_transit'));
         expect(result['tokens'], 120 * main.length);
         final helper = sent.where((b) => b['stream'] != true).toList();
-        expect(helper.first['model'],
-            ownKey ? 'toolcall-fast' : 'scaledown/toolcall-fast:free');
-        if (gone) {
-          expect(helper.where((b) => b['model'] == 'toolcall-fast'),
-              hasLength(1));
-          expect(helper[1]['model'], 'scaledown/toolcall-fast:free');
-        }
+        expect({for (final b in helper) b['model']}, {'scaledown/toolcall:free'});
         for (final r in requests.where((r) => r.postedTo != null)) {
-          final asked = await r.body.future;
-          final toScaleDown = ownKey &&
-              asked['stream'] != true &&
-              (!gone || asked['model'] == 'toolcall-fast');
-          expect(r.postedTo!.host,
-              toScaleDown ? 'api.scaledown.ai' : 'openrouter.ai');
-          expect(r.headers.value('x-api-key'),
-              toScaleDown ? 'test-scaledown-key' : null);
-          expect(r.headers.value('authorization'),
-              toScaleDown ? null : 'Bearer fake-test-key');
+          expect(r.postedTo!.host, 'openrouter.ai');
+          expect(r.headers.value('authorization'), 'Bearer fake-test-key');
         }
         expect(helper.first['tool_choice'], 'required');
         expect('${helper.first['messages']}', isNot(contains('#0B1D3A')));
@@ -2257,7 +2241,6 @@ const s = "y";
             (await scenes.readScene(entry['id'] as String))!.bytes);
         expect(page, contains('id="luma-replay"'));
       }, timeout: const Timeout(Duration(minutes: 2)));
-      }
 
       group('the cathedral', () {
         String blender(String code) => '<!DOCTYPE html><html><body>'

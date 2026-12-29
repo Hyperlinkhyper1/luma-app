@@ -8,10 +8,14 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import '../../../../../l10n/current_l.dart';
 import '../minecraft_launcher_repository.dart';
 import 'curseforge_api_client.dart';
+import 'instance_lock.dart';
 import 'instance_mover.dart';
 import 'launcher_storage.dart';
 import 'mc_paths.dart';
 import 'modrinth_api_client.dart';
+import 'other_launchers/hand_over.dart';
+import 'other_launchers/other_launcher.dart';
+import 'safe_copy.dart';
 import 'safe_path.dart';
 import 'world_level.dart';
 import 'world_reader.dart';
@@ -581,6 +585,42 @@ enum ImportMode {
 class ExternalInstanceImporter {
   const ExternalInstanceImporter._();
 
+  /// In luma's own folder for as long as an instance's files are moving in.
+  static const moveRecord = 'import_move.json';
+
+  static Future<File> _record(String instanceId) async => File(
+    '${(await McPaths.ownDir(instanceId)).path}'
+    '${Platform.pathSeparator}$moveRecord',
+  );
+
+  /// Completes an [ImportMode.move] that was cut off, for a caller that holds
+  /// the [InstanceLock]. As long as the other launcher's folder can't be
+  /// reached, it is left for the next time.
+  static Future<void> finishMove(String instanceId) async {
+    final record = await _record(instanceId);
+    if (!await record.exists()) return;
+    final Object? json;
+    try {
+      json = jsonDecode(await record.readAsString());
+    } on FormatException {
+      return;
+    }
+    if (json case {'from': final String path}) {
+      final from = Directory(path);
+      if (!await from.exists()) return;
+      await LauncherHandOver.checkNotInUse(from.path, from);
+      await WorldLevelFile.refuseOpenWorlds(from);
+      final disabled = json['disabledMods'];
+      await InstanceMover.finish(
+        from: from,
+        to: await McPaths.instanceDir(instanceId),
+        skip: _skippedTopLevel,
+        disabledMods: disabled is String ? Directory(disabled) : null,
+      );
+      await record.delete();
+    }
+  }
+
   static Future<String> importInstance({
     required MinecraftLauncherRepository repository,
     required ExternalInstance source,
@@ -598,6 +638,9 @@ class ExternalInstanceImporter {
     if (mode != ImportMode.link) {
       await WorldLevelFile.refuseOpenWorlds(Directory(folder));
     }
+    if (mode == ImportMode.move) {
+      await LauncherHandOver.checkNotInUse(source.name, Directory(folder));
+    }
     // Read now: the icon can be among the files that are about to move.
     final icon = await _readIcon(source.iconFile);
     final instanceId = await repository.createInstance(
@@ -607,6 +650,35 @@ class ExternalInstanceImporter {
       loaderVersion: source.loaderVersion,
       linkedDir: mode == ImportMode.link ? folder : null,
     );
+    // The instance is in the library from here on, where opening it would
+    // already look through its files.
+    return InstanceLock.run(
+      instanceId,
+      () => _fill(
+        repository: repository,
+        instanceId: instanceId,
+        source: source,
+        folder: folder,
+        icon: icon,
+        mode: mode,
+        onStatus: onStatus,
+        onSkipped: onSkipped,
+        identifyOnModrinth: identifyOnModrinth,
+      ),
+    );
+  }
+
+  static Future<String> _fill({
+    required MinecraftLauncherRepository repository,
+    required String instanceId,
+    required ExternalInstance source,
+    required String folder,
+    required ({Uint8List bytes, String ext})? icon,
+    required ImportMode mode,
+    required void Function(String status, double? fraction)? onStatus,
+    required void Function(List<String> files)? onSkipped,
+    required bool identifyOnModrinth,
+  }) async {
     final instanceDir = await McPaths.instanceDir(instanceId);
     final ownDir = await McPaths.ownDir(instanceId);
     final sep = Platform.pathSeparator;
@@ -615,6 +687,8 @@ class ExternalInstanceImporter {
       case ImportMode.copy:
         try {
           final skipped = await _copyFiles(source, instanceDir, onStatus);
+          // One that was opened meanwhile was copied at different moments.
+          await WorldLevelFile.refuseOpenWorlds(Directory(folder));
           if (skipped.isNotEmpty) onSkipped?.call(skipped);
         } catch (_) {
           await repository.deleteInstance(instanceId);
@@ -622,7 +696,15 @@ class ExternalInstanceImporter {
           rethrow;
         }
       case ImportMode.move:
+        final record = await _record(instanceId);
         try {
+          await OtherLauncher.writeWhole(
+            record,
+            jsonEncode({
+              'from': folder,
+              'disabledMods': ?source.extraDisabledDir?.absolute.path,
+            }),
+          );
           await InstanceMover.move(
             from: Directory(folder),
             to: instanceDir,
@@ -630,9 +712,11 @@ class ExternalInstanceImporter {
             disabledMods: source.extraDisabledDir,
             onStatus: onStatus,
           );
+          await record.delete();
         } on InstanceMoveException catch (e) {
           // Without everything back in place, this folder holds the only copy
-          // of what did move, so the instance stays.
+          // of what did move, so the instance stays, and so does the record:
+          // [finishMove] tries again.
           if (e.restored) {
             await repository.deleteInstance(instanceId);
             await LauncherStorage.deleteInstanceFiles(instanceId);
@@ -714,7 +798,8 @@ class ExternalInstanceImporter {
     }
   }
 
-  /// Copies the game folder and returns the files that were left out because
+  /// Copies the game folder, with what its links lead to, because that is what
+  /// the game sees. Returns the files that were left out because
   /// they could not be read. A world is never copied in part: when one of its
   /// files can't be, the whole import ends.
   static Future<List<String>> _copyFiles(
@@ -723,13 +808,18 @@ class ExternalInstanceImporter {
     void Function(String status, double? fraction)? onStatus,
   ) async {
     final copies = <(File from, String relPath)>[];
+    final skipped = <String>[];
     if (await source.gameDir.exists()) {
       final rootPath = source.gameDir.absolute.path;
-      await for (final entity in source.gameDir.list(recursive: true, followLinks: false)) {
-        if (entity is! File) continue;
+      await for (final entity in source.gameDir.list(recursive: true)) {
+        if (entity is Directory) continue;
         final rel = entity.absolute.path.substring(rootPath.length).replaceAll('\\', '/').replaceFirst(RegExp('^/+'), '');
         if (rel.isEmpty || _skippedTopLevel.contains(rel.split('/').first)) continue;
-        copies.add((entity, rel));
+        if (entity is File) {
+          copies.add((entity, rel));
+        } else {
+          skipped.add(rel);
+        }
       }
     }
     final disabledDir = source.extraDisabledDir;
@@ -737,12 +827,13 @@ class ExternalInstanceImporter {
       await for (final entity in disabledDir.list(followLinks: false)) {
         if (entity is! File) continue;
         final name = entity.uri.pathSegments.last;
-        copies.add((entity, name.endsWith('.disabled') ? 'mods/$name' : 'mods/$name.disabled'));
+        final rel = name.endsWith('.disabled') ? 'mods/$name' : 'mods/$name.disabled';
+        if (copies.any((c) => c.$2.toLowerCase() == rel.toLowerCase())) continue;
+        copies.add((entity, rel));
       }
     }
 
     var done = 0;
-    final skipped = <String>[];
     onStatus?.call(currentL.mcImportCopying('0', '${copies.length}'), copies.isEmpty ? null : 0);
     for (final (from, rel) in copies) {
       final dest = safeJoin(instanceDir.path, rel);
@@ -750,8 +841,7 @@ class ExternalInstanceImporter {
         skipped.add(rel);
       } else {
         try {
-          await File(dest).parent.create(recursive: true);
-          await from.copy(dest);
+          await SafeCopy.copy(from, dest);
         } on FileSystemException {
           if (rel.startsWith('saves/')) {
             throw WorldReaderException(currentL.mcImportWorldFileFailed(rel));

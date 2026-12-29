@@ -86,7 +86,7 @@ void main() {
       ),
       stopped: () => false,
       ask: (_, __, ___) async => throw StateError('API ask not used for agent'),
-      toolcall: (model, instruction, text, tools) async =>
+      toolcall: (instruction, text, tools) async =>
           const ToolcallAnswer('list_sources', {}),
     );
 

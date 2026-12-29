@@ -30,6 +30,7 @@ import 'data/chat_repository.dart';
 import 'providers/ai_client.dart';
 import 'providers/ai_modes.dart';
 import 'providers/ai_providers.dart';
+import 'providers/openai_client.dart' show openRouterModelSeesImages;
 import 'providers/ai_usage.dart';
 import 'providers/google_client.dart';
 import 'providers/local_qwen_client.dart';
@@ -271,28 +272,65 @@ class ChatController extends ChangeNotifier {
           : status.pictureImageInput;
     }
     final provider = _settings.aiProviderId;
-    if (provider == 'openai' || provider == 'anthropic') return true;
+    if (provider == AiProviderId.openai.name ||
+        provider == AiProviderId.anthropic.name ||
+        provider == AiProviderId.gemini.name) {
+      return true;
+    }
+    if (provider == AiProviderId.openrouter.name) {
+      return openRouterModelSeesImages(_settings.aiModelFor(provider));
+    }
     if (provider != 'google') return false;
     if (chatMode == null && _promoMode != null) {
       final status = await _syncService?.aiStatus();
-      return status?.promoFor(_promoMode!)?.imageInput ?? false;
+      if (status == null) return _syncService != null;
+      return status.promoFor(_promoMode!)?.imageInput ?? false;
     }
     if (await _keyStore.readKey(provider) != null) return true;
     final status = await _syncService?.aiStatus();
+    if (status == null) return _syncService != null;
     if (chatMode == null && _autoSelected) {
       return AiMode.values.any(
             (m) =>
                 m.availableForPlan(_settings.selectedPlanId) &&
-                (status?.imageInputModes[m.name] ?? false),
+                (status.imageInputModes[m.name] ?? false),
           ) ||
-          (status?.pictureImageInput ?? false) ||
-          (status?.pictureProImageInput ?? false);
+          status.pictureImageInput ||
+          status.pictureProImageInput;
     }
     final selected = chatMode ?? aiModeById(_settings.aiMode);
     final usable = selected.availableForPlan(_settings.selectedPlanId)
         ? selected
         : AiMode.normal;
-    return status?.imageInputModes[usable.name] ?? false;
+    return status.imageInputModes[usable.name] ?? false;
+  }
+
+  /// The Luma AI mode that answers a turn with a picture when the selected
+  /// one is blind, or null when no mode of this plan can see. The lightest
+  /// one, unless the turn asked for the [strongest].
+  Future<AiMode?> _seeingMode({required bool strongest}) async {
+    if (_settings.aiProviderId != AiProviderId.google.name) return null;
+    for (final mode in strongest ? AiMode.values.reversed : AiMode.values) {
+      if (mode.availableForPlan(_settings.selectedPlanId) &&
+          await supportsImageInput(chatMode: mode)) {
+        return mode;
+      }
+    }
+    return null;
+  }
+
+  /// Whether one of the last few questions came with a picture, which the
+  /// next one is then probably still about.
+  Future<bool> _pictureRecentlyAsked(int conversationId) async {
+    final history = await _repository.loadMessages(conversationId);
+    return history.reversed
+        .where((message) => message.role == 'user')
+        .take(3)
+        .any(
+          (message) => chatAttachmentsOf(
+            message.metadataJson,
+          ).any((attachment) => attachment.isImage),
+        );
   }
 
   bool get _autoSelected =>
@@ -725,16 +763,52 @@ class ChatController extends ChangeNotifier {
     }
     // Drawing something new has no use for what is on screen.
     if (mode == AssistantComposeMode.picture) screenshot = null;
+    final uploadedOfficeKinds = {
+      for (final attachment in attachments)
+        if (attachment.isOffice) ?officeKindOf(attachment.name),
+    };
+    // Explicit file requests and Office uploads keep their editing tools
+    // instead of entering Ultra Reasoning's read-only workflow.
+    final ultra =
+        ultraReasoningActive(
+          enabled: _settings.ultraReasoning,
+          planId: _settings.selectedPlanId,
+          providerId: providerId,
+        ) &&
+        artifactType == null &&
+        uploadedOfficeKinds.isEmpty &&
+        (mode == AssistantComposeMode.chat ||
+            mode == AssistantComposeMode.deepResearch);
+    var turnMode = ultra && _promoMode == null
+        ? AiMode.values.lastWhere(
+            (m) => m.availableForPlan(_settings.selectedPlanId),
+          )
+        : auto?.chatMode;
     final needsImageCapability =
         mode != AssistantComposeMode.picture ||
         attachments.any((a) => a.isImage);
-    final imageInput = needsImageCapability
+    var imageInput = needsImageCapability
         ? await supportsImageInput(
             mode: mode,
-            chatMode: auto?.chatMode,
+            chatMode: turnMode,
             pictureTier: auto?.pictureTier,
           )
         : false;
+    AiMode? seeingMode;
+    if (!imageInput &&
+        mode != AssistantComposeMode.picture &&
+        filesAllowed &&
+        (screenshot != null ||
+            attachments.any((a) => a.isImage) ||
+            await _pictureRecentlyAsked(conversationId))) {
+      seeingMode = await _seeingMode(
+        strongest: ultra || mode == AssistantComposeMode.deepResearch,
+      );
+      if (seeingMode != null) {
+        turnMode = seeingMode;
+        imageInput = true;
+      }
+    }
     if (!imageInput && mode != AssistantComposeMode.picture) {
       // A model that cannot see pictures can still convert one: it gets
       // the same name-and-format reference as any other local file.
@@ -774,10 +848,6 @@ class ChatController extends ChangeNotifier {
         auto: auto,
       );
     }
-    final uploadedOfficeKinds = {
-      for (final attachment in attachments)
-        if (attachment.isOffice) ?officeKindOf(attachment.name),
-    };
     final requestedOfficeKind = officeKindOf(artifactType ?? '');
     final usingLocalModel = providerId == AiProviderId.local.name;
     // The on-device model has a 512-token reply and an 8k context that the
@@ -832,30 +902,12 @@ class ChatController extends ChangeNotifier {
         ?requestedOfficeKind,
       });
     }
-    // Explicit file requests and Office uploads keep their editing tools
-    // instead of entering Ultra Reasoning's read-only workflow.
-    final ultra =
-        ultraReasoningActive(
-          enabled: _settings.ultraReasoning,
-          planId: _settings.selectedPlanId,
-          providerId: providerId,
-        ) &&
-        artifactType == null &&
-        uploadedOfficeKinds.isEmpty &&
-        (mode == AssistantComposeMode.chat ||
-            mode == AssistantComposeMode.deepResearch);
     final effort = ultra
         ? AssistantEffort.max
         : AssistantEffort.parse(_settings.assistantEffort);
 
     final googleMode = providerId == AiProviderId.google.name
-        ? _availableGoogleMode(
-            ultra
-                ? AiMode.values.lastWhere(
-                    (m) => m.availableForPlan(_settings.selectedPlanId),
-                  )
-                : auto?.chatMode ?? aiModeById(_settings.aiMode),
-          )
+        ? _availableGoogleMode(turnMode ?? aiModeById(_settings.aiMode))
         : null;
     if (mode == AssistantComposeMode.deepResearch &&
         !deepResearchAvailable(
@@ -871,6 +923,7 @@ class ChatController extends ChangeNotifier {
       googleMode: googleMode,
       authoringFiles: authoringFiles,
       feature: mode == AssistantComposeMode.deepResearch ? 'research' : null,
+      usePromo: seeingMode == null,
     );
 
     if (apiKey == null) {

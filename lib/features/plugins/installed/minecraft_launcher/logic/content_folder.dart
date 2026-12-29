@@ -144,8 +144,19 @@ class ContentFolder {
   static Future<int> pickUpNewFiles({
     required MinecraftLauncherRepository repository,
     required McInstance instance,
-  }) => InstanceLock.run(instance.id, () async {
+  }) => InstanceLock.run(
+    instance.id,
+    () => pickUpNewFilesLocked(repository: repository, instance: instance),
+  );
+
+  /// [pickUpNewFiles] for a caller that holds the [InstanceLock].
+  static Future<int> pickUpNewFilesLocked({
+    required MinecraftLauncherRepository repository,
+    required McInstance instance,
+  }) async {
     await VersionChange.recoverLocked(repository, instance.id);
+    // That can have brought the files back to luma.
+    instance = await repository.watchInstance(instance.id).first ?? instance;
     final categories = instance.linkedDir == null
         ? const <String, String>{}
         : await _followFolder(repository, instance);
@@ -179,7 +190,7 @@ class ContentFolder {
       }
     }
     return added;
-  });
+  }
 
   /// Returns the categories of what is gone, by kind and name: a mod the
   /// other launcher updated comes back as a file with another name.

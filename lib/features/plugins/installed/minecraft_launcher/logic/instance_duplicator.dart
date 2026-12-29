@@ -3,8 +3,12 @@ import 'dart:io';
 import '../../../../../l10n/current_l.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../minecraft_launcher_repository.dart';
-import 'file_tree.dart';
+import 'external_instance_import.dart';
+import 'instance_lock.dart';
+import 'instance_mover.dart';
 import 'mc_paths.dart';
+import 'other_launchers/hand_over.dart';
+import 'safe_copy.dart';
 import 'version_change.dart';
 import 'world_level.dart';
 
@@ -13,11 +17,15 @@ import 'world_level.dart';
 class InstanceDuplicator {
   const InstanceDuplicator._();
 
-  /// Leftovers of past runs, which would only describe the original.
+  /// Leftovers of past runs and luma's own notes, which would only describe
+  /// the original.
   static const _skipped = {
     'logs',
     'crash-reports',
     '.mod_icons',
+    InstanceMover.asideFolder,
+    LauncherHandOver.recordFile,
+    ExternalInstanceImporter.moveRecord,
     VersionChange.folder,
   };
 
@@ -27,9 +35,10 @@ class InstanceDuplicator {
     required String name,
     bool includeWorlds = true,
     void Function(String status, double? fraction)? onStatus,
-  }) async {
+  }) => InstanceLock.run(source.id, () async {
     final sep = Platform.pathSeparator;
-    await VersionChange.recover(repository, source.id);
+    await VersionChange.recoverLocked(repository, source.id);
+    source = await repository.watchInstance(source.id).first ?? source;
     final from = await McPaths.instanceDir(source.id);
     final own = await McPaths.ownDir(source.id);
     if (includeWorlds) await WorldLevelFile.refuseOpenWorlds(from);
@@ -37,7 +46,10 @@ class InstanceDuplicator {
     final to = await McPaths.instanceDir(id);
     try {
       final files = <(File, String)>[];
-      for (final file in walkFiles(from)) {
+      // A folder that can't be read ends the copy, and links are followed:
+      // the copy has to have everything the game sees.
+      await for (final file in from.list(recursive: true)) {
+        if (file is! File) continue;
         final relative = file.path.substring(from.path.length + 1);
         final top = relative.split(sep).first;
         if (_skipped.contains(top)) continue;
@@ -52,11 +64,10 @@ class InstanceDuplicator {
             files.isEmpty ? null : done / files.length,
           );
         }
-        final target = File('${to.path}$sep$relative');
-        await target.parent.create(recursive: true);
-        await file.copy(target.path);
+        await SafeCopy.copy(file, '${to.path}$sep$relative');
         done++;
       }
+      if (includeWorlds) await WorldLevelFile.refuseOpenWorlds(from);
       var icon = source.iconPath;
       if (source.linkedDir != null &&
           icon != null &&
@@ -83,5 +94,5 @@ class InstanceDuplicator {
       }
       rethrow;
     }
-  }
+  });
 }

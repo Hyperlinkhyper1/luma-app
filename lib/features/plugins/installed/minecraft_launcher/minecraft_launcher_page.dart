@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'data/minecraft_launcher_database.dart';
+import 'logic/bedrock_edition.dart';
 import 'minecraft_launcher_scope.dart';
 import 'ui/accounts_tab.dart';
 import 'ui/browse_content_tab.dart';
@@ -348,7 +349,7 @@ class _Backdrop extends StatelessWidget {
       listenable: Listenable.merge([featuredId, keyArtChanges]),
       builder: (context, _) {
         final loaded = snapshot.data;
-        final instance = loaded == null
+        final instance = loaded == null || BedrockChannel.isId(featuredId.value)
             ? null
             : featuredInstance(loaded, featuredId.value);
         return KeyArtBackdrop(

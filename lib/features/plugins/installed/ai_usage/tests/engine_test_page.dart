@@ -113,7 +113,10 @@ class _BundledEngineTest {
 /// now. The roster comes from [AiBenchmarkScope], each scene downloads on
 /// first open and is cached on disk after that.
 class EngineTestPage extends StatefulWidget {
-  const EngineTestPage({super.key});
+  const EngineTestPage({super.key, this.openId});
+
+  /// Start on this entry; going back leaves the page.
+  final String? openId;
 
   @override
   State<EngineTestPage> createState() => _EngineTestPageState();
@@ -131,12 +134,33 @@ class _EngineTestPageState extends State<EngineTestPage> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    AiBenchmarkScope.of(context).load();
+    final repo = AiBenchmarkScope.of(context);
+    repo.load();
+    final open = widget.openId;
+    if (open != null) {
+      final bundled = repo.byId(open) != null
+          ? null
+          : _bundledEngineTests
+                .where(
+                  (test) =>
+                      test.serverId == open || 'bundled:${test.id}' == open,
+                )
+                .firstOrNull;
+      _selectedId = bundled == null ? open : 'bundled:${bundled.id}';
+    }
     TestViewPrefs.loadBannerView('engine').then((banners) {
       if (mounted && banners != _bannerView) {
         setState(() => _bannerView = banners);
       }
     });
+  }
+
+  void _close() {
+    if (widget.openId != null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _selectedId = null);
+    }
   }
 
   @override
@@ -396,7 +420,7 @@ class _EngineTestPageState extends State<EngineTestPage> {
           title: Text(test.model),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => setState(() => _selectedId = null),
+            onPressed: _close,
           ),
           bottom: const BenchmarkTokenBar(null),
         ),
@@ -418,7 +442,7 @@ class _EngineTestPageState extends State<EngineTestPage> {
         title: Text(test.model),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => setState(() => _selectedId = null),
+          onPressed: _close,
         ),
         bottom: const BenchmarkTokenBar(null),
       ),
@@ -440,7 +464,7 @@ class _EngineTestPageState extends State<EngineTestPage> {
           title: Text(t.aiTestsEngineTitle),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => setState(() => _selectedId = null),
+            onPressed: _close,
           ),
           bottom: BenchmarkTokenBar(benchmark.tokenUse),
         ),
@@ -463,7 +487,7 @@ class _EngineTestPageState extends State<EngineTestPage> {
         title: Text(t.aiTestsEngineTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => setState(() => _selectedId = null),
+          onPressed: _close,
         ),
         bottom: BenchmarkTokenBar(benchmark.tokenUse),
       ),

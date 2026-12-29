@@ -24,14 +24,17 @@ import 'test_view_prefs.dart';
 /// [AiBenchmarkScope]); each downloads on first open and is cached on disk.
 /// There are none yet, so the page shows its empty state until some are added.
 class CathedralTestPage extends StatefulWidget {
-  const CathedralTestPage({super.key});
+  const CathedralTestPage({super.key, this.openId});
+
+  /// Start on this entry; going back leaves the page.
+  final String? openId;
 
   @override
   State<CathedralTestPage> createState() => _CathedralTestPageState();
 }
 
 class _CathedralTestPageState extends State<CathedralTestPage> {
-  String? _selectedId;
+  late String? _selectedId = widget.openId;
   bool _bannerView = false;
   final _searchController = TextEditingController();
   String _query = '';
@@ -48,6 +51,14 @@ class _CathedralTestPageState extends State<CathedralTestPage> {
         setState(() => _bannerView = banners);
       }
     });
+  }
+
+  void _close() {
+    if (widget.openId != null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _selectedId = null);
+    }
   }
 
   @override
@@ -225,7 +236,7 @@ class _CathedralTestPageState extends State<CathedralTestPage> {
     final repo = AiBenchmarkScope.of(context);
     final back = IconButton(
       icon: const Icon(Icons.arrow_back_rounded),
-      onPressed: () => setState(() => _selectedId = null),
+      onPressed: _close,
     );
 
     if (!BenchmarkWebview.supported) {

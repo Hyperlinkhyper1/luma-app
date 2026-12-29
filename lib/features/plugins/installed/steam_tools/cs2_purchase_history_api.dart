@@ -65,6 +65,13 @@ class Cs2PurchaseHistoryApi {
         }),
       );
       if (cancelled()) return;
+      // Steam's redesigned market dropped this endpoint.
+      if (response.statusCode == 404) {
+        throw const Cs2InventoryException(
+          'Your inventory is connected, but Steam changed its market history, so purchase prices cannot be filled in right now. You can set them manually.',
+          status: 404,
+        );
+      }
       if (response.statusCode != 200) {
         throw Cs2InventoryException(
           response.statusCode == 429

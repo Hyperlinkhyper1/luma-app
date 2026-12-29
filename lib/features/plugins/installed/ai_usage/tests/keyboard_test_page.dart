@@ -21,14 +21,17 @@ import 'test_view_prefs.dart';
 /// Entries live on the luma server like the other tests (see
 /// [AiBenchmarkScope]); each downloads on first open and is cached on disk.
 class KeyboardTestPage extends StatefulWidget {
-  const KeyboardTestPage({super.key});
+  const KeyboardTestPage({super.key, this.openId});
+
+  /// Start on this entry; going back leaves the page.
+  final String? openId;
 
   @override
   State<KeyboardTestPage> createState() => _KeyboardTestPageState();
 }
 
 class _KeyboardTestPageState extends State<KeyboardTestPage> {
-  String? _selectedId;
+  late String? _selectedId = widget.openId;
   bool _bannerView = false;
   final _searchController = TextEditingController();
   String _query = '';
@@ -45,6 +48,14 @@ class _KeyboardTestPageState extends State<KeyboardTestPage> {
         setState(() => _bannerView = banners);
       }
     });
+  }
+
+  void _close() {
+    if (widget.openId != null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _selectedId = null);
+    }
   }
 
   @override
@@ -217,7 +228,7 @@ class _KeyboardTestPageState extends State<KeyboardTestPage> {
     final repo = AiBenchmarkScope.of(context);
     final back = IconButton(
       icon: const Icon(Icons.arrow_back_rounded),
-      onPressed: () => setState(() => _selectedId = null),
+      onPressed: _close,
     );
 
     if (!BenchmarkWebview.supported) {

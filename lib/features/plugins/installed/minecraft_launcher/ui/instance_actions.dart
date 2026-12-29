@@ -14,6 +14,8 @@ import '../logic/jump_in.dart';
 import '../logic/launcher_storage.dart';
 import '../logic/mc_paths.dart';
 import '../logic/modpack_exporter.dart';
+import '../logic/other_launchers/hand_over.dart';
+import '../logic/version_change.dart';
 import '../minecraft_launcher_repository.dart';
 import 'launcher_kit.dart';
 
@@ -304,6 +306,22 @@ Future<void> exportInstance(
   }
 }
 
+/// Takes [instance] out of the library and returns whether luma's own folder
+/// for it may be erased. For a linked one that normally holds only logs, the
+/// icon and natives. But after a move that was cut off part of the worlds are
+/// in it, and the player was told that those stay.
+Future<bool> forgetInstance(
+  MinecraftLauncherRepository repository,
+  McInstance instance, {
+  required bool files,
+}) async {
+  await VersionChange.recover(repository, instance.id);
+  final now = await repository.watchInstance(instance.id).first;
+  final setAside = await LauncherHandOver.hasSetAside(instance.id);
+  await repository.deleteInstance(instance.id);
+  return files || now?.linkedDir != null && !setAside;
+}
+
 /// Removes an instance from the library, and its folder too only when that
 /// box is ticked. A linked folder belongs to another launcher, so there the
 /// box is missing. Returns whether the instance was deleted.
@@ -365,10 +383,15 @@ Future<bool> confirmDeleteInstance(
     ),
   );
   if (confirmed != true) return false;
-  await repository.deleteInstance(instance.id);
+  final bool erase;
+  try {
+    erase = await forgetInstance(repository, instance, files: files);
+  } catch (e) {
+    if (context.mounted) _say(context, '$e');
+    return false;
+  }
   unawaited(JumpIn.forgetInstance(instance.id).catchError((_) {}));
-  // For a linked instance this is only luma's own logs, icon and natives.
-  if (files || linkedDir != null) {
+  if (erase) {
     try {
       await LauncherStorage.deleteInstanceFiles(instance.id);
     } catch (e) {

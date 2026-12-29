@@ -476,7 +476,7 @@ void main() {
           feed(acc, {'content': [for (final n in names) '### Step\nUse read_source to read the source $n.\n'].join('\n')});
           end(acc);
         },
-        toolcall: (model, instruction, text, tools) async => ToolcallAnswer('make_calls', {
+        toolcall: (instruction, text, tools) async => ToolcallAnswer('make_calls', {
           'calls': [for (final (i, n) in names.indexed) {'step': i + 1, 'tool': 'read_source', 'name': n}],
         }),
       );
@@ -506,7 +506,7 @@ void main() {
           }
           end(acc);
         },
-        toolcall: (model, instruction, text, tools) async => ToolcallAnswer('read_source', {'name': names[turn - 1]}),
+        toolcall: (instruction, text, tools) async => ToolcallAnswer('read_source', {'name': names[turn - 1]}),
       );
       await run.run();
       expect(turn, names.length + 1);
@@ -981,7 +981,7 @@ void main() {
     }
 
     const finish = '### Step\nUse finish. Everything is done.\n';
-    Future<ToolcallAnswer> finisher(String model, String instruction, String text, List<Map<String, Object>> tools) async =>
+    Future<ToolcallAnswer> finisher(String instruction, String text, List<Map<String, Object>> tools) async =>
         const ToolcallAnswer('finish', {'summary': 'Done.'});
 
     test('a job without a file is never finished, and says why it ended', () async {
@@ -999,7 +999,7 @@ void main() {
 
     test('a job whose files were all refused says what was wrong with them', () async {
       const reply = '### Step\nUse create_file to create plan.xyz.\n\n$finish';
-      final run = scripted([for (var i = 0; i < 20; i++) reply], (model, instruction, text, tools) async {
+      final run = scripted([for (var i = 0; i < 20; i++) reply], (instruction, text, tools) async {
         final steps = [for (final m in RegExp(r'^STEP (\d+)$', multiLine: true).allMatches(text)) int.parse(m[1]!)];
         final calls = [
           {'step': 1, 'tool': 'create_file', 'file': 'plan.xyz', 'title': 'Plan'},
@@ -1042,12 +1042,13 @@ void main() {
         const ToolcallAnswer('made_up', {}),
       ];
       for (final b in bad) {
-        await scripted([step], (model, instruction, text, tools) async => b).run();
+        await scripted([step], (instruction, text, tools) async => b).run();
         expect(jsonEncode(desk.files['pitch.pptx']!.calls), before, reason: '${b.name} ${b.args}');
         expect(desk.summary, isNull);
-        // The larger model getting it right is all it takes.
+        // Getting it right the second time is all it takes.
         desk.files['pitch.pptx']!.calls.length = 1;
-        await scripted([step], (model, instruction, text, tools) async => model == kToolcallFast
+        var tries = 0;
+        await scripted([step], (instruction, text, tools) async => tries++ == 0
             ? b
             : const ToolcallAnswer('edit_slides', {'file': 'pitch.pptx', 'action': 'replace', 'at': 2})).run();
         expect(desk.files['pitch.pptx']!.calls, hasLength(2));
@@ -1102,7 +1103,7 @@ void main() {
       for (final c in _wholeJob.take(_wholeJob.length - 1)) {
         await desk.run(c['name'] as String, {...c['args'] as Map<String, dynamic>});
       }
-      final run = scripted(['### Step\nUse finish. Done.\n'], (model, instruction, text, tools) async {
+      final run = scripted(['### Step\nUse finish. Done.\n'], (instruction, text, tools) async {
         if (instruction == reviewInstruction) throw const ToolTurnRetry('503');
         return const ToolcallAnswer('finish', {'summary': 'Done.'});
       });
@@ -1139,9 +1140,10 @@ void main() {
           feed(acc, {'content': '$text'});
           end(acc);
         },
-        toolcall: (model, instruction, text, tools) async {
+        toolcall: (instruction, text, tools) async {
           now += 2000;
-          asked.add(model);
+          final correcting = text.contains('was wrong: ');
+          asked.add(instruction == reviewInstruction ? 'review' : correcting ? 'correction' : 'steps');
           const usage = AiCallUsage(inputTokens: 400, outputTokens: 40);
           if (instruction == reviewInstruction) {
             if (text.contains('THE FILE TO REVIEW\npitch.pptx') && !sentBack) {
@@ -1155,13 +1157,13 @@ void main() {
             }
             return const ToolcallAnswer('approve', {}, usage);
           }
-          if (model == kToolcall) expect(text, contains('pitch.pptx is still empty'));
+          if (correcting) expect(text, contains('pitch.pptx is still empty'));
           final numbers = [for (final m in RegExp(r'^STEP (\d+)$', multiLine: true).allMatches(text)) int.parse(m[1]!)];
           if (numbers.isEmpty) return ToolcallAnswer('finish', queue.last['args'] as Map<String, dynamic>, usage);
           final calls = <Map<String, dynamic>>[];
           for (final n in numbers) {
             final c = queue[n - 1];
-            if (model == kToolcallFast && c['name'] == 'edit_slides' && !misrouted) {
+            if (!correcting && c['name'] == 'edit_slides' && !misrouted) {
               misrouted = true;
               calls.add({'step': n, 'tool': 'edit_slides', 'file': 'wrong.pptx', 'action': 'append'});
             } else {
@@ -1176,7 +1178,7 @@ void main() {
       expect(misrouted && sentBack, isTrue);
       // The whole job, one correction for the rest of it, the review of every
       // file, the second finish and the review of nothing new.
-      expect(asked, [kToolcallFast, kToolcall, kToolcall, kToolcallFast]);
+      expect(asked, ['steps', 'correction', 'review', 'steps']);
       expect(run.reviews, 2);
       expect(run.sentBack, 1);
       expect(run.messages.any((m) => '${m['content']}'.contains('pitch.pptx, part 0: the Meridian line does not run through it')), isTrue);
@@ -1191,10 +1193,10 @@ void main() {
     });
 
     test('several steps go in one request, and only what is left is asked again', () async {
-      final asked = <(String, String)>[];
+      final asked = <String>[];
       const reply = '### Step\nUse list_sources.\n### Step\nUse read_source to read late-changes.\n### Step\nUse read_source to read company.\n';
-      final run = scripted([reply], (model, instruction, text, tools) async {
-        asked.add((model, text));
+      final run = scripted([reply], (instruction, text, tools) async {
+        asked.add(text);
         if (!text.contains('STEP 1')) return const ToolcallAnswer('made_up', {});
         expect(jsonEncode(tools), contains('make_calls'));
         return const ToolcallAnswer('make_calls', {'calls': [
@@ -1203,8 +1205,8 @@ void main() {
         ]});
       });
       await run.run();
-      expect([for (final a in asked) a.$1], [kToolcallFast, kToolcall]);
-      expect(asked.last.$2, allOf(contains('read company'), isNot(contains('late-changes'))));
+      expect(asked, hasLength(2));
+      expect(asked.last, allOf(contains('read company'), isNot(contains('late-changes'))));
       expect([for (final c in run.recorder.calls) c['ok']], [true, true, false, false]);
     });
 
@@ -1251,14 +1253,14 @@ void main() {
             }
             end(acc);
           },
-          toolcall: (model, instruction, text, tools) async {
+          toolcall: (instruction, text, tools) async {
             expect(text, contains('Use read_source with name: company.'));
             return const ToolcallAnswer('read_source', {'name': 'company'});
           },
         );
         await run.run();
         expect(desk.read, {'company'});
-        expect([for (final c in run.recorder.calls) (c['by'], c['ok'])], [('Toolcall Fast', true)]);
+        expect([for (final c in run.recorder.calls) (c['by'], c['ok'])], [('Toolcall', true)]);
         expect('${run.messages[2]['content']}', contains('### Step\nUse read_source'));
       });
     }
@@ -1278,7 +1280,7 @@ void main() {
               feed(acc, {'content': 'I will start with the sources ${replies++}.'});
               end(acc);
             },
-            toolcall: (model, instruction, text, tools) async => fail('nothing to call'),
+            toolcall: (instruction, text, tools) async => fail('nothing to call'),
           );
       final run = silent();
       await run.run();
@@ -1295,7 +1297,7 @@ void main() {
     test('a step that is wrong itself costs no second request', () async {
       await desk.run('create_file', {'file': 'film.mp4', 'title': 'F', 'theme': _theme});
       var asked = 0;
-      final run = scripted(['### Step\nUse edit_film on film.mp4 to delete the scene at index 9.\n'], (model, instruction, text, tools) async {
+      final run = scripted(['### Step\nUse edit_film on film.mp4 to delete the scene at index 9.\n'], (instruction, text, tools) async {
         asked++;
         return const ToolcallAnswer('edit_film', {'file': 'film.mp4', 'action': 'delete', 'at': 9});
       });

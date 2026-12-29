@@ -25599,7 +25599,7 @@ abstract class L {
   /// No description provided for @aiTestToolsScaleDownHint.
   ///
   /// In en, this message translates to:
-  /// **'ScaleDown\'s free models make the calls and review the files; the model does the rest.'**
+  /// **'ScaleDown\'s free model makes the calls and reviews the files; the model does the rest.'**
   String get aiTestToolsScaleDownHint;
 
   /// No description provided for @aiTestOpenFile.
@@ -25931,6 +25931,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Scratch space for experiments that are not ready to be a section of their own.'**
   String get aiTestsBlurb;
+
+  /// No description provided for @aiTestsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get aiTestsSearch;
+
+  /// No description provided for @aiTestsSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search benchmarks'**
+  String get aiTestsSearchTitle;
+
+  /// No description provided for @aiTestsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Model or test name'**
+  String get aiTestsSearchHint;
 
   /// No description provided for @aiTestsRankings.
   ///
@@ -36678,6 +36696,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'“{name} (luma)” is ready, but luma couldn’t open the Minecraft Launcher. Open it yourself and press Play.'**
   String mcOfficialOpenFailed(String name);
+
+  /// No description provided for @mcBedrockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedrock Edition'**
+  String get mcBedrockTitle;
+
+  /// No description provided for @mcBedrockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft: Bedrock Edition'**
+  String get mcBedrockName;
+
+  /// No description provided for @mcBedrockPreviewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft Preview'**
+  String get mcBedrockPreviewName;
+
+  /// No description provided for @mcBedrockDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedrock {version} · from the Microsoft Store'**
+  String mcBedrockDetail(String version);
+
+  /// No description provided for @mcBedrockNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed on this PC. You can get it from the Microsoft Store.'**
+  String get mcBedrockNotInstalled;
+
+  /// No description provided for @mcBedrockGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it'**
+  String get mcBedrockGet;
+
+  /// No description provided for @mcBedrockStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn’t start. Check the Microsoft Store for an update and try again.'**
+  String mcBedrockStartFailed(String name);
+
+  /// No description provided for @mcBedrockStoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'luma couldn’t open the Microsoft Store.'**
+  String get mcBedrockStoreFailed;
 
   /// No description provided for @mcOfficialUse.
   ///

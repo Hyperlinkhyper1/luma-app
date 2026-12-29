@@ -287,16 +287,19 @@ List<SceneTest> sceneTestsOf(L t) => [
 /// A scene test's page: the searchable list (or banners) of contestants,
 /// and the picked one's scene in an embedded WebView.
 class SceneTestPage extends StatefulWidget {
-  const SceneTestPage({super.key, required this.test});
+  const SceneTestPage({super.key, required this.test, this.openId});
 
   final SceneTest test;
+
+  /// Start on this entry; going back leaves the page.
+  final String? openId;
 
   @override
   State<SceneTestPage> createState() => _SceneTestPageState();
 }
 
 class _SceneTestPageState extends State<SceneTestPage> {
-  String? _selectedId;
+  late String? _selectedId = widget.openId;
   bool _bannerView = false;
   final _searchController = TextEditingController();
   String _query = '';
@@ -315,12 +318,24 @@ class _SceneTestPageState extends State<SceneTestPage> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    AiBenchmarkScope.of(context).load();
+    final repo = AiBenchmarkScope.of(context);
+    repo.load();
+    final open = widget.openId;
+    _withScaleDown =
+        open != null && (repo.byId(open)?.usesScaleDown ?? false);
     TestViewPrefs.loadBannerView(_test.kind).then((banners) {
       if (mounted && banners != _bannerView) {
         setState(() => _bannerView = banners);
       }
     });
+  }
+
+  void _close() {
+    if (widget.openId != null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _selectedId = null);
+    }
   }
 
   @override
@@ -575,7 +590,7 @@ class _SceneTestPageState extends State<SceneTestPage> {
     final repo = AiBenchmarkScope.of(context);
     final back = IconButton(
       icon: const Icon(Icons.arrow_back_rounded),
-      onPressed: () => setState(() => _selectedId = null),
+      onPressed: _close,
     );
 
     final document = _test.document;

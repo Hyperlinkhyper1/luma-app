@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,11 +8,13 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
+import '../logic/bedrock_edition.dart';
 import '../logic/key_art.dart';
 import '../logic/launcher_prefs.dart';
 import '../logic/library_view.dart';
 import '../minecraft_launcher_repository.dart';
 import '../minecraft_launcher_scope.dart';
+import 'bedrock_section.dart';
 import 'instance_card.dart';
 import 'key_art_view.dart';
 import 'launcher_kit.dart';
@@ -56,15 +59,25 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
           keyArtChanges,
           ActiveLaunchRegistry.instance,
         ]),
-        builder: (context, _) => LayoutBuilder(
-          builder: (context, constraints) => _layout(
-            context,
-            constraints,
-            repository,
-            homeInstances(instances),
-            featuredInstance(instances, featured.value),
-            (instance) => featured.value = instance.id,
-          ),
+        builder: (context, _) => BedrockBuilder(
+          builder: (context, installed) {
+            final bedrock = installed ?? const <BedrockInstall>[];
+            final picked = bedrock
+                .where((b) => b.channel.id == featured.value)
+                .firstOrNull;
+            return LayoutBuilder(
+              builder: (context, constraints) => _layout(
+                context,
+                constraints,
+                repository,
+                homeInstances(instances),
+                featuredInstance(instances, featured.value),
+                bedrock,
+                picked ?? (instances.isEmpty ? bedrock.firstOrNull : null),
+                (id) => featured.value = id,
+              ),
+            );
+          },
         ),
       ),
     );
@@ -76,7 +89,9 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
     MinecraftLauncherRepository repository,
     List<McInstance> cards,
     McInstance? instance,
-    ValueChanged<McInstance> onPick,
+    List<BedrockInstall> bedrock,
+    BedrockInstall? pickedBedrock,
+    ValueChanged<String> onPick,
   ) {
     final width = constraints.maxWidth;
     final side = width < 700 ? 20.0 : 40.0;
@@ -94,21 +109,24 @@ class _LauncherHomePageState extends State<LauncherHomePage> {
                 alignment: Alignment.centerLeft,
                 child: SizedBox(
                   width: math.min(720, width - side * 2),
-                  child: instance == null
+                  child: pickedBedrock != null
+                      ? _BedrockHero(install: pickedBedrock)
+                      : instance == null
                       ? const _EmptyHero()
                       : _Hero(instance: instance, repository: repository),
                 ),
               ),
             ),
           ),
-          if (cards.isNotEmpty)
+          if (cards.isNotEmpty || bedrock.isNotEmpty)
             SizedBox(
               height: cardHeight,
               child: _CardRow(
                 width: width - side * 2,
                 height: cardHeight,
                 cards: cards,
-                selected: instance,
+                bedrock: bedrock,
+                selected: pickedBedrock?.channel.id ?? instance?.id,
                 repository: repository,
                 onPick: onPick,
               ),
@@ -190,6 +208,56 @@ class _Hero extends StatelessWidget {
   }
 }
 
+class _BedrockHero extends StatelessWidget {
+  const _BedrockHero({required this.install});
+  final BedrockInstall install;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = L.of(context);
+    final luma = context.luma;
+    final state = BedrockEdition.instance.stateOf(install.channel);
+    final closed = state == BedrockState.closed;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          bedrockName(t, install.channel),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: kOnArt,
+            fontSize: _titleSize(context),
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          t.mcBedrockDetail(install.version),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: kOnArtMuted,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 18),
+        _HeroButton(
+          key: const ValueKey('minecraft-home-play'),
+          label: bedrockPlayLabel(t, state),
+          fill: closed ? luma.accent : luma.surface,
+          onFill: closed ? luma.onAccent : luma.textSecondary,
+          onTap: closed ? () => playBedrock(context, install) : null,
+        ),
+      ],
+    );
+  }
+}
+
 /// Before the first instance: the newest art, and the way to make one.
 class _EmptyHero extends StatelessWidget {
   const _EmptyHero();
@@ -245,7 +313,7 @@ class _HeroButton extends StatelessWidget {
   final String label;
   final Color fill;
   final Color onFill;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -277,13 +345,15 @@ class _HeroButton extends StatelessWidget {
   );
 }
 
-/// As many cards as fit, then a tile that opens the Versions tab with all of
-/// them. With room to spare, a card for a new instance comes in between.
+/// As many cards as fit, Bedrock Edition last, then a tile that opens the
+/// Versions tab with all of them. With room to spare, a card for a new
+/// instance comes in between.
 class _CardRow extends StatelessWidget {
   const _CardRow({
     required this.width,
     required this.height,
     required this.cards,
+    required this.bedrock,
     required this.selected,
     required this.repository,
     required this.onPick,
@@ -292,9 +362,12 @@ class _CardRow extends StatelessWidget {
   final double width;
   final double height;
   final List<McInstance> cards;
-  final McInstance? selected;
+  final List<BedrockInstall> bedrock;
+
+  /// The id of an instance or of a [BedrockChannel].
+  final String? selected;
   final MinecraftLauncherRepository repository;
-  final ValueChanged<McInstance> onPick;
+  final ValueChanged<String> onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +377,10 @@ class _CardRow extends StatelessWidget {
     final allWidth = math.min(height * 0.7, 96.0);
     final slots = ((width - allWidth) / (190 + gap)).floor().clamp(1, 5);
     final cardWidth = (width - allWidth) / slots - gap;
-    final shown = cards.take(slots).toList();
+    final shownBedrock = bedrock
+        .take(cards.isEmpty ? slots : slots - 1)
+        .toList();
+    final shown = cards.take(slots - shownBedrock.length).toList();
     return Row(
       children: [
         for (final instance in shown)
@@ -314,16 +390,51 @@ class _CardRow extends StatelessWidget {
               width: cardWidth,
               child: _VersionCard(
                 key: ValueKey('minecraft-home-card ${instance.id}'),
-                instance: instance,
+                seed: instance.id,
+                name: instance.name,
+                art: keyArtFile(instance),
+                iconBuilder: instance.iconPath == null
+                    ? null
+                    : (size) => McInstanceIcon(
+                        instance: instance,
+                        size: size,
+                        radius: 7,
+                      ),
+                running: ActiveLaunchRegistry.instance.isRunning(instance.id),
                 height: height,
-                selected: instance.id == selected?.id,
-                onTap: () => onPick(instance),
+                selected: instance.id == selected,
+                onTap: () => onPick(instance.id),
                 onMenu: (position) =>
                     showInstanceMenu(context, repository, instance, position),
               ),
             ),
           ),
-        if (shown.length < slots)
+        for (final install in shownBedrock)
+          Padding(
+            padding: EdgeInsets.only(right: gap),
+            child: SizedBox(
+              width: cardWidth,
+              child: _VersionCard(
+                key: ValueKey('minecraft-home-card ${install.channel.id}'),
+                seed: install.channel.id,
+                name: install.channel == BedrockChannel.release
+                    ? t.mcBedrockTitle
+                    : bedrockName(t, install.channel),
+                art: keyArtFile(null),
+                iconBuilder: install.logo == null
+                    ? null
+                    : (size) =>
+                          BedrockIcon(install: install, size: size, radius: 7),
+                running:
+                    BedrockEdition.instance.stateOf(install.channel) ==
+                    BedrockState.running,
+                height: height,
+                selected: install.channel.id == selected,
+                onTap: () => onPick(install.channel.id),
+              ),
+            ),
+          ),
+        if (shown.length + shownBedrock.length < slots)
           Padding(
             padding: EdgeInsets.only(right: gap),
             child: SizedBox(
@@ -353,18 +464,26 @@ const _cardRadius = BorderRadius.all(Radius.circular(12));
 class _VersionCard extends StatefulWidget {
   const _VersionCard({
     super.key,
-    required this.instance,
+    required this.seed,
+    required this.name,
+    required this.art,
+    required this.iconBuilder,
+    required this.running,
     required this.height,
     required this.selected,
     required this.onTap,
-    required this.onMenu,
+    this.onMenu,
   });
 
-  final McInstance instance;
+  final String seed;
+  final String name;
+  final File? art;
+  final Widget Function(double size)? iconBuilder;
+  final bool running;
   final double height;
   final bool selected;
   final VoidCallback onTap;
-  final ValueChanged<Offset> onMenu;
+  final ValueChanged<Offset>? onMenu;
 
   @override
   State<_VersionCard> createState() => _VersionCardState();
@@ -376,11 +495,12 @@ class _VersionCardState extends State<_VersionCard> {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    final instance = widget.instance;
-    final file = keyArtFile(instance);
+    final file = widget.art;
+    final icon = widget.iconBuilder;
+    final onMenu = widget.onMenu;
     final placeholder = KeyArtPlaceholder(
-      seed: instance.id,
-      glyph: instance.iconPath == null,
+      seed: widget.seed,
+      glyph: icon == null,
     );
     final inset = (widget.height * 0.11).clamp(10.0, 22.0);
     final still = MediaQuery.disableAnimationsOf(context);
@@ -415,17 +535,13 @@ class _VersionCardState extends State<_VersionCard> {
                 ),
               ),
             ),
-            if (instance.iconPath != null)
+            if (icon != null)
               Positioned(
                 left: inset,
                 top: inset,
-                child: McInstanceIcon(
-                  instance: instance,
-                  size: widget.height * 0.24,
-                  radius: 7,
-                ),
+                child: icon(widget.height * 0.24),
               ),
-            if (ActiveLaunchRegistry.instance.isRunning(instance.id))
+            if (widget.running)
               Positioned(
                 right: inset,
                 top: inset,
@@ -444,7 +560,7 @@ class _VersionCardState extends State<_VersionCard> {
               right: inset,
               bottom: inset * 0.75,
               child: Text(
-                instance.name,
+                widget.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -458,7 +574,9 @@ class _VersionCardState extends State<_VersionCard> {
               type: MaterialType.transparency,
               child: InkWell(
                 onTap: widget.onTap,
-                onSecondaryTapUp: (d) => widget.onMenu(d.globalPosition),
+                onSecondaryTapUp: onMenu == null
+                    ? null
+                    : (d) => onMenu(d.globalPosition),
                 onHover: (hovering) => setState(() => _hovering = hovering),
                 child: DecoratedBox(
                   decoration: BoxDecoration(

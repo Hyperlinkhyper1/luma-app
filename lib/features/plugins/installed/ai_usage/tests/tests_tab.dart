@@ -11,6 +11,7 @@ import 'ai_benchmark_scope.dart';
 import 'arena/arena_source.dart';
 import 'arena/arena_votes.dart';
 import 'arena/benchmark_rankings_page.dart';
+import 'benchmark_search_page.dart';
 import 'cathedral_test_page.dart';
 import 'cruise_ship_test_page.dart';
 import 'decider_results.dart';
@@ -168,13 +169,31 @@ class _TestsTabState extends State<TestsTab> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                LumaGhostButton(
-                  label: t.aiTestsRankings,
-                  icon: Icons.leaderboard_rounded,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const BenchmarkRankingsPage(),
-                    ),
+                Flexible(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      LumaGhostButton(
+                        label: t.aiTestsSearch,
+                        icon: Icons.search_rounded,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const BenchmarkSearchPage(),
+                          ),
+                        ),
+                      ),
+                      LumaGhostButton(
+                        label: t.aiTestsRankings,
+                        icon: Icons.leaderboard_rounded,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const BenchmarkRankingsPage(),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

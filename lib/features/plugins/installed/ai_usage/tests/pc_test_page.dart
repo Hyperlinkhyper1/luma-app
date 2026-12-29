@@ -15,6 +15,17 @@ import 'model_search_field.dart';
 import 'pagoda_test_page.dart' show ModelButton;
 import 'test_view_prefs.dart';
 
+const _bundledPcId = 'pc_gpt61_sol_xhigh';
+
+AiBenchmark bundledPcBenchmark(L t) => AiBenchmark(
+  id: _bundledPcId,
+  kind: 'pc',
+  model: 'GPT 6.1 Sol (Xhigh)',
+  description: t.aiTestPcBundledDesc,
+  sizeBytes: 0,
+  sha256: '',
+);
+
 /// The **PC Test** page loads an interactive Three.js RGB rig benchmark — a
 /// custom loop-glass tower with a staged power-on boot sequence, live
 /// temperature readouts and a stress mode.
@@ -22,27 +33,20 @@ import 'test_view_prefs.dart';
 /// Bundled scenes are available immediately. Additional scenes come from
 /// [AiBenchmarkScope], download on first open and stay cached on disk.
 class PcTestPage extends StatefulWidget {
-  const PcTestPage({super.key});
+  const PcTestPage({super.key, this.openId});
+
+  /// Start on this entry; going back leaves the page.
+  final String? openId;
 
   @override
   State<PcTestPage> createState() => _PcTestPageState();
 }
 
 class _PcTestPageState extends State<PcTestPage> {
-  static const _bundledId = 'pc_gpt61_sol_xhigh';
   static const _bundledAsset =
       'assets/ai_usage/pc_tests/gpt61_sol_xhigh/index.html';
 
-  AiBenchmark _bundledBenchmark(L t) => AiBenchmark(
-    id: _bundledId,
-    kind: 'pc',
-    model: 'GPT 6.1 Sol (Xhigh)',
-    description: t.aiTestPcBundledDesc,
-    sizeBytes: 0,
-    sha256: '',
-  );
-
-  String? _selectedId;
+  late String? _selectedId = widget.openId;
   bool _bannerView = false;
   final _searchController = TextEditingController();
   String _query = '';
@@ -61,6 +65,14 @@ class _PcTestPageState extends State<PcTestPage> {
     });
   }
 
+  void _close() {
+    if (widget.openId != null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _selectedId = null);
+    }
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -73,7 +85,7 @@ class _PcTestPageState extends State<PcTestPage> {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) {
-        final bundled = _bundledBenchmark(L.of(context));
+        final bundled = bundledPcBenchmark(L.of(context));
         final benchmarks = [
           bundled,
           ...repo
@@ -126,7 +138,7 @@ class _PcTestPageState extends State<PcTestPage> {
             kind: 'pc',
             title: t.aiTestPcTitle,
             contestants: all,
-            loadScene: (b) async => b.id == _bundledId
+            loadScene: (b) async => b.id == _bundledPcId
                 ? const ArenaScene.asset(_bundledAsset)
                 : ArenaScene.file((await repo.sceneFile(b.id)).path),
           ),
@@ -252,7 +264,7 @@ class _PcTestPageState extends State<PcTestPage> {
           title: Text(t.aiTestPcTitle),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => setState(() => _selectedId = null),
+            onPressed: _close,
           ),
           bottom: BenchmarkTokenBar(benchmark.tokenUse),
         ),
@@ -275,11 +287,11 @@ class _PcTestPageState extends State<PcTestPage> {
         title: Text(t.aiTestPcTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => setState(() => _selectedId = null),
+          onPressed: _close,
         ),
         bottom: BenchmarkTokenBar(benchmark.tokenUse),
       ),
-      body: benchmark.id == _bundledId
+      body: benchmark.id == _bundledPcId
           ? const _PcSceneWebview(assetPath: _bundledAsset)
           : FutureBuilder<File>(
               future: repo.sceneFile(benchmark.id),

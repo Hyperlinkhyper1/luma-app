@@ -32,10 +32,8 @@ extension ToolBenchmarkApi on Api {
     }
     if (await _blenderProblem() case final refusal?) return refusal;
     if (kinds.any((k) => toolBenchmarks[k]?.scaleDown ?? false) &&
-        !config.scaleDownKeyConfigured &&
         !config.benchmarkAiUpstreams.contains(AiUpstream.openrouter)) {
-      return 'ScaleDown\'s models need a ScaleDown key '
-          '(LUMA_SCALEDOWN_API_KEY) or an OpenRouter key on the server.';
+      return 'ScaleDown\'s free model needs an OpenRouter key on the server.';
     }
     return null;
   }
@@ -62,8 +60,8 @@ extension ToolBenchmarkApi on Api {
       stopped: () => job.stopRequested,
       ask: (messages, tools, turn) =>
           _askToolModel(job, messages, tools, turn, deadline),
-      toolcall: (model, instruction, text, tools) =>
-          _askToolcall(job, model, instruction, text, tools),
+      toolcall: (instruction, text, tools) =>
+          _askToolcall(job, instruction, text, tools),
       onUsage: (usage) async {
         final before = acc.usage;
         acc.usage = AiCallUsage(
@@ -636,41 +634,28 @@ extension ToolBenchmarkApi on Api {
               rateLimit: BenchmarkRateLimit.fromResponse(text, res.headers),
             );
 
-  /// One call from a ScaleDown model: on ScaleDown's own API when the server
-  /// has a key for it, else on OpenRouter. The first time its own API fails,
-  /// however it does, the rest of the run asks OpenRouter. It answers with
+  /// One call from ScaleDown's free model on OpenRouter. It answers with
   /// exactly one tool call and no text, so there is nothing to stream.
-  Future<ToolcallAnswer> _askToolcall(BenchmarkGenJob job, String model,
-      String instruction, String text, List<Map<String, Object>> tools) async {
+  Future<ToolcallAnswer> _askToolcall(BenchmarkGenJob job, String instruction,
+      String text, List<Map<String, Object>> tools) async {
     final client = config.benchmarkHttpClient()
       ..connectionTimeout = const Duration(seconds: 30);
     job.client = client;
-    final direct = config.scaleDownKeyConfigured && !job.scaleDownElsewhere;
-    final canSwitch =
-        direct && config.benchmarkAiUpstreams.contains(AiUpstream.openrouter);
-    final name = direct ? 'ScaleDown' : 'ScaleDown on OpenRouter';
-    Exception failure(String message, Exception otherwise) {
+    const name = 'ScaleDown on OpenRouter';
+    Exception failure(String message, Exception error) {
       stderr.writeln('[luma] benchmark ${job.sceneId}: $message');
-      if (!canSwitch) return otherwise;
-      job.scaleDownElsewhere = true;
-      return ToolTurnRetry('$message (going on through OpenRouter)',
-          wait: const Duration(seconds: 1));
+      return error;
     }
 
     try {
-      final req = await client.postUrl(Uri.parse(direct
-          ? kScaleDownEndpoint
-          : config.aiUpstreamEndpoint(AiUpstream.openrouter)));
+      final req = await client.postUrl(
+          Uri.parse(config.aiUpstreamEndpoint(AiUpstream.openrouter)));
       req.headers.contentType = ContentType.json;
-      if (direct) {
-        req.headers.set('x-api-key', config.scaleDownApiKey!);
-      } else {
-        final auth = config.aiUpstreamAuthHeader(AiUpstream.openrouter);
-        req.headers.set(auth.key, auth.value);
-        openRouterAttributionHeaders().forEach(req.headers.set);
-      }
+      final auth = config.aiUpstreamAuthHeader(AiUpstream.openrouter);
+      req.headers.set(auth.key, auth.value);
+      openRouterAttributionHeaders().forEach(req.headers.set);
       req.add(utf8.encode(jsonEncode({
-        'model': direct ? scaleDownModelId(model) : model,
+        'model': kToolcall,
         'messages': [
           {'role': 'system', 'content': instruction},
           {'role': 'user', 'content': text},
@@ -694,12 +679,6 @@ extension ToolBenchmarkApi on Api {
               message,
               ToolModelRefused('$message (the free requests for today are '
                   'used up; go on with this run once they are back)'));
-        }
-        if (direct && res.statusCode == HttpStatus.notFound) {
-          // ScaleDown has renamed or withdrawn it before. Without OpenRouter
-          // the next tries ask for its other model.
-          throw failure(message,
-              ToolTurnRetry(message, wait: const Duration(seconds: 1)));
         }
         if (benchmarkFailureIsTransient(
             httpStatus: res.statusCode,

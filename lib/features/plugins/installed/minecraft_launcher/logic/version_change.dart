@@ -8,6 +8,7 @@ import '../data/minecraft_launcher_database.dart';
 import '../minecraft_launcher_repository.dart';
 import 'active_launch_registry.dart';
 import 'download_manager.dart';
+import 'external_instance_import.dart';
 import 'instance_lock.dart';
 import 'mc_paths.dart';
 import 'mod_installer.dart';
@@ -113,8 +114,9 @@ class VersionChange {
     }
   });
 
-  /// Finishes or undoes a change that was cut off. Safe to call at any time,
-  /// and has to be done before the files of an instance are used.
+  /// Finishes or undoes a change that was cut off, or a move to or from
+  /// another launcher. Safe to call at any time, and has to be done before the
+  /// files of an instance are used.
   static Future<void> recover(
     MinecraftLauncherRepository repository,
     String instanceId,
@@ -128,6 +130,8 @@ class VersionChange {
     MinecraftLauncherRepository repository,
     String instanceId,
   ) async {
+    await LauncherHandOver(repository).settle(instanceId);
+    await ExternalInstanceImporter.finishMove(instanceId);
     final Directory gameDir;
     try {
       gameDir = await McPaths.instanceDir(instanceId);
@@ -219,7 +223,7 @@ class VersionChange {
       throw VersionChangeException(currentL.mcLauncherCloseGameFirst);
     }
     // Another launcher can have started it, and it may not be in a world yet.
-    await LauncherHandOver.checkNotInUse(instance, gameDir);
+    await LauncherHandOver.checkNotInUse(instance.name, gameDir);
     await WorldLevelFile.refuseOpenWorlds(gameDir);
   }
 

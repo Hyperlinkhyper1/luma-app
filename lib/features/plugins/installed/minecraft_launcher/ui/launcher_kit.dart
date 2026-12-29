@@ -10,6 +10,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
 import '../logic/active_launch_registry.dart';
+import '../logic/bedrock_edition.dart';
 import '../logic/game_process_manager.dart';
 import '../logic/instance_share.dart';
 import '../logic/jump_in.dart';
@@ -55,8 +56,9 @@ class LauncherNav extends InheritedWidget {
   final void Function(LauncherSection section) openSection;
   final VoidCallback newInstance;
 
-  /// The instance picked on Home, null until one is. The shell draws its art
-  /// behind the top bar, so the choice lives above the page.
+  /// The instance picked on Home, or a [BedrockChannel.id]; null until one is.
+  /// The shell draws its art behind the top bar, so the choice lives above the
+  /// page.
   final ValueNotifier<String?> featuredId;
 
   /// Safe from event handlers too: nothing here changes over the shell's

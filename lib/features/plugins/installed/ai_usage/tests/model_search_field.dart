@@ -12,6 +12,7 @@ class ModelSearchField extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.hintText,
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
@@ -19,6 +20,7 @@ class ModelSearchField extends StatelessWidget {
 
   /// Defaults to the localised "Search models".
   final String? hintText;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +30,7 @@ class ModelSearchField extends StatelessWidget {
       height: 40,
       child: TextField(
         controller: controller,
+        autofocus: autofocus,
         onChanged: onChanged,
         style: TextStyle(color: luma.textPrimary, fontSize: 13),
         decoration: InputDecoration(

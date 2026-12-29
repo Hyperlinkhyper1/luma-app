@@ -19,6 +19,17 @@ class OpenAiClient extends OpenAiCompatibleClient {
   static const defaultModelId = 'gpt-5.4-mini';
 }
 
+/// Whether an OpenRouter [model] is known to take pictures: the router picks
+/// one that can, and so do the current models of these makers. OpenRouter
+/// refuses the whole request when a model can't.
+bool openRouterModelSeesImages(String? model) {
+  final id = (model ?? '').trim().toLowerCase();
+  if (id.isEmpty || id == OpenRouterClient.defaultModelId) return true;
+  return RegExp(
+    r'^~?(anthropic/claude-|google/gemini-|openai/(gpt-(4o|4\.1|5)|chatgpt-4o))',
+  ).hasMatch(id);
+}
+
 /// Talks to OpenRouter's OpenAI-compatible endpoint with the user's own
 /// OpenRouter key. The model is any OpenRouter slug (`vendor/model`);
 /// `openrouter/auto` lets OpenRouter pick one per request.

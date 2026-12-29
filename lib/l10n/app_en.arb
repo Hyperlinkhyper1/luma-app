@@ -9539,7 +9539,7 @@
   "aiTestToolsOwn": "Own tool calls",
   "aiTestToolsScaleDown": "With ScaleDown",
   "aiTestToolsOwnHint": "The model calls every tool itself.",
-  "aiTestToolsScaleDownHint": "ScaleDown's free models make the calls and review the files; the model does the rest.",
+  "aiTestToolsScaleDownHint": "ScaleDown's free model makes the calls and reviews the files; the model does the rest.",
   "aiTestOpenFile": "Open a file",
   "aiTestTokensInput": "Input",
   "aiTestTokensOutput": "Output",
@@ -9641,6 +9641,9 @@
   "aiTestOpenScreen": "Open the test screen",
   "aiTestNewOpenScreen": "New · Open the test screen",
   "aiTestsBlurb": "Scratch space for experiments that are not ready to be a section of their own.",
+  "aiTestsSearch": "Search",
+  "aiTestsSearchTitle": "Search benchmarks",
+  "aiTestsSearchHint": "Model or test name",
   "aiTestsRankings": "Rankings",
   "aiTestsRankingsTitle": "Benchmark rankings",
   "aiTestsRankingsAcrossTests": "Combined across {count} benchmarks",
@@ -14059,6 +14062,28 @@
       }
     }
   },
+  "mcBedrockTitle": "Bedrock Edition",
+  "mcBedrockName": "Minecraft: Bedrock Edition",
+  "mcBedrockPreviewName": "Minecraft Preview",
+  "mcBedrockDetail": "Bedrock {version} · from the Microsoft Store",
+  "@mcBedrockDetail": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "mcBedrockNotInstalled": "Not installed on this PC. You can get it from the Microsoft Store.",
+  "mcBedrockGet": "Get it",
+  "mcBedrockStartFailed": "{name} didn’t start. Check the Microsoft Store for an update and try again.",
+  "@mcBedrockStartFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcBedrockStoreFailed": "luma couldn’t open the Microsoft Store.",
   "mcOfficialUse": "Use the Minecraft Launcher",
   "mcOfficialOfferTitle": "luma can’t sign you in yet",
   "mcOfficialOfferBody": "If you’re signed in to the Minecraft Launcher, you can play your instances from there for now. You can switch back in the launcher’s settings.",

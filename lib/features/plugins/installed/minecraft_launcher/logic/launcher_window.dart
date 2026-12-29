@@ -1,5 +1,6 @@
 import '../../../../../app/window_controls.dart';
 import 'active_launch_registry.dart';
+import 'bedrock_edition.dart';
 import 'launcher_prefs.dart';
 
 /// Puts luma's window away while a game runs, and back afterwards, as the
@@ -28,7 +29,11 @@ class LauncherWindow {
   /// to show.
   static Future<void> gameClosed({bool force = false}) async {
     if (!_putAway || inPetWindow) return;
-    if (!force && ActiveLaunchRegistry.instance.runningIds.isNotEmpty) return;
+    if (!force &&
+        (ActiveLaunchRegistry.instance.runningIds.isNotEmpty ||
+            BedrockEdition.instance.isRunning)) {
+      return;
+    }
     final prefs = await LauncherPrefsStore.instance.load();
     _putAway = false;
     if (force || prefs.reopenAfterGame) await windowShow();

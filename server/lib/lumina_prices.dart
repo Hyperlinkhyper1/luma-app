@@ -66,6 +66,11 @@ const kLuminaPrices = <String, int>{
   'aviator_goggles': 250,
   'half_void': 600,
   'raven_mask': 400,
+  'heart_glasses': 200,
+  'bubblegum': 300,
+  'braided_beard': 250,
+  'masquerade_mask': 350,
+  'oni_mask': 450,
   // Necks
   'scarf': 200,
   'bow_tie': 100,
@@ -114,6 +119,11 @@ const kLuminaPrices = <String, int>{
   'bee_slippers': 350,
   'duck_slippers': 300,
   'rocket_boots': 500,
+  'wooden_clogs': 200,
+  'cowboy_boots': 350,
+  'dino_feet': 350,
+  'frost_boots': 450,
+  'cloud_hoppers': 500,
   // Gloves
   'boxing_gloves': 200,
   'mittens': 150,

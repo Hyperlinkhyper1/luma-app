@@ -15044,6 +15044,15 @@ class LZh extends L {
   String get aiTestsBlurb => '用于尚未成为独立板块的实验的草稿区。';
 
   @override
+  String get aiTestsSearch => '搜索';
+
+  @override
+  String get aiTestsSearchTitle => '搜索基准测试';
+
+  @override
+  String get aiTestsSearchHint => '模型或测试名称';
+
+  @override
   String get aiTestsRankings => '总排行';
 
   @override
@@ -21438,6 +21447,34 @@ class LZh extends L {
   String mcOfficialOpenFailed(String name) {
     return '“$name (luma)”已就绪，但 luma 无法打开 Minecraft Launcher。请自行打开并点击“开始游戏”。';
   }
+
+  @override
+  String get mcBedrockTitle => '基岩版';
+
+  @override
+  String get mcBedrockName => 'Minecraft 基岩版';
+
+  @override
+  String get mcBedrockPreviewName => 'Minecraft Preview';
+
+  @override
+  String mcBedrockDetail(String version) {
+    return '基岩版 $version · 来自 Microsoft Store';
+  }
+
+  @override
+  String get mcBedrockNotInstalled => '此电脑上尚未安装。你可以从 Microsoft Store 获取。';
+
+  @override
+  String get mcBedrockGet => '获取';
+
+  @override
+  String mcBedrockStartFailed(String name) {
+    return '$name 未能启动。请在 Microsoft Store 中检查更新，然后重试。';
+  }
+
+  @override
+  String get mcBedrockStoreFailed => 'luma 无法打开 Microsoft Store。';
 
   @override
   String get mcOfficialUse => '使用 Minecraft Launcher';

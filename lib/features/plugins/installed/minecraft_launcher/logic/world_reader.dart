@@ -8,6 +8,7 @@ import 'package:archive/archive_io.dart';
 import '../../../../../l10n/current_l.dart';
 import 'mc_nbt_reader.dart';
 import 'mc_paths.dart';
+import 'safe_copy.dart';
 import 'safe_path.dart';
 
 class McWorldInfo {
@@ -450,7 +451,7 @@ class WorldReader {
       if (entity is Directory) {
         await _copyDirectory(entity, Directory(destPath));
       } else if (entity is File) {
-        await entity.copy(destPath);
+        await SafeCopy.copy(entity, destPath);
       }
     }
   }
