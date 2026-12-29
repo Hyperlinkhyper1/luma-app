@@ -106,6 +106,18 @@ class SyncService extends ChangeNotifier
   // pulls much sooner so two signed-in devices converge close to live.
   static const _periodicInterval = Duration(seconds: 10);
 
+  /// How many changes each collection has reported since the app started.
+  final _changesSeen = <String, int>{};
+
+  /// Collections the last full comparison left equal to the server's copy,
+  /// with the number of changes seen before it and when it was made.
+  final _settled = <String, ({int changes, Duration at})>{};
+  final _uptime = Stopwatch()..start();
+
+  /// A quiet collection is still compared in full this often, in case a
+  /// change went by without being reported.
+  static const _fullCheckInterval = Duration(minutes: 10);
+
   /// Tag bound into the ciphertext of every sealed snapshot, identifying the
   /// collection. P2P receivers reuse [applyPeerSnapshot] which checks this.
   static const _peerHandshakeTag = 'luma-p2p-handshake-v1';
@@ -412,6 +424,7 @@ class SyncService extends ChangeNotifier
   }
 
   void _onLocalChange(String collectionId) {
+    _changesSeen.update(collectionId, (n) => n + 1, ifAbsent: () => 1);
     if (_importing) return;
     final s = _state;
     if (s == null) return;
@@ -1746,10 +1759,14 @@ class SyncService extends ChangeNotifier
     notifyListeners();
   }
 
-  Future<List<Map<String, dynamic>>?> backendAiUsageCalls() async {
+  /// With [onlyIfChanged] the answer is null when it would be the same as the
+  /// last one.
+  Future<List<Map<String, dynamic>>?> backendAiUsageCalls({
+    bool onlyIfChanged = false,
+  }) async {
     final api = _api;
     if (api == null || !serverReady) return null;
-    return api.backendAiUsageCalls();
+    return api.backendAiUsageCalls(onlyIfChanged: onlyIfChanged);
   }
 
   // ---- Sync ---------------------------------------------------------------------
@@ -1813,8 +1830,13 @@ class SyncService extends ChangeNotifier
         // this on while subscribed and has since downgraded must stop
         // syncing, not keep going forever on a stale toggle.
         if (!_planAllows(collection)) continue;
+        final meta = remote.collections[collection.id];
         try {
-          await _syncCollection(collection, remote.collections[collection.id]);
+          if (silent && await _isSettled(collection, meta)) continue;
+          final changes = _changesSeen[collection.id] ?? 0;
+          _settled.remove(collection.id);
+          await _syncCollection(collection, meta);
+          _settled[collection.id] = (changes: changes, at: _uptime.elapsed);
         } on SyncApiException catch (e) {
           if (e.isUnauthorized) rethrow;
           errors.add('${collection.label}: ${e.message}');
@@ -1858,6 +1880,23 @@ class SyncService extends ChangeNotifier
         // an error after all encrypted collections already converged.
       }
     }
+  }
+
+  /// Whether [collection] is known to equal the server's copy without looking
+  /// at its data: nothing was reported as changed here since the last full
+  /// comparison, and the server still holds the version that one ended on.
+  Future<bool> _isSettled(
+    SyncCollection collection,
+    RemoteCollectionMeta? meta,
+  ) async {
+    final settled = _settled[collection.id];
+    return collection.reportsEveryChange &&
+        settled != null &&
+        meta != null &&
+        settled.changes == (_changesSeen[collection.id] ?? 0) &&
+        meta.version == _state!.collection(collection.id).lastSyncedVersion &&
+        _uptime.elapsed - settled.at < _fullCheckInterval &&
+        !await _copyLost(collection);
   }
 
   Future<void> _syncCollection(

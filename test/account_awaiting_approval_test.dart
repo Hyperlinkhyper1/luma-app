@@ -55,7 +55,7 @@ class _FakeEmailApprovalServer {
       case '/api/v1/auth/params':
         await reply(200, {
           'kdfSalt': base64Encode(List<int>.filled(16, 3)),
-          'kdfIterations': 1000,
+          'kdfIterations': 50000,
         });
       case '/api/v1/auth/login':
         if (!approved) {

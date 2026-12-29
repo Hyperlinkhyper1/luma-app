@@ -87568,8 +87568,200 @@ abstract class L {
   /// No description provided for @storyNoMapsHint.
   ///
   /// In en, this message translates to:
-  /// **'Let luma make up a world, draw your own coasts, or use a picture you have.'**
+  /// **'Draw your own world on an empty sheet, in a modern or a pirate style.'**
   String get storyNoMapsHint;
+
+  /// No description provided for @storyBlankMap.
+  ///
+  /// In en, this message translates to:
+  /// **'You start with an empty sheet and draw everything yourself. The style can be changed later.'**
+  String get storyBlankMap;
+
+  /// No description provided for @storyDrawInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it myself'**
+  String get storyDrawInstead;
+
+  /// No description provided for @storyMapStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map style'**
+  String get storyMapStyle;
+
+  /// No description provided for @storyStyleAtlas.
+  ///
+  /// In en, this message translates to:
+  /// **'Atlas'**
+  String get storyStyleAtlas;
+
+  /// No description provided for @storyStyleModern.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern'**
+  String get storyStyleModern;
+
+  /// No description provided for @storyStylePirate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pirate'**
+  String get storyStylePirate;
+
+  /// No description provided for @storyToolCoast.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a coastline'**
+  String get storyToolCoast;
+
+  /// No description provided for @storyToolGround.
+  ///
+  /// In en, this message translates to:
+  /// **'Paint the ground'**
+  String get storyToolGround;
+
+  /// No description provided for @storyToolLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw rivers and roads'**
+  String get storyToolLine;
+
+  /// No description provided for @storyToolText.
+  ///
+  /// In en, this message translates to:
+  /// **'Write on the map'**
+  String get storyToolText;
+
+  /// No description provided for @storyToolErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get storyToolErase;
+
+  /// No description provided for @storyToolPen.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw freehand'**
+  String get storyToolPen;
+
+  /// No description provided for @storyPenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw anything you like: mountains, towns, ships, monsters.'**
+  String get storyPenHint;
+
+  /// No description provided for @storyPenInk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ink'**
+  String get storyPenInk;
+
+  /// No description provided for @storyPenBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get storyPenBrown;
+
+  /// No description provided for @storyPenRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get storyPenRed;
+
+  /// No description provided for @storyPenYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get storyPenYellow;
+
+  /// No description provided for @storyPenGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get storyPenGreen;
+
+  /// No description provided for @storyPenBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get storyPenBlue;
+
+  /// No description provided for @storyPenWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get storyPenWhite;
+
+  /// No description provided for @storyEraseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click or drag over pen strokes, lines, texts and ground. Use the sea brush for land.'**
+  String get storyEraseHint;
+
+  /// No description provided for @storyCoastHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw around an island to make land.'**
+  String get storyCoastHint;
+
+  /// No description provided for @storyTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to write. Click a text to change it, or drag it to move it.'**
+  String get storyTextHint;
+
+  /// No description provided for @storyLineRiver.
+  ///
+  /// In en, this message translates to:
+  /// **'River'**
+  String get storyLineRiver;
+
+  /// No description provided for @storyLineRoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Road'**
+  String get storyLineRoad;
+
+  /// No description provided for @storyLineRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get storyLineRoute;
+
+  /// No description provided for @storyLineBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Border'**
+  String get storyLineBorder;
+
+  /// No description provided for @storyGroundGrass.
+  ///
+  /// In en, this message translates to:
+  /// **'Grass'**
+  String get storyGroundGrass;
+
+  /// No description provided for @storyGroundSand.
+  ///
+  /// In en, this message translates to:
+  /// **'Sand'**
+  String get storyGroundSand;
+
+  /// No description provided for @storyGroundRock.
+  ///
+  /// In en, this message translates to:
+  /// **'Rock'**
+  String get storyGroundRock;
+
+  /// No description provided for @storyGroundSnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get storyGroundSnow;
+
+  /// No description provided for @storyGroundSwamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Swamp'**
+  String get storyGroundSwamp;
 
   /// No description provided for @storyNewMap.
   ///
@@ -87583,35 +87775,11 @@ abstract class L {
   /// **'World map'**
   String get storyWorldMap;
 
-  /// No description provided for @storyLandAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Land'**
-  String get storyLandAmount;
-
-  /// No description provided for @storyOtherWorld.
-  ///
-  /// In en, this message translates to:
-  /// **'Another world'**
-  String get storyOtherWorld;
-
-  /// No description provided for @storyDrawLater.
-  ///
-  /// In en, this message translates to:
-  /// **'You can draw land and sea on it afterwards.'**
-  String get storyDrawLater;
-
   /// No description provided for @storyUsePicture.
   ///
   /// In en, this message translates to:
   /// **'Use a picture instead'**
   String get storyUsePicture;
-
-  /// No description provided for @storyDrawInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'Make a world instead'**
-  String get storyDrawInstead;
 
   /// No description provided for @storyToolMove.
   ///

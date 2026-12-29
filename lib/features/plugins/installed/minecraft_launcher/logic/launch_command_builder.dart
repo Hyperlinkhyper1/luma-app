@@ -23,6 +23,7 @@ class LaunchContext {
     required this.accountAccessToken,
     required this.accountIsMicrosoft,
     this.quickPlay,
+    this.defaultJvmArgs = const [],
     this.extraJvmArgs = const [],
   });
 
@@ -40,6 +41,9 @@ class LaunchContext {
 
   /// A world or server to open straight into, or null for the title screen.
   final QuickPlayTarget? quickPlay;
+
+  /// JVM arguments luma suggests, before the user's own so the user's win.
+  final List<String> defaultJvmArgs;
 
   /// JVM arguments luma adds itself, after the user's own so they win.
   final List<String> extraJvmArgs;
@@ -160,6 +164,7 @@ List<String> buildLaunchCommand(
   }
 
   return [
+    ...ctx.defaultJvmArgs,
     ...memoryArgs,
     ...extraJvmArgs,
     ...ctx.extraJvmArgs,

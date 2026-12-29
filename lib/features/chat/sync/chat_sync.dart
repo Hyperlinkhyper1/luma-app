@@ -849,6 +849,8 @@ class AssistantChatsSyncCollection extends SyncCollection {
   @override
   Stream<void> get changes => sync.changes;
   @override
+  bool get reportsEveryChange => true;
+  @override
   Future<Object?> export() => sync.export();
   @override
   Future<void> import(Object? data) => sync.import(data);
@@ -870,6 +872,11 @@ class AssistantArtifactsSyncCollection extends SyncCollection {
   bool get mergeOnImport => true;
   @override
   Stream<void> get changes => sync.changes;
+
+  /// A file changed outside luma, or room that came free in the account, is
+  /// not reported and waits for the engine's own full comparison.
+  @override
+  bool get reportsEveryChange => true;
   @override
   Future<Object?> export() => sync.export();
   @override

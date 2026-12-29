@@ -20,6 +20,7 @@ import 'package:test/test.dart';
 /// 10-second sync tick. The snapshot carries the whole price history, so an
 /// unchanged one has to cost a 304, not the full body again.
 void main() {
+  late AiUsageStore usage;
   late Directory dir;
   late Store store;
   late Cs2OfflineStore offline;
@@ -60,7 +61,7 @@ void main() {
       Mailer(MailConfig.fromEnvironment(const {})),
       await FamilyStore.open(dir.path),
       await ChatStore.open(dir.path),
-      await AiUsageStore.open(dir.path),
+      usage = await AiUsageStore.open(dir.path),
       await SubwayStore.open(dir.path),
       await RecipeStore.open(dir.path),
       await AiModelCatalogStore.open(dir.path),
@@ -115,9 +116,12 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
-  Future<Response> get({String? ifNoneMatch}) async => handler(Request(
+  Future<Response> get({
+    String? ifNoneMatch,
+    String path = 'steam/cs2/offline',
+  }) async => handler(Request(
         'GET',
-        Uri.parse('http://localhost/api/v1/steam/cs2/offline'),
+        Uri.parse('http://localhost/api/v1/$path'),
         headers: {
           'Authorization': 'Bearer $token',
           if (ifNoneMatch != null) 'If-None-Match': ifNoneMatch,
@@ -159,6 +163,31 @@ void main() {
     expect(changed.headers['etag'], isNot(etag));
     final body = jsonDecode(await changed.readAsString()) as Map;
     expect((body['points'] as List), hasLength(2));
+  });
+
+  test('the AI usage feed is only sent again once there is a new call',
+      () async {
+    Future<void> call() => usage.recordCall('u1',
+        feature: 'Classroom',
+        upstream: 'OpenRouter',
+        model: 'model',
+        usage: const AiCallUsage(inputTokens: 1, outputTokens: 1),
+        includeInUsage: true);
+    Future<Response> feed([String? known]) =>
+        get(path: 'ai/usage-calls', ifNoneMatch: known);
+    await call();
+    final first = await feed();
+    expect(first.statusCode, 200);
+    expect((jsonDecode(await first.readAsString()) as Map)['calls'],
+        hasLength(1));
+    final etag = first.headers['etag']!;
+    expect((await feed(etag)).statusCode, 304);
+
+    await call();
+    final second = await feed(etag);
+    expect(second.statusCode, 200);
+    expect((jsonDecode(await second.readAsString()) as Map)['calls'],
+        hasLength(2));
   });
 
   test('Orbit switches an existing six-hour schedule to hourly', () async {

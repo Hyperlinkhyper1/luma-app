@@ -53216,7 +53216,107 @@ class LEn extends L {
 
   @override
   String get storyNoMapsHint =>
-      'Let luma make up a world, draw your own coasts, or use a picture you have.';
+      'Draw your own world on an empty sheet, in a modern or a pirate style.';
+
+  @override
+  String get storyBlankMap =>
+      'You start with an empty sheet and draw everything yourself. The style can be changed later.';
+
+  @override
+  String get storyDrawInstead => 'Draw it myself';
+
+  @override
+  String get storyMapStyle => 'Map style';
+
+  @override
+  String get storyStyleAtlas => 'Atlas';
+
+  @override
+  String get storyStyleModern => 'Modern';
+
+  @override
+  String get storyStylePirate => 'Pirate';
+
+  @override
+  String get storyToolCoast => 'Draw a coastline';
+
+  @override
+  String get storyToolGround => 'Paint the ground';
+
+  @override
+  String get storyToolLine => 'Draw rivers and roads';
+
+  @override
+  String get storyToolText => 'Write on the map';
+
+  @override
+  String get storyToolErase => 'Erase';
+
+  @override
+  String get storyToolPen => 'Draw freehand';
+
+  @override
+  String get storyPenHint =>
+      'Draw anything you like: mountains, towns, ships, monsters.';
+
+  @override
+  String get storyPenInk => 'Ink';
+
+  @override
+  String get storyPenBrown => 'Brown';
+
+  @override
+  String get storyPenRed => 'Red';
+
+  @override
+  String get storyPenYellow => 'Yellow';
+
+  @override
+  String get storyPenGreen => 'Green';
+
+  @override
+  String get storyPenBlue => 'Blue';
+
+  @override
+  String get storyPenWhite => 'White';
+
+  @override
+  String get storyEraseHint =>
+      'Click or drag over pen strokes, lines, texts and ground. Use the sea brush for land.';
+
+  @override
+  String get storyCoastHint => 'Draw around an island to make land.';
+
+  @override
+  String get storyTextHint =>
+      'Click to write. Click a text to change it, or drag it to move it.';
+
+  @override
+  String get storyLineRiver => 'River';
+
+  @override
+  String get storyLineRoad => 'Road';
+
+  @override
+  String get storyLineRoute => 'Route';
+
+  @override
+  String get storyLineBorder => 'Border';
+
+  @override
+  String get storyGroundGrass => 'Grass';
+
+  @override
+  String get storyGroundSand => 'Sand';
+
+  @override
+  String get storyGroundRock => 'Rock';
+
+  @override
+  String get storyGroundSnow => 'Snow';
+
+  @override
+  String get storyGroundSwamp => 'Swamp';
 
   @override
   String get storyNewMap => 'New map';
@@ -53225,19 +53325,7 @@ class LEn extends L {
   String get storyWorldMap => 'World map';
 
   @override
-  String get storyLandAmount => 'Land';
-
-  @override
-  String get storyOtherWorld => 'Another world';
-
-  @override
-  String get storyDrawLater => 'You can draw land and sea on it afterwards.';
-
-  @override
   String get storyUsePicture => 'Use a picture instead';
-
-  @override
-  String get storyDrawInstead => 'Make a world instead';
 
   @override
   String get storyToolMove => 'Move around';

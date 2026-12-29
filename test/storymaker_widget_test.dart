@@ -9,9 +9,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:luma/features/plugins/installed/storymaker/data/storymaker_database.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/map_mark.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_data.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_kind.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_terrain.dart';
+import 'package:luma/features/plugins/installed/storymaker/ui/map_art.dart';
 import 'package:luma/features/plugins/installed/storymaker/storymaker_page.dart';
 import 'package:luma/features/plugins/installed/storymaker/storymaker_repository.dart';
 import 'package:luma/features/plugins/installed/storymaker/storymaker_scope.dart';
@@ -77,6 +79,12 @@ void main() {
             );
           }
         }
+        await loader.load();
+      }
+      final serif = File('C:/Windows/Fonts/palai.ttf');
+      if (serif.existsSync()) {
+        final loader = FontLoader('Palatino Linotype')
+          ..addFont(serif.readAsBytes().then(ByteData.sublistView));
         await loader.load();
       }
     });
@@ -449,6 +457,133 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a map is drawn by hand from an empty sheet', (tester) async {
+    await tester.runAsync(
+      () => repo.createStory('Isles', plotName: 'Plot', timelineName: 'Time'),
+    );
+    await open(tester, const Size(1400, 900));
+    await tester.tap(find.text('Isles'));
+    await settle(tester);
+    await tester.tap(find.text(_en.storyMaps).first);
+    await settle(tester);
+    await tester.tap(find.text(_en.storyNewMap));
+    await settle(tester, 30);
+    await shoot(tester, 'm0-new');
+    await tester.tap(find.text(_en.storyStylePirate));
+    await tester.pump();
+    await tester.tap(find.text(_en.commonCreate));
+    await settle(tester, 30);
+
+    Future<StoryTerrain> saved() async => StoryTerrain.decode(
+      (await tester.runAsync(() => repo.load(1)))!.maps.single.terrain,
+    );
+    expect((await saved()).land, 0);
+    expect((await saved()).style, MapStyle.pirate);
+
+    Future<void> draw(List<Offset> points) async {
+      final gesture = await tester.startGesture(points.first);
+      for (final p in points.skip(1)) {
+        await gesture.moveTo(p);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await settle(tester, 4);
+    }
+
+    await tester.tap(find.byTooltip(_en.storyToolCoast));
+    await tester.pump();
+    await draw(const [
+      Offset(600, 350),
+      Offset(800, 300),
+      Offset(1000, 380),
+      Offset(1020, 600),
+      Offset(800, 680),
+      Offset(580, 560),
+    ]);
+    expect((await saved()).strokes.single.filled, isTrue);
+
+    await tester.tap(find.byTooltip(_en.storyToolLine));
+    await tester.pump();
+    await draw(const [Offset(760, 400), Offset(780, 480), Offset(760, 660)]);
+    await tester.tap(find.byTooltip(_en.storyToolPen));
+    await tester.pump();
+    await draw(const [Offset(660, 460), Offset(700, 380), Offset(740, 460)]);
+    await tester.tap(find.byTooltip(_en.storyPenRed));
+    await tester.pump();
+    await draw(const [Offset(900, 420), Offset(940, 460)]);
+    await draw(const [Offset(940, 420), Offset(900, 460)]);
+    var marks = (await saved()).marks;
+    expect(marks.map((m) => m.line), [MapLine.river, null, null, null]);
+    expect(marks.map((m) => m.pen), [null, MapPen.ink, MapPen.red, MapPen.red]);
+
+    await tester.tap(find.byTooltip(_en.storyToolText));
+    await tester.pump();
+    await draw(const [Offset(850, 550)]);
+    await tester.enterText(find.byType(TextField).last, 'Isla Perdida');
+    await tester.tap(find.text(_en.commonAdd));
+    await settle(tester);
+    // Dragging a text moves it.
+    await draw(const [Offset(850, 550), Offset(830, 570), Offset(820, 590)]);
+    marks = (await saved()).marks;
+    expect(marks, hasLength(5));
+    expect(marks.last.what, 'Isla Perdida');
+    await shoot(tester, 'm1-drawn');
+
+    await tester.tap(find.byTooltip(_en.storyToolErase));
+    await tester.pump();
+    await draw(const [Offset(680, 420)]);
+    marks = (await saved()).marks;
+    expect(marks.any((m) => m.pen == MapPen.ink), isFalse);
+    await tester.tap(find.byTooltip(_en.commonUndo));
+    await settle(tester);
+    expect((await saved()).marks, hasLength(5));
+    await tester.tap(find.byTooltip(_en.commonRedo));
+    await settle(tester);
+    expect((await saved()).marks, hasLength(4));
+
+    await tester.tap(find.byTooltip(_en.storyMapStyle));
+    await settle(tester);
+    expect(find.text(_en.storyStyleAtlas), findsNothing);
+    await tester.tap(find.text(_en.storyStyleModern));
+    await settle(tester, 20);
+    expect((await saved()).style, MapStyle.modern);
+    expect((await saved()).marks, hasLength(4));
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  for (final style in MapStyle.values) {
+    testWidgets('a full ${style.name} map can be drawn', (tester) async {
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await loadFonts(tester);
+      var ready = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RepaintBoundary(
+            key: frame,
+            child: MapPicture(
+              onLandReady: (_) => ready = true,
+              terrain: _full(style),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 200 && !ready; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(ready, isTrue);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await shoot(tester, 'full-${style.name}');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets(
     'dragging a scene onto another plotline moves it there',
     (tester) async {
@@ -481,3 +616,82 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.windows),
   );
 }
+
+/// Two islands with everything on them that can be drawn.
+StoryTerrain _full(MapStyle style) => StoryTerrain(
+  seed: 11,
+  land: style == MapStyle.atlas ? .42 : 0,
+  style: style,
+  strokes: const [
+    TerrainStroke(
+      land: true,
+      radius: 0,
+      filled: true,
+      points: [
+        Offset(.1, .3),
+        Offset(.18, .14),
+        Offset(.3, .18),
+        Offset(.42, .12),
+        Offset(.55, .2),
+        Offset(.6, .34),
+        Offset(.54, .46),
+        Offset(.6, .62),
+        Offset(.5, .74),
+        Offset(.38, .7),
+        Offset(.28, .8),
+        Offset(.15, .7),
+        Offset(.17, .52),
+      ],
+    ),
+    TerrainStroke(
+      land: true,
+      radius: .06,
+      points: [Offset(.76, .7), Offset(.86, .66)],
+    ),
+    TerrainStroke(
+      land: false,
+      radius: .02,
+      points: [Offset(.3, .5), Offset(.34, .52)],
+    ),
+  ],
+  marks: [
+    for (final (i, ground) in MapGround.values.indexed)
+      MapMark.ground(ground, [
+        Offset(.2 + i * .08, .3),
+        Offset(.22 + i * .08, .62),
+      ], .035),
+    MapMark.line(MapLine.river, const [
+      Offset(.4, .3),
+      Offset(.43, .4),
+      Offset(.39, .5),
+      Offset(.44, .6),
+      Offset(.43, .76),
+    ], .007),
+    MapMark.line(MapLine.road, const [
+      Offset(.2, .42),
+      Offset(.28, .44),
+      Offset(.36, .4),
+      Offset(.5, .5),
+    ], .005),
+    MapMark.line(MapLine.route, const [
+      Offset(.55, .66),
+      Offset(.62, .74),
+      Offset(.7, .72),
+      Offset(.82, .68),
+    ], .005),
+    MapMark.line(MapLine.border, const [
+      Offset(.3, .18),
+      Offset(.32, .4),
+      Offset(.27, .8),
+    ], .004),
+    for (final (i, pen) in MapPen.values.indexed)
+      MapMark.pen(pen, [
+        Offset(.66 + i * .035, .3),
+        Offset(.68 + i * .035, .2),
+        Offset(.7 + i * .035, .3),
+        Offset(.72 + i * .035, .2),
+      ], .002 + i * .001),
+    MapMark.text('Isla Perdida', const Offset(.34, .7), .032),
+    MapMark.text('The Quiet Sea', const Offset(.62, .88), .026),
+  ],
+);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/dot_backdrop.dart';
 import '../../../../app/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/luma_theme.dart';
@@ -34,7 +35,10 @@ class _StorymakerPageState extends State<StorymakerPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      DotBackdrop(child: SizedBox.expand(child: _content(context)));
+
+  Widget _content(BuildContext context) {
     final id = _openId;
     if (id == null) return _Shelf(onOpen: _open);
     return StreamBuilder(

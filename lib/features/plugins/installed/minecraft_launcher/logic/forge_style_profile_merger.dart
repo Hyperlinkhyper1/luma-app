@@ -28,6 +28,7 @@ VersionDetail mergeForgeStyleProfile(VersionDetail vanilla, Map<String, dynamic>
     javaMajorVersion: vanilla.javaMajorVersion,
     gameArguments: [...extraGameArgs, ...vanilla.gameArguments],
     jvmArguments: [...extraJvmArgs, ...vanilla.jvmArguments],
+    defaultUserJvmArguments: vanilla.defaultUserJvmArguments,
     legacyMinecraftArguments: vanilla.legacyMinecraftArguments,
   );
 }

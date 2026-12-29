@@ -53860,7 +53860,108 @@ class LFr extends L {
 
   @override
   String get storyNoMapsHint =>
-      'Laissez luma inventer un monde, dessinez vos côtes ou utilisez une de vos images.';
+      'Dessinez votre propre monde sur une feuille vierge, en style moderne ou pirate.';
+
+  @override
+  String get storyBlankMap =>
+      'Vous partez d’une feuille vierge et dessinez tout vous-même. Le style peut être changé plus tard.';
+
+  @override
+  String get storyDrawInstead => 'Dessiner moi-même';
+
+  @override
+  String get storyMapStyle => 'Style de la carte';
+
+  @override
+  String get storyStyleAtlas => 'Atlas';
+
+  @override
+  String get storyStyleModern => 'Moderne';
+
+  @override
+  String get storyStylePirate => 'Pirate';
+
+  @override
+  String get storyToolCoast => 'Tracer une côte';
+
+  @override
+  String get storyToolGround => 'Peindre le sol';
+
+  @override
+  String get storyToolLine => 'Tracer rivières et routes';
+
+  @override
+  String get storyToolText => 'Écrire sur la carte';
+
+  @override
+  String get storyToolErase => 'Effacer';
+
+  @override
+  String get storyToolPen => 'Dessiner à main levée';
+
+  @override
+  String get storyPenHint =>
+      'Dessinez ce que vous voulez : montagnes, villes, navires, monstres.';
+
+  @override
+  String get storyPenInk => 'Encre';
+
+  @override
+  String get storyPenBrown => 'Marron';
+
+  @override
+  String get storyPenRed => 'Rouge';
+
+  @override
+  String get storyPenYellow => 'Jaune';
+
+  @override
+  String get storyPenGreen => 'Vert';
+
+  @override
+  String get storyPenBlue => 'Bleu';
+
+  @override
+  String get storyPenWhite => 'Blanc';
+
+  @override
+  String get storyEraseHint =>
+      'Cliquez ou glissez sur les traits, lignes, textes et sols. Pour les terres, utilisez le pinceau mer.';
+
+  @override
+  String get storyCoastHint =>
+      'Tracez le contour d’une île pour créer une terre.';
+
+  @override
+  String get storyTextHint =>
+      'Cliquez pour écrire. Cliquez sur un texte pour le modifier ou faites-le glisser.';
+
+  @override
+  String get storyLineRiver => 'Rivière';
+
+  @override
+  String get storyLineRoad => 'Route';
+
+  @override
+  String get storyLineRoute => 'Itinéraire';
+
+  @override
+  String get storyLineBorder => 'Frontière';
+
+  @override
+  String get storyGroundGrass => 'Herbe';
+
+  @override
+  String get storyGroundSand => 'Sable';
+
+  @override
+  String get storyGroundRock => 'Roche';
+
+  @override
+  String get storyGroundSnow => 'Neige';
+
+  @override
+  String get storyGroundSwamp => 'Marais';
 
   @override
   String get storyNewMap => 'Nouvelle carte';
@@ -53869,20 +53970,7 @@ class LFr extends L {
   String get storyWorldMap => 'Carte du monde';
 
   @override
-  String get storyLandAmount => 'Terres';
-
-  @override
-  String get storyOtherWorld => 'Un autre monde';
-
-  @override
-  String get storyDrawLater =>
-      'Vous pourrez ensuite y dessiner terres et mers.';
-
-  @override
   String get storyUsePicture => 'Utiliser plutôt une image';
-
-  @override
-  String get storyDrawInstead => 'Créer plutôt un monde';
 
   @override
   String get storyToolMove => 'Se déplacer';

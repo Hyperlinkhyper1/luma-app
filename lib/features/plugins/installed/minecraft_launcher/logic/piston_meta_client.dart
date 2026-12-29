@@ -120,6 +120,7 @@ class VersionDetail {
     required this.javaMajorVersion,
     required this.gameArguments,
     required this.jvmArguments,
+    this.defaultUserJvmArguments = const [],
     required this.legacyMinecraftArguments,
   });
 
@@ -135,6 +136,10 @@ class VersionDetail {
   /// string token or a `{rules, value}` conditional object.
   final List<dynamic> gameArguments;
   final List<dynamic> jvmArguments;
+
+  /// What Mojang's launcher suggests for a player without arguments of their
+  /// own, such as the garbage collector. Same shape as [jvmArguments].
+  final List<dynamic> defaultUserJvmArguments;
 
   /// Pre-1.13 versions only have a flat `minecraftArguments` string instead
   /// of the structured `arguments` object.
@@ -157,6 +162,8 @@ class VersionDetail {
           (json['javaVersion'] as Map<String, dynamic>?)?['majorVersion'] as int? ?? 8,
       gameArguments: (arguments?['game'] as List?) ?? const [],
       jvmArguments: (arguments?['jvm'] as List?) ?? const [],
+      defaultUserJvmArguments:
+          (arguments?['default-user-jvm'] as List?) ?? const [],
       legacyMinecraftArguments: json['minecraftArguments'] as String?,
     );
   }
@@ -197,6 +204,22 @@ class PistonMetaClient {
       await file.writeAsString(jsonEncode(json));
     }
     return VersionDetail.fromJson(json);
+  }
+
+  /// The detail of version [id], without asking Mojang when it is cached. Null
+  /// for a version Mojang doesn't list.
+  Future<VersionDetail?> findVersionDetail(String id) async {
+    final dir = await McPaths.versionDir(id);
+    final file = File('${dir.path}${Platform.pathSeparator}$id.json');
+    if (await file.exists()) {
+      return VersionDetail.fromJson(
+        jsonDecode(await file.readAsString()) as Map<String, dynamic>,
+      );
+    }
+    final listed = (await fetchManifest()).versions
+        .where((version) => version.id == id)
+        .firstOrNull;
+    return listed == null ? null : fetchVersionDetail(listed);
   }
 
   /// Mojang's version file as it is right now, everything in it included.

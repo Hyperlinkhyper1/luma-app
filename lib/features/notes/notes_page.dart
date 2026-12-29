@@ -1,8 +1,7 @@
-import 'dart:ui' show PointMode;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/dot_backdrop.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/settings_controller.dart';
 import '../../settings/settings_scope.dart';
@@ -260,11 +259,7 @@ class _NotesPageState extends State<NotesPage> {
         final newNoteIcon = const Icon(Icons.note_add_outlined, size: 19);
         const newNotebookIcon = Icon(Icons.auto_stories_outlined, size: 19);
 
-        final dotted = CustomPaint(
-          painter: _BoardBackdropPainter(
-            dot: luma.textMuted.withValues(alpha: 0.13),
-            glow: luma.accent.withValues(alpha: 0.09),
-          ),
+        final dotted = DotBackdrop(
           child: CustomScrollView(
           slivers: [
             SliverPadding(
@@ -1422,49 +1417,6 @@ class _ColorMenuEntryState extends State<_ColorMenuEntry> {
       ),
     );
   }
-}
-
-/// Faint dot-grid paper behind the board, with a soft accent glow under
-/// the header so the page has some depth.
-class _BoardBackdropPainter extends CustomPainter {
-  _BoardBackdropPainter({required this.dot, required this.glow});
-
-  final Color dot;
-  final Color glow;
-
-  static const double _spacing = 22;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final glowRect = Rect.fromCenter(
-      center: Offset(size.width / 2, 0),
-      width: size.width * 1.2,
-      height: 520,
-    );
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [glow, glow.withValues(alpha: 0)],
-        ).createShader(glowRect),
-    );
-    final points = <Offset>[
-      for (var y = _spacing / 2; y < size.height; y += _spacing)
-        for (var x = _spacing / 2; x < size.width; x += _spacing) Offset(x, y),
-    ];
-    canvas.drawPoints(
-      PointMode.points,
-      points,
-      Paint()
-        ..color = dot
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_BoardBackdropPainter old) =>
-      old.dot != dot || old.glow != glow;
 }
 
 class _EmptyState extends StatelessWidget {

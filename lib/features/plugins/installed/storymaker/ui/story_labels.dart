@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../../l10n/app_localizations.dart';
 import '../data/storymaker_database.dart';
+import '../model/map_mark.dart';
 import '../model/story_kind.dart';
 
 /// One of them: "Character".
@@ -145,4 +146,43 @@ String? storyDate(L t, StoryCalendar calendar, StoryEntry event) {
   return end == null || end == year
       ? start
       : '$start – ${storyYear(t, calendar, end)}';
+}
+
+extension MapStyleLabel on MapStyle {
+  String label(L t) => switch (this) {
+    MapStyle.atlas => t.storyStyleAtlas,
+    MapStyle.modern => t.storyStyleModern,
+    MapStyle.pirate => t.storyStylePirate,
+  };
+}
+
+extension MapLineLabel on MapLine {
+  String label(L t) => switch (this) {
+    MapLine.river => t.storyLineRiver,
+    MapLine.road => t.storyLineRoad,
+    MapLine.route => t.storyLineRoute,
+    MapLine.border => t.storyLineBorder,
+  };
+}
+
+extension MapGroundLabel on MapGround {
+  String label(L t) => switch (this) {
+    MapGround.grass => t.storyGroundGrass,
+    MapGround.sand => t.storyGroundSand,
+    MapGround.rock => t.storyGroundRock,
+    MapGround.snow => t.storyGroundSnow,
+    MapGround.swamp => t.storyGroundSwamp,
+  };
+}
+
+extension MapPenLabel on MapPen {
+  String label(L t) => switch (this) {
+    MapPen.ink => t.storyPenInk,
+    MapPen.brown => t.storyPenBrown,
+    MapPen.red => t.storyPenRed,
+    MapPen.yellow => t.storyPenYellow,
+    MapPen.green => t.storyPenGreen,
+    MapPen.blue => t.storyPenBlue,
+    MapPen.white => t.storyPenWhite,
+  };
 }

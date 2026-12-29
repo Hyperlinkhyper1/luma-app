@@ -12,6 +12,7 @@ import 'launcher_process.dart';
 import 'launcher_totals.dart';
 import 'luma_client.dart';
 import 'mc_paths.dart';
+import 'memory_arguments.dart';
 import 'neoforge_installer.dart';
 import 'piston_meta_client.dart';
 import 'quilt_installer.dart';
@@ -96,7 +97,10 @@ class OfficialLauncher {
 
     final lists = {for (final file in files) file: await _read(file)};
     final profile = profileFor(
-      instance,
+      await MemoryArguments.addedTo(
+        instance,
+        detail: await _detailOf(instance.versionId),
+      ),
       gameFolder: gameFolder.path,
       versionId: version.id,
       withClient: client != null,
@@ -139,6 +143,17 @@ class OfficialLauncher {
       includeLumaClient: client != null,
     );
     return _open();
+  }
+
+  /// Arguments of its own make the launcher leave out the ones Mojang
+  /// suggests for the version, so luma has to know them. The game also runs
+  /// without.
+  static Future<VersionDetail?> _detailOf(String versionId) async {
+    try {
+      return await PistonMetaClient.instance.findVersionDetail(versionId);
+    } catch (_) {
+      return null;
+    }
   }
 
   static String profileKey(String instanceId) => 'luma-$instanceId';

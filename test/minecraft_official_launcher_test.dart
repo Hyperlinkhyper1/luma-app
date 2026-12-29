@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/launcher_prefs.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/mc_paths.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/official_launcher.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -115,6 +116,33 @@ void main() {
       temp.deleteSync(recursive: true);
     });
     await LauncherPrefsStore.instance.save(const LauncherPrefs());
+  });
+
+  test('the options that save memory go along with the version', () async {
+    final folder = await McPaths.versionDir('26.2');
+    File('${folder.path}/26.2.json').writeAsStringSync(
+      jsonEncode({
+        'id': '26.2',
+        'mainClass': 'Main',
+        'assetIndex': {'id': '34', 'url': 'https://example.invalid/34.json'},
+        'downloads': {
+          'client': {'url': 'https://example.invalid/c.jar', 'sha1': '', 'size': 0},
+        },
+        'libraries': <Object>[],
+        'arguments': {
+          'default-user-jvm': [
+            {
+              'value': ['-Xmx4G', '-XX:+UseCompactObjectHeaders'],
+            },
+          ],
+        },
+      }),
+    );
+    await handOff(_instance(jvmArgs: '-Dmine=1'));
+    expect(
+      mine()['javaArgs'],
+      '-Xms1024M -Xmx6144M -XX:+UseCompactObjectHeaders -Dmine=1',
+    );
   });
 
   test('an instance becomes an installation next to the others', () async {

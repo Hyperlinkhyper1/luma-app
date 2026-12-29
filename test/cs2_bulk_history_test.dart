@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show QueryExecutor, QueryInterceptor, Value, ApplyInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -31,6 +31,21 @@ Future<void> _track(SteamDatabase db, String name, {DateTime? trackedAt}) async 
       trackedAt: trackedAt == null ? const Value.absent() : Value(trackedAt),
     ),
   );
+}
+
+/// Counts the reads that go through every stored price.
+class _PriceReads extends QueryInterceptor {
+  int count = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    if (statement.contains('GROUP BY market_hash_name')) count++;
+    return super.runSelect(executor, statement, args);
+  }
 }
 
 void main() {
@@ -337,6 +352,45 @@ void main() {
       );
       await repository.backfillHistory();
       expect(calls, 1);
+    });
+
+    test('a sync round without news does not read every price again', () async {
+      final log = _PriceReads();
+      final quiet = SteamDatabase(NativeDatabase.memory().interceptWith(log));
+      addTearDown(quiet.close);
+      await _track(quiet, 'A');
+      Map<String, dynamic>? snapshot = {
+        'enabled': true,
+        'items': [
+          {
+            'marketHashName': 'A',
+            'trackedAtMs': DateTime.now().millisecondsSinceEpoch,
+          },
+        ],
+        'entries': [],
+        'points': [],
+      };
+      final repository = Cs2MarketRepository(
+        quiet,
+        historyApi: Cs2PriceHistoryApi(
+          client: MockClient((_) async => http.Response('{}', 404)),
+          usdPerUnit: (_) async => 1,
+        ),
+        fetchOfflineSnapshot: () async => snapshot,
+        historyBackfillSpacing: Duration.zero,
+      );
+      addTearDown(repository.dispose);
+      await repository.refreshOfflineSnapshot();
+      await pumpEventQueue();
+      expect(log.count, greaterThan(0));
+
+      snapshot = null;
+      log.count = 0;
+      for (var round = 0; round < 3; round++) {
+        await repository.refreshOfflineSnapshot();
+        await pumpEventQueue();
+      }
+      expect(log.count, 0);
     });
   });
 }

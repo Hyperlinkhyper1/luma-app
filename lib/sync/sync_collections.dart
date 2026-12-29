@@ -34,6 +34,11 @@ abstract class SyncCollection {
   /// Fires whenever the underlying data changes (drives auto-sync).
   Stream<void> get changes;
 
+  /// Whether nothing can change without [changes] firing. The sync engine
+  /// then leaves the collection alone while it is quiet, instead of exporting
+  /// and hashing all of it on every round just to see that it is the same.
+  bool get reportsEveryChange => false;
+
   /// Snapshots the current local data as a JSON-encodable object.
   Future<Object?> export();
 
@@ -85,6 +90,9 @@ class DriftSyncCollection extends SyncCollection {
   @override
   Stream<void> get changes =>
       db.tableUpdates(TableUpdateQuery.any()).map((_) {});
+
+  @override
+  bool get reportsEveryChange => true;
 
   /// Hook for subclasses to rewrite a row on export (returns a new map).
   @protected

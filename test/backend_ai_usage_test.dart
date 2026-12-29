@@ -152,4 +152,49 @@ void main() {
       expect(await db.select(db.aiUsageTurns).get(), isEmpty);
     },
   );
+
+  test('the whole call list is only asked for until it is stored', () async {
+    final db = AiUsageDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    String? account = 'a';
+    var whole = 0;
+    var changes = 0;
+    List<Map<String, dynamic>>? news;
+    Map<String, dynamic> call(String id) => {
+      'id': id,
+      'atMs': 1000,
+      'feature': 'Classroom',
+      'model': 'test',
+    };
+    final repo = AiUsageRepository(
+      db,
+      backendAccount: () => account,
+      fetchBackendCalls: () async {
+        whole++;
+        return [call('one')];
+      },
+      fetchNewBackendCalls: () async {
+        changes++;
+        return news;
+      },
+    );
+    addTearDown(repo.dispose);
+    await repo.refreshBackendUsage();
+    await repo.refreshBackendUsage();
+    expect((whole, changes), (1, 1));
+    expect(await db.select(db.aiUsageTurns).get(), hasLength(1));
+
+    news = [call('one'), call('two')];
+    await repo.refreshBackendUsage();
+    expect((whole, changes), (1, 2));
+    expect(await db.select(db.aiUsageTurns).get(), hasLength(2));
+
+    account = null;
+    await repo.refreshBackendUsage();
+    expect(await db.select(db.aiUsageTurns).get(), isEmpty);
+    account = 'a';
+    await repo.refreshBackendUsage();
+    expect((whole, changes), (2, 2));
+    expect(await db.select(db.aiUsageTurns).get(), hasLength(1));
+  });
 }

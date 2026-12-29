@@ -14,6 +14,7 @@ import '../launcher_prefs.dart';
 import '../launcher_totals.dart';
 import '../luma_client.dart';
 import '../mc_paths.dart';
+import '../memory_arguments.dart';
 import '../quick_play.dart';
 import '../safe_copy.dart';
 import '../shared_game_settings.dart';
@@ -237,7 +238,8 @@ class LauncherHandOver {
     final client = launcher.takesClient
         ? await LumaClient.prepare(instance, launches: launches, totals: totals)
         : null;
-    final setup = launcher.setupOf(instance, client);
+    final tuned = await MemoryArguments.addedTo(instance);
+    final setup = launcher.setupOf(tuned, client);
     if (record.setup != setup) {
       await _checkClosed(launcher);
       onStatus?.call(
@@ -246,7 +248,7 @@ class LauncherHandOver {
       );
       await launcher.configure(
         record.entry,
-        instance,
+        tuned,
         client: client,
         onStatus: onStatus,
       );

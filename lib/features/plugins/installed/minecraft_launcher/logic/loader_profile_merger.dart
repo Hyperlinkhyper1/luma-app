@@ -31,6 +31,7 @@ VersionDetail mergeLoaderProfile(VersionDetail vanilla, Map<String, dynamic> pro
     javaMajorVersion: vanilla.javaMajorVersion,
     gameArguments: [...extraGameArgs, ...vanilla.gameArguments],
     jvmArguments: [...extraJvmArgs, ...vanilla.jvmArguments],
+    defaultUserJvmArguments: vanilla.defaultUserJvmArguments,
     legacyMinecraftArguments: vanilla.legacyMinecraftArguments,
   );
 }

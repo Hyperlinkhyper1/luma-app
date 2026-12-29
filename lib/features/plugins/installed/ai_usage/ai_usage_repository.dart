@@ -27,6 +27,7 @@ class AiUsageRepository extends ChangeNotifier {
     OpencodeScanner? opencodeScanner,
     FreebuffScanner? freebuffScanner,
     Future<List<Map<String, dynamic>>?> Function()? fetchBackendCalls,
+    Future<List<Map<String, dynamic>>?> Function()? fetchNewBackendCalls,
     String? Function()? backendAccount,
     Future<void> Function()? cloudSync,
     OpenRouterPriceLoader? priceLoader,
@@ -37,6 +38,8 @@ class AiUsageRepository extends ChangeNotifier {
        _freebuffScanner = freebuffScanner ?? const FreebuffScanner(),
        // ignore: prefer_initializing_formals
        _fetchBackendCalls = fetchBackendCalls,
+       // ignore: prefer_initializing_formals
+       _fetchNewBackendCalls = fetchNewBackendCalls,
        // ignore: prefer_initializing_formals
        _backendAccount = backendAccount,
        // ignore: prefer_initializing_formals
@@ -52,6 +55,11 @@ class AiUsageRepository extends ChangeNotifier {
   final OpenRouterPriceLoader? _priceLoader;
   final StreamController<void> _pricesChanged = StreamController.broadcast();
   final Future<List<Map<String, dynamic>>?> Function()? _fetchBackendCalls;
+
+  /// Like [_fetchBackendCalls], but null when the answer is still the same.
+  /// Only asked once the whole list is stored for [_storedBackendFor].
+  final Future<List<Map<String, dynamic>>?> Function()? _fetchNewBackendCalls;
+  String? _storedBackendFor;
   final String? Function()? _backendAccount;
   bool _refreshingBackend = false;
   bool _backendRefreshPending = false;
@@ -93,13 +101,17 @@ class AiUsageRepository extends ChangeNotifier {
                   : t.deviceId.equals(deviceId).not()),
         );
         _sweptBackendFor = (account: account);
+        _storedBackendFor = null;
         if (swept > 0) changed = true;
       }
       if (account == null) return;
-      final calls = await _fetchBackendCalls();
-      if (_disposed || calls == null || _backendAccount?.call() != account) {
-        return;
-      }
+      final fetchNew = _fetchNewBackendCalls;
+      final calls = fetchNew != null && _storedBackendFor == account
+          ? await fetchNew()
+          : await _fetchBackendCalls();
+      if (calls == null) return;
+      _storedBackendFor = null;
+      if (_disposed || _backendAccount?.call() != account) return;
       await _db.transaction(() async {
         final messageIdColumn = _db.aiUsageTurns.messageId;
         final seen = await (_db.selectOnly(_db.aiUsageTurns)
@@ -162,6 +174,7 @@ class AiUsageRepository extends ChangeNotifier {
           changed = true;
         }
       });
+      _storedBackendFor = account;
       // This poll runs every 30 seconds and almost always finds nothing new,
       // so the table is only re-checked, and listeners only told, on change.
       if (changed || !_backendChecked) {

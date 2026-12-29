@@ -116,6 +116,13 @@ The Luma Client asks the server about other players' outfits from inside the
 game, with a pass the app leaves in `minecraft/cosmetics-pass.json` and deletes
 as soon as the gate shuts (`CosmeticsPass`). Without that file it sends nothing.
 
+**A round of sync runs every ten seconds, so it has to cost nothing when nothing changed.** A collection
+whose `reportsEveryChange` is true is left alone until its `changes` stream fires or the server has another
+version (`SyncService._isSettled`), with a full comparison every ten minutes to be safe. So a write to a synced
+drift database has to go through drift, or name its tables in `updates`. What hangs on `onSyncCompleted` runs
+just as often: ask the server with an ETag and don't read whole tables. `test/sync_quiet_rounds_test.dart`
+guards it.
+
 Plugins that are useless without the server are listed in
 `AppShell.serverOnlyPlugins` and render a `ServerAccountGate` instead of their
 page until an account is approved.
@@ -309,6 +316,15 @@ and only hashes one again when those changed. The Forge and NeoForge installers 
 made is gone. A version JSON alone is no proof: the installer writes it first.
 `test/minecraft_verified_files_test.dart` and `test/minecraft_forge_install_test.dart` guard both.
 
+**Memory of a game** (`logic/memory_arguments.dart`). At launch luma adds the two options that save memory from
+the `default-user-jvm` list in Mojang's version file, and only for luma's own Java, because Java won't start with an
+option it doesn't know. The rest of that list (ZGC, touching the whole heap) takes more memory: leave it out. With
+Voxy installed on a card under 12 GB that isn't NVIDIA's it also limits Voxy's buffer, which is otherwise always 4 GB
+and ends up in the computer's own memory. All of it goes before the player's own arguments, so theirs win.
+Mojang's launcher gets the same, because it uses its own Java. Any other launcher only gets the Voxy limit
+(`MemoryArguments.addedTo`), because luma can't tell which Java it uses.
+`test/minecraft_memory_arguments_test.dart` guards it.
+
 **Linked Minecraft instances.** An instance imported with "Play from the original
 folder" has `McInstances.linkedDir` and runs in another launcher's folder.
 `McPaths.instanceDir` and `instanceSubDir` return that folder, and throw
@@ -438,7 +454,11 @@ a `StoryEntry` with a `StoryKind`: characters, countries, tech, but also scenes 
 their plotline or timeline. Text links entries by name (`[[name]]`), so names are unique within a story and only
 `renameEntry` may change one: it takes every link along. Names of kinds, relations and terms are stored, so never
 rename those enum values. A drawn map stores its recipe (`StoryTerrain`: seed and brush strokes), so a change to
-the noise or the sea level changes the coasts of maps people already drew on. `test/storymaker_test.dart` guards it.
+the noise or the sea level changes the coasts of maps people already drew on. A new map is an empty sheet (`land` 0)
+that is drawn entirely by hand, in a `MapStyle`: `modern` and `pirate` are two looks of the same drawing, and `atlas` is
+only for older maps with generated land. Coasts are traced to lines (`MapCoast`) and everything on them is a `MapMark`,
+whose enum names are stored too. Every line is the user's own: no ready-made symbols or generated land in a new map.
+`test/storymaker_test.dart` guards it.
 
 **The Wiki plugin is an offline copy of wiki.luma-app.cc.** The built site
 lives in `assets/wiki_site/site.zip`, and `features/plugins/installed/wiki/`

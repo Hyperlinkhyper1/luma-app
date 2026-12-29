@@ -53597,7 +53597,107 @@ class LNl extends L {
 
   @override
   String get storyNoMapsHint =>
-      'Laat luma een wereld verzinnen, teken je eigen kusten of gebruik een eigen afbeelding.';
+      'Teken je eigen wereld op een leeg vel, in een moderne stijl of als piratenkaart.';
+
+  @override
+  String get storyBlankMap =>
+      'Je begint met een leeg vel en tekent alles zelf. De stijl kun je later nog veranderen.';
+
+  @override
+  String get storyDrawInstead => 'Zelf tekenen';
+
+  @override
+  String get storyMapStyle => 'Kaartstijl';
+
+  @override
+  String get storyStyleAtlas => 'Atlas';
+
+  @override
+  String get storyStyleModern => 'Modern';
+
+  @override
+  String get storyStylePirate => 'Piraten';
+
+  @override
+  String get storyToolCoast => 'Kustlijn tekenen';
+
+  @override
+  String get storyToolGround => 'Ondergrond schilderen';
+
+  @override
+  String get storyToolLine => 'Rivieren en wegen tekenen';
+
+  @override
+  String get storyToolText => 'Op de kaart schrijven';
+
+  @override
+  String get storyToolErase => 'Gummen';
+
+  @override
+  String get storyToolPen => 'Vrij tekenen';
+
+  @override
+  String get storyPenHint =>
+      'Teken wat je wilt: bergen, steden, schepen, monsters.';
+
+  @override
+  String get storyPenInk => 'Inkt';
+
+  @override
+  String get storyPenBrown => 'Bruin';
+
+  @override
+  String get storyPenRed => 'Rood';
+
+  @override
+  String get storyPenYellow => 'Geel';
+
+  @override
+  String get storyPenGreen => 'Groen';
+
+  @override
+  String get storyPenBlue => 'Blauw';
+
+  @override
+  String get storyPenWhite => 'Wit';
+
+  @override
+  String get storyEraseHint =>
+      'Klik of sleep over penstreken, lijnen, teksten en ondergrond. Gebruik voor land het zeepenseel.';
+
+  @override
+  String get storyCoastHint => 'Teken om een eiland heen om land te maken.';
+
+  @override
+  String get storyTextHint =>
+      'Klik om te schrijven. Klik op een tekst om die te wijzigen, of sleep om te verplaatsen.';
+
+  @override
+  String get storyLineRiver => 'Rivier';
+
+  @override
+  String get storyLineRoad => 'Weg';
+
+  @override
+  String get storyLineRoute => 'Route';
+
+  @override
+  String get storyLineBorder => 'Grens';
+
+  @override
+  String get storyGroundGrass => 'Gras';
+
+  @override
+  String get storyGroundSand => 'Zand';
+
+  @override
+  String get storyGroundRock => 'Rots';
+
+  @override
+  String get storyGroundSnow => 'Sneeuw';
+
+  @override
+  String get storyGroundSwamp => 'Moeras';
 
   @override
   String get storyNewMap => 'Nieuwe kaart';
@@ -53606,19 +53706,7 @@ class LNl extends L {
   String get storyWorldMap => 'Wereldkaart';
 
   @override
-  String get storyLandAmount => 'Land';
-
-  @override
-  String get storyOtherWorld => 'Een andere wereld';
-
-  @override
-  String get storyDrawLater => 'Je kunt er daarna land en zee op tekenen.';
-
-  @override
   String get storyUsePicture => 'Liever een afbeelding gebruiken';
-
-  @override
-  String get storyDrawInstead => 'Liever een wereld maken';
 
   @override
   String get storyToolMove => 'Verplaatsen';

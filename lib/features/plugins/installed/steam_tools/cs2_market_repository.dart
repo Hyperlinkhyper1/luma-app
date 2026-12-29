@@ -184,7 +184,10 @@ class Cs2MarketRepository extends ChangeNotifier {
     notifyListeners();
     try {
       final snapshot = await fetch();
-      if (snapshot != null) await _applyOfflineSnapshot(snapshot);
+      if (snapshot != null) {
+        await _applyOfflineSnapshot(snapshot);
+        _backfillDue = true;
+      }
     } catch (error) {
       _offlineError = currentL.steamCs2OfflineLoadFailed('$error');
     } finally {
@@ -194,7 +197,7 @@ class Cs2MarketRepository extends ChangeNotifier {
       if (!_startupSweepDone && !_offlineTrackingEnabled) {
         _startupSweepDone = true;
         unawaited(_catchUpSweep());
-      } else if (_offlineTrackingEnabled) {
+      } else if (_offlineTrackingEnabled && _backfillDue) {
         unawaited(backfillHistory());
       }
       notifyListeners();
@@ -972,6 +975,7 @@ class Cs2MarketRepository extends ChangeNotifier {
     }
     _backfilling = true;
     _backfillQueued = false;
+    _backfillDue = true;
     var pause = const Duration(minutes: 10);
     try {
       final items = await _db.allCs2Items();
@@ -1028,6 +1032,7 @@ class Cs2MarketRepository extends ChangeNotifier {
         StorageGuard.instance.scheduleRefresh();
         _queueOfflinePush();
       }
+      _backfillDue = false;
     } finally {
       _backfilling = false;
       _backfillDone = 0;
@@ -1038,6 +1043,10 @@ class Cs2MarketRepository extends ChangeNotifier {
   }
 
   bool _backfillQueued = false;
+
+  /// Whether listings may lack history that nobody looked for yet. A sync
+  /// round asks after every ten seconds, and finding out reads every price.
+  bool _backfillDue = true;
 
   Timer? _backfillTimer;
   Completer<void>? _backfillWait;

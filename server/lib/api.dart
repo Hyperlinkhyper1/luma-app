@@ -1053,8 +1053,10 @@ class Api {
       ..get(
           '/api/v1/ai/mistral-key-configured', _requireAuth(_mistralKeyStatus))
       ..get('/api/v1/ai/status', _requireAuth(_aiStatus))
-      ..get('/api/v1/ai/usage-calls', _requireAuth((request, user) =>
-          jsonResponse(200, {'calls': aiUsage.usageCalls(user.id)})))
+      ..get(
+          '/api/v1/ai/usage-calls',
+          _requireAuth((request, user) => _revalidated(
+              request, jsonEncode({'calls': aiUsage.usageCalls(user.id)}))))
       ..post('/api/v1/ai/mistral/chat', _requireAuth(_mistralChatProxy))
       ..post('/api/v1/ai/google/chat', _requireAuth(_googleChatProxy))
       ..post('/api/v1/ai/image', _requireAuth(_aiImage))
@@ -5795,7 +5797,15 @@ class Api {
     // but it only changes on a scheduled check or a device's push. The price
     // history alone runs to hundreds of kilobytes, so a device that is
     // already current gets a 304 instead of the whole snapshot again.
-    final body = jsonEncode(_cs2OfflineJson(existing, intervalHours: 1));
+    return _revalidated(
+      request,
+      jsonEncode(_cs2OfflineJson(existing, intervalHours: 1)),
+    );
+  }
+
+  /// Answers with the JSON [body], or with a 304 when the device already has
+  /// exactly that. For what a device asks again and again.
+  Response _revalidated(Request request, String body) {
     final etag = '"${c.sha256.convert(utf8.encode(body))}"';
     // Cloudflare weakens a strong ETag when it compresses the response, so
     // the device may echo it back as W/"...".

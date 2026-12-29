@@ -107,7 +107,7 @@ void main() {
         if (path.endsWith('/auth/params')) {
           result = {
             'kdfSalt': base64Encode(List<int>.filled(16, 7)),
-            'kdfIterations': 1000,
+            'kdfIterations': 50000,
           };
         } else if (path.endsWith('/auth/login')) {
           result = {'token': 'fixture-session'};

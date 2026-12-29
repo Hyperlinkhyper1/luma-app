@@ -15,6 +15,7 @@ import 'launcher_totals.dart';
 import 'library_resolver.dart';
 import 'luma_client.dart';
 import 'mc_paths.dart';
+import 'memory_arguments.dart';
 import 'native_library_extractor.dart';
 import 'neoforge_installer.dart';
 import 'piston_meta_client.dart';
@@ -187,6 +188,7 @@ class InstanceLaunchOrchestrator {
       accountAccessToken: account.accessToken ?? '0',
       accountIsMicrosoft: account.type == 'microsoft',
       quickPlay: quickPlay,
+      defaultJvmArgs: await MemoryArguments.forLaunch(detail, instance),
       extraJvmArgs: client?.jvmArgs ?? const [],
     );
 

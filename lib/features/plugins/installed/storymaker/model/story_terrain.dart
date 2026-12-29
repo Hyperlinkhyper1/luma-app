@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Offset;
 
+import 'map_mark.dart';
+
 String encodeOutline(List<Offset> points) => jsonEncode([
   for (final p in points) ...[_short(p.dx), _short(p.dy)],
 ]);
@@ -26,12 +28,13 @@ List<Offset> _points(List<Object?> flat) {
   ];
 }
 
-/// One sweep of the land or sea brush.
+/// One sweep of the land or sea brush, or a coast that was drawn around.
 class TerrainStroke {
   const TerrainStroke({
     required this.land,
     required this.radius,
     required this.points,
+    this.filled = false,
   });
 
   /// Raises land when true, digs sea when false.
@@ -40,6 +43,9 @@ class TerrainStroke {
   /// As a part of the map's width.
   final double radius;
   final List<Offset> points;
+
+  /// Whether [points] go around the shape instead of along the brush.
+  final bool filled;
 }
 
 /// The land of a drawn map. Only the recipe is stored: the same seed and
@@ -49,6 +55,8 @@ class StoryTerrain {
     required this.seed,
     this.land = 0.42,
     this.strokes = const [],
+    this.marks = const [],
+    this.style = MapStyle.atlas,
   });
 
   static const width = 960;
@@ -62,22 +70,45 @@ class StoryTerrain {
   final double land;
   final List<TerrainStroke> strokes;
 
-  StoryTerrain withStrokes(List<TerrainStroke> strokes) =>
-      StoryTerrain(seed: seed, land: land, strokes: strokes);
+  /// What was drawn on top, oldest first.
+  final List<MapMark> marks;
+  final MapStyle style;
+
+  StoryTerrain copyWith({
+    List<TerrainStroke>? strokes,
+    List<MapMark>? marks,
+    MapStyle? style,
+  }) => StoryTerrain(
+    seed: seed,
+    land: land,
+    strokes: strokes ?? this.strokes,
+    marks: marks ?? this.marks,
+    style: style ?? this.style,
+  );
+
+  /// Whether [other] has the same coasts, whatever is drawn on them.
+  bool sameLand(StoryTerrain other) =>
+      seed == other.seed &&
+      land == other.land &&
+      style == other.style &&
+      identical(strokes, other.strokes);
 
   String encode() => jsonEncode({
     'seed': seed,
     'land': land,
+    'style': style.name,
     'strokes': [
       for (final s in strokes)
         {
           'land': s.land,
           'r': s.radius,
+          if (s.filled) 'fill': true,
           'p': [
             for (final p in s.points) ...[_short(p.dx), _short(p.dy)],
           ],
         },
     ],
+    if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
   });
 
   static StoryTerrain decode(String json) {
@@ -87,6 +118,11 @@ class StoryTerrain {
       return StoryTerrain(
         seed: (value['seed'] as num?)?.toInt() ?? 1,
         land: (value['land'] as num?)?.toDouble() ?? 0.42,
+        style: MapStyle.values.asNameMap()[value['style']] ?? MapStyle.atlas,
+        marks: [
+          if (value['marks'] case final List<Object?> marks)
+            for (final m in marks) ?MapMark.fromJson(m),
+        ],
         strokes: [
           if (value['strokes'] case final List<Object?> strokes)
             for (final s in strokes)
@@ -99,6 +135,7 @@ class StoryTerrain {
                   land: land,
                   radius: r.toDouble(),
                   points: _points(p),
+                  filled: s['fill'] == true,
                 ),
         ],
       );
@@ -110,7 +147,7 @@ class StoryTerrain {
   /// How far every pixel is above (positive) or below the sea.
   Float32List heights() {
     final out = Float32List(width * height);
-    final noise = _Noise(seed);
+    final noise = MapNoise(seed);
     for (var y = 0; y < height; y++) {
       final ny = y / height;
       for (var x = 0; x < width; x++) {
@@ -137,60 +174,35 @@ class StoryTerrain {
     return out;
   }
 
-  static void _apply(TerrainStroke stroke, Float32List out, _Noise noise) {
-    final radius = stroke.radius * width;
+  static void _apply(TerrainStroke stroke, Float32List out, MapNoise noise) {
+    final radius = stroke.filled ? 40.0 : stroke.radius * width;
     if (radius <= 0 || stroke.points.isEmpty) return;
-    final points = [
-      for (final p in stroke.points) Offset(p.dx * width, p.dy * height),
-    ];
-    var left = points.first.dx, right = left;
-    var top = points.first.dy, bottom = top;
-    for (final p in points) {
-      left = math.min(left, p.dx);
-      right = math.max(right, p.dx);
-      top = math.min(top, p.dy);
-      bottom = math.max(bottom, p.dy);
-    }
-    final x0 = (left - radius).floor().clamp(0, width - 1);
-    final x1 = (right + radius).ceil().clamp(0, width - 1);
-    final y0 = (top - radius).floor().clamp(0, height - 1);
-    final y1 = (bottom + radius).ceil().clamp(0, height - 1);
-    // The nearest distance to the stroke, kept per pixel of its box so
-    // sweeping over the same spot twice doesn't pile up.
-    final w = x1 - x0 + 1;
-    final near = Float32List(w * (y1 - y0 + 1))
-      ..fillRange(0, w * (y1 - y0 + 1), double.infinity);
-    for (var i = 0; i < points.length; i++) {
-      final a = points[i == 0 ? 0 : i - 1];
-      final b = points[i];
-      final d = b - a;
-      final length = d.distanceSquared;
-      final sx0 = (math.min(a.dx, b.dx) - radius).floor().clamp(x0, x1);
-      final sx1 = (math.max(a.dx, b.dx) + radius).ceil().clamp(x0, x1);
-      final sy0 = (math.min(a.dy, b.dy) - radius).floor().clamp(y0, y1);
-      final sy1 = (math.max(a.dy, b.dy) + radius).ceil().clamp(y0, y1);
-      for (var y = sy0; y <= sy1; y++) {
-        for (var x = sx0; x <= sx1; x++) {
-          final px = x - a.dx, py = y - a.dy;
-          final t = length == 0
-              ? 0.0
-              : ((px * d.dx + py * d.dy) / length).clamp(0.0, 1.0);
-          final ex = px - d.dx * t, ey = py - d.dy * t;
-          final square = ex * ex + ey * ey;
-          final at = (y - y0) * w + x - x0;
-          if (square < near[at]) near[at] = square;
+    final box = StrokeDistance.of(
+      [for (final p in stroke.points) Offset(p.dx * width, p.dy * height)],
+      radius,
+      filled: stroke.filled,
+      columns: width,
+      rows: height,
+    );
+    for (var y = 0; y < box.height; y++) {
+      for (var x = 0; x < box.width; x++) {
+        final at = y * box.width + x;
+        final square = box.squares[at];
+        final double base;
+        if (box.inside != null) {
+          final part = math.min(math.sqrt(square) / radius, 1.0);
+          if (box.inside![at] == 0 && part >= 1) continue;
+          base = box.inside![at] == 0 ? -part : part;
+        } else {
+          if (square > radius * radius) continue;
+          base = 1 - math.sqrt(square) / radius;
         }
-      }
-    }
-    for (var y = y0; y <= y1; y++) {
-      for (var x = x0; x <= x1; x++) {
-        final square = near[(y - y0) * w + x - x0];
-        if (square > radius * radius) continue;
+        final px = box.left + x, py = box.top + y;
         // A ragged edge, so a coast doesn't look like a round brush.
-        final rough = noise.fractal(x / 34 + 90, y / 34 + 40, 3) - .5;
-        final depth = 1 - math.sqrt(square) / radius + rough * .55;
+        final rough = noise.fractal(px / 34 + 90, py / 34 + 40, 3) - .5;
+        final depth = base + rough * .55;
         if (depth <= 0.08) continue;
-        final i = y * width + x;
+        final i = py * width + px;
         final level = math.min(depth, 1.0) * .16;
         out[i] = stroke.land
             ? math.max(out[i], level + rough * .09)
@@ -202,7 +214,7 @@ class StoryTerrain {
   /// The map as RGBA pixels.
   Uint8List paint() {
     final heights = this.heights();
-    final wet = _Noise(seed ^ 0x5bd1e995);
+    final wet = MapNoise(seed ^ 0x5bd1e995);
     final out = Uint8List(width * height * 4);
     for (var y = 0; y < height; y++) {
       final pole = ((y / height - .5).abs() * 2);
@@ -263,9 +275,127 @@ class StoryTerrain {
   }
 }
 
+/// How far the cells around a stroke are from it.
+class StrokeDistance {
+  const StrokeDistance._(
+    this.left,
+    this.top,
+    this.width,
+    this.height,
+    this.squares,
+    this.inside,
+  );
+
+  final int left;
+  final int top;
+  final int width;
+  final int height;
+
+  /// The squared distance to the line, infinite where it is out of reach.
+  final Float32List squares;
+
+  /// 1 for every cell within a filled stroke. Null for a brush stroke.
+  final Uint8List? inside;
+
+  /// [points] are in cells of a grid of [columns] by [rows].
+  static StrokeDistance of(
+    List<Offset> points,
+    double reach, {
+    required bool filled,
+    required int columns,
+    required int rows,
+  }) {
+    if (filled) {
+      // A quick hand leaves few points, which would show as corners.
+      for (var i = 0; i < 2 && points.length < 200; i++) {
+        points = _rounded(points);
+      }
+    }
+    var left = points.first.dx, right = left;
+    var top = points.first.dy, bottom = top;
+    for (final p in points) {
+      left = math.min(left, p.dx);
+      right = math.max(right, p.dx);
+      top = math.min(top, p.dy);
+      bottom = math.max(bottom, p.dy);
+    }
+    final x0 = (left - reach).floor().clamp(0, columns - 1);
+    final x1 = (right + reach).ceil().clamp(0, columns - 1);
+    final y0 = (top - reach).floor().clamp(0, rows - 1);
+    final y1 = (bottom + reach).ceil().clamp(0, rows - 1);
+    // The nearest distance to the stroke, kept per cell of its box so
+    // sweeping over the same spot twice doesn't pile up.
+    final w = x1 - x0 + 1, h = y1 - y0 + 1;
+    final near = Float32List(w * h)..fillRange(0, w * h, double.infinity);
+    for (var i = 0; i < points.length; i++) {
+      final a = i > 0
+          ? points[i - 1]
+          : filled
+          ? points.last
+          : points.first;
+      final b = points[i];
+      final d = b - a;
+      final length = d.distanceSquared;
+      final sx0 = (math.min(a.dx, b.dx) - reach).floor().clamp(x0, x1);
+      final sx1 = (math.max(a.dx, b.dx) + reach).ceil().clamp(x0, x1);
+      final sy0 = (math.min(a.dy, b.dy) - reach).floor().clamp(y0, y1);
+      final sy1 = (math.max(a.dy, b.dy) + reach).ceil().clamp(y0, y1);
+      for (var y = sy0; y <= sy1; y++) {
+        for (var x = sx0; x <= sx1; x++) {
+          final px = x - a.dx, py = y - a.dy;
+          final t = length == 0
+              ? 0.0
+              : ((px * d.dx + py * d.dy) / length).clamp(0.0, 1.0);
+          final ex = px - d.dx * t, ey = py - d.dy * t;
+          final square = ex * ex + ey * ey;
+          final at = (y - y0) * w + x - x0;
+          if (square < near[at]) near[at] = square;
+        }
+      }
+    }
+    return StrokeDistance._(
+      x0,
+      y0,
+      w,
+      h,
+      near,
+      filled ? _fill(points, x0, y0, w, h) : null,
+    );
+  }
+
+  static List<Offset> _rounded(List<Offset> points) => [
+    for (final (i, p) in points.indexed) ...[
+      Offset.lerp(p, points[(i + 1) % points.length], .25)!,
+      Offset.lerp(p, points[(i + 1) % points.length], .75)!,
+    ],
+  ];
+
+  /// Counts windings, so a line that crosses itself leaves no holes.
+  static Uint8List _fill(List<Offset> points, int x0, int y0, int w, int h) {
+    final out = Uint8List(w * h);
+    final turns = Int32List(w + 1);
+    for (var y = 0; y < h; y++) {
+      turns.fillRange(0, w + 1, 0);
+      final line = (y + y0).toDouble();
+      for (var i = 0; i < points.length; i++) {
+        final a = points[i == 0 ? points.length - 1 : i - 1], b = points[i];
+        if ((a.dy <= line) == (b.dy <= line)) continue;
+        final x = a.dx + (line - a.dy) / (b.dy - a.dy) * (b.dx - a.dx);
+        turns[(x.ceil() - x0).clamp(0, w)] += a.dy <= line ? 1 : -1;
+      }
+      var winding = 0;
+      for (var x = 0; x < w; x++) {
+        winding += turns[x];
+        if (winding != 0) out[y * w + x] = 1;
+      }
+    }
+    return out;
+  }
+}
+
 /// Smooth value noise between 0 and 1.
-class _Noise {
-  _Noise(int seed) {
+class MapNoise {
+  MapNoise(int seed) {
     final random = math.Random(seed);
     for (var i = 0; i < 256; i++) {
       _values[i] = random.nextDouble();

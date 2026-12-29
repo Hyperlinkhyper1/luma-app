@@ -15,6 +15,7 @@ import 'package:luma/features/plugins/installed/minecraft_launcher/logic/luma_cl
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/mc_paths.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/other_launchers/at_launcher.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/other_launchers/curseforge_launcher.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/memory_arguments.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/other_launchers/hand_over.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/other_launchers/installed_launchers.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/other_launchers/mmc_launcher.dart';
@@ -234,6 +235,28 @@ void main() {
   });
 
   group('Prism Launcher', () {
+    test('Voxy is kept from filling the memory of a small card', () async {
+      String settings() => _snapshot(
+        Directory('${root.path}${_s}instances${_s}My Pack_ (luma)'),
+      )['instance.cfg']!;
+      MemoryArguments.cards = const [
+        GraphicsCard(memoryMb: 8144, isNvidia: false),
+      ];
+      addTearDown(() => MemoryArguments.cards = null);
+      await handOver().play(instance, prism());
+      expect(settings(), isNot(contains('voxy')));
+
+      final mods = await McPaths.instanceSubDir(instance.id, 'mods');
+      File('${mods.path}${_s}voxy-0.2.jar').writeAsStringSync('voxy');
+      await repository.updateInstanceSettings(instance.id, jvmArgs: '-Dmine=1');
+      await handOver().play(await fresh(), prism());
+      expect(
+        settings(),
+        contains('JvmArgs=${MemoryArguments.voxyBuffer}1024 -Dmine=1'),
+      );
+      expect((await fresh()).jvmArgs, '-Dmine=1');
+    });
+
     test('gets the files, starts the game, and gives them back', () async {
       await handOver().play(
         instance,

@@ -800,13 +800,23 @@ class SyncApi {
   /// Which shared AI keys the operator configured plus this account's usage
   /// — usage arrives only as percentages / message counts (the server keeps
   /// the raw token budgets to itself). See Api._aiStatus server-side.
-  Future<List<Map<String, dynamic>>> backendAiUsageCalls() async {
+  Future<List<Map<String, dynamic>>?> backendAiUsageCalls({
+    bool onlyIfChanged = false,
+  }) async {
+    final known = onlyIfChanged ? _usageCallsEtag : null;
     final response = await _client
-        .get(_uri('/ai/usage-calls'), headers: _authHeaders)
+        .get(
+          _uri('/ai/usage-calls'),
+          headers: {..._authHeaders, 'If-None-Match': ?known},
+        )
         .timeout(const Duration(seconds: 20));
+    if (response.statusCode == 304) return null;
     final body = _decodeOrThrow(response);
+    _usageCallsEtag = response.headers['etag'];
     return (body['calls'] as List).cast<Map<String, dynamic>>();
   }
+
+  String? _usageCallsEtag;
 
   Future<Map<String, dynamic>> aiStatus() async {
     final response = await _client

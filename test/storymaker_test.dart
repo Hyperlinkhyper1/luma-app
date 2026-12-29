@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
 import 'package:luma/features/plugins/installed/storymaker/data/storymaker_database.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/map_coast.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/map_mark.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_data.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_kind.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_layout.dart';
@@ -117,12 +119,82 @@ void main() {
       final island = const StoryTerrain(
         seed: 3,
         land: 0,
-      ).withStrokes([stroke(true)]);
+      ).copyWith(strokes: [stroke(true)]);
       expect(island.heights()[middle], greaterThan(0));
       final lake = StoryTerrain.decode(
-        island.withStrokes([stroke(true), stroke(false)]).encode(),
+        island.copyWith(strokes: [stroke(true), stroke(false)]).encode(),
       );
       expect(lake.heights()[middle], lessThan(0));
+    });
+  });
+
+  group('MapCoast', () {
+    const box = [
+      Offset(.3, .3),
+      Offset(.7, .3),
+      Offset(.7, .7),
+      Offset(.3, .7),
+    ];
+    StoryTerrain drawn(List<TerrainStroke> strokes) => StoryTerrain(
+      seed: 1,
+      land: 0,
+      style: MapStyle.modern,
+      strokes: strokes,
+    );
+    const island = TerrainStroke(
+      land: true,
+      radius: 0,
+      points: box,
+      filled: true,
+    );
+
+    test('an empty sheet has no coast', () {
+      final empty = MapCoast.trace(drawn(const []));
+      expect(empty.coast, isEmpty);
+      expect(empty.rings.expand((r) => r), isEmpty);
+    });
+
+    test('land that was drawn around has one coast, a lake adds one', () {
+      final coast = MapCoast.trace(drawn(const [island])).coast.single;
+      final across = [for (var i = 0; i < coast.length; i += 2) coast[i]]
+        ..sort();
+      expect(across.first, closeTo(.3 * StoryTerrain.width, 3));
+      expect(across.last, closeTo(.7 * StoryTerrain.width, 3));
+      const lake = TerrainStroke(
+        land: false,
+        radius: .04,
+        points: [Offset(.5, .5)],
+      );
+      expect(MapCoast.trace(drawn(const [island, lake])).coast, hasLength(2));
+    });
+
+    test('land that runs off the sheet still closes', () {
+      const edge = TerrainStroke(
+        land: true,
+        radius: .1,
+        points: [Offset(0, .5), Offset(1, .5)],
+      );
+      expect(MapCoast.trace(drawn(const [edge])).coast, hasLength(1));
+    });
+
+    test('a drawing is kept, and marks from a newer luma are skipped', () {
+      final terrain = drawn(const [island]).copyWith(
+        marks: [
+          MapMark.pen(MapPen.red, const [Offset(.1, .2)], .01),
+          MapMark.text('Here "be" dragons', const Offset(.5, .5), .03),
+        ],
+      );
+      final code = terrain.encode();
+      final read = StoryTerrain.decode(code);
+      expect(read.encode(), code);
+      expect(read.strokes.single.filled, isTrue);
+      expect(read.marks.first.pen, MapPen.red);
+      final newer = StoryTerrain.decode(code.replaceFirst('"pen"', '"new"'));
+      expect(newer.marks.single.what, 'Here "be" dragons');
+      expect(
+        StoryTerrain.decode('{"seed":4,"land":0.4,"strokes":[]}').style,
+        MapStyle.atlas,
+      );
     });
   });
 

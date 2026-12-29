@@ -322,6 +322,7 @@ class _LumaAppState extends State<LumaApp> {
   late final AiUsageRepository _aiUsageRepository = AiUsageRepository(
     _aiUsageDb,
     fetchBackendCalls: () => _sync.backendAiUsageCalls(),
+    fetchNewBackendCalls: () => _sync.backendAiUsageCalls(onlyIfChanged: true),
     backendAccount: () =>
         _sync.serverReady ? '${_sync.serverUrl}:${_sync.email}' : null,
     cloudSync: () => _aiUsageCloudSync.syncOnOpen(),
