@@ -86,8 +86,8 @@ Mistral Vibe doesn't use `LUMA_MISTRAL_API_KEY`. It signs in to a Mistral
 account with a device code and spends that account's Vibe allowance, so it
 works without any API key. Leave pay-as-you-go off in the Mistral console and
 it stops when the allowance runs out instead of charging. Its models appear in
-the picker after the first run; those that need a paid plan are left out. Its
-connectors are off, so a test can't reach the account's mail or files.
+the picker once it is signed in (`vibe_models.py` fetches the account's list);
+those that need a paid plan are left out. Its connectors are off, so a test can't reach the account's mail or files.
 
 The dialog's agent panel shows which harnesses are installed, signed in,
 busy or queued.

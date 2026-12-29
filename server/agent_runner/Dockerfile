@@ -51,7 +51,7 @@ RUN set -eu; \
 WORKDIR /app
 RUN npm install --no-fund --no-audit --no-save @xterm/headless@5.5.0 \
     && npm cache clean --force
-COPY freebuff.mjs harnesses.mjs login.mjs luma-tool.mjs runner.mjs ./
+COPY freebuff.mjs harnesses.mjs login.mjs luma-tool.mjs runner.mjs vibe_models.py ./
 COPY agent-login.sh /usr/local/bin/agent-login
 RUN chmod 0755 /usr/local/bin/agent-login /app/luma-tool.mjs \
     && ln -sf /app/luma-tool.mjs /usr/local/bin/luma-tool \

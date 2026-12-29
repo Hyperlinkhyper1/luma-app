@@ -455,16 +455,17 @@ test('Mistral Vibe lists only the models the plan includes', () => {
   assert.deepEqual(parseVibeCatalog(JSON.stringify({
     old: catalog([{ id: 'retired', capabilities: tools }], 1),
     now: catalog([
-      { id: 'mistral-large-4-0', capabilities: tools, requires: null, provider: 'mistral' },
+      { id: 'mistral-large-4-0', label: 'Mistral Large 4', capabilities: tools, requires: null, provider: 'mistral' },
       { id: 'zai-glm-5-3', capabilities: tools },
       { id: 'paid', capabilities: tools, requires: { kind: 'higher_plan' } },
       { id: 'chat-only', capabilities: {} },
       { id: 'elsewhere', capabilities: tools, provider: 'other' },
       { id: 'bad id', capabilities: tools },
     ], 2),
-  })), ['mistral-large-4-0', 'zai-glm-5-3']);
-  assert.deepEqual(parseVibeCatalog('not json'), []);
-  assert.deepEqual(parseVibeCatalog('{"k":{}}'), []);
+  })), { 'mistral-large-4-0': 'Mistral Large 4', 'zai-glm-5-3': 'zai-glm-5-3' });
+  assert.deepEqual(parseVibeCatalog('not json'), {});
+  assert.deepEqual(parseVibeCatalog('{"k":{}}'), {});
+  assert.match(read('../agent_runner/Dockerfile'), /^COPY .*\bvibe_models\.py\b/m);
 });
 
 test('validateJob supports tools and repair modes and rejects unknown modes', () => {

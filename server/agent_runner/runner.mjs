@@ -46,6 +46,8 @@ const MAX_STDOUT = 8 * 1024 * 1024;
 export const MODELS_EVERY_MS = 12 * 60 * 60 * 1000;
 export const MODELS_RETRY_MS = 60 * 60 * 1000;
 const FREEBUFF_HELPER = fileURLToPath(new URL('./freebuff.mjs', import.meta.url));
+const VIBE_PYTHON = '/opt/uv/tools/mistral-vibe/bin/python';
+const VIBE_HELPER = fileURLToPath(new URL('./vibe_models.py', import.meta.url));
 const LOGIN_HELPER = fileURLToPath(new URL('./login.mjs', import.meta.url));
 
 export const BLOCKED_V4 = [
@@ -300,8 +302,16 @@ async function refreshHarness(h, { models = false } = {}) {
     modelNames = r.code === 0 ? parseModelNames(r.stdout.toString('utf8'), list) : {};
   }
   if (installed && h.modelCache) {
+    const due = models || signedIn !== prev.signedIn || Date.now() >= modelsNextAt;
+    if (signedIn && due && !running.has(h.id)) {
+      const r = await runAs(h, VIBE_PYTHON, [VIBE_HELPER]);
+      if (r.code === 0) modelsAt = Date.now();
+      else log(`could not refresh ${h.id} models (exit ${r.code}): ${r.stderr.trim().split('\n').at(-1).slice(0, 300)}`);
+      modelsNextAt = Date.now() + (r.code === 0 ? MODELS_EVERY_MS : MODELS_RETRY_MS);
+    }
     const r = await runAs(h, 'cat', [`${homeOf(h)}/${h.modelCache}`], { timeoutMs: 10000 });
-    list = signedIn && r.code === 0 ? parseVibeCatalog(r.stdout.toString('utf8')) : [];
+    modelNames = signedIn && r.code === 0 ? parseVibeCatalog(r.stdout.toString('utf8')) : {};
+    list = Object.keys(modelNames);
   }
   if (h.id === 'freebuff' && installed) {
     if (signedIn) {

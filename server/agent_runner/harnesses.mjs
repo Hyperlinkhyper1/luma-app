@@ -239,7 +239,7 @@ export const HARNESSES = [
     efforts: { none: 'Off', low: 'Low', medium: 'Medium', high: 'High' },
     models: null,
     // Vibe has no command that lists models. It saves the account's catalog
-    // here when a session starts, so the list fills in after the first run.
+    // here when a session starts, and vibe_models.py does so without one.
     modelCache: '.vibe/model_catalog_cache.json',
     // Its output has no token counts; they are in this file, next to the
     // job's folder (see --output-dir above).
@@ -251,7 +251,7 @@ export const HARNESSES = [
     login: ['--setup'],
     files: { '.vibe/config.toml': vibeConfig },
     env: { VIBE_CLI_OIDC_ENABLED: '1', VIBE_CLI_OIDC_FLOW: 'device', VIBE_TOKEN_STORE: 'file' },
-    free: "Mistral's free Vibe allowance with a Mistral account, no API key: pick the browser sign-in, not \"Use an API key\". The models your plan includes are listed after the first run.",
+    free: "Mistral's free Vibe allowance with a Mistral account, no API key: pick the browser sign-in, not \"Use an API key\". The models your plan includes are listed once you are signed in.",
   },
 ];
 
@@ -314,19 +314,22 @@ export function parseModelNames(text, models) {
   return names;
 }
 
-/** The models a Mistral account can run, from Vibe's saved catalog: the
- * newest account's entries, minus those that need a higher plan or that
- * Vibe itself won't offer. */
+/** The models a Mistral account can run (`{ id: name }`), from Vibe's saved
+ * catalog: the newest account's entries, minus those that need a higher plan
+ * or that Vibe itself won't offer. */
 export function parseVibeCatalog(text) {
   const saved = tryJson(String(text).trim());
-  if (!saved) return [];
+  if (!saved) return {};
   const newest = Object.values(saved)
     .filter((e) => Array.isArray(e?.payload?.models))
     .sort((a, b) => (b.stored_at_timestamp ?? 0) - (a.stored_at_timestamp ?? 0))[0];
-  const ids = (newest?.payload.models ?? [])
-    .filter((m) => m && m.requires == null && (m.provider == null || m.provider === 'mistral') && m.capabilities?.function_calling)
-    .map((m) => m.id);
-  return [...new Set(ids)].filter((id) => typeof id === 'string' && modelPattern.test(id));
+  const models = {};
+  for (const m of newest?.payload.models ?? []) {
+    if (!m || m.requires != null || (m.provider != null && m.provider !== 'mistral') || !m.capabilities?.function_calling) continue;
+    if (typeof m.id !== 'string' || !modelPattern.test(m.id)) continue;
+    models[m.id] = typeof m.label === 'string' && m.label.trim() ? m.label.trim().slice(0, 120) : m.id;
+  }
+  return models;
 }
 
 /** Token and cost totals out of a CLI's machine-readable output, whatever
