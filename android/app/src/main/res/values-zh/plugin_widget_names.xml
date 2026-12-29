@@ -50,6 +50,7 @@
     <string name="plugin_widget_name_team_clipboard">团队剪贴板</string>
     <string name="plugin_widget_name_text_library">文本图书馆</string>
     <string name="plugin_widget_name_transport_tracker">交通追踪器</string>
+    <string name="plugin_widget_name_storymaker">故事工坊</string>
     <string name="plugin_widget_name_whiteboard">白板</string>
     <string name="plugin_widget_name_wifi_speed_test">Wi-Fi 速度测试</string>
     <string name="plugin_widget_name_wiki">Wiki</string>

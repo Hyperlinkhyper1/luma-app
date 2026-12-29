@@ -1,0 +1,349 @@
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart' show Icons;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+
+import 'package:luma/features/plugins/installed/storymaker/data/storymaker_database.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/story_data.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/story_kind.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/story_layout.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/story_terrain.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/story_text.dart';
+import 'package:luma/features/plugins/installed/storymaker/storymaker_repository.dart';
+import 'package:luma/features/plugins/installed/storymaker/ui/story_parts.dart';
+import 'package:luma/storage/storage_guard.dart';
+import 'package:luma/sync/sync_collections.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('StoryText', () {
+    test('reads blocks, emphasis and links', () {
+      final blocks = StoryText.parse(
+        '## The fall\nShe met [[Lira|an old friend]] and **ran *fast***.\n'
+        '\n- one\n> two',
+      );
+      expect(
+        [for (final b in blocks) b.kind],
+        [
+          StoryBlockKind.heading,
+          StoryBlockKind.paragraph,
+          StoryBlockKind.bullet,
+          StoryBlockKind.quote,
+        ],
+      );
+      final spans = blocks[1].spans;
+      expect(spans[1].text, 'an old friend');
+      expect(spans[1].link, 'Lira');
+      expect(spans.any((s) => s.bold && s.text == 'ran '), isTrue);
+    });
+
+    test('renames links but keeps their own words', () {
+      expect(
+        StoryText.renameLinks(
+          '[[lira]] [[Lira|her]] [[Liran]]',
+          'Lira',
+          'Mira',
+        ),
+        '[[Mira]] [[Mira|her]] [[Liran]]',
+      );
+    });
+
+    test('counts words, and Chinese by character', () {
+      expect(StoryText.wordCount('Two words.'), 2);
+      expect(StoryText.wordCount('你好，世界'), 4);
+      expect(StoryText.wordCount(''), 0);
+    });
+  });
+
+  group('StoryLayout', () {
+    test('puts a tech after everything it needs, even in a circle', () {
+      final columns = StoryLayout.techColumns({
+        1: {},
+        2: {1},
+        3: {1, 2},
+        4: {5},
+        5: {4},
+      });
+      expect(columns[1], 0);
+      expect(columns[2], 1);
+      expect(columns[3], 2);
+      expect(columns.keys, containsAll([4, 5]));
+    });
+
+    test('keeps entries apart and dragged ones in place', () {
+      final at = StoryLayout.connections(
+        [for (var i = 0; i < 30; i++) i],
+        [for (var i = 1; i < 30; i++) (0, i)],
+        fixed: {3: const Offset(400, 400)},
+      );
+      expect(at[3], const Offset(400, 400));
+      for (var i = 0; i < 30; i++) {
+        for (var j = i + 1; j < 30; j++) {
+          expect((at[i]! - at[j]!).distance, greaterThan(40));
+        }
+      }
+    });
+  });
+
+  group('StoryTerrain', () {
+    double land(StoryTerrain t) {
+      final h = t.heights();
+      return h.where((v) => v > 0).length / h.length;
+    }
+
+    test('gives the land that was asked for, the same every time', () {
+      const terrain = StoryTerrain(seed: 7, land: .4);
+      expect(land(terrain), closeTo(.4, .02));
+      expect(land(const StoryTerrain(seed: 7, land: 0)), 0);
+      expect(
+        StoryTerrain.decode(terrain.encode()).paint(),
+        orderedEquals(terrain.paint()),
+      );
+    });
+
+    test('brushes draw land and dig sea', () {
+      const middle =
+          StoryTerrain.height ~/ 2 * StoryTerrain.width +
+          StoryTerrain.width ~/ 2;
+      TerrainStroke stroke(bool land) => TerrainStroke(
+        land: land,
+        radius: .08,
+        points: const [Offset(.45, .5), Offset(.55, .5)],
+      );
+      final island = const StoryTerrain(
+        seed: 3,
+        land: 0,
+      ).withStrokes([stroke(true)]);
+      expect(island.heights()[middle], greaterThan(0));
+      final lake = StoryTerrain.decode(
+        island.withStrokes([stroke(true), stroke(false)]).encode(),
+      );
+      expect(lake.heights()[middle], lessThan(0));
+    });
+  });
+
+  test('pictures are made smaller and nonsense is refused', () {
+    final big = img.encodePng(img.Image(width: 900, height: 300));
+    final small = img.decodeImage(shrinkStoryPicture((big, 300))!)!;
+    expect((small.width, small.height), (300, 100));
+    expect(shrinkStoryPicture((Uint8List.fromList([1, 2, 3]), 300)), isNull);
+  });
+
+  group('StorymakerRepository', () {
+    late StorymakerDatabase db;
+    late StorymakerRepository repo;
+    late int story;
+
+    setUp(() async {
+      StorageGuardService.instance = StorageGuardService();
+      db = StorymakerDatabase(NativeDatabase.memory());
+      repo = StorymakerRepository(db);
+      story = await repo.createStory(
+        'Venare',
+        plotName: 'Main',
+        timelineName: 'World',
+      );
+    });
+    tearDown(() async {
+      StorageGuardService.instance.dispose();
+      await db.close();
+    });
+
+    Future<StoryData> load() async => (await repo.load(story))!;
+
+    test('renaming an entry takes every link to it along', () async {
+      final elyran = await repo.createEntry(
+        story,
+        StoryKind.character,
+        'Elyran',
+      );
+      final scene = await repo.createEntry(story, StoryKind.scene, 'Arrival');
+      await repo.updateEntry(
+        (await load()).entry(scene)!,
+        const StoryEntriesCompanion(body: Value('[[elyran]] walks in.')),
+      );
+      expect((await load()).mentionsOf(elyran).single.id, scene);
+
+      await repo.renameEntry((await load()).entry(elyran)!, 'Elyran [Moon]');
+      final data = await load();
+      expect(data.entry(elyran)!.name, 'Elyran  Moon');
+      expect(data.entry(scene)!.body, '[[Elyran  Moon]] walks in.');
+      expect(data.mentionsOf(elyran).single.id, scene);
+    });
+
+    test('names stay unique, because links find entries by name', () async {
+      final a = await repo.createEntry(story, StoryKind.city, 'Westmark');
+      final b = await repo.createEntry(story, StoryKind.country, 'westmark');
+      var data = await load();
+      expect(data.entry(b)!.name, 'westmark 2');
+      expect(await repo.renameEntry(data.entry(b)!, 'Westmark'), 'Westmark 2');
+      data = await load();
+      expect(data.named('WESTMARK')!.id, a);
+    });
+
+    test(
+      'a connection reads the other way round from the other side',
+      () async {
+        final a = await repo.createEntry(story, StoryKind.character, 'A');
+        final b = await repo.createEntry(story, StoryKind.character, 'B');
+        await repo.connect(story, a, b, 'mentor');
+        await repo.connect(story, b, a, 'student');
+        await repo.connect(story, a, b, 'owes money to');
+        final data = await load();
+        expect(data.links, hasLength(2));
+        expect(data.connectionsOf(b).map((c) => c.relation), [
+          'student',
+          'owes money to',
+        ]);
+      },
+    );
+
+    test('scenes keep their order and outlive their plotline', () async {
+      final first = (await load()).groupsOf(StoryGroupKind.plot).single;
+      final side = await repo.createGroup(story, StoryGroupKind.plot, 'Side');
+      final one = await repo.createEntry(
+        story,
+        StoryKind.scene,
+        'One',
+        groupId: side,
+      );
+      final two = await repo.createEntry(
+        story,
+        StoryKind.scene,
+        'Two',
+        groupId: side,
+      );
+      await repo.arrangeScenes(story, side, [two, one]);
+      var data = await load();
+      final group = data.groups.firstWhere((g) => g.id == side);
+      expect(data.scenesOf(group).map((e) => e.id), [two, one]);
+
+      await repo.deleteGroup(group);
+      data = await load();
+      expect(data.scenesOf(first).map((e) => e.id), [two, one]);
+      await repo.deleteGroup(first);
+      expect((await load()).groupsOf(StoryGroupKind.plot), hasLength(1));
+    });
+
+    test('events sort by date, years before year 1 first', () async {
+      final timeline = (await load()).groupsOf(StoryGroupKind.timeline).single;
+      Future<void> event(String name, int? year, [int? month]) async {
+        final id = await repo.createEntry(story, StoryKind.event, name);
+        await repo.updateEntry(
+          (await load()).entry(id)!,
+          StoryEntriesCompanion(year: Value(year), month: Value(month)),
+        );
+      }
+
+      await event('undated', null);
+      await event('late', 12, 6);
+      await event('early', 12, 2);
+      await event('ancient', -4002);
+      expect((await load()).eventsOf(timeline).map((e) => e.name), [
+        'ancient',
+        'early',
+        'late',
+        'undated',
+      ]);
+    });
+
+    test('places can hold each other, but never themselves', () async {
+      final land = await repo.createEntry(story, StoryKind.country, 'Land');
+      final city = await repo.createEntry(
+        story,
+        StoryKind.city,
+        'City',
+        placeId: land,
+      );
+      final data = await load();
+      expect(data.locatedIn(land).single.id, city);
+      expect(data.wouldLoop(land, city), isTrue);
+      expect(data.wouldLoop(land, land), isTrue);
+      expect(data.wouldLoop(city, land), isFalse);
+    });
+
+    test('deleting takes along what hangs on it, and nothing else', () async {
+      final a = await repo.createEntry(story, StoryKind.city, 'A');
+      final b = await repo.createEntry(
+        story,
+        StoryKind.character,
+        'B',
+        placeId: a,
+      );
+      await repo.connect(story, a, b, 'owner');
+      final map = await repo.createMap(
+        story,
+        'World',
+        terrain: const StoryTerrain(seed: 1),
+      );
+      await repo.addPin(
+        (await load()).maps.single,
+        a,
+        const Offset(.5, .5),
+        outline: const [Offset(0, 0), Offset(1, 0), Offset(1, 1)],
+      );
+      await repo.setPortrait(
+        (await load()).entry(a)!,
+        Uint8List.fromList([1, 2]),
+      );
+      expect(decodeOutline((await load()).pins.single.outline), hasLength(3));
+
+      await repo.deleteEntry((await load()).entry(a)!);
+      var data = await load();
+      expect(data.entries.single.id, b);
+      expect(data.entries.single.placeId, isNull);
+      expect(data.links, isEmpty);
+      expect(data.pins, isEmpty);
+      expect(data.maps.single.id, map);
+      expect(await db.select(db.storyImages).get(), isEmpty);
+
+      await repo.deleteStory(story);
+      expect(await repo.load(story), isNull);
+      expect(await db.select(db.storyEntries).get(), isEmpty);
+    });
+
+    test('a story survives a sync to another device', () async {
+      final a = await repo.createEntry(story, StoryKind.country, 'A');
+      final b = await repo.createEntry(
+        story,
+        StoryKind.character,
+        'B',
+        placeId: a,
+      );
+      // The country lies in a place that has a higher id than itself.
+      final c = await repo.createEntry(story, StoryKind.place, 'C');
+      await repo.updateEntry(
+        (await load()).entry(a)!,
+        StoryEntriesCompanion(placeId: Value(c)),
+      );
+      await repo.connect(story, a, b, 'ruler');
+      await repo.setPortrait(
+        (await load()).entry(b)!,
+        Uint8List.fromList([9, 8, 7]),
+      );
+
+      DriftSyncCollection sync(StorymakerDatabase db) => DriftSyncCollection(
+        id: 'storymaker',
+        label: 'Stories',
+        icon: Icons.history_edu_rounded,
+        db: db,
+      );
+      final other = StorymakerDatabase(NativeDatabase.memory());
+      addTearDown(other.close);
+      final snapshot = await sync(db).export();
+      await sync(other).import(snapshot);
+      // Twice, because the second time there is something to replace.
+      await sync(other).import(snapshot);
+      final there = StorymakerRepository(other);
+      final data = (await there.load(story))!;
+      expect(data.entries, hasLength(3));
+      expect(data.entry(a)!.placeId, c);
+      expect(data.connectionsOf(b).single.relation, 'subject');
+      expect(await there.watchImage(data.entry(b)!.imageId!).first, [9, 8, 7]);
+    });
+  });
+}

@@ -299,6 +299,7 @@ String lumaSourceLabel(LumaSource source, L t) => switch (source) {
   LumaSource.groceries => t.pluginNameGroceriesList,
   LumaSource.datasets => t.pluginNameDataManagement,
   LumaSource.plants => t.pluginNamePlantCare,
+  LumaSource.stories => t.connectSourceStories,
   LumaSource.mood => t.pluginNameMoodJournal,
 };
 

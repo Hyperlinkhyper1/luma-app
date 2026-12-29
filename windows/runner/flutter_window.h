@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "homescreen_native.h"
 #include "native_webview.h"
 #include "tray_icon.h"
 #include "win32_window.h"
@@ -36,6 +37,9 @@ class FlutterWindow : public Win32Window {
 
   // The notification-area icon that reopens or quits a hidden luma.
   std::unique_ptr<TrayIcon> tray_icon_;
+
+  // What the Homescreen Editor reads from and changes in Windows.
+  std::unique_ptr<HomescreenNative> homescreen_;
 
   // Posted by a second luma.exe that found this one already running.
   UINT show_window_message_ = 0;

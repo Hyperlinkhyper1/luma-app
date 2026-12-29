@@ -6808,6 +6808,10 @@ class LFr extends L {
   String get updateInstallIt => 'Installer';
 
   @override
+  String get updateCheckFailed =>
+      'Impossible de rechercher des mises à jour. GitHub n\'a pas répondu correctement, réessayez dans un moment.';
+
+  @override
   String get updateFailedGeneric =>
       'La mise à jour a échoué. Réessayez plus tard.';
 
@@ -53165,4 +53169,1147 @@ class LFr extends L {
   @override
   String get mcSharedSettingsInstanceOff =>
       'Conserve ses propres touches et paramètres en jeu.';
+
+  @override
+  String get pluginNameStorymaker => 'Créateur d’histoires';
+
+  @override
+  String get syncCollectionStorymaker => 'Histoires';
+
+  @override
+  String get connectSourceStories => 'Histoires';
+
+  @override
+  String get storyKindCharacter => 'Personnage';
+
+  @override
+  String get storyKindCharacters => 'Personnages';
+
+  @override
+  String get storyKindCountry => 'Pays';
+
+  @override
+  String get storyKindCountries => 'Pays';
+
+  @override
+  String get storyKindCity => 'Ville';
+
+  @override
+  String get storyKindCities => 'Villes';
+
+  @override
+  String get storyKindPlace => 'Lieu';
+
+  @override
+  String get storyKindPlaces => 'Lieux';
+
+  @override
+  String get storyKindFaction => 'Faction';
+
+  @override
+  String get storyKindFactions => 'Factions';
+
+  @override
+  String get storyKindSpecies => 'Espèce';
+
+  @override
+  String get storyKindSpeciesPlural => 'Espèces';
+
+  @override
+  String get storyKindItem => 'Objet';
+
+  @override
+  String get storyKindItems => 'Objets';
+
+  @override
+  String get storyKindTech => 'Technologie';
+
+  @override
+  String get storyKindTechPlural => 'Technologies';
+
+  @override
+  String get storyKindEvent => 'Événement';
+
+  @override
+  String get storyKindEvents => 'Événements';
+
+  @override
+  String get storyKindScene => 'Scène';
+
+  @override
+  String get storyKindScenes => 'Scènes';
+
+  @override
+  String get storyKindNote => 'Note';
+
+  @override
+  String get storyKindNotes => 'Notes';
+
+  @override
+  String get storyTermAge => 'Âge';
+
+  @override
+  String get storyTermOccupation => 'Métier';
+
+  @override
+  String get storyTermGoal => 'Objectif';
+
+  @override
+  String get storyTermCapital => 'Capitale';
+
+  @override
+  String get storyTermGovernment => 'Gouvernement';
+
+  @override
+  String get storyTermPopulation => 'Population';
+
+  @override
+  String get storyTermLanguage => 'Langue';
+
+  @override
+  String get storyTermCurrency => 'Monnaie';
+
+  @override
+  String get storyTermLeader => 'Dirigeant';
+
+  @override
+  String get storyTermTrade => 'Commerce';
+
+  @override
+  String get storyTermClimate => 'Climat';
+
+  @override
+  String get storyTermDangers => 'Dangers';
+
+  @override
+  String get storyTermFounded => 'Fondation';
+
+  @override
+  String get storyTermLifespan => 'Espérance de vie';
+
+  @override
+  String get storyTermHabitat => 'Habitat';
+
+  @override
+  String get storyTermTraits => 'Traits';
+
+  @override
+  String get storyTermOwner => 'Propriétaire';
+
+  @override
+  String get storyTermOrigin => 'Origine';
+
+  @override
+  String get storyTermPowers => 'Pouvoirs';
+
+  @override
+  String get storyTermInventor => 'Inventeur';
+
+  @override
+  String get storyTermEffect => 'Effet';
+
+  @override
+  String get storyTermCost => 'Coût';
+
+  @override
+  String get storyTermOutcome => 'Issue';
+
+  @override
+  String get storyTermPointOfView => 'Point de vue';
+
+  @override
+  String get storyTermStrength => 'Force';
+
+  @override
+  String get storyTermAgility => 'Agilité';
+
+  @override
+  String get storyTermEndurance => 'Endurance';
+
+  @override
+  String get storyTermIntellect => 'Intelligence';
+
+  @override
+  String get storyTermCharisma => 'Charisme';
+
+  @override
+  String get storyTermMagic => 'Magie';
+
+  @override
+  String get storyTermMilitary => 'Armée';
+
+  @override
+  String get storyTermEconomy => 'Économie';
+
+  @override
+  String get storyTermStability => 'Stabilité';
+
+  @override
+  String get storyTermCulture => 'Culture';
+
+  @override
+  String get storyTermScience => 'Science';
+
+  @override
+  String get storyTermPower => 'Puissance';
+
+  @override
+  String get storyTermRarity => 'Rareté';
+
+  @override
+  String get storyTermReliability => 'Fiabilité';
+
+  @override
+  String get storyRelationFriend => 'ami de';
+
+  @override
+  String get storyRelationAlly => 'allié de';
+
+  @override
+  String get storyRelationEnemy => 'ennemi de';
+
+  @override
+  String get storyRelationRival => 'rival de';
+
+  @override
+  String get storyRelationSpouse => 'conjoint de';
+
+  @override
+  String get storyRelationSibling => 'frère ou sœur de';
+
+  @override
+  String get storyRelationColleague => 'collègue de';
+
+  @override
+  String get storyRelationParent => 'parent de';
+
+  @override
+  String get storyRelationChild => 'enfant de';
+
+  @override
+  String get storyRelationMentor => 'mentor de';
+
+  @override
+  String get storyRelationStudent => 'élève de';
+
+  @override
+  String get storyRelationRuler => 'règne sur';
+
+  @override
+  String get storyRelationSubject => 'gouverné par';
+
+  @override
+  String get storyRelationMember => 'membre de';
+
+  @override
+  String get storyRelationGroup => 'compte parmi ses membres';
+
+  @override
+  String get storyRelationOwner => 'possède';
+
+  @override
+  String get storyRelationProperty => 'appartient à';
+
+  @override
+  String get storyRelationTakesPart => 'participe à';
+
+  @override
+  String get storyRelationParticipant => 'implique';
+
+  @override
+  String get storyRelationRequires => 'nécessite';
+
+  @override
+  String get storyRelationUnlocks => 'débloque';
+
+  @override
+  String get storyRelationIs => 'Lien';
+
+  @override
+  String get storyRelationOwn => 'Avec vos mots…';
+
+  @override
+  String get storyRelationOwnHint => 'Par exemple : doit de l’argent à';
+
+  @override
+  String get storyProgressIdea => 'Idée';
+
+  @override
+  String get storyProgressDraft => 'Brouillon';
+
+  @override
+  String get storyBeforeEra => 'av. J.-C.';
+
+  @override
+  String get storyNewStory => 'Nouvelle histoire';
+
+  @override
+  String get storyRenameStory => 'Renommer l’histoire';
+
+  @override
+  String get storyMainPlot => 'Intrigue principale';
+
+  @override
+  String get storyMainTimeline => 'Chronologie du monde';
+
+  @override
+  String get storyShelfEmpty => 'Votre première histoire commence ici';
+
+  @override
+  String get storyShelfEmptyHint =>
+      'Réunissez personnages, pays, cartes, chronologies et scènes, tous reliés entre eux.';
+
+  @override
+  String get storyNoSummary => 'Pas encore de résumé';
+
+  @override
+  String get storyBackToShelf => 'Toutes les histoires';
+
+  @override
+  String storyDeleteTitle(String name) {
+    return 'Supprimer « $name » ?';
+  }
+
+  @override
+  String storyDeleteStoryMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ses $count fiches et ses cartes seront aussi supprimées. Cette action est irréversible.',
+      one:
+          'Sa seule fiche et ses cartes seront aussi supprimées. Cette action est irréversible.',
+      zero: 'Cette histoire est encore vide.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyDeleteEntryMessage =>
+      'Ses liens et sa position sur les cartes seront aussi supprimés. Cette action est irréversible.';
+
+  @override
+  String get storyDeleteMapMessage =>
+      'Ce qui y figure reste dans votre histoire. La carte elle-même ne pourra pas être récupérée.';
+
+  @override
+  String get storyDeletePlotMessage =>
+      'Ses scènes rejoindront la première intrigue.';
+
+  @override
+  String get storyDeleteTimelineMessage =>
+      'Ses événements rejoindront la première chronologie.';
+
+  @override
+  String get storyMaps => 'Cartes';
+
+  @override
+  String get storyMap => 'Carte';
+
+  @override
+  String get storyStoryline => 'Trame';
+
+  @override
+  String get storyPlotline => 'Intrigue';
+
+  @override
+  String get storyNewPlotline => 'Nouvelle intrigue';
+
+  @override
+  String get storyTimelines => 'Chronologies';
+
+  @override
+  String get storyTimeline => 'Chronologie';
+
+  @override
+  String get storyNewTimeline => 'Nouvelle chronologie';
+
+  @override
+  String get storyTimelineSettings => 'Réglages de la chronologie';
+
+  @override
+  String get storyConnections => 'Liens';
+
+  @override
+  String get storyTechTree => 'Arbre technologique';
+
+  @override
+  String get storyStats => 'Statistiques';
+
+  @override
+  String get storyNewEntry => 'Nouvelle fiche';
+
+  @override
+  String storyNewKind(String kind) {
+    return 'Nouveau : $kind';
+  }
+
+  @override
+  String storyCreateAs(String name) {
+    return 'Qu’est-ce que « $name » ?';
+  }
+
+  @override
+  String storyCreateNamed(String name) {
+    return 'Créer « $name »';
+  }
+
+  @override
+  String get storyChooseEntry => 'Choisir une fiche';
+
+  @override
+  String get storyFindOrCreate => 'Rechercher ou créer…';
+
+  @override
+  String get storyConnect => 'Relier';
+
+  @override
+  String get storyPictureFailed =>
+      'Impossible de lire cette image. Essayez un PNG ou un JPG.';
+
+  @override
+  String get storyChangePicture => 'Changer l’image';
+
+  @override
+  String get storyRemovePicture => 'Retirer l’image';
+
+  @override
+  String storyChangeKind(String kind) {
+    return 'Changer le type ($kind)';
+  }
+
+  @override
+  String get storyTaglineHint => 'Une phrase qui résume tout';
+
+  @override
+  String get storyBodyHint =>
+      'Écrivez ici. Tapez [[un nom]] pour créer un lien vers une personne ou une chose de votre histoire.';
+
+  @override
+  String get storyWrite => 'Écrire';
+
+  @override
+  String get storyRead => 'Lire';
+
+  @override
+  String get storyBoard => 'Tableau';
+
+  @override
+  String get storyBold => 'Gras';
+
+  @override
+  String get storyItalic => 'Italique';
+
+  @override
+  String get storyHeading => 'Titre';
+
+  @override
+  String get storyList => 'Liste';
+
+  @override
+  String get storyQuote => 'Citation';
+
+  @override
+  String get storyLinkEntry => 'Lier à une fiche';
+
+  @override
+  String storyWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mots',
+      one: '1 mot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyStartWriting => 'Commencer à écrire';
+
+  @override
+  String get storyNotWritten => 'Pas encore écrit';
+
+  @override
+  String get storyLinkTip =>
+      'Reliez les fiches avec [[leur nom]] pour les retrouver ici.';
+
+  @override
+  String get storyFoundHere => 'Se trouve ici';
+
+  @override
+  String get storyMentionedIn => 'Mentionné dans';
+
+  @override
+  String get storyLocation => 'Emplacement';
+
+  @override
+  String get storySetLocation => 'Choisir un emplacement';
+
+  @override
+  String get storyAddDetail => 'Ajouter un détail';
+
+  @override
+  String get storyAddStat => 'Ajouter une statistique';
+
+  @override
+  String get storyAddUsualStats => 'Ajouter les statistiques habituelles';
+
+  @override
+  String get storyAlsoKnownAs => 'Aussi connu sous le nom de';
+
+  @override
+  String get storyAddAlias => 'Ajouter un nom';
+
+  @override
+  String get storyTags => 'Étiquettes';
+
+  @override
+  String get storyAddTag => 'Ajouter une étiquette';
+
+  @override
+  String get storyWhen => 'Quand';
+
+  @override
+  String get storyYear => 'Année';
+
+  @override
+  String get storyEndYear => 'Jusqu’à l’année';
+
+  @override
+  String get storyMonth => 'Mois';
+
+  @override
+  String get storyDay => 'Jour';
+
+  @override
+  String get storyNegativeYears =>
+      'Mettez un signe moins pour les années avant l’an 1.';
+
+  @override
+  String get storySummaryHint => 'De quoi parle cette histoire ?';
+
+  @override
+  String get storyAddToStory => 'Ajouter à votre histoire';
+
+  @override
+  String get storyProgress => 'Scènes';
+
+  @override
+  String get storyChangeProgress => 'Changer l’avancement';
+
+  @override
+  String get storyRecent => 'Modifié récemment';
+
+  @override
+  String get storyMostConnected => 'Les plus reliés';
+
+  @override
+  String storyConnectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count liens',
+      one: '1 lien',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyNoScenes => 'Rien à lire pour l’instant';
+
+  @override
+  String get storyNoScenesHint =>
+      'Ajoutez des scènes sur le tableau pour les lire ici dans l’ordre.';
+
+  @override
+  String get storyNoStats => 'Rien à comparer pour l’instant';
+
+  @override
+  String get storyNoStatsHint =>
+      'Donnez des statistiques à un personnage, un pays ou un objet pour les comparer ici.';
+
+  @override
+  String get storyNoTech => 'Aucune technologie';
+
+  @override
+  String get storyNoTechHint =>
+      'Ajoutez des inventions et reliez ce dont chacune a besoin. L’arbre se dessine tout seul.';
+
+  @override
+  String get storyAddRequirement => 'Ajouter un prérequis';
+
+  @override
+  String get storyNoTimelines => 'Aucune chronologie';
+
+  @override
+  String get storyNoEvents => 'Aucun événement ici';
+
+  @override
+  String get storyNoEventsHint =>
+      'Donnez une année à un événement pour le voir sur la ligne.';
+
+  @override
+  String get storyNoDate => 'Sans date';
+
+  @override
+  String get storyInvolving => 'Avec';
+
+  @override
+  String get storyZoomIn => 'Zoom avant';
+
+  @override
+  String get storyZoomOut => 'Zoom arrière';
+
+  @override
+  String get storyFit => 'Tout afficher';
+
+  @override
+  String get storyEraBefore => 'Avant l’an 1';
+
+  @override
+  String get storyEraAfter => 'À partir de l’an 1';
+
+  @override
+  String get storyMonths => 'Mois';
+
+  @override
+  String get storyMonthsHint =>
+      'Séparés par des virgules. Laissez vide pour les douze habituels.';
+
+  @override
+  String get storyNoConnections => 'Aucun lien';
+
+  @override
+  String get storyNoConnectionsHint =>
+      'Indiquez qui est l’ami, le rival ou le mentor de qui, et voyez ici toute la toile.';
+
+  @override
+  String get storyStartAt => 'Partir de';
+
+  @override
+  String get storyReachAll => 'Tout ce qui est relié';
+
+  @override
+  String storyReachSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'À $count étapes',
+      one: 'À 1 étape',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyArrangeAgain => 'Réorganiser';
+
+  @override
+  String get storyNoMaps => 'Aucune carte';
+
+  @override
+  String get storyNoMapsHint =>
+      'Laissez luma inventer un monde, dessinez vos côtes ou utilisez une de vos images.';
+
+  @override
+  String get storyNewMap => 'Nouvelle carte';
+
+  @override
+  String get storyWorldMap => 'Carte du monde';
+
+  @override
+  String get storyLandAmount => 'Terres';
+
+  @override
+  String get storyOtherWorld => 'Un autre monde';
+
+  @override
+  String get storyDrawLater =>
+      'Vous pourrez ensuite y dessiner terres et mers.';
+
+  @override
+  String get storyUsePicture => 'Utiliser plutôt une image';
+
+  @override
+  String get storyDrawInstead => 'Créer plutôt un monde';
+
+  @override
+  String get storyToolMove => 'Se déplacer';
+
+  @override
+  String get storyToolPin => 'Placer sur la carte';
+
+  @override
+  String get storyToolArea => 'Tracer une frontière';
+
+  @override
+  String get storyToolLand => 'Dessiner la terre';
+
+  @override
+  String get storyToolSea => 'Dessiner la mer';
+
+  @override
+  String get storyBrushSize => 'Taille du pinceau';
+
+  @override
+  String get storyMoveHint =>
+      'Faites glisser les repères. Clic droit ou appui long pour en retirer un.';
+
+  @override
+  String get storyPinHint => 'Cliquez à son emplacement.';
+
+  @override
+  String get storyAreaHint => 'Tracez le contour d’un pays ou d’une région.';
+
+  @override
+  String get storyRemoveFromMap => 'Retirer de la carte';
+
+  @override
+  String get pluginNameHomescreenEditor => 'Éditeur d’écran d’accueil';
+
+  @override
+  String get homescreenWindowsOnlyTitle =>
+      'L’éditeur d’écran d’accueil est réservé à Windows';
+
+  @override
+  String get homescreenWindowsOnlyBody =>
+      'Ouvrez luma sur un PC Windows pour modifier son bureau.';
+
+  @override
+  String get homescreenShowOnDesktop => 'Afficher sur mon bureau';
+
+  @override
+  String get homescreenUndo => 'Annuler';
+
+  @override
+  String get homescreenRedo => 'Rétablir';
+
+  @override
+  String get homescreenRemove => 'Supprimer';
+
+  @override
+  String get homescreenTemplates => 'Modèles';
+
+  @override
+  String get homescreenStartFrom => 'Partir d’un modèle';
+
+  @override
+  String get homescreenTemplateEvening => 'Soirée';
+
+  @override
+  String get homescreenTemplateMinimal => 'Minimaliste';
+
+  @override
+  String get homescreenTemplateRetro => 'Rétro';
+
+  @override
+  String get homescreenShortcuts => 'Raccourcis';
+
+  @override
+  String get homescreenShortcut => 'Raccourci';
+
+  @override
+  String get homescreenWidgets => 'Widgets';
+
+  @override
+  String get homescreenTaskbar => 'Barre des tâches';
+
+  @override
+  String get homescreenDesktop => 'Bureau';
+
+  @override
+  String get homescreenAddShortcut => 'Ajouter un raccourci vers';
+
+  @override
+  String get homescreenAddWidget => 'Ajouter un widget';
+
+  @override
+  String get homescreenAddApp => 'Application';
+
+  @override
+  String get homescreenAddFile => 'Fichier';
+
+  @override
+  String get homescreenAddFolder => 'Dossier';
+
+  @override
+  String get homescreenAddWebsite => 'Site web';
+
+  @override
+  String get homescreenWebsiteWrong => 'Ce n’est pas une adresse web.';
+
+  @override
+  String get homescreenDropHint =>
+      'Vous pouvez aussi glisser des fichiers de l’Explorateur sur l’aperçu. Faites glisser les éléments pour les déplacer et utilisez les flèches pour de petits pas.';
+
+  @override
+  String get homescreenSearchApps => 'Rechercher une application';
+
+  @override
+  String get homescreenNoApps => 'Aucune application trouvée';
+
+  @override
+  String get homescreenName => 'Nom';
+
+  @override
+  String get homescreenShowName => 'Afficher le nom sous l’icône';
+
+  @override
+  String get homescreenOpens => 'Ouvre';
+
+  @override
+  String get homescreenTryIt => 'Essayer';
+
+  @override
+  String get homescreenIconSize => 'Taille de l’icône';
+
+  @override
+  String get homescreenEditIcon => 'Modifier l’icône';
+
+  @override
+  String homescreenIconFor(String name) {
+    return 'Icône de $name';
+  }
+
+  @override
+  String get homescreenAddToIcon => 'Ajouter à l’icône';
+
+  @override
+  String get homescreenSymbol => 'Symbole';
+
+  @override
+  String get homescreenText => 'Texte';
+
+  @override
+  String get homescreenTextOrEmoji => 'Texte ou emoji';
+
+  @override
+  String get homescreenShape => 'Forme';
+
+  @override
+  String get homescreenPicture => 'Image';
+
+  @override
+  String get homescreenDraw => 'Dessiner';
+
+  @override
+  String get homescreenDrawing => 'Dessin';
+
+  @override
+  String get homescreenStopDrawing => 'Arrêter de dessiner';
+
+  @override
+  String get homescreenEraseDrawing => 'Effacer';
+
+  @override
+  String get homescreenBrushColor => 'Couleur du pinceau';
+
+  @override
+  String get homescreenBrushSize => 'Taille du pinceau';
+
+  @override
+  String get homescreenOwnIcon => 'Icône d’origine';
+
+  @override
+  String get homescreenLayers => 'Calques';
+
+  @override
+  String get homescreenLayer => 'Calque';
+
+  @override
+  String get homescreenLayerUp => 'Avancer';
+
+  @override
+  String get homescreenLayerDown => 'Reculer';
+
+  @override
+  String get homescreenTile => 'Fond';
+
+  @override
+  String get homescreenReadyMade => 'Prêts à l’emploi';
+
+  @override
+  String get homescreenFill => 'Remplissage';
+
+  @override
+  String get homescreenFillNone => 'Aucun';
+
+  @override
+  String get homescreenFillSolid => 'Uni';
+
+  @override
+  String get homescreenGradient => 'Dégradé';
+
+  @override
+  String get homescreenColor => 'Couleur';
+
+  @override
+  String get homescreenSecondColor => 'Deuxième couleur';
+
+  @override
+  String get homescreenOwnColor => 'Choisir une couleur';
+
+  @override
+  String get homescreenDirection => 'Direction';
+
+  @override
+  String get homescreenRoundness => 'Arrondi';
+
+  @override
+  String get homescreenBorder => 'Bordure';
+
+  @override
+  String get homescreenBorderColor => 'Couleur de la bordure';
+
+  @override
+  String get homescreenShadow => 'Ombre';
+
+  @override
+  String get homescreenSize => 'Taille';
+
+  @override
+  String get homescreenRotation => 'Rotation';
+
+  @override
+  String get homescreenOpacity => 'Opacité';
+
+  @override
+  String get homescreenCenter => 'Centrer';
+
+  @override
+  String get homescreenSearchSymbols => 'Rechercher un symbole (en anglais)';
+
+  @override
+  String get homescreenLook => 'Style';
+
+  @override
+  String get homescreenLookDark => 'Sombre';
+
+  @override
+  String get homescreenLookLight => 'Clair';
+
+  @override
+  String get homescreenLookGlass => 'Translucide';
+
+  @override
+  String get homescreenLookClear => 'Sans fond';
+
+  @override
+  String get homescreenBackground => 'Couleur du fond';
+
+  @override
+  String get homescreenBackgroundOpacity => 'Opacité du fond';
+
+  @override
+  String get homescreenTextColor => 'Couleur du texte';
+
+  @override
+  String get homescreenAccent => 'Couleur d’accent';
+
+  @override
+  String get homescreenWidgetSky => 'Ciel';
+
+  @override
+  String get homescreenWidgetMoon => 'Phase de la lune';
+
+  @override
+  String get homescreenWidgetCalendar => 'Calendrier';
+
+  @override
+  String get homescreenWidgetWeather => 'Météo';
+
+  @override
+  String get homescreenWidgetMedia => 'En cours de lecture';
+
+  @override
+  String get homescreenWidgetClock => 'Horloge';
+
+  @override
+  String get homescreenWidgetAnalogClock => 'Horloge analogique';
+
+  @override
+  String get homescreenWidgetSystem => 'État du PC';
+
+  @override
+  String get homescreenWidgetNote => 'Note';
+
+  @override
+  String get homescreenWidgetPhoto => 'Photo';
+
+  @override
+  String get homescreenNoteEmpty => 'Écrivez quelque chose…';
+
+  @override
+  String get homescreenChoosePicture => 'Choisir une image';
+
+  @override
+  String get homescreenShowSeconds => 'Afficher les secondes';
+
+  @override
+  String get homescreenMondayFirst => 'Commencer la semaine le lundi';
+
+  @override
+  String get homescreenFahrenheit => 'Utiliser les degrés Fahrenheit';
+
+  @override
+  String get homescreenPlace => 'Lieu';
+
+  @override
+  String get homescreenPlaceHint => 'Rechercher une ville';
+
+  @override
+  String get homescreenSearchPlace => 'Rechercher';
+
+  @override
+  String get homescreenPlaceNotFound => 'Aucun lieu trouvé sous ce nom.';
+
+  @override
+  String get homescreenPlaceFailed =>
+      'Recherche impossible. Vérifiez votre connexion.';
+
+  @override
+  String get homescreenWeatherSource =>
+      'Météo par Open-Meteo.com. Seul ce lieu y est envoyé.';
+
+  @override
+  String get homescreenPickPlace => 'Choisir un lieu';
+
+  @override
+  String get homescreenWeatherLoading => 'Chargement…';
+
+  @override
+  String get homescreenWeatherClear => 'Dégagé';
+
+  @override
+  String get homescreenWeatherPartly => 'Partiellement nuageux';
+
+  @override
+  String get homescreenWeatherCloudy => 'Nuageux';
+
+  @override
+  String get homescreenWeatherFog => 'Brouillard';
+
+  @override
+  String get homescreenWeatherDrizzle => 'Bruine';
+
+  @override
+  String get homescreenWeatherRain => 'Pluie';
+
+  @override
+  String get homescreenWeatherSnow => 'Neige';
+
+  @override
+  String get homescreenWeatherThunder => 'Orage';
+
+  @override
+  String get homescreenNothingPlaying => 'Aucune lecture en cours';
+
+  @override
+  String get homescreenPlayPause => 'Lecture ou pause';
+
+  @override
+  String get homescreenPreviousSong => 'Précédent';
+
+  @override
+  String get homescreenNextSong => 'Suivant';
+
+  @override
+  String get homescreenRepeat => 'Répéter';
+
+  @override
+  String get homescreenShuffle => 'Aléatoire';
+
+  @override
+  String get homescreenCpu => 'CPU';
+
+  @override
+  String get homescreenMemory => 'Mémoire';
+
+  @override
+  String get homescreenBattery => 'Batterie';
+
+  @override
+  String get homescreenShowTaskbar => 'Afficher une barre des tâches luma';
+
+  @override
+  String get homescreenDesign => 'Style';
+
+  @override
+  String get homescreenBarDock => 'Dock';
+
+  @override
+  String get homescreenBarClassic => 'Pleine largeur';
+
+  @override
+  String get homescreenBarIslands => 'Îlots';
+
+  @override
+  String get homescreenBarPlayer => 'Lecteur de musique';
+
+  @override
+  String get homescreenBarMinimal => 'Fine';
+
+  @override
+  String get homescreenBarRetro => 'Rétro';
+
+  @override
+  String get homescreenPins => 'Épinglés';
+
+  @override
+  String get homescreenMoveUp => 'Monter';
+
+  @override
+  String get homescreenShowOpenApps => 'Afficher les applications ouvertes';
+
+  @override
+  String get homescreenShowStart => 'Afficher le bouton Démarrer';
+
+  @override
+  String get homescreenStart => 'Démarrer';
+
+  @override
+  String get homescreenAlwaysOnTop => 'Toujours visible';
+
+  @override
+  String get homescreenAlwaysOnTopHint =>
+      'Reste au-dessus des fenêtres, qui lui laissent la place. Sinon, elle est posée sur le bureau.';
+
+  @override
+  String get homescreenAtTop => 'En haut de l’écran';
+
+  @override
+  String get homescreenHideIcons => 'Masquer les icônes du bureau Windows';
+
+  @override
+  String get homescreenHideIconsHint =>
+      'Vos fichiers restent en place. Les icônes reviennent si vous désactivez l’option ou quittez luma.';
+
+  @override
+  String get homescreenHideTaskbar =>
+      'Masquer automatiquement la barre des tâches Windows';
+
+  @override
+  String get homescreenHideTaskbarHint =>
+      'Amenez la souris au bord de l’écran pour la voir.';
+
+  @override
+  String get homescreenKeepRunning =>
+      'L’écran d’accueil s’affiche tant que luma tourne, même fenêtre fermée. Il est sur votre écran principal.';
+
+  @override
+  String get homescreenAppMusic => 'Musique';
+
+  @override
+  String get homescreenAppPictures => 'Images';
+
+  @override
+  String get homescreenAppDocuments => 'Documents';
+
+  @override
+  String get homescreenAppDownloads => 'Téléchargements';
+
+  @override
+  String get homescreenAppCalculator => 'Calculatrice';
+
+  @override
+  String get homescreenAppSettings => 'Paramètres';
 }

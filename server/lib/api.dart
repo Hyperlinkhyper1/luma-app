@@ -15503,7 +15503,7 @@ window.lumaAskLumina = function (form) {
     bulletin_board: 'Bulletin board', qr_codes: 'QR codes', card_wallet: 'Card wallet',
     errands: 'Errands', data_management: 'Data management', mood_journal: 'Mood journal',
     ai_usage: 'AI Usage (agents & library)', school: 'School', mind_map: 'Mind maps',
-    whiteboard: 'Whiteboards', text_library: 'Text library', price_tracker: 'Price tracker', wifi_speed_test: 'Wi-Fi speed test',
+    whiteboard: 'Whiteboards', storymaker: 'Stories', text_library: 'Text library', price_tracker: 'Price tracker', wifi_speed_test: 'Wi-Fi speed test',
     groceries: 'Groceries', airline_tycoon: 'Airline Tycoon',
     airline_tycoon_airport_v2: 'Airline Tycoon (airport mode)', passwords: 'Passwords',
     assistant_memory: 'Assistant memory', cloud_files_index: 'Cloud Files (file list)',

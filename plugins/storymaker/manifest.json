@@ -1,0 +1,38 @@
+{
+  "id": "storymaker",
+  "name": "Storymaker",
+  "version": "1.0.0",
+  "description": "Build whole storylines: characters, countries, maps, timelines, connections, stats and tech, all linked to each other.",
+  "icon": "history_edu",
+  "category": "Creativity",
+  "tags": [
+    "Creativity",
+    "Writing",
+    "Worldbuilding"
+  ],
+  "free": true,
+  "details": "Everything about your story in one place. Make characters, countries, cities, factions, species, items, tech, events and scenes, each with a page, a picture, details and stats of its own. Type [[a name]] in any text to link to it; rename something and every link follows.\n\nLet luma make up a world map, draw land and sea yourself or use a picture you have, then put cities and borders on it. Timelines zoom from centuries to days and can have months and eras of their own. Connections show who belongs to whom, and the tech tree draws itself.\n\nPlan scenes per plotline on a board, then read the whole story from start to end. It all lives on your device, works offline and can sync along.",
+  "screenshots": [],
+  "i18n": {
+    "nl": {
+      "name": "Verhalenmaker",
+      "description": "Bouw complete verhaallijnen: personages, landen, kaarten, tijdlijnen, verbindingen, eigenschappen en technologie, allemaal aan elkaar gekoppeld.",
+      "details": "Alles van je verhaal op één plek. Maak personages, landen, steden, facties, soorten, voorwerpen, technologie, gebeurtenissen en scènes, elk met een eigen pagina, afbeelding, details en eigenschappen. Typ [[een naam]] in een tekst om ernaar te verwijzen; hernoem je iets, dan gaan alle verwijzingen mee.\n\nLaat luma een wereldkaart verzinnen, teken zelf land en zee of gebruik een eigen afbeelding, en zet er steden en grenzen op. Tijdlijnen zoomen van eeuwen naar dagen en kunnen eigen maanden en jaartellingen hebben. Verbindingen tonen wie bij wie hoort, en de technologieboom tekent zichzelf.\n\nPlan scènes per verhaallijn op een bord en lees daarna het hele verhaal van begin tot eind. Alles staat op je apparaat, werkt offline en kan mee synchroniseren."
+    },
+    "fr": {
+      "name": "Créateur d’histoires",
+      "description": "Construisez des histoires entières : personnages, pays, cartes, chronologies, liens, statistiques et technologies, tous reliés entre eux.",
+      "details": "Toute votre histoire au même endroit. Créez personnages, pays, villes, factions, espèces, objets, technologies, événements et scènes, chacun avec sa page, son image, ses détails et ses statistiques. Tapez [[un nom]] dans un texte pour créer un lien ; si vous renommez une fiche, tous les liens suivent.\n\nLaissez luma inventer une carte du monde, dessinez vous-même terres et mers ou utilisez votre propre image, puis placez-y villes et frontières. Les chronologies zooment des siècles aux jours et peuvent avoir leurs propres mois et ères. Les liens montrent qui est proche de qui, et l’arbre technologique se dessine tout seul.\n\nPlanifiez les scènes de chaque intrigue sur un tableau, puis lisez toute l’histoire du début à la fin. Tout reste sur votre appareil, fonctionne hors ligne et peut être synchronisé."
+    },
+    "es": {
+      "name": "Creador de historias",
+      "description": "Construye historias completas: personajes, países, mapas, cronologías, conexiones, estadísticas y tecnología, todo enlazado entre sí.",
+      "details": "Toda tu historia en un solo lugar. Crea personajes, países, ciudades, facciones, especies, objetos, tecnologías, eventos y escenas, cada uno con su página, imagen, detalles y estadísticas. Escribe [[un nombre]] en un texto para enlazarlo; si cambias un nombre, todos los enlaces lo siguen.\n\nDeja que luma invente un mapa del mundo, dibuja tú mismo tierra y mar o usa tu propia imagen, y coloca en él ciudades y fronteras. Las cronologías van de siglos a días y pueden tener sus propios meses y eras. Las conexiones muestran quién está unido a quién, y el árbol tecnológico se dibuja solo.\n\nPlanifica las escenas de cada trama en un tablero y luego lee toda la historia de principio a fin. Todo se guarda en tu dispositivo, funciona sin conexión y se puede sincronizar."
+    },
+    "zh": {
+      "name": "故事工坊",
+      "description": "构建完整的故事线：角色、国家、地图、时间线、关系、属性和科技，全部互相关联。",
+      "details": "故事的一切尽在一处。创建角色、国家、城市、势力、种族、物品、科技、事件和场景，每个条目都有自己的页面、图片、详情和属性。在文字中输入 [[名称]] 即可建立链接；重命名条目时，所有链接都会随之更新。\n\n让 luma 生成世界地图，自己绘制陆地和海洋，或使用自己的图片，然后标上城市和边界。时间线可以从世纪缩放到日期，并支持自定义月份和纪元。关系图展示人物之间的联系，科技树会自动绘制。\n\n在看板上按情节线规划场景，再从头到尾阅读整个故事。所有内容都保存在你的设备上，可离线使用，也可以同步。"
+    }
+  }
+}

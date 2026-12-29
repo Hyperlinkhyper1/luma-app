@@ -6777,6 +6777,10 @@ class LNl extends L {
   String get updateInstallIt => 'Installeren';
 
   @override
+  String get updateCheckFailed =>
+      'Zoeken naar updates is mislukt. GitHub gaf geen goed antwoord, dus probeer het straks opnieuw.';
+
+  @override
   String get updateFailedGeneric =>
       'Update mislukt. Probeer het later opnieuw.';
 
@@ -52902,4 +52906,1146 @@ class LNl extends L {
   @override
   String get mcSharedSettingsInstanceOff =>
       'Houdt zijn eigen toetsen en spelinstellingen.';
+
+  @override
+  String get pluginNameStorymaker => 'Verhalenmaker';
+
+  @override
+  String get syncCollectionStorymaker => 'Verhalen';
+
+  @override
+  String get connectSourceStories => 'Verhalen';
+
+  @override
+  String get storyKindCharacter => 'Personage';
+
+  @override
+  String get storyKindCharacters => 'Personages';
+
+  @override
+  String get storyKindCountry => 'Land';
+
+  @override
+  String get storyKindCountries => 'Landen';
+
+  @override
+  String get storyKindCity => 'Stad';
+
+  @override
+  String get storyKindCities => 'Steden';
+
+  @override
+  String get storyKindPlace => 'Plek';
+
+  @override
+  String get storyKindPlaces => 'Plekken';
+
+  @override
+  String get storyKindFaction => 'Factie';
+
+  @override
+  String get storyKindFactions => 'Facties';
+
+  @override
+  String get storyKindSpecies => 'Soort';
+
+  @override
+  String get storyKindSpeciesPlural => 'Soorten';
+
+  @override
+  String get storyKindItem => 'Voorwerp';
+
+  @override
+  String get storyKindItems => 'Voorwerpen';
+
+  @override
+  String get storyKindTech => 'Technologie';
+
+  @override
+  String get storyKindTechPlural => 'Technologie';
+
+  @override
+  String get storyKindEvent => 'Gebeurtenis';
+
+  @override
+  String get storyKindEvents => 'Gebeurtenissen';
+
+  @override
+  String get storyKindScene => 'Scène';
+
+  @override
+  String get storyKindScenes => 'Scènes';
+
+  @override
+  String get storyKindNote => 'Notitie';
+
+  @override
+  String get storyKindNotes => 'Notities';
+
+  @override
+  String get storyTermAge => 'Leeftijd';
+
+  @override
+  String get storyTermOccupation => 'Beroep';
+
+  @override
+  String get storyTermGoal => 'Doel';
+
+  @override
+  String get storyTermCapital => 'Hoofdstad';
+
+  @override
+  String get storyTermGovernment => 'Bestuur';
+
+  @override
+  String get storyTermPopulation => 'Inwoners';
+
+  @override
+  String get storyTermLanguage => 'Taal';
+
+  @override
+  String get storyTermCurrency => 'Munt';
+
+  @override
+  String get storyTermLeader => 'Leider';
+
+  @override
+  String get storyTermTrade => 'Handel';
+
+  @override
+  String get storyTermClimate => 'Klimaat';
+
+  @override
+  String get storyTermDangers => 'Gevaren';
+
+  @override
+  String get storyTermFounded => 'Opgericht';
+
+  @override
+  String get storyTermLifespan => 'Levensduur';
+
+  @override
+  String get storyTermHabitat => 'Leefgebied';
+
+  @override
+  String get storyTermTraits => 'Kenmerken';
+
+  @override
+  String get storyTermOwner => 'Eigenaar';
+
+  @override
+  String get storyTermOrigin => 'Herkomst';
+
+  @override
+  String get storyTermPowers => 'Krachten';
+
+  @override
+  String get storyTermInventor => 'Uitvinder';
+
+  @override
+  String get storyTermEffect => 'Effect';
+
+  @override
+  String get storyTermCost => 'Kosten';
+
+  @override
+  String get storyTermOutcome => 'Afloop';
+
+  @override
+  String get storyTermPointOfView => 'Perspectief';
+
+  @override
+  String get storyTermStrength => 'Kracht';
+
+  @override
+  String get storyTermAgility => 'Behendigheid';
+
+  @override
+  String get storyTermEndurance => 'Uithouding';
+
+  @override
+  String get storyTermIntellect => 'Intellect';
+
+  @override
+  String get storyTermCharisma => 'Charisma';
+
+  @override
+  String get storyTermMagic => 'Magie';
+
+  @override
+  String get storyTermMilitary => 'Leger';
+
+  @override
+  String get storyTermEconomy => 'Economie';
+
+  @override
+  String get storyTermStability => 'Stabiliteit';
+
+  @override
+  String get storyTermCulture => 'Cultuur';
+
+  @override
+  String get storyTermScience => 'Wetenschap';
+
+  @override
+  String get storyTermPower => 'Kracht';
+
+  @override
+  String get storyTermRarity => 'Zeldzaamheid';
+
+  @override
+  String get storyTermReliability => 'Betrouwbaarheid';
+
+  @override
+  String get storyRelationFriend => 'vriend van';
+
+  @override
+  String get storyRelationAlly => 'bondgenoot van';
+
+  @override
+  String get storyRelationEnemy => 'vijand van';
+
+  @override
+  String get storyRelationRival => 'rivaal van';
+
+  @override
+  String get storyRelationSpouse => 'partner van';
+
+  @override
+  String get storyRelationSibling => 'broer of zus van';
+
+  @override
+  String get storyRelationColleague => 'collega van';
+
+  @override
+  String get storyRelationParent => 'ouder van';
+
+  @override
+  String get storyRelationChild => 'kind van';
+
+  @override
+  String get storyRelationMentor => 'mentor van';
+
+  @override
+  String get storyRelationStudent => 'leerling van';
+
+  @override
+  String get storyRelationRuler => 'heerst over';
+
+  @override
+  String get storyRelationSubject => 'geregeerd door';
+
+  @override
+  String get storyRelationMember => 'lid van';
+
+  @override
+  String get storyRelationGroup => 'heeft als lid';
+
+  @override
+  String get storyRelationOwner => 'bezit';
+
+  @override
+  String get storyRelationProperty => 'is van';
+
+  @override
+  String get storyRelationTakesPart => 'doet mee aan';
+
+  @override
+  String get storyRelationParticipant => 'draait om';
+
+  @override
+  String get storyRelationRequires => 'vereist';
+
+  @override
+  String get storyRelationUnlocks => 'ontgrendelt';
+
+  @override
+  String get storyRelationIs => 'Verbinding';
+
+  @override
+  String get storyRelationOwn => 'In eigen woorden…';
+
+  @override
+  String get storyRelationOwnHint => 'Bijvoorbeeld: is geld schuldig aan';
+
+  @override
+  String get storyProgressIdea => 'Idee';
+
+  @override
+  String get storyProgressDraft => 'Concept';
+
+  @override
+  String get storyBeforeEra => 'v.Chr.';
+
+  @override
+  String get storyNewStory => 'Nieuw verhaal';
+
+  @override
+  String get storyRenameStory => 'Verhaal hernoemen';
+
+  @override
+  String get storyMainPlot => 'Hoofdverhaal';
+
+  @override
+  String get storyMainTimeline => 'Wereldtijdlijn';
+
+  @override
+  String get storyShelfEmpty => 'Je eerste verhaal begint hier';
+
+  @override
+  String get storyShelfEmptyHint =>
+      'Houd personages, landen, kaarten, tijdlijnen en scènes bij elkaar, met alles aan elkaar gekoppeld.';
+
+  @override
+  String get storyNoSummary => 'Nog geen samenvatting';
+
+  @override
+  String get storyBackToShelf => 'Alle verhalen';
+
+  @override
+  String storyDeleteTitle(String name) {
+    return '“$name” verwijderen?';
+  }
+
+  @override
+  String storyDeleteStoryMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Alle $count items erin verdwijnen ook, met de kaarten. Dit kan niet ongedaan worden gemaakt.',
+      one:
+          'Het ene item erin verdwijnt ook, met de kaarten. Dit kan niet ongedaan worden gemaakt.',
+      zero: 'Dit verhaal is nog leeg.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyDeleteEntryMessage =>
+      'De verbindingen en de plek op kaarten verdwijnen ook. Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get storyDeleteMapMessage =>
+      'Wat erop staat, blijft in je verhaal. De kaart zelf kun je niet terughalen.';
+
+  @override
+  String get storyDeletePlotMessage =>
+      'De scènes gaan naar de eerste verhaallijn.';
+
+  @override
+  String get storyDeleteTimelineMessage =>
+      'De gebeurtenissen gaan naar de eerste tijdlijn.';
+
+  @override
+  String get storyMaps => 'Kaarten';
+
+  @override
+  String get storyMap => 'Kaart';
+
+  @override
+  String get storyStoryline => 'Verhaallijn';
+
+  @override
+  String get storyPlotline => 'Verhaallijn';
+
+  @override
+  String get storyNewPlotline => 'Nieuwe verhaallijn';
+
+  @override
+  String get storyTimelines => 'Tijdlijnen';
+
+  @override
+  String get storyTimeline => 'Tijdlijn';
+
+  @override
+  String get storyNewTimeline => 'Nieuwe tijdlijn';
+
+  @override
+  String get storyTimelineSettings => 'Tijdlijninstellingen';
+
+  @override
+  String get storyConnections => 'Verbindingen';
+
+  @override
+  String get storyTechTree => 'Technologieboom';
+
+  @override
+  String get storyStats => 'Eigenschappen';
+
+  @override
+  String get storyNewEntry => 'Nieuw item';
+
+  @override
+  String storyNewKind(String kind) {
+    return 'Nieuw: $kind';
+  }
+
+  @override
+  String storyCreateAs(String name) {
+    return 'Wat is “$name”?';
+  }
+
+  @override
+  String storyCreateNamed(String name) {
+    return '“$name” maken';
+  }
+
+  @override
+  String get storyChooseEntry => 'Kies een item';
+
+  @override
+  String get storyFindOrCreate => 'Zoek of maak…';
+
+  @override
+  String get storyConnect => 'Verbinden';
+
+  @override
+  String get storyPictureFailed =>
+      'Deze afbeelding kon niet worden gelezen. Probeer een PNG of JPG.';
+
+  @override
+  String get storyChangePicture => 'Afbeelding wijzigen';
+
+  @override
+  String get storyRemovePicture => 'Afbeelding verwijderen';
+
+  @override
+  String storyChangeKind(String kind) {
+    return 'Type wijzigen ($kind)';
+  }
+
+  @override
+  String get storyTaglineHint => 'Eén zin die het samenvat';
+
+  @override
+  String get storyBodyHint =>
+      'Schrijf hier. Typ [[een naam]] om naar iets of iemand in je verhaal te verwijzen.';
+
+  @override
+  String get storyWrite => 'Schrijven';
+
+  @override
+  String get storyRead => 'Lezen';
+
+  @override
+  String get storyBoard => 'Bord';
+
+  @override
+  String get storyBold => 'Vet';
+
+  @override
+  String get storyItalic => 'Cursief';
+
+  @override
+  String get storyHeading => 'Kop';
+
+  @override
+  String get storyList => 'Lijst';
+
+  @override
+  String get storyQuote => 'Citaat';
+
+  @override
+  String get storyLinkEntry => 'Verwijzen naar een item';
+
+  @override
+  String storyWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count woorden',
+      one: '1 woord',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyStartWriting => 'Begin met schrijven';
+
+  @override
+  String get storyNotWritten => 'Nog niet geschreven';
+
+  @override
+  String get storyLinkTip =>
+      'Koppel items met [[hun naam]], dan vinden ze elkaar hier.';
+
+  @override
+  String get storyFoundHere => 'Hier te vinden';
+
+  @override
+  String get storyMentionedIn => 'Genoemd in';
+
+  @override
+  String get storyLocation => 'Locatie';
+
+  @override
+  String get storySetLocation => 'Locatie kiezen';
+
+  @override
+  String get storyAddDetail => 'Detail toevoegen';
+
+  @override
+  String get storyAddStat => 'Eigenschap toevoegen';
+
+  @override
+  String get storyAddUsualStats => 'Gebruikelijke eigenschappen toevoegen';
+
+  @override
+  String get storyAlsoKnownAs => 'Ook bekend als';
+
+  @override
+  String get storyAddAlias => 'Naam toevoegen';
+
+  @override
+  String get storyTags => 'Labels';
+
+  @override
+  String get storyAddTag => 'Label toevoegen';
+
+  @override
+  String get storyWhen => 'Wanneer';
+
+  @override
+  String get storyYear => 'Jaar';
+
+  @override
+  String get storyEndYear => 'Tot jaar';
+
+  @override
+  String get storyMonth => 'Maand';
+
+  @override
+  String get storyDay => 'Dag';
+
+  @override
+  String get storyNegativeYears => 'Gebruik een min voor jaren vóór jaar 1.';
+
+  @override
+  String get storySummaryHint => 'Waar gaat dit verhaal over?';
+
+  @override
+  String get storyAddToStory => 'Voeg toe aan je verhaal';
+
+  @override
+  String get storyProgress => 'Scènes';
+
+  @override
+  String get storyChangeProgress => 'Voortgang wijzigen';
+
+  @override
+  String get storyRecent => 'Onlangs gewijzigd';
+
+  @override
+  String get storyMostConnected => 'Meeste verbindingen';
+
+  @override
+  String storyConnectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count verbindingen',
+      one: '1 verbinding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyNoScenes => 'Nog niets te lezen';
+
+  @override
+  String get storyNoScenesHint =>
+      'Voeg scènes toe op het bord en lees ze hier op volgorde.';
+
+  @override
+  String get storyNoStats => 'Nog niets te vergelijken';
+
+  @override
+  String get storyNoStatsHint =>
+      'Geef een personage, land of voorwerp eigenschappen, dan zie je ze hier naast elkaar.';
+
+  @override
+  String get storyNoTech => 'Nog geen technologie';
+
+  @override
+  String get storyNoTechHint =>
+      'Voeg uitvindingen toe en koppel wat elke uitvinding nodig heeft. De boom tekent zichzelf.';
+
+  @override
+  String get storyAddRequirement => 'Toevoegen wat nodig is';
+
+  @override
+  String get storyNoTimelines => 'Nog geen tijdlijnen';
+
+  @override
+  String get storyNoEvents => 'Hier zijn geen gebeurtenissen';
+
+  @override
+  String get storyNoEventsHint =>
+      'Geef een gebeurtenis een jaar om die op de lijn te zien.';
+
+  @override
+  String get storyNoDate => 'Geen datum';
+
+  @override
+  String get storyInvolving => 'Met';
+
+  @override
+  String get storyZoomIn => 'Inzoomen';
+
+  @override
+  String get storyZoomOut => 'Uitzoomen';
+
+  @override
+  String get storyFit => 'Alles tonen';
+
+  @override
+  String get storyEraBefore => 'Vóór jaar 1';
+
+  @override
+  String get storyEraAfter => 'Vanaf jaar 1';
+
+  @override
+  String get storyMonths => 'Maanden';
+
+  @override
+  String get storyMonthsHint =>
+      'Gescheiden door komma’s. Laat leeg voor de gewone twaalf.';
+
+  @override
+  String get storyNoConnections => 'Nog geen verbindingen';
+
+  @override
+  String get storyNoConnectionsHint =>
+      'Geef aan wie wiens vriend, rivaal of mentor is en zie hier het hele web.';
+
+  @override
+  String get storyStartAt => 'Begin bij';
+
+  @override
+  String get storyReachAll => 'Alles wat verbonden is';
+
+  @override
+  String storyReachSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stappen ver',
+      one: '1 stap ver',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyArrangeAgain => 'Opnieuw schikken';
+
+  @override
+  String get storyNoMaps => 'Nog geen kaarten';
+
+  @override
+  String get storyNoMapsHint =>
+      'Laat luma een wereld verzinnen, teken je eigen kusten of gebruik een eigen afbeelding.';
+
+  @override
+  String get storyNewMap => 'Nieuwe kaart';
+
+  @override
+  String get storyWorldMap => 'Wereldkaart';
+
+  @override
+  String get storyLandAmount => 'Land';
+
+  @override
+  String get storyOtherWorld => 'Een andere wereld';
+
+  @override
+  String get storyDrawLater => 'Je kunt er daarna land en zee op tekenen.';
+
+  @override
+  String get storyUsePicture => 'Liever een afbeelding gebruiken';
+
+  @override
+  String get storyDrawInstead => 'Liever een wereld maken';
+
+  @override
+  String get storyToolMove => 'Verplaatsen';
+
+  @override
+  String get storyToolPin => 'Op de kaart zetten';
+
+  @override
+  String get storyToolArea => 'Grens tekenen';
+
+  @override
+  String get storyToolLand => 'Land tekenen';
+
+  @override
+  String get storyToolSea => 'Zee tekenen';
+
+  @override
+  String get storyBrushSize => 'Penseelgrootte';
+
+  @override
+  String get storyMoveHint =>
+      'Sleep pinnen om ze te verplaatsen. Klik rechts of houd vast om er een weg te halen.';
+
+  @override
+  String get storyPinHint => 'Klik waar het ligt.';
+
+  @override
+  String get storyAreaHint => 'Teken om een land of gebied heen.';
+
+  @override
+  String get storyRemoveFromMap => 'Van de kaart halen';
+
+  @override
+  String get pluginNameHomescreenEditor => 'Homescreen-editor';
+
+  @override
+  String get homescreenWindowsOnlyTitle =>
+      'Homescreen-editor werkt alleen op Windows';
+
+  @override
+  String get homescreenWindowsOnlyBody =>
+      'Open luma op een Windows-pc om het bureaublad aan te passen.';
+
+  @override
+  String get homescreenShowOnDesktop => 'Tonen op mijn bureaublad';
+
+  @override
+  String get homescreenUndo => 'Ongedaan maken';
+
+  @override
+  String get homescreenRedo => 'Opnieuw';
+
+  @override
+  String get homescreenRemove => 'Verwijderen';
+
+  @override
+  String get homescreenTemplates => 'Sjablonen';
+
+  @override
+  String get homescreenStartFrom => 'Begin met een sjabloon';
+
+  @override
+  String get homescreenTemplateEvening => 'Avond';
+
+  @override
+  String get homescreenTemplateMinimal => 'Minimaal';
+
+  @override
+  String get homescreenTemplateRetro => 'Retro';
+
+  @override
+  String get homescreenShortcuts => 'Snelkoppelingen';
+
+  @override
+  String get homescreenShortcut => 'Snelkoppeling';
+
+  @override
+  String get homescreenWidgets => 'Widgets';
+
+  @override
+  String get homescreenTaskbar => 'Taakbalk';
+
+  @override
+  String get homescreenDesktop => 'Bureaublad';
+
+  @override
+  String get homescreenAddShortcut => 'Snelkoppeling toevoegen naar';
+
+  @override
+  String get homescreenAddWidget => 'Widget toevoegen';
+
+  @override
+  String get homescreenAddApp => 'App';
+
+  @override
+  String get homescreenAddFile => 'Bestand';
+
+  @override
+  String get homescreenAddFolder => 'Map';
+
+  @override
+  String get homescreenAddWebsite => 'Website';
+
+  @override
+  String get homescreenWebsiteWrong => 'Dat is geen webadres.';
+
+  @override
+  String get homescreenDropHint =>
+      'Je kunt ook bestanden vanuit Verkenner op het voorbeeld slepen. Sleep dingen om ze te verplaatsen en gebruik de pijltjestoetsen voor kleine stappen.';
+
+  @override
+  String get homescreenSearchApps => 'Apps zoeken';
+
+  @override
+  String get homescreenNoApps => 'Geen apps gevonden';
+
+  @override
+  String get homescreenName => 'Naam';
+
+  @override
+  String get homescreenShowName => 'Naam onder het pictogram tonen';
+
+  @override
+  String get homescreenOpens => 'Opent';
+
+  @override
+  String get homescreenTryIt => 'Uitproberen';
+
+  @override
+  String get homescreenIconSize => 'Pictogramgrootte';
+
+  @override
+  String get homescreenEditIcon => 'Pictogram bewerken';
+
+  @override
+  String homescreenIconFor(String name) {
+    return 'Pictogram voor $name';
+  }
+
+  @override
+  String get homescreenAddToIcon => 'Toevoegen aan het pictogram';
+
+  @override
+  String get homescreenSymbol => 'Symbool';
+
+  @override
+  String get homescreenText => 'Tekst';
+
+  @override
+  String get homescreenTextOrEmoji => 'Tekst of emoji';
+
+  @override
+  String get homescreenShape => 'Vorm';
+
+  @override
+  String get homescreenPicture => 'Afbeelding';
+
+  @override
+  String get homescreenDraw => 'Tekenen';
+
+  @override
+  String get homescreenDrawing => 'Tekening';
+
+  @override
+  String get homescreenStopDrawing => 'Stoppen met tekenen';
+
+  @override
+  String get homescreenEraseDrawing => 'Wissen';
+
+  @override
+  String get homescreenBrushColor => 'Penseelkleur';
+
+  @override
+  String get homescreenBrushSize => 'Penseelgrootte';
+
+  @override
+  String get homescreenOwnIcon => 'Origineel pictogram';
+
+  @override
+  String get homescreenLayers => 'Lagen';
+
+  @override
+  String get homescreenLayer => 'Laag';
+
+  @override
+  String get homescreenLayerUp => 'Naar voren';
+
+  @override
+  String get homescreenLayerDown => 'Naar achteren';
+
+  @override
+  String get homescreenTile => 'Achtergrond';
+
+  @override
+  String get homescreenReadyMade => 'Kant-en-klaar';
+
+  @override
+  String get homescreenFill => 'Vulling';
+
+  @override
+  String get homescreenFillNone => 'Geen';
+
+  @override
+  String get homescreenFillSolid => 'Effen';
+
+  @override
+  String get homescreenGradient => 'Verloop';
+
+  @override
+  String get homescreenColor => 'Kleur';
+
+  @override
+  String get homescreenSecondColor => 'Tweede kleur';
+
+  @override
+  String get homescreenOwnColor => 'Kleur kiezen';
+
+  @override
+  String get homescreenDirection => 'Richting';
+
+  @override
+  String get homescreenRoundness => 'Afronding';
+
+  @override
+  String get homescreenBorder => 'Rand';
+
+  @override
+  String get homescreenBorderColor => 'Randkleur';
+
+  @override
+  String get homescreenShadow => 'Schaduw';
+
+  @override
+  String get homescreenSize => 'Grootte';
+
+  @override
+  String get homescreenRotation => 'Draaiing';
+
+  @override
+  String get homescreenOpacity => 'Dekking';
+
+  @override
+  String get homescreenCenter => 'Centreren';
+
+  @override
+  String get homescreenSearchSymbols => 'Symbolen zoeken (in het Engels)';
+
+  @override
+  String get homescreenLook => 'Stijl';
+
+  @override
+  String get homescreenLookDark => 'Donker';
+
+  @override
+  String get homescreenLookLight => 'Licht';
+
+  @override
+  String get homescreenLookGlass => 'Doorzichtig';
+
+  @override
+  String get homescreenLookClear => 'Geen achtergrond';
+
+  @override
+  String get homescreenBackground => 'Achtergrondkleur';
+
+  @override
+  String get homescreenBackgroundOpacity => 'Dekking van de achtergrond';
+
+  @override
+  String get homescreenTextColor => 'Tekstkleur';
+
+  @override
+  String get homescreenAccent => 'Accentkleur';
+
+  @override
+  String get homescreenWidgetSky => 'Lucht';
+
+  @override
+  String get homescreenWidgetMoon => 'Maanstand';
+
+  @override
+  String get homescreenWidgetCalendar => 'Kalender';
+
+  @override
+  String get homescreenWidgetWeather => 'Weer';
+
+  @override
+  String get homescreenWidgetMedia => 'Speelt nu';
+
+  @override
+  String get homescreenWidgetClock => 'Klok';
+
+  @override
+  String get homescreenWidgetAnalogClock => 'Analoge klok';
+
+  @override
+  String get homescreenWidgetSystem => 'Pc-status';
+
+  @override
+  String get homescreenWidgetNote => 'Notitie';
+
+  @override
+  String get homescreenWidgetPhoto => 'Foto';
+
+  @override
+  String get homescreenNoteEmpty => 'Schrijf iets…';
+
+  @override
+  String get homescreenChoosePicture => 'Afbeelding kiezen';
+
+  @override
+  String get homescreenShowSeconds => 'Seconden tonen';
+
+  @override
+  String get homescreenMondayFirst => 'Week op maandag beginnen';
+
+  @override
+  String get homescreenFahrenheit => 'Fahrenheit gebruiken';
+
+  @override
+  String get homescreenPlace => 'Plaats';
+
+  @override
+  String get homescreenPlaceHint => 'Zoek een stad';
+
+  @override
+  String get homescreenSearchPlace => 'Zoeken';
+
+  @override
+  String get homescreenPlaceNotFound => 'Geen plaats met die naam gevonden.';
+
+  @override
+  String get homescreenPlaceFailed =>
+      'Zoeken lukt niet. Controleer je verbinding.';
+
+  @override
+  String get homescreenWeatherSource =>
+      'Weer van Open-Meteo.com. Alleen deze plaats wordt daarheen gestuurd.';
+
+  @override
+  String get homescreenPickPlace => 'Kies een plaats';
+
+  @override
+  String get homescreenWeatherLoading => 'Laden…';
+
+  @override
+  String get homescreenWeatherClear => 'Helder';
+
+  @override
+  String get homescreenWeatherPartly => 'Half bewolkt';
+
+  @override
+  String get homescreenWeatherCloudy => 'Bewolkt';
+
+  @override
+  String get homescreenWeatherFog => 'Mist';
+
+  @override
+  String get homescreenWeatherDrizzle => 'Motregen';
+
+  @override
+  String get homescreenWeatherRain => 'Regen';
+
+  @override
+  String get homescreenWeatherSnow => 'Sneeuw';
+
+  @override
+  String get homescreenWeatherThunder => 'Onweer';
+
+  @override
+  String get homescreenNothingPlaying => 'Er speelt niets';
+
+  @override
+  String get homescreenPlayPause => 'Afspelen of pauzeren';
+
+  @override
+  String get homescreenPreviousSong => 'Vorige';
+
+  @override
+  String get homescreenNextSong => 'Volgende';
+
+  @override
+  String get homescreenRepeat => 'Herhalen';
+
+  @override
+  String get homescreenShuffle => 'Shuffle';
+
+  @override
+  String get homescreenCpu => 'CPU';
+
+  @override
+  String get homescreenMemory => 'Geheugen';
+
+  @override
+  String get homescreenBattery => 'Accu';
+
+  @override
+  String get homescreenShowTaskbar => 'Een luma-taakbalk tonen';
+
+  @override
+  String get homescreenDesign => 'Ontwerp';
+
+  @override
+  String get homescreenBarDock => 'Dock';
+
+  @override
+  String get homescreenBarClassic => 'Volle breedte';
+
+  @override
+  String get homescreenBarIslands => 'Eilanden';
+
+  @override
+  String get homescreenBarPlayer => 'Muziekspeler';
+
+  @override
+  String get homescreenBarMinimal => 'Smal';
+
+  @override
+  String get homescreenBarRetro => 'Retro';
+
+  @override
+  String get homescreenPins => 'Vastgemaakt';
+
+  @override
+  String get homescreenMoveUp => 'Omhoog';
+
+  @override
+  String get homescreenShowOpenApps => 'Geopende apps tonen';
+
+  @override
+  String get homescreenShowStart => 'Startknop tonen';
+
+  @override
+  String get homescreenStart => 'Start';
+
+  @override
+  String get homescreenAlwaysOnTop => 'Altijd zichtbaar';
+
+  @override
+  String get homescreenAlwaysOnTopHint =>
+      'Blijft boven vensters, die er ruimte voor vrijlaten. Uit ligt de balk op het bureaublad.';
+
+  @override
+  String get homescreenAtTop => 'Bovenaan het scherm';
+
+  @override
+  String get homescreenHideIcons =>
+      'Bureaubladpictogrammen van Windows verbergen';
+
+  @override
+  String get homescreenHideIconsHint =>
+      'Je bestanden blijven staan. De pictogrammen komen terug als je dit uitzet of luma afsluit.';
+
+  @override
+  String get homescreenHideTaskbar =>
+      'Windows-taakbalk zichzelf laten verbergen';
+
+  @override
+  String get homescreenHideTaskbarHint =>
+      'Beweeg de muis naar de rand van het scherm om hem te zien.';
+
+  @override
+  String get homescreenKeepRunning =>
+      'Het homescreen is te zien zolang luma draait, ook als het venster dicht is. Het staat op je hoofdscherm.';
+
+  @override
+  String get homescreenAppMusic => 'Muziek';
+
+  @override
+  String get homescreenAppPictures => 'Afbeeldingen';
+
+  @override
+  String get homescreenAppDocuments => 'Documenten';
+
+  @override
+  String get homescreenAppDownloads => 'Downloads';
+
+  @override
+  String get homescreenAppCalculator => 'Rekenmachine';
+
+  @override
+  String get homescreenAppSettings => 'Instellingen';
 }

@@ -53,6 +53,7 @@ import '../features/plugins/installed/qr_code_generator/qr_code_generator_page.d
 import '../features/plugins/installed/machine_learning/machine_learning_page.dart';
 import '../features/plugins/installed/mind_map/mind_map_page.dart';
 import '../features/plugins/installed/model_viewer/model_viewer_page.dart';
+import '../features/plugins/installed/storymaker/storymaker_page.dart';
 import '../features/plugins/installed/whiteboard/whiteboard_page.dart';
 import '../features/plugins/installed/wiki/wiki_page.dart';
 import '../features/plugins/installed/free_sketch/free_sketch_page.dart';
@@ -70,6 +71,7 @@ import '../features/plugins/installed/usage/usage_page.dart';
 import '../features/plugins/installed/wifi_speed_test/wifi_speed_test_page.dart';
 import '../features/plugins/installed/smart_home/smart_home_page.dart';
 import '../features/plugins/installed/small_games/small_games_page.dart';
+import '../features/plugins/installed/homescreen_editor/homescreen_page.dart';
 import '../features/plugins/installed/lan_games/lan_games_page.dart';
 import '../features/plugins/installed/worth_counter/worth_counter_page.dart';
 import '../features/plugins/installed/media_downloader/media_downloader_page.dart';
@@ -1101,6 +1103,7 @@ class _AppShellState extends State<AppShell> {
     'school' => const SchoolPage(),
     'mind-map' => const MindMapPage(),
     'whiteboard' => const WhiteboardPage(),
+    'storymaker' => const StorymakerPage(),
     'free-sketch' => const FreeSketchPage(),
     'machine-learning' => const MachineLearningPage(),
     'auto-clicker' => const AutoClickerPage(),
@@ -1125,6 +1128,7 @@ class _AppShellState extends State<AppShell> {
     'nfc-tag-editor' => const NfcTagEditorPage(),
     'emergency-info-card' => const EmergencyInfoCardPage(),
     'device-health' => const DeviceHealthPage(),
+    'homescreen-editor' => const HomescreenPage(),
     'command-dashboard' => const CommandDashboardPage(),
     'account-overview' => const AccountOverviewPage(),
     'wiki' => const WikiPage(),

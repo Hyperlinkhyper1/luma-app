@@ -2,6 +2,8 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:luma/app/update/update_service.dart';
 
 /// Assets as CI now publishes them: one APK per ABI plus the Windows
@@ -40,6 +42,38 @@ const _universalRelease = [
 ];
 
 void main() {
+  group('fetchLatest', () {
+    UpdateService answering(int status, String body) => UpdateService(
+      client: MockClient((_) async => http.Response(body, status)),
+    );
+
+    test('a server error is a failed check, not "up to date"', () async {
+      final service = answering(504, '<html>Unicorn!</html>');
+      expect(await service.fetchLatest('1.0.686'), isNull);
+      expect(service.checkFailed, isTrue);
+    });
+
+    test('a lost connection is a failed check', () async {
+      final service = UpdateService(
+        client: MockClient((_) async => throw http.ClientException('offline')),
+      );
+      expect(await service.fetchLatest('1.0.686'), isNull);
+      expect(service.checkFailed, isTrue);
+    });
+
+    test('the running version being the latest is not a failure', () async {
+      final service = answering(200, '{"tag_name":"v1.0.692"}');
+      expect(await service.fetchLatest('1.0.692'), isNull);
+      expect(service.checkFailed, isFalse);
+    });
+
+    test('a newer release is found', () async {
+      final service = answering(200, '{"tag_name":"v1.0.692"}');
+      expect((await service.fetchLatest('1.0.686'))?.version, '1.0.692');
+      expect(service.checkFailed, isFalse);
+    });
+  });
+
   group('pickAssetName', () {
     test('picks the ABI-matching APK out of a split release', () {
       expect(

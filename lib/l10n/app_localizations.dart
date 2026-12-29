@@ -11489,6 +11489,12 @@ abstract class L {
   /// **'Install it'**
   String get updateInstallIt;
 
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates. GitHub did not answer properly, so try again in a bit.'**
+  String get updateCheckFailed;
+
   /// No description provided for @updateFailedGeneric.
   ///
   /// In en, this message translates to:
@@ -86316,6 +86322,2142 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Keeps its own keybinds and in-game settings.'**
   String get mcSharedSettingsInstanceOff;
+
+  /// No description provided for @pluginNameStorymaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Storymaker'**
+  String get pluginNameStorymaker;
+
+  /// No description provided for @syncCollectionStorymaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Stories'**
+  String get syncCollectionStorymaker;
+
+  /// No description provided for @connectSourceStories.
+  ///
+  /// In en, this message translates to:
+  /// **'Stories'**
+  String get connectSourceStories;
+
+  /// No description provided for @storyKindCharacter.
+  ///
+  /// In en, this message translates to:
+  /// **'Character'**
+  String get storyKindCharacter;
+
+  /// No description provided for @storyKindCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Characters'**
+  String get storyKindCharacters;
+
+  /// No description provided for @storyKindCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get storyKindCountry;
+
+  /// No description provided for @storyKindCountries.
+  ///
+  /// In en, this message translates to:
+  /// **'Countries'**
+  String get storyKindCountries;
+
+  /// No description provided for @storyKindCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get storyKindCity;
+
+  /// No description provided for @storyKindCities.
+  ///
+  /// In en, this message translates to:
+  /// **'Cities'**
+  String get storyKindCities;
+
+  /// No description provided for @storyKindPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get storyKindPlace;
+
+  /// No description provided for @storyKindPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get storyKindPlaces;
+
+  /// No description provided for @storyKindFaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Faction'**
+  String get storyKindFaction;
+
+  /// No description provided for @storyKindFactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Factions'**
+  String get storyKindFactions;
+
+  /// No description provided for @storyKindSpecies.
+  ///
+  /// In en, this message translates to:
+  /// **'Species'**
+  String get storyKindSpecies;
+
+  /// No description provided for @storyKindSpeciesPlural.
+  ///
+  /// In en, this message translates to:
+  /// **'Species'**
+  String get storyKindSpeciesPlural;
+
+  /// No description provided for @storyKindItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get storyKindItem;
+
+  /// No description provided for @storyKindItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get storyKindItems;
+
+  /// No description provided for @storyKindTech.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech'**
+  String get storyKindTech;
+
+  /// No description provided for @storyKindTechPlural.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech'**
+  String get storyKindTechPlural;
+
+  /// No description provided for @storyKindEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get storyKindEvent;
+
+  /// No description provided for @storyKindEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get storyKindEvents;
+
+  /// No description provided for @storyKindScene.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene'**
+  String get storyKindScene;
+
+  /// No description provided for @storyKindScenes.
+  ///
+  /// In en, this message translates to:
+  /// **'Scenes'**
+  String get storyKindScenes;
+
+  /// No description provided for @storyKindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get storyKindNote;
+
+  /// No description provided for @storyKindNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get storyKindNotes;
+
+  /// No description provided for @storyTermAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get storyTermAge;
+
+  /// No description provided for @storyTermOccupation.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupation'**
+  String get storyTermOccupation;
+
+  /// No description provided for @storyTermGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get storyTermGoal;
+
+  /// No description provided for @storyTermCapital.
+  ///
+  /// In en, this message translates to:
+  /// **'Capital'**
+  String get storyTermCapital;
+
+  /// No description provided for @storyTermGovernment.
+  ///
+  /// In en, this message translates to:
+  /// **'Government'**
+  String get storyTermGovernment;
+
+  /// No description provided for @storyTermPopulation.
+  ///
+  /// In en, this message translates to:
+  /// **'Population'**
+  String get storyTermPopulation;
+
+  /// No description provided for @storyTermLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get storyTermLanguage;
+
+  /// No description provided for @storyTermCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get storyTermCurrency;
+
+  /// No description provided for @storyTermLeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Leader'**
+  String get storyTermLeader;
+
+  /// No description provided for @storyTermTrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade'**
+  String get storyTermTrade;
+
+  /// No description provided for @storyTermClimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Climate'**
+  String get storyTermClimate;
+
+  /// No description provided for @storyTermDangers.
+  ///
+  /// In en, this message translates to:
+  /// **'Dangers'**
+  String get storyTermDangers;
+
+  /// No description provided for @storyTermFounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Founded'**
+  String get storyTermFounded;
+
+  /// No description provided for @storyTermLifespan.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifespan'**
+  String get storyTermLifespan;
+
+  /// No description provided for @storyTermHabitat.
+  ///
+  /// In en, this message translates to:
+  /// **'Habitat'**
+  String get storyTermHabitat;
+
+  /// No description provided for @storyTermTraits.
+  ///
+  /// In en, this message translates to:
+  /// **'Traits'**
+  String get storyTermTraits;
+
+  /// No description provided for @storyTermOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get storyTermOwner;
+
+  /// No description provided for @storyTermOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'Origin'**
+  String get storyTermOrigin;
+
+  /// No description provided for @storyTermPowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Powers'**
+  String get storyTermPowers;
+
+  /// No description provided for @storyTermInventor.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventor'**
+  String get storyTermInventor;
+
+  /// No description provided for @storyTermEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect'**
+  String get storyTermEffect;
+
+  /// No description provided for @storyTermCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get storyTermCost;
+
+  /// No description provided for @storyTermOutcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Outcome'**
+  String get storyTermOutcome;
+
+  /// No description provided for @storyTermPointOfView.
+  ///
+  /// In en, this message translates to:
+  /// **'Point of view'**
+  String get storyTermPointOfView;
+
+  /// No description provided for @storyTermStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get storyTermStrength;
+
+  /// No description provided for @storyTermAgility.
+  ///
+  /// In en, this message translates to:
+  /// **'Agility'**
+  String get storyTermAgility;
+
+  /// No description provided for @storyTermEndurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Endurance'**
+  String get storyTermEndurance;
+
+  /// No description provided for @storyTermIntellect.
+  ///
+  /// In en, this message translates to:
+  /// **'Intellect'**
+  String get storyTermIntellect;
+
+  /// No description provided for @storyTermCharisma.
+  ///
+  /// In en, this message translates to:
+  /// **'Charisma'**
+  String get storyTermCharisma;
+
+  /// No description provided for @storyTermMagic.
+  ///
+  /// In en, this message translates to:
+  /// **'Magic'**
+  String get storyTermMagic;
+
+  /// No description provided for @storyTermMilitary.
+  ///
+  /// In en, this message translates to:
+  /// **'Military'**
+  String get storyTermMilitary;
+
+  /// No description provided for @storyTermEconomy.
+  ///
+  /// In en, this message translates to:
+  /// **'Economy'**
+  String get storyTermEconomy;
+
+  /// No description provided for @storyTermStability.
+  ///
+  /// In en, this message translates to:
+  /// **'Stability'**
+  String get storyTermStability;
+
+  /// No description provided for @storyTermCulture.
+  ///
+  /// In en, this message translates to:
+  /// **'Culture'**
+  String get storyTermCulture;
+
+  /// No description provided for @storyTermScience.
+  ///
+  /// In en, this message translates to:
+  /// **'Science'**
+  String get storyTermScience;
+
+  /// No description provided for @storyTermPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get storyTermPower;
+
+  /// No description provided for @storyTermRarity.
+  ///
+  /// In en, this message translates to:
+  /// **'Rarity'**
+  String get storyTermRarity;
+
+  /// No description provided for @storyTermReliability.
+  ///
+  /// In en, this message translates to:
+  /// **'Reliability'**
+  String get storyTermReliability;
+
+  /// No description provided for @storyRelationFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'friend of'**
+  String get storyRelationFriend;
+
+  /// No description provided for @storyRelationAlly.
+  ///
+  /// In en, this message translates to:
+  /// **'ally of'**
+  String get storyRelationAlly;
+
+  /// No description provided for @storyRelationEnemy.
+  ///
+  /// In en, this message translates to:
+  /// **'enemy of'**
+  String get storyRelationEnemy;
+
+  /// No description provided for @storyRelationRival.
+  ///
+  /// In en, this message translates to:
+  /// **'rival of'**
+  String get storyRelationRival;
+
+  /// No description provided for @storyRelationSpouse.
+  ///
+  /// In en, this message translates to:
+  /// **'spouse of'**
+  String get storyRelationSpouse;
+
+  /// No description provided for @storyRelationSibling.
+  ///
+  /// In en, this message translates to:
+  /// **'sibling of'**
+  String get storyRelationSibling;
+
+  /// No description provided for @storyRelationColleague.
+  ///
+  /// In en, this message translates to:
+  /// **'colleague of'**
+  String get storyRelationColleague;
+
+  /// No description provided for @storyRelationParent.
+  ///
+  /// In en, this message translates to:
+  /// **'parent of'**
+  String get storyRelationParent;
+
+  /// No description provided for @storyRelationChild.
+  ///
+  /// In en, this message translates to:
+  /// **'child of'**
+  String get storyRelationChild;
+
+  /// No description provided for @storyRelationMentor.
+  ///
+  /// In en, this message translates to:
+  /// **'mentor of'**
+  String get storyRelationMentor;
+
+  /// No description provided for @storyRelationStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'student of'**
+  String get storyRelationStudent;
+
+  /// No description provided for @storyRelationRuler.
+  ///
+  /// In en, this message translates to:
+  /// **'rules'**
+  String get storyRelationRuler;
+
+  /// No description provided for @storyRelationSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'ruled by'**
+  String get storyRelationSubject;
+
+  /// No description provided for @storyRelationMember.
+  ///
+  /// In en, this message translates to:
+  /// **'member of'**
+  String get storyRelationMember;
+
+  /// No description provided for @storyRelationGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'has as member'**
+  String get storyRelationGroup;
+
+  /// No description provided for @storyRelationOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'owns'**
+  String get storyRelationOwner;
+
+  /// No description provided for @storyRelationProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'belongs to'**
+  String get storyRelationProperty;
+
+  /// No description provided for @storyRelationTakesPart.
+  ///
+  /// In en, this message translates to:
+  /// **'takes part in'**
+  String get storyRelationTakesPart;
+
+  /// No description provided for @storyRelationParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'involves'**
+  String get storyRelationParticipant;
+
+  /// No description provided for @storyRelationRequires.
+  ///
+  /// In en, this message translates to:
+  /// **'requires'**
+  String get storyRelationRequires;
+
+  /// No description provided for @storyRelationUnlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'unlocks'**
+  String get storyRelationUnlocks;
+
+  /// No description provided for @storyRelationIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get storyRelationIs;
+
+  /// No description provided for @storyRelationOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'In your own words…'**
+  String get storyRelationOwn;
+
+  /// No description provided for @storyRelationOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: owes money to'**
+  String get storyRelationOwnHint;
+
+  /// No description provided for @storyProgressIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get storyProgressIdea;
+
+  /// No description provided for @storyProgressDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get storyProgressDraft;
+
+  /// No description provided for @storyBeforeEra.
+  ///
+  /// In en, this message translates to:
+  /// **'BCE'**
+  String get storyBeforeEra;
+
+  /// No description provided for @storyNewStory.
+  ///
+  /// In en, this message translates to:
+  /// **'New story'**
+  String get storyNewStory;
+
+  /// No description provided for @storyRenameStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename story'**
+  String get storyRenameStory;
+
+  /// No description provided for @storyMainPlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Main plot'**
+  String get storyMainPlot;
+
+  /// No description provided for @storyMainTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'World timeline'**
+  String get storyMainTimeline;
+
+  /// No description provided for @storyShelfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first story starts here'**
+  String get storyShelfEmpty;
+
+  /// No description provided for @storyShelfEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep its characters, countries, maps, timelines and scenes together, all linked to each other.'**
+  String get storyShelfEmptyHint;
+
+  /// No description provided for @storyNoSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'No summary yet'**
+  String get storyNoSummary;
+
+  /// No description provided for @storyBackToShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'All stories'**
+  String get storyBackToShelf;
+
+  /// No description provided for @storyDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String storyDeleteTitle(String name);
+
+  /// No description provided for @storyDeleteStoryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{This story is still empty.} =1{The 1 entry in it goes too, with its maps. This can’t be undone.} other{All {count} entries in it go too, with its maps. This can’t be undone.}}'**
+  String storyDeleteStoryMessage(int count);
+
+  /// No description provided for @storyDeleteEntryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Its connections and its place on maps go too. This can’t be undone.'**
+  String get storyDeleteEntryMessage;
+
+  /// No description provided for @storyDeleteMapMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on it stays in your story. The map itself can’t be brought back.'**
+  String get storyDeleteMapMessage;
+
+  /// No description provided for @storyDeletePlotMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Its scenes move to the first plotline.'**
+  String get storyDeletePlotMessage;
+
+  /// No description provided for @storyDeleteTimelineMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Its events move to the first timeline.'**
+  String get storyDeleteTimelineMessage;
+
+  /// No description provided for @storyMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps'**
+  String get storyMaps;
+
+  /// No description provided for @storyMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get storyMap;
+
+  /// No description provided for @storyStoryline.
+  ///
+  /// In en, this message translates to:
+  /// **'Storyline'**
+  String get storyStoryline;
+
+  /// No description provided for @storyPlotline.
+  ///
+  /// In en, this message translates to:
+  /// **'Plotline'**
+  String get storyPlotline;
+
+  /// No description provided for @storyNewPlotline.
+  ///
+  /// In en, this message translates to:
+  /// **'New plotline'**
+  String get storyNewPlotline;
+
+  /// No description provided for @storyTimelines.
+  ///
+  /// In en, this message translates to:
+  /// **'Timelines'**
+  String get storyTimelines;
+
+  /// No description provided for @storyTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get storyTimeline;
+
+  /// No description provided for @storyNewTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'New timeline'**
+  String get storyNewTimeline;
+
+  /// No description provided for @storyTimelineSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline settings'**
+  String get storyTimelineSettings;
+
+  /// No description provided for @storyConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get storyConnections;
+
+  /// No description provided for @storyTechTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech tree'**
+  String get storyTechTree;
+
+  /// No description provided for @storyStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get storyStats;
+
+  /// No description provided for @storyNewEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'New entry'**
+  String get storyNewEntry;
+
+  /// No description provided for @storyNewKind.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {kind}'**
+  String storyNewKind(String kind);
+
+  /// No description provided for @storyCreateAs.
+  ///
+  /// In en, this message translates to:
+  /// **'What is “{name}”?'**
+  String storyCreateAs(String name);
+
+  /// No description provided for @storyCreateNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Create “{name}”'**
+  String storyCreateNamed(String name);
+
+  /// No description provided for @storyChooseEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an entry'**
+  String get storyChooseEntry;
+
+  /// No description provided for @storyFindOrCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Find or create…'**
+  String get storyFindOrCreate;
+
+  /// No description provided for @storyConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get storyConnect;
+
+  /// No description provided for @storyPictureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This picture couldn’t be read. Try a PNG or JPG.'**
+  String get storyPictureFailed;
+
+  /// No description provided for @storyChangePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Change picture'**
+  String get storyChangePicture;
+
+  /// No description provided for @storyRemovePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove picture'**
+  String get storyRemovePicture;
+
+  /// No description provided for @storyChangeKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Change type ({kind})'**
+  String storyChangeKind(String kind);
+
+  /// No description provided for @storyTaglineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One line that sums it up'**
+  String get storyTaglineHint;
+
+  /// No description provided for @storyBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write here. Type [[a name]] to link to someone or something in your story.'**
+  String get storyBodyHint;
+
+  /// No description provided for @storyWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get storyWrite;
+
+  /// No description provided for @storyRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get storyRead;
+
+  /// No description provided for @storyBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Board'**
+  String get storyBoard;
+
+  /// No description provided for @storyBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get storyBold;
+
+  /// No description provided for @storyItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get storyItalic;
+
+  /// No description provided for @storyHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get storyHeading;
+
+  /// No description provided for @storyList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get storyList;
+
+  /// No description provided for @storyQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get storyQuote;
+
+  /// No description provided for @storyLinkEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to an entry'**
+  String get storyLinkEntry;
+
+  /// No description provided for @storyWords.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 word} other{{count} words}}'**
+  String storyWords(int count);
+
+  /// No description provided for @storyStartWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Start writing'**
+  String get storyStartWriting;
+
+  /// No description provided for @storyNotWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Not written yet'**
+  String get storyNotWritten;
+
+  /// No description provided for @storyLinkTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Link entries with [[their name]] and they find each other here.'**
+  String get storyLinkTip;
+
+  /// No description provided for @storyFoundHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Found here'**
+  String get storyFoundHere;
+
+  /// No description provided for @storyMentionedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Mentioned in'**
+  String get storyMentionedIn;
+
+  /// No description provided for @storyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get storyLocation;
+
+  /// No description provided for @storySetLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Set location'**
+  String get storySetLocation;
+
+  /// No description provided for @storyAddDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add detail'**
+  String get storyAddDetail;
+
+  /// No description provided for @storyAddStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Add stat'**
+  String get storyAddStat;
+
+  /// No description provided for @storyAddUsualStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the usual stats'**
+  String get storyAddUsualStats;
+
+  /// No description provided for @storyAlsoKnownAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Also known as'**
+  String get storyAlsoKnownAs;
+
+  /// No description provided for @storyAddAlias.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name'**
+  String get storyAddAlias;
+
+  /// No description provided for @storyTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get storyTags;
+
+  /// No description provided for @storyAddTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a tag'**
+  String get storyAddTag;
+
+  /// No description provided for @storyWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get storyWhen;
+
+  /// No description provided for @storyYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get storyYear;
+
+  /// No description provided for @storyEndYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Until year'**
+  String get storyEndYear;
+
+  /// No description provided for @storyMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get storyMonth;
+
+  /// No description provided for @storyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get storyDay;
+
+  /// No description provided for @storyNegativeYears.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a minus for years before year 1.'**
+  String get storyNegativeYears;
+
+  /// No description provided for @storySummaryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is this story about?'**
+  String get storySummaryHint;
+
+  /// No description provided for @storyAddToStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to your story'**
+  String get storyAddToStory;
+
+  /// No description provided for @storyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Scenes'**
+  String get storyProgress;
+
+  /// No description provided for @storyChangeProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Change progress'**
+  String get storyChangeProgress;
+
+  /// No description provided for @storyRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently changed'**
+  String get storyRecent;
+
+  /// No description provided for @storyMostConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Most connected'**
+  String get storyMostConnected;
+
+  /// No description provided for @storyConnectionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 connection} other{{count} connections}}'**
+  String storyConnectionCount(int count);
+
+  /// No description provided for @storyNoScenes.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to read yet'**
+  String get storyNoScenes;
+
+  /// No description provided for @storyNoScenesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add scenes on the board and read them here in order.'**
+  String get storyNoScenesHint;
+
+  /// No description provided for @storyNoStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to compare yet'**
+  String get storyNoStats;
+
+  /// No description provided for @storyNoStatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a character, country or item stats and they show up here side by side.'**
+  String get storyNoStatsHint;
+
+  /// No description provided for @storyNoTech.
+  ///
+  /// In en, this message translates to:
+  /// **'No tech yet'**
+  String get storyNoTech;
+
+  /// No description provided for @storyNoTechHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add inventions and link what each one needs. The tree draws itself.'**
+  String get storyNoTechHint;
+
+  /// No description provided for @storyAddRequirement.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what it needs'**
+  String get storyAddRequirement;
+
+  /// No description provided for @storyNoTimelines.
+  ///
+  /// In en, this message translates to:
+  /// **'No timelines yet'**
+  String get storyNoTimelines;
+
+  /// No description provided for @storyNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No events here'**
+  String get storyNoEvents;
+
+  /// No description provided for @storyNoEventsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give an event a year to see it on the line.'**
+  String get storyNoEventsHint;
+
+  /// No description provided for @storyNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get storyNoDate;
+
+  /// No description provided for @storyInvolving.
+  ///
+  /// In en, this message translates to:
+  /// **'Involving'**
+  String get storyInvolving;
+
+  /// No description provided for @storyZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get storyZoomIn;
+
+  /// No description provided for @storyZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get storyZoomOut;
+
+  /// No description provided for @storyFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Show everything'**
+  String get storyFit;
+
+  /// No description provided for @storyEraBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before year 1'**
+  String get storyEraBefore;
+
+  /// No description provided for @storyEraAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'From year 1'**
+  String get storyEraAfter;
+
+  /// No description provided for @storyMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months'**
+  String get storyMonths;
+
+  /// No description provided for @storyMonthsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas. Leave empty for the usual twelve.'**
+  String get storyMonthsHint;
+
+  /// No description provided for @storyNoConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'No connections yet'**
+  String get storyNoConnections;
+
+  /// No description provided for @storyNoConnectionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say who is whose friend, rival or mentor and see the whole web here.'**
+  String get storyNoConnectionsHint;
+
+  /// No description provided for @storyStartAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Start at'**
+  String get storyStartAt;
+
+  /// No description provided for @storyReachAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything connected'**
+  String get storyReachAll;
+
+  /// No description provided for @storyReachSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 step away} other{{count} steps away}}'**
+  String storyReachSteps(int count);
+
+  /// No description provided for @storyArrangeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange again'**
+  String get storyArrangeAgain;
+
+  /// No description provided for @storyNoMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'No maps yet'**
+  String get storyNoMaps;
+
+  /// No description provided for @storyNoMapsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Let luma make up a world, draw your own coasts, or use a picture you have.'**
+  String get storyNoMapsHint;
+
+  /// No description provided for @storyNewMap.
+  ///
+  /// In en, this message translates to:
+  /// **'New map'**
+  String get storyNewMap;
+
+  /// No description provided for @storyWorldMap.
+  ///
+  /// In en, this message translates to:
+  /// **'World map'**
+  String get storyWorldMap;
+
+  /// No description provided for @storyLandAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Land'**
+  String get storyLandAmount;
+
+  /// No description provided for @storyOtherWorld.
+  ///
+  /// In en, this message translates to:
+  /// **'Another world'**
+  String get storyOtherWorld;
+
+  /// No description provided for @storyDrawLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can draw land and sea on it afterwards.'**
+  String get storyDrawLater;
+
+  /// No description provided for @storyUsePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a picture instead'**
+  String get storyUsePicture;
+
+  /// No description provided for @storyDrawInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a world instead'**
+  String get storyDrawInstead;
+
+  /// No description provided for @storyToolMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move around'**
+  String get storyToolMove;
+
+  /// No description provided for @storyToolPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Place on the map'**
+  String get storyToolPin;
+
+  /// No description provided for @storyToolArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a border'**
+  String get storyToolArea;
+
+  /// No description provided for @storyToolLand.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw land'**
+  String get storyToolLand;
+
+  /// No description provided for @storyToolSea.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw sea'**
+  String get storyToolSea;
+
+  /// No description provided for @storyBrushSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush size'**
+  String get storyBrushSize;
+
+  /// No description provided for @storyMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag pins to move them. Right-click or hold one to take it off.'**
+  String get storyMoveHint;
+
+  /// No description provided for @storyPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click where it is.'**
+  String get storyPinHint;
+
+  /// No description provided for @storyAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw around a country or region.'**
+  String get storyAreaHint;
+
+  /// No description provided for @storyRemoveFromMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off the map'**
+  String get storyRemoveFromMap;
+
+  /// No description provided for @pluginNameHomescreenEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Homescreen Editor'**
+  String get pluginNameHomescreenEditor;
+
+  /// No description provided for @homescreenWindowsOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Homescreen Editor is Windows only'**
+  String get homescreenWindowsOnlyTitle;
+
+  /// No description provided for @homescreenWindowsOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open luma on a Windows PC to change its desktop.'**
+  String get homescreenWindowsOnlyBody;
+
+  /// No description provided for @homescreenShowOnDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on my desktop'**
+  String get homescreenShowOnDesktop;
+
+  /// No description provided for @homescreenUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get homescreenUndo;
+
+  /// No description provided for @homescreenRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get homescreenRedo;
+
+  /// No description provided for @homescreenRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get homescreenRemove;
+
+  /// No description provided for @homescreenTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get homescreenTemplates;
+
+  /// No description provided for @homescreenStartFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template'**
+  String get homescreenStartFrom;
+
+  /// No description provided for @homescreenTemplateEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get homescreenTemplateEvening;
+
+  /// No description provided for @homescreenTemplateMinimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal'**
+  String get homescreenTemplateMinimal;
+
+  /// No description provided for @homescreenTemplateRetro.
+  ///
+  /// In en, this message translates to:
+  /// **'Retro'**
+  String get homescreenTemplateRetro;
+
+  /// No description provided for @homescreenShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get homescreenShortcuts;
+
+  /// No description provided for @homescreenShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut'**
+  String get homescreenShortcut;
+
+  /// No description provided for @homescreenWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Widgets'**
+  String get homescreenWidgets;
+
+  /// No description provided for @homescreenTaskbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Taskbar'**
+  String get homescreenTaskbar;
+
+  /// No description provided for @homescreenDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop'**
+  String get homescreenDesktop;
+
+  /// No description provided for @homescreenAddShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a shortcut to'**
+  String get homescreenAddShortcut;
+
+  /// No description provided for @homescreenAddWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a widget'**
+  String get homescreenAddWidget;
+
+  /// No description provided for @homescreenAddApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get homescreenAddApp;
+
+  /// No description provided for @homescreenAddFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get homescreenAddFile;
+
+  /// No description provided for @homescreenAddFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get homescreenAddFolder;
+
+  /// No description provided for @homescreenAddWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get homescreenAddWebsite;
+
+  /// No description provided for @homescreenWebsiteWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t a web address.'**
+  String get homescreenWebsiteWrong;
+
+  /// No description provided for @homescreenDropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also drag files from Explorer onto the preview. Drag things to move them, and use the arrow keys for small steps.'**
+  String get homescreenDropHint;
+
+  /// No description provided for @homescreenSearchApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Search apps'**
+  String get homescreenSearchApps;
+
+  /// No description provided for @homescreenNoApps.
+  ///
+  /// In en, this message translates to:
+  /// **'No apps found'**
+  String get homescreenNoApps;
+
+  /// No description provided for @homescreenName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get homescreenName;
+
+  /// No description provided for @homescreenShowName.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the name under the icon'**
+  String get homescreenShowName;
+
+  /// No description provided for @homescreenOpens.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens'**
+  String get homescreenOpens;
+
+  /// No description provided for @homescreenTryIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get homescreenTryIt;
+
+  /// No description provided for @homescreenIconSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon size'**
+  String get homescreenIconSize;
+
+  /// No description provided for @homescreenEditIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit icon'**
+  String get homescreenEditIcon;
+
+  /// No description provided for @homescreenIconFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon for {name}'**
+  String homescreenIconFor(String name);
+
+  /// No description provided for @homescreenAddToIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the icon'**
+  String get homescreenAddToIcon;
+
+  /// No description provided for @homescreenSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbol'**
+  String get homescreenSymbol;
+
+  /// No description provided for @homescreenText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get homescreenText;
+
+  /// No description provided for @homescreenTextOrEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Text or emoji'**
+  String get homescreenTextOrEmoji;
+
+  /// No description provided for @homescreenShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get homescreenShape;
+
+  /// No description provided for @homescreenPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get homescreenPicture;
+
+  /// No description provided for @homescreenDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get homescreenDraw;
+
+  /// No description provided for @homescreenDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing'**
+  String get homescreenDrawing;
+
+  /// No description provided for @homescreenStopDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop drawing'**
+  String get homescreenStopDrawing;
+
+  /// No description provided for @homescreenEraseDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get homescreenEraseDrawing;
+
+  /// No description provided for @homescreenBrushColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush color'**
+  String get homescreenBrushColor;
+
+  /// No description provided for @homescreenBrushSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush size'**
+  String get homescreenBrushSize;
+
+  /// No description provided for @homescreenOwnIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Original icon'**
+  String get homescreenOwnIcon;
+
+  /// No description provided for @homescreenLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Layers'**
+  String get homescreenLayers;
+
+  /// No description provided for @homescreenLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer'**
+  String get homescreenLayer;
+
+  /// No description provided for @homescreenLayerUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move forward'**
+  String get homescreenLayerUp;
+
+  /// No description provided for @homescreenLayerDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move back'**
+  String get homescreenLayerDown;
+
+  /// No description provided for @homescreenTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get homescreenTile;
+
+  /// No description provided for @homescreenReadyMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready-made'**
+  String get homescreenReadyMade;
+
+  /// No description provided for @homescreenFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get homescreenFill;
+
+  /// No description provided for @homescreenFillNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get homescreenFillNone;
+
+  /// No description provided for @homescreenFillSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get homescreenFillSolid;
+
+  /// No description provided for @homescreenGradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient'**
+  String get homescreenGradient;
+
+  /// No description provided for @homescreenColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get homescreenColor;
+
+  /// No description provided for @homescreenSecondColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Second color'**
+  String get homescreenSecondColor;
+
+  /// No description provided for @homescreenOwnColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a color'**
+  String get homescreenOwnColor;
+
+  /// No description provided for @homescreenDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get homescreenDirection;
+
+  /// No description provided for @homescreenRoundness.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner rounding'**
+  String get homescreenRoundness;
+
+  /// No description provided for @homescreenBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Border'**
+  String get homescreenBorder;
+
+  /// No description provided for @homescreenBorderColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Border color'**
+  String get homescreenBorderColor;
+
+  /// No description provided for @homescreenShadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow'**
+  String get homescreenShadow;
+
+  /// No description provided for @homescreenSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get homescreenSize;
+
+  /// No description provided for @homescreenRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation'**
+  String get homescreenRotation;
+
+  /// No description provided for @homescreenOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity'**
+  String get homescreenOpacity;
+
+  /// No description provided for @homescreenCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get homescreenCenter;
+
+  /// No description provided for @homescreenSearchSymbols.
+  ///
+  /// In en, this message translates to:
+  /// **'Search symbols (in English)'**
+  String get homescreenSearchSymbols;
+
+  /// No description provided for @homescreenLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get homescreenLook;
+
+  /// No description provided for @homescreenLookDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get homescreenLookDark;
+
+  /// No description provided for @homescreenLookLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get homescreenLookLight;
+
+  /// No description provided for @homescreenLookGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'See-through'**
+  String get homescreenLookGlass;
+
+  /// No description provided for @homescreenLookClear.
+  ///
+  /// In en, this message translates to:
+  /// **'No background'**
+  String get homescreenLookClear;
+
+  /// No description provided for @homescreenBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background color'**
+  String get homescreenBackground;
+
+  /// No description provided for @homescreenBackgroundOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Background opacity'**
+  String get homescreenBackgroundOpacity;
+
+  /// No description provided for @homescreenTextColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text color'**
+  String get homescreenTextColor;
+
+  /// No description provided for @homescreenAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get homescreenAccent;
+
+  /// No description provided for @homescreenWidgetSky.
+  ///
+  /// In en, this message translates to:
+  /// **'Sky'**
+  String get homescreenWidgetSky;
+
+  /// No description provided for @homescreenWidgetMoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Moon phase'**
+  String get homescreenWidgetMoon;
+
+  /// No description provided for @homescreenWidgetCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get homescreenWidgetCalendar;
+
+  /// No description provided for @homescreenWidgetWeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get homescreenWidgetWeather;
+
+  /// No description provided for @homescreenWidgetMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get homescreenWidgetMedia;
+
+  /// No description provided for @homescreenWidgetClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get homescreenWidgetClock;
+
+  /// No description provided for @homescreenWidgetAnalogClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Analog clock'**
+  String get homescreenWidgetAnalogClock;
+
+  /// No description provided for @homescreenWidgetSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'PC status'**
+  String get homescreenWidgetSystem;
+
+  /// No description provided for @homescreenWidgetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get homescreenWidgetNote;
+
+  /// No description provided for @homescreenWidgetPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get homescreenWidgetPhoto;
+
+  /// No description provided for @homescreenNoteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something…'**
+  String get homescreenNoteEmpty;
+
+  /// No description provided for @homescreenChoosePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get homescreenChoosePicture;
+
+  /// No description provided for @homescreenShowSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Show seconds'**
+  String get homescreenShowSeconds;
+
+  /// No description provided for @homescreenMondayFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the week on Monday'**
+  String get homescreenMondayFirst;
+
+  /// No description provided for @homescreenFahrenheit.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Fahrenheit'**
+  String get homescreenFahrenheit;
+
+  /// No description provided for @homescreenPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get homescreenPlace;
+
+  /// No description provided for @homescreenPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a city'**
+  String get homescreenPlaceHint;
+
+  /// No description provided for @homescreenSearchPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get homescreenSearchPlace;
+
+  /// No description provided for @homescreenPlaceNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No place found with that name.'**
+  String get homescreenPlaceNotFound;
+
+  /// No description provided for @homescreenPlaceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t search. Check your connection.'**
+  String get homescreenPlaceFailed;
+
+  /// No description provided for @homescreenWeatherSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather by Open-Meteo.com. Only this place is sent there.'**
+  String get homescreenWeatherSource;
+
+  /// No description provided for @homescreenPickPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a place'**
+  String get homescreenPickPlace;
+
+  /// No description provided for @homescreenWeatherLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get homescreenWeatherLoading;
+
+  /// No description provided for @homescreenWeatherClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get homescreenWeatherClear;
+
+  /// No description provided for @homescreenWeatherPartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly cloudy'**
+  String get homescreenWeatherPartly;
+
+  /// No description provided for @homescreenWeatherCloudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudy'**
+  String get homescreenWeatherCloudy;
+
+  /// No description provided for @homescreenWeatherFog.
+  ///
+  /// In en, this message translates to:
+  /// **'Fog'**
+  String get homescreenWeatherFog;
+
+  /// No description provided for @homescreenWeatherDrizzle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drizzle'**
+  String get homescreenWeatherDrizzle;
+
+  /// No description provided for @homescreenWeatherRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get homescreenWeatherRain;
+
+  /// No description provided for @homescreenWeatherSnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get homescreenWeatherSnow;
+
+  /// No description provided for @homescreenWeatherThunder.
+  ///
+  /// In en, this message translates to:
+  /// **'Thunderstorm'**
+  String get homescreenWeatherThunder;
+
+  /// No description provided for @homescreenNothingPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing playing'**
+  String get homescreenNothingPlaying;
+
+  /// No description provided for @homescreenPlayPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Play or pause'**
+  String get homescreenPlayPause;
+
+  /// No description provided for @homescreenPreviousSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get homescreenPreviousSong;
+
+  /// No description provided for @homescreenNextSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get homescreenNextSong;
+
+  /// No description provided for @homescreenRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get homescreenRepeat;
+
+  /// No description provided for @homescreenShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get homescreenShuffle;
+
+  /// No description provided for @homescreenCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU'**
+  String get homescreenCpu;
+
+  /// No description provided for @homescreenMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get homescreenMemory;
+
+  /// No description provided for @homescreenBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get homescreenBattery;
+
+  /// No description provided for @homescreenShowTaskbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a luma taskbar'**
+  String get homescreenShowTaskbar;
+
+  /// No description provided for @homescreenDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get homescreenDesign;
+
+  /// No description provided for @homescreenBarDock.
+  ///
+  /// In en, this message translates to:
+  /// **'Dock'**
+  String get homescreenBarDock;
+
+  /// No description provided for @homescreenBarClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Full width'**
+  String get homescreenBarClassic;
+
+  /// No description provided for @homescreenBarIslands.
+  ///
+  /// In en, this message translates to:
+  /// **'Islands'**
+  String get homescreenBarIslands;
+
+  /// No description provided for @homescreenBarPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Music player'**
+  String get homescreenBarPlayer;
+
+  /// No description provided for @homescreenBarMinimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Slim'**
+  String get homescreenBarMinimal;
+
+  /// No description provided for @homescreenBarRetro.
+  ///
+  /// In en, this message translates to:
+  /// **'Retro'**
+  String get homescreenBarRetro;
+
+  /// No description provided for @homescreenPins.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get homescreenPins;
+
+  /// No description provided for @homescreenMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get homescreenMoveUp;
+
+  /// No description provided for @homescreenShowOpenApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Show open apps'**
+  String get homescreenShowOpenApps;
+
+  /// No description provided for @homescreenShowStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the Start button'**
+  String get homescreenShowStart;
+
+  /// No description provided for @homescreenStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get homescreenStart;
+
+  /// No description provided for @homescreenAlwaysOnTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Always visible'**
+  String get homescreenAlwaysOnTop;
+
+  /// No description provided for @homescreenAlwaysOnTopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays above windows, which leave room for it. Off, it lies on the desktop.'**
+  String get homescreenAlwaysOnTopHint;
+
+  /// No description provided for @homescreenAtTop.
+  ///
+  /// In en, this message translates to:
+  /// **'At the top of the screen'**
+  String get homescreenAtTop;
+
+  /// No description provided for @homescreenHideIcons.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the Windows desktop icons'**
+  String get homescreenHideIcons;
+
+  /// No description provided for @homescreenHideIconsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files stay where they are. The icons return when you turn this off or quit luma.'**
+  String get homescreenHideIconsHint;
+
+  /// No description provided for @homescreenHideTaskbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the Windows taskbar hide itself'**
+  String get homescreenHideTaskbar;
+
+  /// No description provided for @homescreenHideTaskbarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the mouse to the edge of the screen to see it.'**
+  String get homescreenHideTaskbarHint;
+
+  /// No description provided for @homescreenKeepRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'The homescreen is shown while luma is running, also when its window is closed. It is on your main screen.'**
+  String get homescreenKeepRunning;
+
+  /// No description provided for @homescreenAppMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get homescreenAppMusic;
+
+  /// No description provided for @homescreenAppPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get homescreenAppPictures;
+
+  /// No description provided for @homescreenAppDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get homescreenAppDocuments;
+
+  /// No description provided for @homescreenAppDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get homescreenAppDownloads;
+
+  /// No description provided for @homescreenAppCalculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculator'**
+  String get homescreenAppCalculator;
+
+  /// No description provided for @homescreenAppSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get homescreenAppSettings;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

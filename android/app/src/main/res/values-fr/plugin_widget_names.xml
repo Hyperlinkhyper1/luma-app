@@ -50,6 +50,7 @@
     <string name="plugin_widget_name_team_clipboard">Presse-papiers d’équipe</string>
     <string name="plugin_widget_name_text_library">Bibliothèque de textes</string>
     <string name="plugin_widget_name_transport_tracker">Suivi des transports</string>
+    <string name="plugin_widget_name_storymaker">Créateur d’histoires</string>
     <string name="plugin_widget_name_whiteboard">Tableau blanc</string>
     <string name="plugin_widget_name_wifi_speed_test">Test de débit Wi-Fi</string>
     <string name="plugin_widget_name_wiki">Wiki</string>

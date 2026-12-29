@@ -26,6 +26,7 @@ import '../../plugins/installed/qr_code_generator/qr_code_scope.dart';
 import '../../plugins/installed/recipe_book/recipe_book_scope.dart';
 import '../../plugins/installed/school/school_scope.dart';
 import '../../plugins/installed/steam_tools/cs2_market_scope.dart';
+import '../../plugins/installed/storymaker/storymaker_scope.dart';
 import '../../plugins/installed/text_library/text_library_scope.dart';
 import '../../plugins/plugin_scope.dart';
 import '../ai_key_store.dart';
@@ -140,6 +141,7 @@ class _AssistantAgentHostState extends State<AssistantAgentHost> {
       groceries: find<GroceriesScope>()?.repository,
       datasets: find<DataManagementScope>()?.repository,
       plants: find<PlantCareScope>()?.repository,
+      stories: find<StorymakerScope>()?.repository,
       mood: find<MoodJournalScope>()?.repository,
     );
   }

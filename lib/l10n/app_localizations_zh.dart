@@ -6396,6 +6396,9 @@ class LZh extends L {
   String get updateInstallIt => '立即安装';
 
   @override
+  String get updateCheckFailed => '无法检查更新。GitHub 未正常响应，请稍后再试。';
+
+  @override
   String get updateFailedGeneric => '更新失败，请稍后再试。';
 
   @override
@@ -50037,4 +50040,1114 @@ class LZh extends L {
 
   @override
   String get mcSharedSettingsInstanceOff => '保留此实例自己的按键绑定和游戏内设置。';
+
+  @override
+  String get pluginNameStorymaker => '故事工坊';
+
+  @override
+  String get syncCollectionStorymaker => '故事';
+
+  @override
+  String get connectSourceStories => '故事';
+
+  @override
+  String get storyKindCharacter => '角色';
+
+  @override
+  String get storyKindCharacters => '角色';
+
+  @override
+  String get storyKindCountry => '国家';
+
+  @override
+  String get storyKindCountries => '国家';
+
+  @override
+  String get storyKindCity => '城市';
+
+  @override
+  String get storyKindCities => '城市';
+
+  @override
+  String get storyKindPlace => '地点';
+
+  @override
+  String get storyKindPlaces => '地点';
+
+  @override
+  String get storyKindFaction => '势力';
+
+  @override
+  String get storyKindFactions => '势力';
+
+  @override
+  String get storyKindSpecies => '种族';
+
+  @override
+  String get storyKindSpeciesPlural => '种族';
+
+  @override
+  String get storyKindItem => '物品';
+
+  @override
+  String get storyKindItems => '物品';
+
+  @override
+  String get storyKindTech => '科技';
+
+  @override
+  String get storyKindTechPlural => '科技';
+
+  @override
+  String get storyKindEvent => '事件';
+
+  @override
+  String get storyKindEvents => '事件';
+
+  @override
+  String get storyKindScene => '场景';
+
+  @override
+  String get storyKindScenes => '场景';
+
+  @override
+  String get storyKindNote => '笔记';
+
+  @override
+  String get storyKindNotes => '笔记';
+
+  @override
+  String get storyTermAge => '年龄';
+
+  @override
+  String get storyTermOccupation => '职业';
+
+  @override
+  String get storyTermGoal => '目标';
+
+  @override
+  String get storyTermCapital => '首都';
+
+  @override
+  String get storyTermGovernment => '政体';
+
+  @override
+  String get storyTermPopulation => '人口';
+
+  @override
+  String get storyTermLanguage => '语言';
+
+  @override
+  String get storyTermCurrency => '货币';
+
+  @override
+  String get storyTermLeader => '领袖';
+
+  @override
+  String get storyTermTrade => '贸易';
+
+  @override
+  String get storyTermClimate => '气候';
+
+  @override
+  String get storyTermDangers => '危险';
+
+  @override
+  String get storyTermFounded => '创立时间';
+
+  @override
+  String get storyTermLifespan => '寿命';
+
+  @override
+  String get storyTermHabitat => '栖息地';
+
+  @override
+  String get storyTermTraits => '特征';
+
+  @override
+  String get storyTermOwner => '所有者';
+
+  @override
+  String get storyTermOrigin => '来历';
+
+  @override
+  String get storyTermPowers => '能力';
+
+  @override
+  String get storyTermInventor => '发明者';
+
+  @override
+  String get storyTermEffect => '作用';
+
+  @override
+  String get storyTermCost => '代价';
+
+  @override
+  String get storyTermOutcome => '结果';
+
+  @override
+  String get storyTermPointOfView => '视角';
+
+  @override
+  String get storyTermStrength => '力量';
+
+  @override
+  String get storyTermAgility => '敏捷';
+
+  @override
+  String get storyTermEndurance => '耐力';
+
+  @override
+  String get storyTermIntellect => '智力';
+
+  @override
+  String get storyTermCharisma => '魅力';
+
+  @override
+  String get storyTermMagic => '魔力';
+
+  @override
+  String get storyTermMilitary => '军事';
+
+  @override
+  String get storyTermEconomy => '经济';
+
+  @override
+  String get storyTermStability => '稳定';
+
+  @override
+  String get storyTermCulture => '文化';
+
+  @override
+  String get storyTermScience => '科学';
+
+  @override
+  String get storyTermPower => '威力';
+
+  @override
+  String get storyTermRarity => '稀有度';
+
+  @override
+  String get storyTermReliability => '可靠性';
+
+  @override
+  String get storyRelationFriend => '的朋友';
+
+  @override
+  String get storyRelationAlly => '的盟友';
+
+  @override
+  String get storyRelationEnemy => '的敌人';
+
+  @override
+  String get storyRelationRival => '的对手';
+
+  @override
+  String get storyRelationSpouse => '的配偶';
+
+  @override
+  String get storyRelationSibling => '的兄弟姐妹';
+
+  @override
+  String get storyRelationColleague => '的同事';
+
+  @override
+  String get storyRelationParent => '的父母';
+
+  @override
+  String get storyRelationChild => '的孩子';
+
+  @override
+  String get storyRelationMentor => '的导师';
+
+  @override
+  String get storyRelationStudent => '的学生';
+
+  @override
+  String get storyRelationRuler => '统治';
+
+  @override
+  String get storyRelationSubject => '受其统治';
+
+  @override
+  String get storyRelationMember => '的成员';
+
+  @override
+  String get storyRelationGroup => '成员包括';
+
+  @override
+  String get storyRelationOwner => '拥有';
+
+  @override
+  String get storyRelationProperty => '属于';
+
+  @override
+  String get storyRelationTakesPart => '参与';
+
+  @override
+  String get storyRelationParticipant => '涉及';
+
+  @override
+  String get storyRelationRequires => '需要';
+
+  @override
+  String get storyRelationUnlocks => '解锁';
+
+  @override
+  String get storyRelationIs => '关系';
+
+  @override
+  String get storyRelationOwn => '自定义…';
+
+  @override
+  String get storyRelationOwnHint => '例如：欠钱于';
+
+  @override
+  String get storyProgressIdea => '构思';
+
+  @override
+  String get storyProgressDraft => '草稿';
+
+  @override
+  String get storyBeforeEra => '（公元前）';
+
+  @override
+  String get storyNewStory => '新建故事';
+
+  @override
+  String get storyRenameStory => '重命名故事';
+
+  @override
+  String get storyMainPlot => '主线';
+
+  @override
+  String get storyMainTimeline => '世界时间线';
+
+  @override
+  String get storyShelfEmpty => '你的第一个故事从这里开始';
+
+  @override
+  String get storyShelfEmptyHint => '把角色、国家、地图、时间线和场景放在一起，并互相关联。';
+
+  @override
+  String get storyNoSummary => '暂无简介';
+
+  @override
+  String get storyBackToShelf => '所有故事';
+
+  @override
+  String storyDeleteTitle(String name) {
+    return '删除“$name”？';
+  }
+
+  @override
+  String storyDeleteStoryMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '其中的 $count 个条目和地图也会一并删除，且无法撤销。',
+      zero: '这个故事还是空的。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyDeleteEntryMessage => '它的关系和在地图上的位置也会一并删除，且无法撤销。';
+
+  @override
+  String get storyDeleteMapMessage => '地图上的条目会保留在故事中，但地图本身无法恢复。';
+
+  @override
+  String get storyDeletePlotMessage => '其中的场景会移到第一条情节线。';
+
+  @override
+  String get storyDeleteTimelineMessage => '其中的事件会移到第一条时间线。';
+
+  @override
+  String get storyMaps => '地图';
+
+  @override
+  String get storyMap => '地图';
+
+  @override
+  String get storyStoryline => '故事线';
+
+  @override
+  String get storyPlotline => '情节线';
+
+  @override
+  String get storyNewPlotline => '新建情节线';
+
+  @override
+  String get storyTimelines => '时间线';
+
+  @override
+  String get storyTimeline => '时间线';
+
+  @override
+  String get storyNewTimeline => '新建时间线';
+
+  @override
+  String get storyTimelineSettings => '时间线设置';
+
+  @override
+  String get storyConnections => '关系';
+
+  @override
+  String get storyTechTree => '科技树';
+
+  @override
+  String get storyStats => '属性';
+
+  @override
+  String get storyNewEntry => '新建条目';
+
+  @override
+  String storyNewKind(String kind) {
+    return '新建$kind';
+  }
+
+  @override
+  String storyCreateAs(String name) {
+    return '“$name”是什么？';
+  }
+
+  @override
+  String storyCreateNamed(String name) {
+    return '创建“$name”';
+  }
+
+  @override
+  String get storyChooseEntry => '选择条目';
+
+  @override
+  String get storyFindOrCreate => '查找或新建…';
+
+  @override
+  String get storyConnect => '建立关系';
+
+  @override
+  String get storyPictureFailed => '无法读取这张图片，请尝试 PNG 或 JPG。';
+
+  @override
+  String get storyChangePicture => '更换图片';
+
+  @override
+  String get storyRemovePicture => '移除图片';
+
+  @override
+  String storyChangeKind(String kind) {
+    return '更改类型（$kind）';
+  }
+
+  @override
+  String get storyTaglineHint => '用一句话概括';
+
+  @override
+  String get storyBodyHint => '在这里写作。输入 [[名称]] 即可链接到故事中的人或事物。';
+
+  @override
+  String get storyWrite => '写作';
+
+  @override
+  String get storyRead => '阅读';
+
+  @override
+  String get storyBoard => '看板';
+
+  @override
+  String get storyBold => '粗体';
+
+  @override
+  String get storyItalic => '斜体';
+
+  @override
+  String get storyHeading => '标题';
+
+  @override
+  String get storyList => '列表';
+
+  @override
+  String get storyQuote => '引用';
+
+  @override
+  String get storyLinkEntry => '链接到条目';
+
+  @override
+  String storyWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 字',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyStartWriting => '开始写作';
+
+  @override
+  String get storyNotWritten => '尚未撰写';
+
+  @override
+  String get storyLinkTip => '用 [[名称]] 链接条目，它们就会显示在这里。';
+
+  @override
+  String get storyFoundHere => '位于此处';
+
+  @override
+  String get storyMentionedIn => '提及于';
+
+  @override
+  String get storyLocation => '所在地';
+
+  @override
+  String get storySetLocation => '设置所在地';
+
+  @override
+  String get storyAddDetail => '添加详情';
+
+  @override
+  String get storyAddStat => '添加属性';
+
+  @override
+  String get storyAddUsualStats => '添加常用属性';
+
+  @override
+  String get storyAlsoKnownAs => '别名';
+
+  @override
+  String get storyAddAlias => '添加别名';
+
+  @override
+  String get storyTags => '标签';
+
+  @override
+  String get storyAddTag => '添加标签';
+
+  @override
+  String get storyWhen => '时间';
+
+  @override
+  String get storyYear => '年';
+
+  @override
+  String get storyEndYear => '结束年份';
+
+  @override
+  String get storyMonth => '月';
+
+  @override
+  String get storyDay => '日';
+
+  @override
+  String get storyNegativeYears => '公元 1 年之前的年份请用负号。';
+
+  @override
+  String get storySummaryHint => '这个故事讲的是什么？';
+
+  @override
+  String get storyAddToStory => '添加到故事';
+
+  @override
+  String get storyProgress => '场景进度';
+
+  @override
+  String get storyChangeProgress => '更改进度';
+
+  @override
+  String get storyRecent => '最近修改';
+
+  @override
+  String get storyMostConnected => '关系最多';
+
+  @override
+  String storyConnectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个关系',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyNoScenes => '还没有可阅读的内容';
+
+  @override
+  String get storyNoScenesHint => '在看板上添加场景，即可在此按顺序阅读。';
+
+  @override
+  String get storyNoStats => '还没有可比较的内容';
+
+  @override
+  String get storyNoStatsHint => '为角色、国家或物品添加属性，即可在此并排比较。';
+
+  @override
+  String get storyNoTech => '还没有科技';
+
+  @override
+  String get storyNoTechHint => '添加发明并关联各自的前置条件，科技树会自动绘制。';
+
+  @override
+  String get storyAddRequirement => '添加前置条件';
+
+  @override
+  String get storyNoTimelines => '还没有时间线';
+
+  @override
+  String get storyNoEvents => '这里没有事件';
+
+  @override
+  String get storyNoEventsHint => '为事件填写年份，即可显示在时间线上。';
+
+  @override
+  String get storyNoDate => '无日期';
+
+  @override
+  String get storyInvolving => '涉及';
+
+  @override
+  String get storyZoomIn => '放大';
+
+  @override
+  String get storyZoomOut => '缩小';
+
+  @override
+  String get storyFit => '显示全部';
+
+  @override
+  String get storyEraBefore => '元年之前';
+
+  @override
+  String get storyEraAfter => '元年之后';
+
+  @override
+  String get storyMonths => '月份';
+
+  @override
+  String get storyMonthsHint => '用逗号分隔，留空则使用常规的十二个月。';
+
+  @override
+  String get storyNoConnections => '还没有关系';
+
+  @override
+  String get storyNoConnectionsHint => '设定谁是谁的朋友、对手或导师，在此查看完整的关系网。';
+
+  @override
+  String get storyStartAt => '起点';
+
+  @override
+  String get storyReachAll => '所有相关条目';
+
+  @override
+  String storyReachSteps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 步以内',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storyArrangeAgain => '重新排列';
+
+  @override
+  String get storyNoMaps => '还没有地图';
+
+  @override
+  String get storyNoMapsHint => '让 luma 生成一个世界，自己绘制海岸线，或使用已有的图片。';
+
+  @override
+  String get storyNewMap => '新建地图';
+
+  @override
+  String get storyWorldMap => '世界地图';
+
+  @override
+  String get storyLandAmount => '陆地';
+
+  @override
+  String get storyOtherWorld => '换一个世界';
+
+  @override
+  String get storyDrawLater => '之后可以在上面绘制陆地和海洋。';
+
+  @override
+  String get storyUsePicture => '改用图片';
+
+  @override
+  String get storyDrawInstead => '改为生成世界';
+
+  @override
+  String get storyToolMove => '移动';
+
+  @override
+  String get storyToolPin => '放到地图上';
+
+  @override
+  String get storyToolArea => '绘制边界';
+
+  @override
+  String get storyToolLand => '绘制陆地';
+
+  @override
+  String get storyToolSea => '绘制海洋';
+
+  @override
+  String get storyBrushSize => '画笔大小';
+
+  @override
+  String get storyMoveHint => '拖动标记可移动，右键单击或长按可移除。';
+
+  @override
+  String get storyPinHint => '点击其所在位置。';
+
+  @override
+  String get storyAreaHint => '沿国家或地区的轮廓绘制。';
+
+  @override
+  String get storyRemoveFromMap => '从地图上移除';
+
+  @override
+  String get pluginNameHomescreenEditor => '主屏幕编辑器';
+
+  @override
+  String get homescreenWindowsOnlyTitle => '主屏幕编辑器仅支持 Windows';
+
+  @override
+  String get homescreenWindowsOnlyBody => '请在 Windows 电脑上打开 luma 来更改桌面。';
+
+  @override
+  String get homescreenShowOnDesktop => '显示在我的桌面上';
+
+  @override
+  String get homescreenUndo => '撤销';
+
+  @override
+  String get homescreenRedo => '重做';
+
+  @override
+  String get homescreenRemove => '移除';
+
+  @override
+  String get homescreenTemplates => '模板';
+
+  @override
+  String get homescreenStartFrom => '从模板开始';
+
+  @override
+  String get homescreenTemplateEvening => '傍晚';
+
+  @override
+  String get homescreenTemplateMinimal => '极简';
+
+  @override
+  String get homescreenTemplateRetro => '复古';
+
+  @override
+  String get homescreenShortcuts => '快捷方式';
+
+  @override
+  String get homescreenShortcut => '快捷方式';
+
+  @override
+  String get homescreenWidgets => '小组件';
+
+  @override
+  String get homescreenTaskbar => '任务栏';
+
+  @override
+  String get homescreenDesktop => '桌面';
+
+  @override
+  String get homescreenAddShortcut => '添加快捷方式到';
+
+  @override
+  String get homescreenAddWidget => '添加小组件';
+
+  @override
+  String get homescreenAddApp => '应用';
+
+  @override
+  String get homescreenAddFile => '文件';
+
+  @override
+  String get homescreenAddFolder => '文件夹';
+
+  @override
+  String get homescreenAddWebsite => '网站';
+
+  @override
+  String get homescreenWebsiteWrong => '这不是有效的网址。';
+
+  @override
+  String get homescreenDropHint => '你也可以把文件从资源管理器拖到预览上。拖动可移动项目，方向键可微调位置。';
+
+  @override
+  String get homescreenSearchApps => '搜索应用';
+
+  @override
+  String get homescreenNoApps => '未找到应用';
+
+  @override
+  String get homescreenName => '名称';
+
+  @override
+  String get homescreenShowName => '在图标下显示名称';
+
+  @override
+  String get homescreenOpens => '打开';
+
+  @override
+  String get homescreenTryIt => '试一试';
+
+  @override
+  String get homescreenIconSize => '图标大小';
+
+  @override
+  String get homescreenEditIcon => '编辑图标';
+
+  @override
+  String homescreenIconFor(String name) {
+    return '$name 的图标';
+  }
+
+  @override
+  String get homescreenAddToIcon => '添加到图标';
+
+  @override
+  String get homescreenSymbol => '符号';
+
+  @override
+  String get homescreenText => '文字';
+
+  @override
+  String get homescreenTextOrEmoji => '文字或表情';
+
+  @override
+  String get homescreenShape => '形状';
+
+  @override
+  String get homescreenPicture => '图片';
+
+  @override
+  String get homescreenDraw => '绘制';
+
+  @override
+  String get homescreenDrawing => '手绘';
+
+  @override
+  String get homescreenStopDrawing => '停止绘制';
+
+  @override
+  String get homescreenEraseDrawing => '清除';
+
+  @override
+  String get homescreenBrushColor => '画笔颜色';
+
+  @override
+  String get homescreenBrushSize => '画笔大小';
+
+  @override
+  String get homescreenOwnIcon => '原始图标';
+
+  @override
+  String get homescreenLayers => '图层';
+
+  @override
+  String get homescreenLayer => '图层';
+
+  @override
+  String get homescreenLayerUp => '上移一层';
+
+  @override
+  String get homescreenLayerDown => '下移一层';
+
+  @override
+  String get homescreenTile => '背景';
+
+  @override
+  String get homescreenReadyMade => '预设';
+
+  @override
+  String get homescreenFill => '填充';
+
+  @override
+  String get homescreenFillNone => '无';
+
+  @override
+  String get homescreenFillSolid => '纯色';
+
+  @override
+  String get homescreenGradient => '渐变';
+
+  @override
+  String get homescreenColor => '颜色';
+
+  @override
+  String get homescreenSecondColor => '第二种颜色';
+
+  @override
+  String get homescreenOwnColor => '选择颜色';
+
+  @override
+  String get homescreenDirection => '方向';
+
+  @override
+  String get homescreenRoundness => '圆角';
+
+  @override
+  String get homescreenBorder => '边框';
+
+  @override
+  String get homescreenBorderColor => '边框颜色';
+
+  @override
+  String get homescreenShadow => '阴影';
+
+  @override
+  String get homescreenSize => '大小';
+
+  @override
+  String get homescreenRotation => '旋转';
+
+  @override
+  String get homescreenOpacity => '不透明度';
+
+  @override
+  String get homescreenCenter => '居中';
+
+  @override
+  String get homescreenSearchSymbols => '搜索符号（英文）';
+
+  @override
+  String get homescreenLook => '外观';
+
+  @override
+  String get homescreenLookDark => '深色';
+
+  @override
+  String get homescreenLookLight => '浅色';
+
+  @override
+  String get homescreenLookGlass => '半透明';
+
+  @override
+  String get homescreenLookClear => '无背景';
+
+  @override
+  String get homescreenBackground => '背景颜色';
+
+  @override
+  String get homescreenBackgroundOpacity => '背景不透明度';
+
+  @override
+  String get homescreenTextColor => '文字颜色';
+
+  @override
+  String get homescreenAccent => '强调色';
+
+  @override
+  String get homescreenWidgetSky => '天空';
+
+  @override
+  String get homescreenWidgetMoon => '月相';
+
+  @override
+  String get homescreenWidgetCalendar => '日历';
+
+  @override
+  String get homescreenWidgetWeather => '天气';
+
+  @override
+  String get homescreenWidgetMedia => '正在播放';
+
+  @override
+  String get homescreenWidgetClock => '时钟';
+
+  @override
+  String get homescreenWidgetAnalogClock => '指针时钟';
+
+  @override
+  String get homescreenWidgetSystem => '电脑状态';
+
+  @override
+  String get homescreenWidgetNote => '便签';
+
+  @override
+  String get homescreenWidgetPhoto => '照片';
+
+  @override
+  String get homescreenNoteEmpty => '写点什么…';
+
+  @override
+  String get homescreenChoosePicture => '选择图片';
+
+  @override
+  String get homescreenShowSeconds => '显示秒';
+
+  @override
+  String get homescreenMondayFirst => '每周从星期一开始';
+
+  @override
+  String get homescreenFahrenheit => '使用华氏度';
+
+  @override
+  String get homescreenPlace => '地点';
+
+  @override
+  String get homescreenPlaceHint => '搜索城市';
+
+  @override
+  String get homescreenSearchPlace => '搜索';
+
+  @override
+  String get homescreenPlaceNotFound => '未找到该地点。';
+
+  @override
+  String get homescreenPlaceFailed => '搜索失败，请检查网络连接。';
+
+  @override
+  String get homescreenWeatherSource => '天气数据来自 Open-Meteo.com，仅会发送此地点。';
+
+  @override
+  String get homescreenPickPlace => '选择地点';
+
+  @override
+  String get homescreenWeatherLoading => '加载中…';
+
+  @override
+  String get homescreenWeatherClear => '晴';
+
+  @override
+  String get homescreenWeatherPartly => '少云';
+
+  @override
+  String get homescreenWeatherCloudy => '多云';
+
+  @override
+  String get homescreenWeatherFog => '雾';
+
+  @override
+  String get homescreenWeatherDrizzle => '毛毛雨';
+
+  @override
+  String get homescreenWeatherRain => '雨';
+
+  @override
+  String get homescreenWeatherSnow => '雪';
+
+  @override
+  String get homescreenWeatherThunder => '雷暴';
+
+  @override
+  String get homescreenNothingPlaying => '没有正在播放的内容';
+
+  @override
+  String get homescreenPlayPause => '播放或暂停';
+
+  @override
+  String get homescreenPreviousSong => '上一首';
+
+  @override
+  String get homescreenNextSong => '下一首';
+
+  @override
+  String get homescreenRepeat => '循环';
+
+  @override
+  String get homescreenShuffle => '随机播放';
+
+  @override
+  String get homescreenCpu => 'CPU';
+
+  @override
+  String get homescreenMemory => '内存';
+
+  @override
+  String get homescreenBattery => '电池';
+
+  @override
+  String get homescreenShowTaskbar => '显示 luma 任务栏';
+
+  @override
+  String get homescreenDesign => '样式';
+
+  @override
+  String get homescreenBarDock => '程序坞';
+
+  @override
+  String get homescreenBarClassic => '全宽';
+
+  @override
+  String get homescreenBarIslands => '分段式';
+
+  @override
+  String get homescreenBarPlayer => '音乐播放器';
+
+  @override
+  String get homescreenBarMinimal => '纤细';
+
+  @override
+  String get homescreenBarRetro => '复古';
+
+  @override
+  String get homescreenPins => '已固定';
+
+  @override
+  String get homescreenMoveUp => '上移';
+
+  @override
+  String get homescreenShowOpenApps => '显示已打开的应用';
+
+  @override
+  String get homescreenShowStart => '显示开始按钮';
+
+  @override
+  String get homescreenStart => '开始';
+
+  @override
+  String get homescreenAlwaysOnTop => '始终可见';
+
+  @override
+  String get homescreenAlwaysOnTopHint => '保持在窗口上方，窗口会为它留出空间。关闭后则位于桌面上。';
+
+  @override
+  String get homescreenAtTop => '位于屏幕顶部';
+
+  @override
+  String get homescreenHideIcons => '隐藏 Windows 桌面图标';
+
+  @override
+  String get homescreenHideIconsHint => '文件会保留在原处。关闭此选项或退出 luma 后，图标会重新显示。';
+
+  @override
+  String get homescreenHideTaskbar => '自动隐藏 Windows 任务栏';
+
+  @override
+  String get homescreenHideTaskbarHint => '将鼠标移到屏幕边缘即可显示。';
+
+  @override
+  String get homescreenKeepRunning =>
+      '只要 luma 在运行，主屏幕就会显示，即使窗口已关闭。它显示在你的主显示器上。';
+
+  @override
+  String get homescreenAppMusic => '音乐';
+
+  @override
+  String get homescreenAppPictures => '图片';
+
+  @override
+  String get homescreenAppDocuments => '文档';
+
+  @override
+  String get homescreenAppDownloads => '下载';
+
+  @override
+  String get homescreenAppCalculator => '计算器';
+
+  @override
+  String get homescreenAppSettings => '设置';
 }

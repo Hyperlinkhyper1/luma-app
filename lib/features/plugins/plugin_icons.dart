@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 /// shipped as assets — unknown names fall back to a generic plug icon.
 IconData pluginIconFor(String? name) {
   switch (name) {
+    case 'wallpaper':
+      return Icons.wallpaper_rounded;
     case 'qr_code_2':
       return Icons.qr_code_2_rounded;
     case 'account_tree':
@@ -123,6 +125,8 @@ IconData pluginIconFor(String? name) {
       return Icons.lock_rounded;
     case 'sticky_note_2':
       return Icons.sticky_note_2_rounded;
+    case 'history_edu':
+      return Icons.history_edu_rounded;
     case 'castle':
       return Icons.castle_rounded;
     default:

@@ -123,6 +123,10 @@ import 'features/plugins/installed/mind_map/data/mind_map_database.dart'
 import 'features/plugins/installed/mind_map/migration/school_mind_map_import.dart';
 import 'features/plugins/installed/mind_map/mind_map_repository.dart';
 import 'features/plugins/installed/mind_map/mind_map_scope.dart';
+import 'features/plugins/installed/storymaker/data/storymaker_database.dart'
+    show StorymakerDatabase;
+import 'features/plugins/installed/storymaker/storymaker_repository.dart';
+import 'features/plugins/installed/storymaker/storymaker_scope.dart';
 import 'features/plugins/installed/whiteboard/data/whiteboard_database.dart'
     show WhiteboardDatabase;
 import 'features/plugins/installed/whiteboard/whiteboard_repository.dart';
@@ -168,6 +172,11 @@ import 'features/plugins/installed/music_player/music_player_scope.dart';
 import 'features/plugins/installed/sftp/share/device_share_repository.dart';
 import 'features/plugins/installed/sftp/share/device_share_scope.dart';
 import 'features/plugins/installed/sftp/share/shared_folder.dart';
+import 'features/plugins/installed/homescreen_editor/desktop/homescreen_controller.dart';
+import 'features/plugins/installed/homescreen_editor/desktop/homescreen_feed.dart';
+import 'features/plugins/installed/homescreen_editor/desktop/homescreen_window.dart';
+import 'features/plugins/installed/homescreen_editor/homescreen_repository.dart';
+import 'features/plugins/installed/homescreen_editor/homescreen_scope.dart';
 import 'features/plugins/installed/lan_games/lan_games_repository.dart';
 import 'features/plugins/installed/lan_games/lan_games_scope.dart';
 import 'features/plugins/plugin_catalog_service.dart';
@@ -217,6 +226,10 @@ Future<void> main(List<String> args) async {
       await runIslandWindow(window, arguments);
       return;
     }
+    if (arguments['kind'] == homescreenWindowKind) {
+      await runHomescreenWindow(window, arguments);
+      return;
+    }
   }
   registerThirdPartyLicenses();
   await initWindowChrome(hidden: args.contains(kStartHiddenArgument));
@@ -259,7 +272,17 @@ class _LumaAppState extends State<LumaApp> {
     serverUrl: () => _sync.serverUrl,
     beforeUninstall: {
       'emergency-info-card': _emergencyInfoCardRepository.disableLockScreen,
+      'homescreen-editor': () => _homescreenController.turnOff(),
     },
+  );
+  late final HomescreenRepository _homescreenRepository =
+      HomescreenRepository();
+  late final HomescreenFeed _homescreenFeed = HomescreenFeed(
+    _homescreenRepository,
+  );
+  late final HomescreenController _homescreenController = HomescreenController(
+    _homescreenRepository,
+    _homescreenFeed,
   );
   late final QrCodeDatabase _qrCodeDb = QrCodeDatabase();
   late final QrCodeRepository _qrCodeRepository = QrCodeRepository(_qrCodeDb);
@@ -350,6 +373,10 @@ class _LumaAppState extends State<LumaApp> {
   late final MindMapDatabase _mindMapDb = MindMapDatabase();
   late final MindMapRepository _mindMapRepository = MindMapRepository(
     _mindMapDb,
+  );
+  late final StorymakerDatabase _storymakerDb = StorymakerDatabase();
+  late final StorymakerRepository _storymakerRepository = StorymakerRepository(
+    _storymakerDb,
   );
   late final WhiteboardDatabase _whiteboardDb = WhiteboardDatabase();
   late final WhiteboardRepository _whiteboardRepository = WhiteboardRepository(
@@ -647,6 +674,12 @@ class _LumaAppState extends State<LumaApp> {
         db: _whiteboardDb,
       ),
       DriftSyncCollection(
+        id: 'storymaker',
+        labelBuilder: () => currentL.syncCollectionStorymaker,
+        icon: Icons.history_edu_rounded,
+        db: _storymakerDb,
+      ),
+      DriftSyncCollection(
         id: 'text_library',
         labelBuilder: () => currentL.syncCollectionTextLibrary,
         icon: Icons.menu_book_rounded,
@@ -940,6 +973,7 @@ class _LumaAppState extends State<LumaApp> {
     unawaited(_audioToolsRepository.init());
     unawaited(_petRepository.init());
     _usageRepository.init();
+    unawaited(_homescreenController.start());
     unawaited(_importSchoolMindMaps());
     _lifecycleListener = AppLifecycleListener(
       onDetach: _onAppDetach,
@@ -1097,6 +1131,7 @@ class _LumaAppState extends State<LumaApp> {
     _steamDb.close();
     _schoolDb.close();
     _mindMapDb.close();
+    _storymakerDb.close();
     _whiteboardDb.close();
     _textLibraryDb.close();
     _minecraftDb.close();
@@ -1113,6 +1148,9 @@ class _LumaAppState extends State<LumaApp> {
     _galleryRepository.dispose();
     _musicPlayerRepository.dispose();
     _deviceHealthRepository.dispose();
+    _homescreenController.dispose();
+    _homescreenFeed.dispose();
+    _homescreenRepository.dispose();
     _commandDashboardRepository.dispose();
     _accountConnections.dispose();
     _accountOverviewRepository.dispose();
@@ -1138,6 +1176,7 @@ class _LumaAppState extends State<LumaApp> {
       NotesRepository().purgeEmpty(),
       NotebooksRepository.instance.purgeEmpty(),
       _sync.saveState(),
+      _homescreenRepository.save(),
       _pushAiUsage(),
     ]);
   }
@@ -1146,6 +1185,7 @@ class _LumaAppState extends State<LumaApp> {
   /// cap, but a plan change still needs to start or stop the device-share
   /// mirror.
   void _onSettingsChanged() {
+    _homescreenController.refresh();
     unawaited(_aiUsageRepository.refreshBackendUsage());
     // The shared folder is Orbit and up, so an upgrade has to start the mirror
     // and a downgrade has to stop it.
@@ -1160,7 +1200,14 @@ class _LumaAppState extends State<LumaApp> {
         repository: _alerts112Repository,
         child: ChessAnalysisScope(
           repository: _chessAnalysisRepository,
-          child: _buildApp(),
+          child: StorymakerScope(
+            repository: _storymakerRepository,
+            child: HomescreenScope(
+            repository: _homescreenRepository,
+            feed: _homescreenFeed,
+            child: _buildApp(),
+          ),
+          ),
         ),
       ),
     );

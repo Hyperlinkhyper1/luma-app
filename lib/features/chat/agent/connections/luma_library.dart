@@ -13,6 +13,8 @@ import '../../../plugins/installed/mood_journal/mood_journal_repository.dart';
 import '../../../plugins/installed/plant_care/data/plant_care_repository.dart';
 import '../../../plugins/installed/recipe_book/recipe_book_controller.dart';
 import '../../../plugins/installed/school/school_repository.dart';
+import '../../../plugins/installed/storymaker/model/story_data.dart';
+import '../../../plugins/installed/storymaker/storymaker_repository.dart';
 import '../../../plugins/installed/text_library/text_library_repository.dart';
 
 /// Something the user keeps in luma, as text the Assistant can read.
@@ -47,6 +49,7 @@ enum LumaSource {
   groceries,
   datasets,
   plants,
+  stories,
   mood,
 }
 
@@ -70,6 +73,7 @@ class LumaLibrary {
     GroceriesRepository? groceries,
     DataManagementRepository? datasets,
     PlantCareRepository? plants,
+    StorymakerRepository? stories,
     MoodJournalRepository? mood,
   }) => LumaLibrary({
     LumaSource.notes: () async => [
@@ -236,6 +240,7 @@ class LumaLibrary {
             date: item.lastWateredOn,
           ),
       ],
+    if (stories != null) LumaSource.stories: () => _stories(stories),
     if (mood != null)
       LumaSource.mood: () async => [
         for (final entry in await mood.watchAll().first)
@@ -269,6 +274,50 @@ class LumaLibrary {
     } catch (_) {
       return content;
     }
+  }
+
+  static Future<List<LumaItem>> _stories(StorymakerRepository stories) async {
+    final items = <LumaItem>[];
+    for (final summary in await stories.stories()) {
+      final data = await stories.load(summary.story.id);
+      if (data == null) continue;
+      items.add(
+        LumaItem(
+          id: '${data.story.id}',
+          title: data.story.title,
+          text: [
+            if (data.story.summary.isNotEmpty) data.story.summary,
+            for (final e in data.entries) '- ${e.name} (${e.type.name})',
+          ].join('\n'),
+          date: data.story.updatedAt,
+        ),
+      );
+      for (final e in data.entries) {
+        items.add(
+          LumaItem(
+            id: '${data.story.id}/${e.id}',
+            title: '${data.story.title}: ${e.name}',
+            text: [
+              e.type.name,
+              if (e.tagline.isNotEmpty) e.tagline,
+              if (e.aliasList.isNotEmpty) 'Also: ${e.aliasList.join(', ')}',
+              if (e.year != null) 'Year ${e.year}',
+              if (data.entry(e.placeId) case final place?) 'In ${place.name}',
+              for (final f in e.fieldList)
+                if (f.value.isNotEmpty)
+                  '${f.name.replaceFirst('@', '')}: ${f.value}',
+              for (final s in e.statList)
+                '${s.name.replaceFirst('@', '')}: ${s.value} of 100',
+              for (final c in data.connectionsOf(e.id))
+                '${c.relation}: ${c.other.name}',
+              if (e.body.isNotEmpty) e.body,
+            ].join('\n'),
+            date: e.updatedAt,
+          ),
+        );
+      }
+    }
+    return items;
   }
 
   static Future<List<LumaItem>> _school(SchoolRepository school) async {

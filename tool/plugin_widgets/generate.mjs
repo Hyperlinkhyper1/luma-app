@@ -72,6 +72,7 @@ const PLUGINS = [
   'team-clipboard',
   'text-library',
   'transport-tracker',
+  'storymaker',
   'whiteboard',
   'wifi-speed-test',
   'wiki',

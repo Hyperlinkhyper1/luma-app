@@ -50,6 +50,7 @@ const kHomeWidgetPlugins = <({String id, String icon})>[
   (id: 'team-clipboard', icon: 'content_paste'),
   (id: 'text-library', icon: 'auto_stories'),
   (id: 'transport-tracker', icon: 'directions_boat'),
+  (id: 'storymaker', icon: 'history_edu'),
   (id: 'whiteboard', icon: 'draw'),
   (id: 'wifi-speed-test', icon: 'speed'),
   (id: 'wiki', icon: 'menu_book'),

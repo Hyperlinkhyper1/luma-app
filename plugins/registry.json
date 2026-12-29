@@ -1582,6 +1582,69 @@
           "description": "粘贴 chess.com 对局链接，Stockfish 会显示每个失误、更好的着法以及双方的准确率。"
         }
       }
+    },
+    {
+      "id": "storymaker",
+      "name": "Storymaker",
+      "description": "Build whole storylines: characters, countries, maps, timelines, connections, stats and tech, all linked to each other.",
+      "icon": "history_edu",
+      "category": "Creativity",
+      "tags": [
+        "Creativity",
+        "Writing",
+        "Worldbuilding"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Verhalenmaker",
+          "description": "Bouw complete verhaallijnen: personages, landen, kaarten, tijdlijnen, verbindingen, eigenschappen en technologie, allemaal aan elkaar gekoppeld."
+        },
+        "fr": {
+          "name": "Créateur d’histoires",
+          "description": "Construisez des histoires entières : personnages, pays, cartes, chronologies, liens, statistiques et technologies, tous reliés entre eux."
+        },
+        "es": {
+          "name": "Creador de historias",
+          "description": "Construye historias completas: personajes, países, mapas, cronologías, conexiones, estadísticas y tecnología, todo enlazado entre sí."
+        },
+        "zh": {
+          "name": "故事工坊",
+          "description": "构建完整的故事线：角色、国家、地图、时间线、关系、属性和科技，全部互相关联。"
+        }
+      }
+    },
+    {
+      "id": "homescreen-editor",
+      "name": "Homescreen Editor",
+      "description": "Design your own Windows desktop: shortcuts with icons you make yourself, widgets and a taskbar in your style.",
+      "icon": "wallpaper",
+      "category": "Utility",
+      "tags": [
+        "Utility",
+        "Customization"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Homescreen-editor",
+          "description": "Ontwerp je eigen Windows-bureaublad: snelkoppelingen met zelfgemaakte pictogrammen, widgets en een taakbalk in jouw stijl."
+        },
+        "fr": {
+          "name": "Éditeur d’écran d’accueil",
+          "description": "Créez votre propre bureau Windows : raccourcis aux icônes faites par vous, widgets et barre des tâches à votre style."
+        },
+        "es": {
+          "name": "Editor de escritorio",
+          "description": "Diseña tu propio escritorio de Windows: accesos directos con iconos hechos por ti, widgets y una barra de tareas a tu estilo."
+        },
+        "zh": {
+          "name": "主屏幕编辑器",
+          "description": "设计你自己的 Windows 桌面：自制图标的快捷方式、小组件和你喜欢的任务栏。"
+        }
+      }
     }
   ]
 }

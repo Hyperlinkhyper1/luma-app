@@ -50,6 +50,7 @@ class SubwayBuilderPluginWidget : PluginWidgetProvider("subway-builder")
 class TeamClipboardPluginWidget : PluginWidgetProvider("team-clipboard")
 class TextLibraryPluginWidget : PluginWidgetProvider("text-library")
 class TransportTrackerPluginWidget : PluginWidgetProvider("transport-tracker")
+class StorymakerPluginWidget : PluginWidgetProvider("storymaker")
 class WhiteboardPluginWidget : PluginWidgetProvider("whiteboard")
 class WifiSpeedTestPluginWidget : PluginWidgetProvider("wifi-speed-test")
 class WikiPluginWidget : PluginWidgetProvider("wiki")
@@ -106,6 +107,7 @@ internal object DedicatedPluginWidgets {
         "team-clipboard" to TeamClipboardPluginWidget::class.java,
         "text-library" to TextLibraryPluginWidget::class.java,
         "transport-tracker" to TransportTrackerPluginWidget::class.java,
+        "storymaker" to StorymakerPluginWidget::class.java,
         "whiteboard" to WhiteboardPluginWidget::class.java,
         "wifi-speed-test" to WifiSpeedTestPluginWidget::class.java,
         "wiki" to WikiPluginWidget::class.java,
@@ -161,6 +163,7 @@ internal object DedicatedPluginWidgets {
         "team-clipboard" to R.drawable.plugin_widget_preview_team_clipboard,
         "text-library" to R.drawable.plugin_widget_preview_text_library,
         "transport-tracker" to R.drawable.plugin_widget_preview_transport_tracker,
+        "storymaker" to R.drawable.plugin_widget_preview_storymaker,
         "whiteboard" to R.drawable.plugin_widget_preview_whiteboard,
         "wifi-speed-test" to R.drawable.plugin_widget_preview_wifi_speed_test,
         "wiki" to R.drawable.plugin_widget_preview_wiki,
@@ -216,6 +219,7 @@ internal object DedicatedPluginWidgets {
         "team-clipboard" to R.string.plugin_widget_name_team_clipboard,
         "text-library" to R.string.plugin_widget_name_text_library,
         "transport-tracker" to R.string.plugin_widget_name_transport_tracker,
+        "storymaker" to R.string.plugin_widget_name_storymaker,
         "whiteboard" to R.string.plugin_widget_name_whiteboard,
         "wifi-speed-test" to R.string.plugin_widget_name_wifi_speed_test,
         "wiki" to R.string.plugin_widget_name_wiki,

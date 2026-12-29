@@ -1,0 +1,37 @@
+{
+  "id": "homescreen-editor",
+  "name": "Homescreen Editor",
+  "description": "Design your own Windows desktop: shortcuts with icons you make yourself, widgets and a taskbar in your style.",
+  "icon": "wallpaper",
+  "category": "Utility",
+  "tags": [
+    "Utility",
+    "Customization"
+  ],
+  "free": true,
+  "version": "1.0.0",
+  "details": "Put shortcuts to apps, files, folders and websites anywhere on your desktop, at any size. The icon editor lets you build each icon from symbols, text, shapes, pictures and your own drawing, on a background you choose.\n\nAdd widgets for the sky, moon phase, calendar, weather, music, clock, PC status, notes and photos. Pick one of six taskbar designs, pin your apps to it and let it stay above your windows if you like.\n\nEverything is arranged in a preview of your own screen. Windows itself is not modified: turn the switch off and your old desktop is back. luma has to be running to show it. Windows only, on the main screen.",
+  "screenshots": [],
+  "i18n": {
+    "nl": {
+      "name": "Homescreen-editor",
+      "description": "Ontwerp je eigen Windows-bureaublad: snelkoppelingen met zelfgemaakte pictogrammen, widgets en een taakbalk in jouw stijl.",
+      "details": "Zet snelkoppelingen naar apps, bestanden, mappen en websites waar je maar wilt op je bureaublad, in elke grootte. Met de pictogrameditor maak je elk pictogram zelf van symbolen, tekst, vormen, afbeeldingen en je eigen tekening, op een achtergrond naar keuze.\n\nVoeg widgets toe voor de lucht, maanstand, kalender, het weer, muziek, klok, pc-status, notities en foto's. Kies een van zes taakbalkontwerpen, maak je apps eraan vast en laat de balk boven je vensters blijven als je dat wilt.\n\nJe schikt alles in een voorbeeld van je eigen scherm. Windows zelf wordt niet aangepast: zet de schakelaar uit en je oude bureaublad is terug. luma moet draaien om het te tonen. Alleen voor Windows, op het hoofdscherm."
+    },
+    "fr": {
+      "name": "Éditeur d’écran d’accueil",
+      "description": "Créez votre propre bureau Windows : raccourcis aux icônes faites par vous, widgets et barre des tâches à votre style.",
+      "details": "Placez des raccourcis vers des applications, fichiers, dossiers et sites web où vous voulez sur le bureau, à la taille voulue. L’éditeur d’icônes permet de composer chaque icône avec des symboles, du texte, des formes, des images et votre propre dessin, sur le fond de votre choix.\n\nAjoutez des widgets pour le ciel, la phase de la lune, le calendrier, la météo, la musique, l’heure, l’état du PC, des notes et des photos. Choisissez parmi six styles de barre des tâches, épinglez-y vos applications et gardez-la au-dessus des fenêtres si vous le souhaitez.\n\nTout se dispose dans un aperçu de votre écran. Windows n’est pas modifié : désactivez l’interrupteur et votre ancien bureau revient. luma doit être en marche pour l’afficher. Windows uniquement, sur l’écran principal."
+    },
+    "es": {
+      "name": "Editor de escritorio",
+      "description": "Diseña tu propio escritorio de Windows: accesos directos con iconos hechos por ti, widgets y una barra de tareas a tu estilo.",
+      "details": "Coloca accesos directos a aplicaciones, archivos, carpetas y sitios web donde quieras del escritorio y con cualquier tamaño. El editor de iconos te deja crear cada icono con símbolos, texto, formas, imágenes y tu propio dibujo, sobre el fondo que elijas.\n\nAñade widgets del cielo, la fase lunar, el calendario, el tiempo, la música, el reloj, el estado del PC, notas y fotos. Elige uno de los seis diseños de barra de tareas, ancla tus aplicaciones y deja la barra sobre las ventanas si quieres.\n\nTodo se ordena en una vista previa de tu pantalla. Windows no se modifica: apaga el interruptor y vuelve tu escritorio de siempre. luma tiene que estar en marcha para mostrarlo. Solo para Windows, en la pantalla principal."
+    },
+    "zh": {
+      "name": "主屏幕编辑器",
+      "description": "设计你自己的 Windows 桌面：自制图标的快捷方式、小组件和你喜欢的任务栏。",
+      "details": "把应用、文件、文件夹和网站的快捷方式以任意大小放在桌面的任意位置。图标编辑器可以用符号、文字、形状、图片和你自己的手绘来制作每个图标，背景也由你选择。\n\n可添加天空、月相、日历、天气、音乐、时钟、电脑状态、便签和照片小组件。六种任务栏样式任你挑选，可以固定应用，也可以让它始终位于窗口上方。\n\n一切都在你屏幕的预览中排列。Windows 本身不会被修改：关闭开关即可恢复原来的桌面。需要 luma 保持运行才能显示。仅支持 Windows，显示在主显示器上。"
+    }
+  }
+}

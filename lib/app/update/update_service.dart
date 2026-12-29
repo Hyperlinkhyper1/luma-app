@@ -108,6 +108,10 @@ class UpdateService {
   /// until something fails.
   String? lastError;
 
+  /// Whether the last [checkForUpdate] got no usable answer. Its null then
+  /// means "unknown", not "up to date".
+  bool checkFailed = false;
+
   static const _downloadDirPrefix = 'luma-update-';
 
   /// Age past which a download folder can't belong to an install that is
@@ -235,13 +239,19 @@ class UpdateService {
   }
 
   /// Returns update details if the latest published release is newer than the
-  /// running build, otherwise null. Never throws — network/parse failures just
-  /// mean "no update right now".
+  /// running build, otherwise null. Never throws — network/parse failures
+  /// return null too, and set [checkFailed].
   Future<UpdateInfo?> checkForUpdate() async {
     if (!AppVersion.isReleaseBuild ||
         !(Platform.isWindows || Platform.isAndroid)) {
       return null;
     }
+    return fetchLatest(AppVersion.current);
+  }
+
+  @visibleForTesting
+  Future<UpdateInfo?> fetchLatest(String currentVersion) async {
+    checkFailed = false;
     try {
       final uri = Uri.parse(
         '$_apiBase/repos/${AppVersion.repoOwner}/${AppVersion.repoName}/releases/latest',
@@ -255,14 +265,16 @@ class UpdateService {
             },
           )
           .timeout(const Duration(seconds: 10));
-      if (res.statusCode != 200) return null;
+      if (res.statusCode != 200) {
+        throw HttpException('HTTP ${res.statusCode}');
+      }
 
       final json = jsonDecode(res.body) as Map<String, dynamic>;
       if (json['draft'] == true || json['prerelease'] == true) return null;
 
       final tag = (json['tag_name'] as String?)?.trim() ?? '';
       if (tag.isEmpty) return null;
-      if (AppVersion.compare(tag, AppVersion.current) <= 0) return null;
+      if (AppVersion.compare(tag, currentVersion) <= 0) return null;
 
       final version = tag.replaceFirst(RegExp(r'^[vV]'), '');
       final notes = (json['body'] as String?)?.trim() ?? '';
@@ -304,6 +316,7 @@ class UpdateService {
         expectedSha256: _parseSha256Digest(installerAsset['digest']),
       );
     } catch (e, st) {
+      checkFailed = true;
       await _logError('checkForUpdate', e, st);
       return null;
     }

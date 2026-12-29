@@ -50,6 +50,7 @@
     <string name="plugin_widget_name_team_clipboard">Portapapeles del equipo</string>
     <string name="plugin_widget_name_text_library">Biblioteca de textos</string>
     <string name="plugin_widget_name_transport_tracker">Rastreador de transporte</string>
+    <string name="plugin_widget_name_storymaker">Creador de historias</string>
     <string name="plugin_widget_name_whiteboard">Pizarra</string>
     <string name="plugin_widget_name_wifi_speed_test">Test de velocidad Wi-Fi</string>
     <string name="plugin_widget_name_wiki">Wiki</string>

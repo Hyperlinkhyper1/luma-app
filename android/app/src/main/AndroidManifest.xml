@@ -665,6 +665,17 @@
                 android:resource="@xml/plugin_widget_transport_tracker" />
         </receiver>
         <receiver
+            android:name=".StorymakerPluginWidget"
+            android:label="@string/plugin_widget_name_storymaker"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_storymaker" />
+        </receiver>
+        <receiver
             android:name=".WhiteboardPluginWidget"
             android:label="@string/plugin_widget_name_whiteboard"
             android:exported="false">

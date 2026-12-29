@@ -50,6 +50,7 @@
     <string name="plugin_widget_name_team_clipboard">Team Clipboard</string>
     <string name="plugin_widget_name_text_library">Text Library</string>
     <string name="plugin_widget_name_transport_tracker">Transport Tracker</string>
+    <string name="plugin_widget_name_storymaker">Storymaker</string>
     <string name="plugin_widget_name_whiteboard">Whiteboard</string>
     <string name="plugin_widget_name_wifi_speed_test">Wi-Fi Speed Test</string>
     <string name="plugin_widget_name_wiki">Wiki</string>

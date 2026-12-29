@@ -38,7 +38,13 @@ Future<void> checkAndPromptForUpdate(
   if (info == null) {
     if (announceIfUpToDate) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t.updateUpToDate(AppVersion.current))),
+        SnackBar(
+          content: Text(
+            service.checkFailed
+                ? t.updateCheckFailed
+                : t.updateUpToDate(AppVersion.current),
+          ),
+        ),
       );
     }
     return;

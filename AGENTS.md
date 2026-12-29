@@ -433,6 +433,13 @@ addresses and hashes. Keep it that way, and raise `_formatVersion` when an older
 luma could no longer read a new file. `test/minecraft_instance_share_test.dart`
 guards it.
 
+**Storymaker** (`features/plugins/installed/storymaker/`) keeps everything in a story as one kind of row,
+a `StoryEntry` with a `StoryKind`: characters, countries, tech, but also scenes and events, whose `groupId` is
+their plotline or timeline. Text links entries by name (`[[name]]`), so names are unique within a story and only
+`renameEntry` may change one: it takes every link along. Names of kinds, relations and terms are stored, so never
+rename those enum values. A drawn map stores its recipe (`StoryTerrain`: seed and brush strokes), so a change to
+the noise or the sea level changes the coasts of maps people already drew on. `test/storymaker_test.dart` guards it.
+
 **The Wiki plugin is an offline copy of wiki.luma-app.cc.** The built site
 lives in `assets/wiki_site/site.zip`, and `features/plugins/installed/wiki/`
 serves it from a loopback server (`WikiSiteServer`) into a WebView. Its
@@ -492,6 +499,22 @@ engine that draws an `IslandState` and reports taps; it never touches a
 repository. Its window is see-through and cut to the island's size with a Win32
 region. Nothing in it may have focus until it is opened, because Flutter
 activates its window the moment something does.
+
+**Homescreen Editor** (`features/plugins/installed/homescreen_editor/`, Windows only). The page
+edits a `HomeLayout`; `HomescreenController` shows it on the real desktop in a see-through
+desktop_multi_window engine that covers the main screen and is cut to its items with a region
+(`DesktopSurface`). A taskbar that is always visible has a second such window, which reserves its
+room like the Windows taskbar does and hides for full-screen games. Both only draw what they are
+sent and never take focus. A window that got its size while hidden draws stretched until its size
+changes once more: keep `_refreshSurface`. The preview and the desktop share `view/`, and
+`TaskbarMetrics` gives both the drawing and the region, so change a bar's size there.
+`windows/runner/homescreen_native.cpp` reads the song, volume, apps, icons and open windows. Hiding
+the desktop icons and letting the Windows taskbar hide itself are off until the user asks, and are
+put back when it is turned off, the plugin is removed or luma quits. `HomescreenFeed` only asks for
+what the layout shows; weather goes to Open-Meteo with nothing but the place the user picked. The
+layout holds paths of this PC, so it does not sync. Names in `kSymbols` are saved in layouts: never
+rename one. `test/homescreen_editor_test.dart` and `test/homescreen_editor_widget_test.dart` guard
+it; the latter saves pictures in the folder `HOMESCREEN_PICTURES` names.
 
 **Voice typing.** With nothing typed, the Assistant's send button is a mic
 (`features/chat/voice/`, the `record` package, 16 kHz mono WAV). The clip goes

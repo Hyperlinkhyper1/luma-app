@@ -1428,17 +1428,7 @@ class _AboutCard extends StatelessWidget {
               ),
             ],
           );
-          final action = OutlinedButton.icon(
-            key: const ValueKey('settings-check-updates'),
-            onPressed: () =>
-                checkAndPromptForUpdate(context, announceIfUpToDate: true),
-            icon: const Icon(Icons.system_update_alt_rounded, size: 18),
-            label: Text(t.settingsCheckUpdates),
-            style: OutlinedButton.styleFrom(
-              textStyle: _settingsButtonTextStyle(context),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            ),
-          );
+          const action = _CheckUpdatesButton();
           if (constraints.maxWidth < 540 ||
               MediaQuery.textScalerOf(context).scale(14) > 20) {
             return Column(
@@ -1454,6 +1444,45 @@ class _AboutCard extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _CheckUpdatesButton extends StatefulWidget {
+  const _CheckUpdatesButton();
+
+  @override
+  State<_CheckUpdatesButton> createState() => _CheckUpdatesButtonState();
+}
+
+class _CheckUpdatesButtonState extends State<_CheckUpdatesButton> {
+  bool _checking = false;
+
+  Future<void> _check() async {
+    setState(() => _checking = true);
+    try {
+      await checkAndPromptForUpdate(context, announceIfUpToDate: true);
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      key: const ValueKey('settings-check-updates'),
+      onPressed: _checking ? null : _check,
+      icon: _checking
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.system_update_alt_rounded, size: 18),
+      label: Text(L.of(context).settingsCheckUpdates),
+      style: OutlinedButton.styleFrom(
+        textStyle: _settingsButtonTextStyle(context),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
     );
   }
