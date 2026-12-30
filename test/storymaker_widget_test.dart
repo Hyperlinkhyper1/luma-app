@@ -14,6 +14,7 @@ import 'package:luma/features/plugins/installed/storymaker/model/story_data.dart
 import 'package:luma/features/plugins/installed/storymaker/model/story_kind.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_terrain.dart';
 import 'package:luma/features/plugins/installed/storymaker/ui/map_art.dart';
+import 'package:luma/features/plugins/installed/storymaker/ui/map_globe.dart';
 import 'package:luma/features/plugins/installed/storymaker/storymaker_page.dart';
 import 'package:luma/features/plugins/installed/storymaker/storymaker_repository.dart';
 import 'package:luma/features/plugins/installed/storymaker/storymaker_scope.dart';
@@ -394,6 +395,37 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the map tools leave room for the map on a phone', (
+    tester,
+  ) async {
+    await fill(tester);
+    await open(tester, const Size(380, 760));
+    await tester.tap(find.text('In the Shadows of History'));
+    await settle(tester);
+    await tester.tap(find.text(_en.storyMaps).first);
+    await settle(tester, 30);
+    for (final tool in [
+      _en.storyToolGround,
+      _en.storyToolScatter,
+      _en.storyToolSymbol,
+    ]) {
+      await tester.ensureVisible(find.byTooltip(tool));
+      await tester.pump();
+      await tester.tap(find.byTooltip(tool));
+      await settle(tester, 2);
+      expect(tester.takeException(), isNull, reason: tool);
+      expect(tester.getSize(find.byType(MapPicture)).width, greaterThan(300));
+    }
+    await shoot(tester, 'p-tools');
+    await tester.ensureVisible(find.byTooltip(_en.storyViewSplit));
+    await tester.pump();
+    await tester.tap(find.byTooltip(_en.storyViewSplit));
+    await settle(tester, 10);
+    expect(tester.takeException(), isNull);
+    await shoot(tester, 'p-split');
+    await close(tester);
+  });
+
   testWidgets('a story, a character and its writing are made and kept', (
     tester,
   ) async {
@@ -548,12 +580,77 @@ void main() {
     await settle(tester, 20);
     expect((await saved()).style, MapStyle.modern);
     expect((await saved()).marks, hasLength(4));
+
+    // Pouring a ground fills the island, and picking it up selects it.
+    await tester.tap(find.byTooltip(_en.storyToolFill));
+    await tester.pump();
+    await tester.tap(find.text(_en.storyGroundDesert));
+    await tester.pump();
+    await draw(const [Offset(850, 480)]);
+    await settle(tester, 20);
+    marks = (await saved()).marks;
+    expect(marks.last.kind, MapMarkKind.fill);
+    expect(marks.last.ground, MapGround.desert);
+    await tester.tap(find.text(_en.storyGroundSnow));
+    await tester.tap(find.byTooltip(_en.storyToolPick));
+    await tester.pump();
+    await draw(const [Offset(760, 560)]);
+    await tester.tap(find.byTooltip(_en.storyToolGround));
+    await tester.pump();
+    await draw(const [Offset(700, 560), Offset(740, 580)]);
+    expect((await saved()).marks.last.ground, MapGround.desert);
+
+    await tester.tap(find.byTooltip(_en.storyToolScatter));
+    await tester.pump();
+    await tester.tap(find.text(_en.storyScatterPines));
+    await tester.pump();
+    await draw(const [Offset(660, 520), Offset(700, 560), Offset(760, 560)]);
+    expect((await saved()).marks.last.scatter, MapScatter.pines);
+    await tester.tap(find.byTooltip(_en.storyToolSymbol));
+    await tester.pump();
+    await tester.tap(find.byTooltip(_en.storySymbolCastle));
+    await tester.pump();
+    await draw(const [Offset(860, 480)]);
+    final placed = (await saved()).marks;
+    expect(placed.last.symbol, MapSymbol.castle);
+    // Dragging a symbol moves it instead of adding another.
+    await draw(const [Offset(860, 480), Offset(880, 500), Offset(900, 520)]);
+    marks = (await saved()).marks;
+    expect(marks, hasLength(placed.length));
+    expect(
+      marks.last.points.first.dx,
+      greaterThan(placed.last.points.first.dx),
+    );
+
+    await tester.tap(find.byTooltip(_en.storyToolMeasure));
+    await tester.pump();
+    await draw(const [Offset(700, 400), Offset(800, 400), Offset(900, 400)]);
+    expect(find.text(_en.storyDistance('0')), findsNothing);
+    expect(find.text(_en.storyMapSpan('4,000')), findsOneWidget);
+
+    await tester.tap(find.byTooltip(_en.storyViewSplit));
+    await settle(tester, 10);
+    expect(find.byType(MapGlobe), findsOneWidget);
+    await shoot(tester, 'm2-split');
+    await tester.tap(find.byTooltip(_en.storyViewGlobe));
+    await settle(tester, 10);
+    await tester.drag(find.byType(MapGlobe), const Offset(120, 40));
+    await settle(tester);
+    // A tool that draws brings the flat map back.
+    await tester.tap(find.byTooltip(_en.storyToolPen));
+    await settle(tester);
+    expect(tester.getSize(find.byType(MapPicture)).width, greaterThan(200));
     expect(tester.takeException(), isNull);
     await close(tester);
   });
 
-  for (final style in MapStyle.values) {
-    testWidgets('a full ${style.name} map can be drawn', (tester) async {
+  for (final (name, map) in [
+    for (final style in MapStyle.values) (style.name, _full(style)),
+    ('kingdoms', _kingdoms),
+    ('world', _world),
+    ('symbols', _symbols),
+  ]) {
+    testWidgets('a full $name map can be drawn', (tester) async {
       tester.view.physicalSize = const Size(1600, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -564,8 +661,8 @@ void main() {
           home: RepaintBoundary(
             key: frame,
             child: MapPicture(
-              onLandReady: (_) => ready = true,
-              terrain: _full(style),
+              onLandReady: (_, _) => ready = true,
+              terrain: map,
             ),
           ),
         ),
@@ -579,7 +676,7 @@ void main() {
       expect(ready, isTrue);
       await tester.pump();
       expect(tester.takeException(), isNull);
-      await shoot(tester, 'full-${style.name}');
+      await shoot(tester, 'full-$name');
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
@@ -693,5 +790,169 @@ StoryTerrain _full(MapStyle style) => StoryTerrain(
       ], .002 + i * .001),
     MapMark.text('Isla Perdida', const Offset(.34, .7), .032),
     MapMark.text('The Quiet Sea', const Offset(.62, .88), .026),
+  ],
+);
+
+List<Offset> _o(List<double> flat) => [
+  for (var i = 0; i < flat.length; i += 2) Offset(flat[i], flat[i + 1]),
+];
+
+/// Every symbol and everything that can be scattered.
+final _symbols = StoryTerrain(
+  seed: 2,
+  land: 0,
+  style: MapStyle.pirate,
+  strokes: [
+    TerrainStroke(land: true, radius: .3, points: _o([.1, .5, .9, .5])),
+  ],
+  marks: [
+    for (final (i, s) in MapSymbol.values.indexed)
+      MapMark.symbol(s, Offset(.1 + i % 9 * .1, .16 + i ~/ 9 * .16), .085),
+    for (final (i, s) in MapScatter.values.indexed)
+      MapMark.scatter(s, _o([.1 + i * .1, .5, .1 + i * .1, .85]), .04),
+  ],
+);
+
+/// An engraved map with countries, like in the front of a fantasy novel.
+final _kingdoms = StoryTerrain(
+  seed: 5,
+  land: 0,
+  style: MapStyle.ink,
+  rugged: true,
+  strokes: [
+    TerrainStroke(
+      land: true,
+      radius: 0,
+      filled: true,
+      points: _o([
+        -.02, -.02, 1.02, -.02, 1.02, .66, .88, .68, .82, .58, .74, .6, //
+        .68, .56, .6, .6, .5, .5, .42, .42, .42, .52, .37, .56, .5, .66, //
+        .55, .7, .53, .82, .4, .8, .27, .74, .2, .66, -.02, .66,
+      ]),
+    ),
+    TerrainStroke(
+      land: true,
+      radius: 0,
+      filled: true,
+      points: _o([.64, .62, .72, .6, .79, .66, .8, .8, .73, .87, .64, .8]),
+    ),
+  ],
+  marks: [
+    MapMark.line(
+      MapLine.river,
+      _o([.36, .1, .36, .2, .42, .26, .5, .3, .56, .4]),
+      .005,
+    ),
+    MapMark.line(
+      MapLine.river,
+      _o([.95, 0, .93, .2, .9, .3, .8, .42, .68, .47]),
+      .006,
+    ),
+    MapMark.line(
+      MapLine.border,
+      _o([.14, 0, .23, .2, .26, .3, .4, .38, .68, .4, 1, .36]),
+      .003,
+    ),
+    MapMark.line(
+      MapLine.border,
+      _o([.23, .2, .45, .17, .68, .21, .68, .4]),
+      .003,
+    ),
+    MapMark.scatter(
+      MapScatter.mountains,
+      _o([.3, .02, .5, .08, .7, .05]),
+      .035,
+    ),
+    MapMark.scatter(
+      MapScatter.mountains,
+      _o([.02, .24, .12, .36, .16, .5, .24, .6, .34, .72]),
+      .025,
+    ),
+    MapMark.scatter(MapScatter.forest, _o([.3, .28, .36, .3, .42, .35]), .04),
+    MapMark.scatter(MapScatter.forest, _o([.76, .32, .86, .28]), .035),
+    MapMark.scatter(MapScatter.forest, _o([.78, .5, .88, .52, .94, .6]), .035),
+    MapMark.scatter(
+      MapScatter.pines,
+      _o([.48, .15, .6, .13, .72, .12, .73, .22]),
+      .025,
+    ),
+    MapMark.scatter(MapScatter.marsh, _o([.5, .43, .6, .46, .64, .54]), .03),
+    MapMark.scatter(MapScatter.pines, _o([.67, .7, .67, .76]), .012),
+    MapMark.scatter(
+      MapScatter.waves,
+      _o([.46, .56, .58, .64, .6, .85, .2, .9]),
+      .03,
+    ),
+    MapMark.symbol(MapSymbol.city, const Offset(.5, .37), .04),
+    MapMark.symbol(MapSymbol.castle, const Offset(.7, .65), .035),
+    MapMark.symbol(MapSymbol.village, const Offset(.46, .7), .03),
+    MapMark.symbol(MapSymbol.city, const Offset(.28, .47), .035),
+    MapMark.symbol(MapSymbol.temple, const Offset(.84, .19), .03),
+    MapMark.symbol(MapSymbol.ship, const Offset(.57, .92), .05),
+    MapMark.symbol(MapSymbol.compass, const Offset(.92, .85), .09),
+    MapMark.text('Westmark', const Offset(.5, .29), .024),
+    MapMark.text('Vaelenmarch', const Offset(.58, .17), .022),
+    MapMark.text('Dalren', const Offset(.28, .42), .024),
+    MapMark.text('Seradorn', const Offset(.57, .48), .022),
+    MapMark.text('Mirenholt', const Offset(.4, .68), .024),
+    MapMark.text('Aevyr', const Offset(.72, .75), .024),
+    MapMark.text('The Eastern Concordance', const Offset(.86, .14), .022),
+    MapMark.text('Venáre', const Offset(.14, .86), .05, plate: true),
+  ],
+);
+
+/// A coloured world with every kind of ground.
+final _world = StoryTerrain(
+  seed: 8,
+  land: 0,
+  style: MapStyle.modern,
+  rugged: true,
+  strokes: [
+    TerrainStroke(
+      land: true,
+      radius: 0,
+      filled: true,
+      points: _o([
+        .36, .4, .42, .2, .5, .26, .62, .2, .72, .12, .9, .16, .96, .34, //
+        .93, .6, .84, .72, .7, .74, .56, .7, .42, .62,
+      ]),
+    ),
+    TerrainStroke(
+      land: true,
+      radius: 0,
+      filled: true,
+      points: _o([
+        .06,
+        .3,
+        .14,
+        .16,
+        .2,
+        .34,
+        .15,
+        .6,
+        .16,
+        .8,
+        .1,
+        .74,
+        .04,
+        .5,
+      ]),
+    ),
+  ],
+  marks: [
+    MapMark.fill(MapGround.forest, const Offset(.6, .5)),
+    MapMark.fill(MapGround.forest, const Offset(.1, .4)),
+    MapMark.ground(MapGround.grass, _o([.38, .42, .42, .56]), .04),
+    MapMark.ground(MapGround.desert, _o([.46, .3, .52, .36, .54, .44]), .045),
+    MapMark.ground(MapGround.desert, _o([.8, .6, .86, .64]), .04),
+    MapMark.ground(MapGround.rock, _o([.46, .5, .56, .54, .62, .5]), .05),
+    MapMark.ground(MapGround.rock, _o([.74, .32, .84, .36]), .05),
+    MapMark.ground(MapGround.snow, _o([.77, .34, .8, .35]), .02),
+    MapMark.ground(MapGround.swamp, _o([.7, .18, .88, .2]), .025),
+    MapMark.ground(MapGround.jungle, _o([.66, .62, .74, .64]), .03),
+    MapMark.ground(MapGround.tundra, _o([.12, .7, .13, .76]), .02),
+    MapMark.ground(MapGround.lake, _o([.86, .48, .88, .5]), .03),
+    MapMark.line(MapLine.river, _o([.52, .5, .53, .36, .55, .22]), .005),
+    MapMark.line(MapLine.river, _o([.62, .52, .66, .6, .64, .74]), .005),
   ],
 );

@@ -1423,7 +1423,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
       lines: NoteDocument.parse(_currentRich()),
       page: _pageSetup,
     );
-    final mobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+    final mobile = !kIsWeb && (Platform.isAndroid);
     try {
       final target = await FilePicker.saveFile(
         dialogTitle: t.notesEditorExport,

@@ -101,7 +101,7 @@ typedef ProofSkip = ({int start, int end});
 /// Checks a note's text for spelling and grammar, all on this device.
 ///
 /// Spelling comes from the operating system's own spell checker where there
-/// is one (Windows, Android, iOS) plus a short list of common misspellings
+/// is one (Windows, Android) plus a short list of common misspellings
 /// that works everywhere; grammar comes from [NoteGrammar]'s rules. Each
 /// paragraph's result is cached by its text, so while someone types only the
 /// paragraph they are in is checked again.

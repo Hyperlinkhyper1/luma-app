@@ -32,7 +32,9 @@ final class StatsTest {
 			Path first = folder.resolve("one/saves");
 			Path second = folder.resolve("two/saves");
 			world(first, "Survival", 0, "stats", 4_000_000);
-			world(first, "Creative", 1, "players/stats", 70_000);
+			world(first, "Creative", 1, "players/stats", 70);
+			// A copy of a survival server, whose world is set to creative.
+			world(second, "Server", 1, "stats", 70_000);
 			world(second, "Adventure", 2, "players/stats", 200);
 			Files.createDirectories(second.resolve("Not a world"));
 			// The second folder twice, as for two instances linked to it.
@@ -42,16 +44,16 @@ final class StatsTest {
 			own[0] = without.survival().worlds();
 			own[1] = without.creative().worlds();
 			LauncherStats all = context.computeOnClient(client -> LauncherStats.load(launcher)).join();
-			expect(2, all.survival().worlds() - own[0], "survival worlds");
+			expect(3, all.survival().worlds() - own[0], "survival worlds");
 			expect(1, all.creative().worlds() - own[1], "creative worlds");
-			expect(4_000_334, all.survival().mined() - without.survival().mined(), "blocks mined in survival");
-			expect(70_067, all.creative().mined() - without.creative().mined(), "blocks mined in creative");
+			expect(4_070_401, all.survival().mined() - without.survival().mined(), "blocks mined in survival");
+			expect(137, all.creative().mined() - without.creative().mined(), "blocks mined in creative");
 			WorldStats total = all.total();
-			expect(4_070_401, total.mined() - without.total().mined(), "blocks mined");
-			expect(6, total.fish() - without.total().fish(), "fish");
-			expect(4_070_200, count(total, "minecraft:mined", "minecraft:stone") - count(without.total(), "minecraft:mined", "minecraft:stone"), "stone");
-			expect(9, count(total, "minecraft:killed_by", "minecraft:creeper") - count(without.total(), "minecraft:killed_by", "minecraft:creeper"), "creepers");
-			expect(3 * 2500, total.centimetres() - without.total().centimetres(), "distance");
+			expect(4_070_538, total.mined() - without.total().mined(), "blocks mined");
+			expect(8, total.fish() - without.total().fish(), "fish");
+			expect(4_070_270, count(total, "minecraft:mined", "minecraft:stone") - count(without.total(), "minecraft:mined", "minecraft:stone"), "stone");
+			expect(12, count(total, "minecraft:killed_by", "minecraft:creeper") - count(without.total(), "minecraft:killed_by", "minecraft:creeper"), "creepers");
+			expect(4 * 2500, total.centimetres() - without.total().centimetres(), "distance");
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

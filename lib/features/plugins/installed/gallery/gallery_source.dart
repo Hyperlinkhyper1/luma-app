@@ -12,7 +12,7 @@ enum GalleryAccess {
   /// Everything.
   granted,
 
-  /// Android 14 / iOS "selected photos only": a real library, just a subset
+  /// Android 14 "selected photos only": a real library, just a subset
   /// of one. The gallery works exactly the same, with an affordance to hand
   /// it more.
   limited,
@@ -44,8 +44,7 @@ abstract class GallerySource {
   /// Picks the implementation for the platform this build is running on.
   factory GallerySource.forPlatform() {
     if (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS)) {
+        defaultTargetPlatform == TargetPlatform.android) {
       return MediaStoreGallerySource();
     }
     return FolderGallerySource();

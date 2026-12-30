@@ -10,7 +10,6 @@ import '../../../theme/luma_theme.dart';
 import '../account/assistant_panels.dart';
 import '../ai_key_store.dart';
 import '../assistant_auto_router.dart';
-import '../local_model_store.dart';
 import '../providers/ai_modes.dart';
 import '../providers/ai_providers.dart';
 import '../providers/ai_usage.dart';
@@ -74,8 +73,7 @@ List<_ModelChoice> _lumaModelsFor(
     ),
   for (final promo in promos)
     _ModelChoice(promo.name, AiProviderId.google.name, promo: promo),
-  if (LocalModelStore.supported)
-    _ModelChoice('Luma Assistant', AiProviderId.local.name),
+  _ModelChoice('Luma Assistant', AiProviderId.local.name),
 ];
 
 const _apiKeyAction = _ModelChoice('', '');

@@ -8,6 +8,7 @@ import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../data/minecraft_launcher_database.dart';
+import '../logic/auto_categories.dart';
 import '../logic/content_categories.dart';
 import '../logic/content_folder.dart';
 import '../logic/mod_icon_extractor.dart';
@@ -34,6 +35,7 @@ class ContentSection extends StatefulWidget {
     this.fixedKind,
     this.canAdd = true,
     this.recommender,
+    this.categorySource = const AutoCategorySource(),
   });
   final McInstance instance;
   final MinecraftLauncherRepository repository;
@@ -42,6 +44,7 @@ class ContentSection extends StatefulWidget {
   /// Off for content that luma lists but doesn't put there itself.
   final bool canAdd;
   final OptimizationModRecommender? recommender;
+  final AutoCategorySource categorySource;
 
   @override
   State<ContentSection> createState() => _ContentSectionState();
@@ -59,6 +62,7 @@ class _ContentSectionState extends State<ContentSection> {
   String? _kind;
   bool _dragging = false;
   bool _busy = false;
+  bool _sorting = false;
 
   @override
   void initState() {
@@ -186,6 +190,63 @@ class _ContentSectionState extends State<ContentSection> {
         ),
       ),
     );
+  }
+
+  Future<void> _autoCategorize() async {
+    final t = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = widget.repository;
+    void say(String text, [SnackBarAction? action]) => messenger.showSnackBar(
+      SnackBar(content: Text(text), action: action),
+    );
+    setState(() => _sorting = true);
+    try {
+      final found = await suggestCategories(
+        await repository.installedContent(widget.instance.id),
+        source: widget.categorySource,
+      );
+      // Looking them up takes a moment, in which the user may have moved some.
+      final now = await repository.installedContent(widget.instance.id);
+      final open = [
+        for (final item in now)
+          if (item.kind == 'mod' && item.category == null) item,
+      ];
+      var existing = contentCategories(now);
+      final moved = <int>[];
+      for (final category in AutoCategory.values) {
+        final ids = [
+          for (final item in open)
+            if (found[item.id] == category) item.id,
+        ];
+        if (ids.isEmpty) continue;
+        final name = categoryNameFor(
+          _autoCategoryName(t, category),
+          existing,
+        )!;
+        existing = [...existing, name];
+        await repository.setContentCategory(ids, name);
+        moved.addAll(ids);
+      }
+      final left = open.length - moved.length;
+      if (moved.isEmpty) {
+        say(t.mcCategoryAutoNone);
+      } else {
+        say(
+          [
+            t.mcCategoryAutoDone(moved.length),
+            if (left > 0) t.mcCategoryAutoLeft(left),
+          ].join(' '),
+          SnackBarAction(
+            label: t.commonUndo,
+            onPressed: () => repository.setContentCategory(moved, null),
+          ),
+        );
+      }
+    } catch (e) {
+      say('$e');
+    } finally {
+      if (mounted) setState(() => _sorting = false);
+    }
   }
 
   @override
@@ -373,6 +434,16 @@ class _ContentSectionState extends State<ContentSection> {
                       ),
                     ),
                   ),
+                  if (content.any(
+                    (item) => item.kind == 'mod' && item.category == null,
+                  ))
+                    IntrinsicWidth(
+                      child: LumaGhostButton(
+                        label: t.mcCategoryAuto,
+                        icon: Icons.auto_awesome_outlined,
+                        onTap: _sorting ? null : _autoCategorize,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -520,6 +591,21 @@ class _ContentSectionState extends State<ContentSection> {
     );
   }
 }
+
+String _autoCategoryName(L t, AutoCategory category) => switch (category) {
+  AutoCategory.performance => t.mcCategoryPerformance,
+  AutoCategory.libraries => t.mcCategoryLibraries,
+  AutoCategory.world => t.mcCategoryWorld,
+  AutoCategory.mobs => t.mcCategoryMobs,
+  AutoCategory.magic => t.mcCategoryMagic,
+  AutoCategory.food => t.mcCategoryFood,
+  AutoCategory.storage => t.mcCategoryStorage,
+  AutoCategory.technology => t.mcCategoryTechnology,
+  AutoCategory.adventure => t.mcCategoryAdventure,
+  AutoCategory.decoration => t.mcCategoryDecoration,
+  AutoCategory.utility => t.mcCategoryUtility,
+  AutoCategory.gameplay => t.mcCategoryGameplay,
+};
 
 /// A category's name and size, which folds it, with a switch for everything
 /// in it. [onEdit] and [onRemove] are null for what has no category.

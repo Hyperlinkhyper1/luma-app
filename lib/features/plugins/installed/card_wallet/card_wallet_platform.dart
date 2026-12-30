@@ -13,8 +13,7 @@ class CardWalletPlatform {
   /// Whether this build can create or edit cards.
   static bool get canManageCards =>
       !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      defaultTargetPlatform == TargetPlatform.android;
 
   /// Shown wherever the desktop hides an editing affordance.
   static String get readOnlyNotice => currentL.cardWalletReadOnlyNotice;

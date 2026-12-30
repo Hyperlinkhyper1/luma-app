@@ -566,7 +566,7 @@ class _PlusButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final size = switch (Theme.of(context).platform) {
-      TargetPlatform.android || TargetPlatform.iOS => 42.0,
+      TargetPlatform.android => 42.0,
       _ => 34.0,
     };
     return IconButton(

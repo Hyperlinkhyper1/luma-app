@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.WorldOptionsScreen;
 import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.server.packs.PackMetadataResources;
@@ -42,6 +43,11 @@ public final class Game {
 	/** Draws what was extracted into the main target. */
 	public static void render(GameRenderer renderer, DeltaTracker time) {
 		renderer.render();
+	}
+
+	/** Decides how biomes run into each other. From this version on the server keeps it to itself. */
+	public static @Nullable Long biomeSeed(ClientLevel level) {
+		return null;
 	}
 
 	public static void clickSound() {

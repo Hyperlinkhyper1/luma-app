@@ -453,7 +453,7 @@ class _SceneCard extends StatelessWidget {
 
     // Touch scrolls the board, so there a scene is lifted by holding it.
     final touch = switch (Theme.of(context).platform) {
-      TargetPlatform.android || TargetPlatform.iOS => true,
+      TargetPlatform.android => true,
       _ => false,
     };
     final feedback = SizedBox(width: 270, child: card(lifted: true));

@@ -6572,9 +6572,6 @@ class LZh extends L {
   }
 
   @override
-  String get aiSettingsLocalNotAvailableIos => 'iOS 上不提供本机模型。请在上方选择其他模型。';
-
-  @override
   String get aiSettingsRetentionNotice =>
       '托管模型的零数据保留（Zero Data Retention）必须在 API 密钥所属的服务商账户上启用，包括共享服务器密钥。Luma 无法切换或验证该账户设置。OpenAI 请求会禁用响应存储，但这不能替代服务商的批准。Mistral 使用其无状态聊天接口。本机 Qwen 不会向任何模型服务商发送提示词；不过 Luma 仍会在本设备上保存聊天记录。';
 
@@ -6772,9 +6769,6 @@ class LZh extends L {
   String get assistantDownloadTitle => '下载 Luma 助手';
 
   @override
-  String get assistantDownloadUnsupported => '此平台不支持设备端模型。';
-
-  @override
   String assistantDownloadingModel(String model, String size) {
     return '正在下载 $model（$size）…';
   }
@@ -6783,9 +6777,6 @@ class LZh extends L {
   String assistantDownloadPrompt(String model, String size) {
     return '下载 $model（$size）即可开始聊天。它在本设备上运行。';
   }
-
-  @override
-  String get assistantChooseAnotherModel => '请从下方的选择器中选择其他模型。';
 
   @override
   String get assistantDownloadingModelShort => '正在下载模型…';
@@ -47933,6 +47924,70 @@ class LZh extends L {
   String get mcCategoryMoveTo => '移动到类别';
 
   @override
+  String get mcCategoryAuto => '自动分类';
+
+  @override
+  String mcCategoryAutoDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已分类 $count 个模组。',
+      one: '已分类 1 个模组。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcCategoryAutoLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个没有匹配结果。',
+      one: '1 个没有匹配结果。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcCategoryAutoNone => '没有找到这些模组的类别。';
+
+  @override
+  String get mcCategoryPerformance => '性能优化';
+
+  @override
+  String get mcCategoryLibraries => '前置库';
+
+  @override
+  String get mcCategoryWorld => '世界生成';
+
+  @override
+  String get mcCategoryMobs => '生物';
+
+  @override
+  String get mcCategoryMagic => '魔法';
+
+  @override
+  String get mcCategoryFood => '食物与农业';
+
+  @override
+  String get mcCategoryStorage => '存储';
+
+  @override
+  String get mcCategoryTechnology => '科技';
+
+  @override
+  String get mcCategoryAdventure => '冒险与战斗';
+
+  @override
+  String get mcCategoryDecoration => '装饰';
+
+  @override
+  String get mcCategoryUtility => '实用工具';
+
+  @override
+  String get mcCategoryGameplay => '游戏玩法';
+
+  @override
   String mcCrashTitle(String name) {
     return '$name 崩溃了';
   }
@@ -50705,7 +50760,7 @@ class LZh extends L {
   String get storyNoMaps => '还没有地图';
 
   @override
-  String get storyNoMapsHint => '在空白图纸上绘制你自己的世界，可选现代或海盗风格。';
+  String get storyNoMapsHint => '在空白图纸上绘制你自己的世界：带地球仪的彩色地图、线描地图或海盗地图。';
 
   @override
   String get storyBlankMap => '从一张空白图纸开始，全部由你亲手绘制。风格之后可以更改。';
@@ -50768,7 +50823,7 @@ class LZh extends L {
   String get storyPenWhite => '白色';
 
   @override
-  String get storyEraseHint => '点击或拖过笔迹、线条、文字和地面即可擦除。陆地请用海洋画笔。';
+  String get storyEraseHint => '点击或拖过即可擦除。森林和地面请点击擦除，陆地请用海洋画笔。';
 
   @override
   String get storyCoastHint => '沿岛屿轮廓画一圈即可生成陆地。';
@@ -50813,6 +50868,43 @@ class LZh extends L {
   String get storyUsePicture => '改用图片';
 
   @override
+  String get storyXaeroImport => '从 Xaero’s World Map 导入';
+
+  @override
+  String get storyXaeroTitle => 'Xaero’s World Map';
+
+  @override
+  String get storyXaeroNone =>
+      '没有找到地图。请先使用 Xaero’s World Map 游玩一个世界或服务器，或选择它所在的文件夹。';
+
+  @override
+  String get storyXaeroFolder => '选择文件夹';
+
+  @override
+  String storyXaeroCave(int height) {
+    return 'Y $height 附近的洞穴';
+  }
+
+  @override
+  String get storyXaeroAreaHint => '拖动选择想要的部分。';
+
+  @override
+  String storyXaeroSize(String width, String length, int blocks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blocks,
+      locale: localeName,
+      other: '$blocks 个方块',
+    );
+    return '$width × $length 方块，每像素 $_temp0';
+  }
+
+  @override
+  String get storyXaeroWhole => '整张地图';
+
+  @override
+  String get storyXaeroFailed => '这里无法绘制任何内容。请尝试更小的范围或其他地图。';
+
+  @override
   String get storyToolMove => '移动';
 
   @override
@@ -50838,6 +50930,205 @@ class LZh extends L {
 
   @override
   String get storyAreaHint => '沿国家或地区的轮廓绘制。';
+
+  @override
+  String get storyStyleInk => '水墨线描';
+
+  @override
+  String get storyGroundForest => '森林';
+
+  @override
+  String get storyGroundJungle => '丛林';
+
+  @override
+  String get storyGroundDesert => '沙漠';
+
+  @override
+  String get storyGroundTundra => '苔原';
+
+  @override
+  String get storyGroundLake => '湖泊';
+
+  @override
+  String get storyGroundShallow => '浅海';
+
+  @override
+  String get storyGroundDeep => '深海';
+
+  @override
+  String get storyScatterMountains => '山脉';
+
+  @override
+  String get storyScatterHills => '丘陵';
+
+  @override
+  String get storyScatterForest => '阔叶林';
+
+  @override
+  String get storyScatterPines => '针叶林';
+
+  @override
+  String get storyScatterPalms => '棕榈树';
+
+  @override
+  String get storyScatterMarsh => '沼泽草';
+
+  @override
+  String get storyScatterDunes => '沙丘';
+
+  @override
+  String get storyScatterWaves => '海浪';
+
+  @override
+  String get storyScatterClear => '清除';
+
+  @override
+  String get storySymbolCity => '城市';
+
+  @override
+  String get storySymbolCastle => '城堡';
+
+  @override
+  String get storySymbolVillage => '村庄';
+
+  @override
+  String get storySymbolTower => '塔楼';
+
+  @override
+  String get storySymbolRuins => '遗迹';
+
+  @override
+  String get storySymbolTemple => '神庙';
+
+  @override
+  String get storySymbolHarbor => '港口';
+
+  @override
+  String get storySymbolLighthouse => '灯塔';
+
+  @override
+  String get storySymbolMine => '矿洞';
+
+  @override
+  String get storySymbolCamp => '营地';
+
+  @override
+  String get storySymbolBattle => '战场';
+
+  @override
+  String get storySymbolVolcano => '火山';
+
+  @override
+  String get storySymbolShip => '船';
+
+  @override
+  String get storySymbolSerpent => '海蛇';
+
+  @override
+  String get storySymbolWhirlpool => '漩涡';
+
+  @override
+  String get storySymbolCompass => '罗盘';
+
+  @override
+  String get storySymbolSkull => '骷髅';
+
+  @override
+  String get storySymbolCross => '藏宝标记';
+
+  @override
+  String get storyToolScatter => '绘制山脉和森林';
+
+  @override
+  String get storyToolSymbol => '放置符号';
+
+  @override
+  String get storyToolFill => '填充地面';
+
+  @override
+  String get storyToolPick => '拾取地面';
+
+  @override
+  String get storyToolMeasure => '测量';
+
+  @override
+  String get storyScatterHint => '拖动即可绘制，河流、道路和城镇处会自动留空。';
+
+  @override
+  String get storySymbolHint => '点击放置符号，拖动可移动。';
+
+  @override
+  String get storyFillHint => '点击陆地或海洋，填充到相邻地面为止。';
+
+  @override
+  String get storyPickHint => '点击某种地面，即可用它绘制。';
+
+  @override
+  String get storyMeasureHint => '沿路线拖动即可查看长度。';
+
+  @override
+  String get storyTextPlain => '文字';
+
+  @override
+  String get storyTextPlate => '标题牌';
+
+  @override
+  String get storySymbolSize => '大小';
+
+  @override
+  String get storyMapSpanTitle => '地图宽度（公里）';
+
+  @override
+  String get storyViewFlat => '平面地图';
+
+  @override
+  String get storyViewSplit => '地图和地球仪';
+
+  @override
+  String get storyViewGlobe => '地球仪';
+
+  @override
+  String get storyShow => '地图显示内容';
+
+  @override
+  String get storyShowNames => '名称';
+
+  @override
+  String get storyShowPins => '标记';
+
+  @override
+  String get storyShowAreas => '区域';
+
+  @override
+  String get storyShowLines => '道路和边界';
+
+  @override
+  String get storyShowGrid => '网格';
+
+  @override
+  String get storyShowRelief => '地形起伏';
+
+  @override
+  String get storyRuggedCoasts => '曲折海岸';
+
+  @override
+  String get storyResetView => '重置视图';
+
+  @override
+  String get storySaveMapPicture => '保存为图片';
+
+  @override
+  String get storySaveMapFailed => '无法保存图片。';
+
+  @override
+  String storyMapSpan(String km) {
+    return '地图宽度：$km 公里';
+  }
+
+  @override
+  String storyDistance(String km) {
+    return '$km 公里';
+  }
 
   @override
   String get storyRemoveFromMap => '从地图上移除';
@@ -51289,4 +51580,84 @@ class LZh extends L {
 
   @override
   String get homescreenAppSettings => '设置';
+
+  @override
+  String get pluginNameHeirloomIsland => 'Heirloom Island';
+
+  @override
+  String get heirloomAbout =>
+      '一封信送到了你狭小的公寓：一位素未谋面的亲戚把一座岛留给了你。创建你的角色，乘坐豪华轿车和水上飞机前往，选择岛屿的形状，在树木和石头之间开辟属于你的地方。';
+
+  @override
+  String get heirloomWindowsOnlyTitle => '仅支持 Windows';
+
+  @override
+  String get heirloomWindowsOnlyBody =>
+      'Heirloom Island 目前只能在 Windows 电脑上运行。请在那里打开 luma 来玩。';
+
+  @override
+  String get heirloomRemoveTitle => '删除游戏？';
+
+  @override
+  String get heirloomRemoveBody => '这会释放这台电脑上的空间。你的存档会保留，重新下载后可以继续玩。';
+
+  @override
+  String get heirloomRemove => '删除';
+
+  @override
+  String heirloomSaved(String player, String island) {
+    return '存档：$player，$island';
+  }
+
+  @override
+  String heirloomSavedOnTheWay(String player) {
+    return '存档：$player，正在前往岛屿';
+  }
+
+  @override
+  String heirloomMegabytes(int size) {
+    return '$size MB';
+  }
+
+  @override
+  String get heirloomUnpacking => '正在解压…';
+
+  @override
+  String heirloomDownloading(int percent) {
+    return '正在下载… $percent%';
+  }
+
+  @override
+  String get heirloomRunning => '游戏已在单独的窗口中打开。';
+
+  @override
+  String get heirloomPlay => '开始游戏';
+
+  @override
+  String heirloomUpdate(String size) {
+    return '更新（$size）';
+  }
+
+  @override
+  String heirloomDownload(String size) {
+    return '下载（$size）';
+  }
+
+  @override
+  String get heirloomDownloadHint => '游戏不包含在 luma 中，只有下载后才会占用空间。';
+
+  @override
+  String get heirloomProblemOffline => '下载已停止。请检查网络连接后重试。';
+
+  @override
+  String get heirloomProblemUnavailable => '目前无法下载游戏，请稍后再试。';
+
+  @override
+  String get heirloomProblemDamaged => '下载的文件不完整或不正确，luma 已将其删除。请重试。';
+
+  @override
+  String get heirloomProblemDisk => '无法更改游戏文件。请检查空间是否足够，以及游戏是否已关闭。';
+
+  @override
+  String get heirloomProblemStart => '游戏未能启动。请将其删除后重新下载。';
 }

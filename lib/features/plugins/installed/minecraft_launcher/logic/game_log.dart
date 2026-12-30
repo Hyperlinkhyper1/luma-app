@@ -60,6 +60,13 @@ List<LogLine> filterLog(
   ];
 }
 
+final _connecting = RegExp(
+  r'(?:\]:|/INFO\] \([^)]*\)) Connecting to ([^,\s]+), (\d+)\s*$',
+);
+final _integrated = RegExp(
+  r'(?:\]:|/INFO\] \([^)]*\)) Starting integrated minecraft server',
+);
+
 /// The output of a game that is still running, kept from its first line so
 /// the Logs tab has all of it however late it is opened.
 class LiveGameLog extends ChangeNotifier {
@@ -74,7 +81,24 @@ class LiveGameLog extends ChangeNotifier {
   late final StreamSubscription<String> _sub;
   Timer? _pending;
 
+  /// Whether the game has opened a world or joined a server since it started.
+  bool get hasOpenedSomething => _hasOpenedSomething;
+  bool _hasOpenedSomething = false;
+
+  /// The server last joined, unless a world was opened after it. The game
+  /// prints nothing on leaving one for the title screen.
+  ({String host, int port})? get server => _server;
+  ({String host, int port})? _server;
+
   void _add(String text) {
+    final joined = _connecting.firstMatch(text);
+    if (joined != null) {
+      _hasOpenedSomething = true;
+      _server = (host: joined.group(1)!, port: int.parse(joined.group(2)!));
+    } else if (_integrated.hasMatch(text)) {
+      _hasOpenedSomething = true;
+      _server = null;
+    }
     lines.add(
       LogLine(
         text,

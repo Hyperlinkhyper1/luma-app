@@ -666,7 +666,7 @@ class _Attachments extends StatelessWidget {
       final safeName = a.fileName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
       final path = await FilePicker.saveFile(fileName: safeName, bytes: bytes);
       if (path == null) return;
-      if (!Platform.isAndroid && !Platform.isIOS) {
+      if (!Platform.isAndroid) {
         await File(path).writeAsBytes(bytes, flush: true);
       }
       messenger?.showSnackBar(SnackBar(content: Text(t.mailSaved(path))));

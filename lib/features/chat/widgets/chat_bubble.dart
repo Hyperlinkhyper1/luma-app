@@ -459,7 +459,7 @@ class _ChatBubbleState extends State<ChatBubble> {
   }
 
   bool _isTouch(BuildContext context) => switch (Theme.of(context).platform) {
-    TargetPlatform.android || TargetPlatform.iOS => true,
+    TargetPlatform.android => true,
     _ => false,
   };
 
@@ -487,7 +487,7 @@ class _ChatPicture extends StatelessWidget {
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       final bytes = await File(path).readAsBytes();
-      final mobile = Platform.isAndroid || Platform.isIOS;
+      final mobile = Platform.isAndroid;
       final name = path.split(RegExp(r'[\\/]')).last;
       final target = await FilePicker.saveFile(
         dialogTitle: t.assistantPictureDownload,

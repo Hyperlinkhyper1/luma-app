@@ -27,7 +27,7 @@ class ModelThumbnailBatch extends StatefulWidget {
   final void Function(RepositoryModel model, Uint8List? image) onThumbnail;
 
   static bool get supported =>
-      Platform.isWindows || Platform.isAndroid || Platform.isIOS;
+      Platform.isWindows || Platform.isAndroid;
 
   @override
   State<ModelThumbnailBatch> createState() => _ModelThumbnailBatchState();

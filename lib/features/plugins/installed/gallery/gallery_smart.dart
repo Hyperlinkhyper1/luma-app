@@ -79,12 +79,11 @@ class GallerySmartAnalyser {
   FaceDetector? _faces;
   ImageLabeler? _labeller;
 
-  /// ML Kit is Android/iOS only. Desktop runs equivalent models through ONNX
+  /// ML Kit is Android only. Desktop runs equivalent models through ONNX
   /// Runtime instead; [GalleryAnalyser] picks between them.
   static bool get isSupported =>
       !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      defaultTargetPlatform == TargetPlatform.android;
 
   FaceDetector get _faceDetector => _faces ??= FaceDetector(
         options: FaceDetectorOptions(

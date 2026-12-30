@@ -266,7 +266,7 @@ void main() {
     });
   }
 
-  for (final target in [TargetPlatform.android, TargetPlatform.iOS]) {
+  for (final target in [TargetPlatform.android]) {
     testWidgets(
       '$target keeps cached paths and existing messages usable',
       (tester) async {

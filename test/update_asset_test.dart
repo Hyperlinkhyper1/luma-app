@@ -15,7 +15,6 @@ const _splitRelease = [
   'luma-1.0.250-x86_64.apk',
   'luma-setup.exe',
   'luma-1.0.250-linux-x64.tar.gz',
-  'luma-1.0.250-unsigned.ipa',
 ];
 
 /// Removes a test's temp folder once Windows lets go of it. The installer

@@ -458,9 +458,9 @@ class _AssistantArtifactsViewState extends State<AssistantArtifactsView> {
       final target = await FilePicker.saveFile(
         dialogTitle: 'Save artifact',
         fileName: file.name,
-        bytes: Platform.isAndroid || Platform.isIOS ? bytes : null,
+        bytes: Platform.isAndroid ? bytes : null,
       );
-      if (target != null && !Platform.isAndroid && !Platform.isIOS) {
+      if (target != null && !Platform.isAndroid) {
         await File(target).writeAsBytes(bytes, flush: true);
       }
     } catch (error) {

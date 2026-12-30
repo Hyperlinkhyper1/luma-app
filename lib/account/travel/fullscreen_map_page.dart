@@ -28,7 +28,7 @@ class _FullscreenMapPageState extends State<FullscreenMapPage> {
     super.didChangeDependencies();
     if (_rotated) return;
     final platform = Theme.of(context).platform;
-    if (platform != TargetPlatform.android && platform != TargetPlatform.iOS) {
+    if (platform != TargetPlatform.android) {
       return;
     }
     _rotated = true;

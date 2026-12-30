@@ -44,7 +44,7 @@ class ScannedNfcTag {
 }
 
 /// Reads and writes NDEF content on a physical NFC tag. Scanning only runs on
-/// Android — the desktop and iOS builds have no in-app tag writer, so the
+/// Android — the desktop builds have no in-app tag writer, so the
 /// plugin page hides its editing UI everywhere [isSupported] is false.
 class NfcTagService {
   const NfcTagService._();

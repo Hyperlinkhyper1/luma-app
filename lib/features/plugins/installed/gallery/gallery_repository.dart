@@ -585,8 +585,7 @@ class GalleryRepository extends ChangeNotifier {
   /// decodes a full-size JPEG — a 12 MP photo is ~50 MB of pixels while it is
   /// being resized — so two at a time is as much as is worth risking.
   static final int _maxConcurrentThumbnails =
-      defaultTargetPlatform == TargetPlatform.android ||
-              defaultTargetPlatform == TargetPlatform.iOS
+      defaultTargetPlatform == TargetPlatform.android
           ? 4
           : 2;
 

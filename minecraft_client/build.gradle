@@ -77,6 +77,7 @@ subprojects {
 	// overlay editor, and -Ponly=seasons shows only the menu in every season and weather. -Ponly=stats
 	// opens only the stats of all instances, -Ponly=entities compares entities on the graphics card with the usual ones, and -Ponly=song only what shows the song that is playing. -Ponly=screenshots takes one at every size. -Ponly=menus shows the game's own menus in their panel. -Ponly=wardrobe
 	// wears the launcher's outfits and does every emote, and -Ponly=clothes only changes clothes in the menu. -Pmods=a.jar;b.jar adds mods to the game.
+	// -Ponly=studio captures a world, opens it again and renders it, with -Pshaders=<folder> through a shader pack from there.
 	// ./gradlew :mc26.2:runBenchmark compares the frame rate with and without entities on the graphics card.
 	loom.runs.create('benchmark') {
 		client()
@@ -94,6 +95,7 @@ subprojects {
 	loom.runs.named('clientGameTest') {
 		programArgs '--width', findProperty('windowWidth') ?: '1920', '--height', findProperty('windowHeight') ?: '1080'
 		property 'luma.test.only', findProperty('only') ?: 'all'
+		property 'luma.test.shaders', findProperty('shaders') ?: ''
 		if (findProperty('mods')) {
 			property 'fabric.addMods', findProperty('mods')
 		}

@@ -109,7 +109,7 @@ mp3", "turn this into a litematic". There are three ways to attach one:
 Dragging uses `AssistantDropZone`
 ([`lib/features/chat/widgets/assistant_drop_zone.dart`](../lib/features/chat/widgets/assistant_drop_zone.dart)),
 built on the `desktop_drop` package. It works on Windows, Linux, macOS and
-Android, and does nothing on iOS. A drop goes through the same filtering as a
+Android. A drop goes through the same filtering as a
 paste (`_attachFromOutside` in `chat_page.dart`). Folders are skipped, and
 the three-attachment limit still applies. The zone is only switched on in
 the chat view on Orbit or Nova. The model never reads the file. All it sees is the file's

@@ -2,6 +2,7 @@ package cc.lumaapp.client.hud;
 
 import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.menu.ClientSettingsScreen;
+import cc.lumaapp.client.studio.StudioHud;
 import cc.lumaapp.client.ui.Canvas;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,6 +28,7 @@ public final class HudOverlay {
 	}
 
 	public static void draw(GuiGraphicsExtractor graphics) {
+		StudioHud.draw(graphics);
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.gui.hud.isHidden() || minecraft.getDebugOverlay().showDebugScreen()
 			|| minecraft.gui.screen() instanceof ClientSettingsScreen) {

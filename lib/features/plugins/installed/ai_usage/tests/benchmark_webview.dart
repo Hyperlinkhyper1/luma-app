@@ -138,8 +138,7 @@ class BenchmarkWebview extends StatefulWidget {
       !kIsWeb &&
       switch (defaultTargetPlatform) {
         TargetPlatform.windows ||
-        TargetPlatform.android ||
-        TargetPlatform.iOS => true,
+        TargetPlatform.android => true,
         _ => false,
       };
 

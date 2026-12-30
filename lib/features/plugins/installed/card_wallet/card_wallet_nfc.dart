@@ -42,7 +42,7 @@ class NfcScanException implements Exception {
 /// Bank / credit cards are deliberately refused: luma detects the contactless
 /// payment application and never reads a payment card's data.
 ///
-/// Real scanning only runs on Android and iOS; everywhere else [isSupported]
+/// Real scanning only runs on Android; everywhere else [isSupported]
 /// is false and the editor falls back to manual entry.
 class CardWalletNfc {
   const CardWalletNfc._();
@@ -50,8 +50,7 @@ class CardWalletNfc {
   /// Whether this build can reach NFC hardware at all. Desktop and web can't.
   static bool get isSupported =>
       !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      defaultTargetPlatform == TargetPlatform.android;
 
   /// True when [isSupported] and the device actually has NFC available/on.
   static Future<bool> isAvailable() async {
@@ -218,8 +217,7 @@ class CardWalletNfc {
   /// Reads every MIFARE Classic block we can unlock with a well-known key.
   /// Sectors protected by non-default keys (e.g. most OV-chipkaart data) are
   /// skipped, so we return whatever is readable rather than failing. Returns
-  /// null when the tag isn't a Classic card (including on iOS, which can't
-  /// read Classic).
+  /// null when the tag isn't a Classic card.
   static Future<String?> _dumpMifareClassic(NfcTag tag) async {
     final mc = MifareClassic.from(tag);
     if (mc == null) return null;
@@ -403,20 +401,15 @@ class CardWalletNfc {
   }
 
   /// A human-friendly name for the tag technology, derived from the keys
-  /// present in [NfcTag.data] (Android uses lowercase tech names; iOS uses
-  /// its own). Returns null when nothing is recognised.
+  /// present in [NfcTag.data] (Android uses lowercase tech names). Returns null when nothing is recognised.
   static String? _techLabel(NfcTag tag) {
     final data = tag.data;
     if (data is! Map) return null;
     const names = <String, String>{
       'mifareclassic': 'MIFARE Classic',
       'mifareultralight': 'MIFARE Ultralight / NTAG',
-      'mifare': 'MIFARE',
       'isodep': 'ISO-DEP smartcard',
-      'iso7816': 'ISO-7816 smartcard',
-      'iso15693': 'NFC-V (ISO 15693)',
       'nfcv': 'NFC-V (ISO 15693)',
-      'felica': 'FeliCa',
       'nfcf': 'FeliCa (NFC-F)',
       'nfca': 'NFC-A (ISO 14443-A)',
       'nfcb': 'NFC-B (ISO 14443-B)',

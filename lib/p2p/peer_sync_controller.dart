@@ -534,7 +534,6 @@ class PeerSyncController extends ChangeNotifier {
   String _platform() {
     if (defaultTargetPlatform == TargetPlatform.android) return 'android';
     if (defaultTargetPlatform == TargetPlatform.windows) return 'windows';
-    if (defaultTargetPlatform == TargetPlatform.iOS) return 'ios';
     if (defaultTargetPlatform == TargetPlatform.macOS) return 'macos';
     if (defaultTargetPlatform == TargetPlatform.linux) return 'linux';
     return '';

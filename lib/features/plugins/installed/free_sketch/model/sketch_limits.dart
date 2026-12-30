@@ -8,7 +8,7 @@ class SketchLimits {
   const SketchLimits._();
 
   static bool get _mobile =>
-      defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+      defaultTargetPlatform == TargetPlatform.android;
 
   /// Images held only by undo history before the oldest steps are dropped.
   static int get historyBytes => (_mobile ? 320 : 900) * 1024 * 1024;

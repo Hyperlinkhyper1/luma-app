@@ -49,11 +49,6 @@ class LocalModelStore extends ChangeNotifier {
       ? '${(_file.bytes / 1e9).toStringAsFixed(1)} GB'
       : '${(_file.bytes / 1e6).round()} MB';
 
-  /// False on iOS: llama.cpp is not bundled there (the upstream iOS build is
-  /// unusable — see third_party/llm_llamacpp/LUMA_PATCH.md), so the model
-  /// could be downloaded but never run.
-  static bool get supported => !Platform.isIOS;
-
   final LlamaCppRepository _repository = LlamaCppRepository();
   bool _downloading = false;
   double? _progress;
@@ -131,10 +126,10 @@ class LocalModelStore extends ChangeNotifier {
   static Future<String> _sha256Of(String path) async =>
       (await sha256.bind(File(path).openRead()).first).toString();
 
-  Future<bool> get isInstalled async => supported && await modelPath() != null;
+  Future<bool> get isInstalled async => await modelPath() != null;
 
   Future<void> download() async {
-    if (!supported || _downloading || await isInstalled) return;
+    if (_downloading || await isInstalled) return;
     _downloading = true;
     _progress = 0;
     _error = null;

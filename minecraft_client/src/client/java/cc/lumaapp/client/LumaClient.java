@@ -10,7 +10,10 @@ import cc.lumaapp.client.menu.EmoteWheel;
 import cc.lumaapp.client.menu.LumaTitleScreen;
 import cc.lumaapp.client.menu.SettingsPage;
 import cc.lumaapp.client.menu.SettingsScreen;
+import cc.lumaapp.client.menu.StudioScreen;
 import cc.lumaapp.client.scene.SceneRenderer;
+import cc.lumaapp.client.studio.Capturer;
+import cc.lumaapp.client.studio.Studio;
 import cc.lumaapp.client.wardrobe.Emotes;
 import cc.lumaapp.client.wardrobe.OtherPlayers;
 import cc.lumaapp.client.wardrobe.SharedEmotes;
@@ -38,6 +41,7 @@ public final class LumaClient implements ClientModInitializer {
 	private static KeyMapping settingsKey;
 	private static KeyMapping zoomKey;
 	private static KeyMapping emotesKey;
+	private static KeyMapping captureKey;
 	private static KeyMapping songToggleKey;
 	private static KeyMapping songNextKey;
 	private static KeyMapping songPreviousKey;
@@ -63,6 +67,8 @@ public final class LumaClient implements ClientModInitializer {
 			new KeyMapping("key.luma_client.zoom", InputConstants.KEY_C, category));
 		emotesKey = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.luma_client.emotes", InputConstants.KEY_B, category));
+		captureKey = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.luma_client.capture", InputConstants.KEY_F9, category));
 		songToggleKey = unbound("song_toggle", category);
 		songNextKey = unbound("song_next", category);
 		songPreviousKey = unbound("song_previous", category);
@@ -72,6 +78,11 @@ public final class LumaClient implements ClientModInitializer {
 	private static KeyMapping unbound(String name, KeyMapping.Category category) {
 		return KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.luma_client." + name, InputConstants.UNKNOWN.getValue(), category));
+	}
+
+	/** What the player presses to capture the world. */
+	public static String captureKeyName() {
+		return captureKey.getTranslatedKeyMessage().getString();
 	}
 
 	/** Runs once a frame while a world is on screen. */
@@ -86,6 +97,13 @@ public final class LumaClient implements ClientModInitializer {
 				minecraft.gui.setScreen(new EmoteWheel(emotesKey));
 			}
 		}
+		while (captureKey.consumeClick()) {
+			if (!Studio.isOpen()) {
+				Capturer.start(minecraft);
+			}
+		}
+		Capturer.frame(minecraft);
+		Studio.frame(minecraft);
 		while (songToggleKey.consumeClick()) {
 			NowPlaying.toggle();
 		}
@@ -107,6 +125,9 @@ public final class LumaClient implements ClientModInitializer {
 	/** The screen of luma's to show in place of {@code next}, or {@code next} itself. */
 	public static @Nullable Screen replaceScreen(@Nullable Screen next) {
 		Screen now = Minecraft.getInstance().gui.screen();
+		if (next instanceof PauseScreen && Studio.isOpen()) {
+			return new StudioScreen();
+		}
 		if (next != null && next.getClass() == OptionsScreen.class && now instanceof PauseScreen && ClientConfig.get().ownSettings) {
 			return new SettingsScreen(now, SettingsPage.VIDEO);
 		}

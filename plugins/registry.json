@@ -1645,6 +1645,37 @@
           "description": "设计你自己的 Windows 桌面：自制图标的快捷方式、小组件和你喜欢的任务栏。"
         }
       }
+    },
+    {
+      "id": "heirloom-island",
+      "name": "Heirloom Island",
+      "description": "You inherit an island from a relative you never met. A cosy game with its own window, downloaded only when you want it.",
+      "icon": "sailing",
+      "category": "Games",
+      "tags": [
+        "Games",
+        "Adventure"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Heirloom Island",
+          "description": "Je erft een eiland van een familielid dat je nooit hebt ontmoet. Een gezellig spel in een eigen venster, dat je pas downloadt als je wilt spelen."
+        },
+        "fr": {
+          "name": "Heirloom Island",
+          "description": "Vous héritez d’une île d’un parent jamais rencontré. Un jeu douillet dans sa propre fenêtre, téléchargé seulement si vous le voulez."
+        },
+        "es": {
+          "name": "Heirloom Island",
+          "description": "Heredas una isla de un familiar al que nunca conociste. Un juego acogedor en su propia ventana, que solo se descarga si quieres."
+        },
+        "zh": {
+          "name": "Heirloom Island",
+          "description": "你从素未谋面的亲戚那里继承了一座岛。一款在独立窗口中运行的温馨游戏，想玩时才下载。"
+        }
+      }
     }
   ]
 }

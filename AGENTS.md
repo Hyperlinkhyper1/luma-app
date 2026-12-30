@@ -72,6 +72,7 @@ windows/luma_apo/            Audio Tools' system-wide mic EQ: an APO DLL audiodg
                              like the audio engine does; the eq.bin layout mirrors system_eq.dart
 minecraft_client/            The Luma Client: a Fabric mod (Java, Gradle) with luma's own Minecraft main
                              menu, HUD and zoom. Its built jars, one per release, are in assets/minecraft_client/
+island_game/                 Heirloom Island: the Unity game the plugin of that name downloads and starts
 server/                      Standalone Dart HTTP server; deploy via docker-compose
   agent_runner/              Isolated container of coding-agent CLIs (OpenCode, Kilo, Gemini CLI, …)
                              for free Add benchmark runs; talks to luma-sync only through a job
@@ -232,6 +233,17 @@ and puts the size back before the next frame shows. It has to do what `Minecraft
 does, so compare the two for a new release. With Iris it draws a few frames, because shader
 packs start over at a new size. `-Ponly=screenshots` takes one at every size.
 
+**The studio** (`studio/`, `menu/CapturesScreen`, `menu/StudioScreen`). F9 captures the world as it is into
+`<game folder>/luma-captures/<time>/`: the chunks the client has, entities (players as mannequins), time and weather, and the
+distant terrain of Voxy or Distant Horizons. `capture.json` is written last, so a folder without it is unfinished. The main
+menu opens a capture as a frozen world of its own, in which the player is only a camera; nothing in it is ever saved, and the
+world it came from is never touched. Voxy's data is taken with a RocksDB checkpoint (hard links) and Distant Horizons' with
+`VACUUM INTO`, both through reflection, so neither mod is needed. The studio never sends an empty chunk to the client, because
+that would replace the distant terrain, and keeps the biome seed, because Voxy names its data after it. `StudioRender` draws
+the view several times, each shifted by a part of a pixel, and weaves those into one picture of up to 16K: every part shows the
+whole view, so shader packs leave no seams. The pixels wait in a file, not in memory. `WorldFormat` in `glue/` holds what
+differs per release. `-Ponly=studio` captures, opens and renders a world, and `-Pmods=` adds the mods to test it with.
+
 The game's own buttons, sliders, switches, tabs and lists are restyled in `widget/`:
 `Skin` draws in place of Minecraft's widget sprites and `Labels` sets their text in
 Roboto (`font/ui_<gui scale>.json`), so screens of other mods change along. The
@@ -384,6 +396,12 @@ drawing changes. `WorldLevelFile` changes a setting by replacing only that value
 `level.dat`, and refuses while the game has the world open: never write that file from a parsed
 tree, because mods keep things in it. `test/minecraft_world_map_test.dart` guards it.
 
+**Xaero's World Map in Storymaker.** "New map" can draw a map from what Xaero's World Map saved (`storymaker/ui/xaero_import.dart`).
+The reading is in the launcher's `logic/world_map/`: `xaero_maps.dart` finds the maps in every launcher, `xaero_region.dart` reads
+the saved regions (versions up to 8.8, a newer one is refused) and `map_picture.dart` draws a part as one JPG. Xaero's keeps no
+blocks of a singleplayer world, so that is drawn from the world's own files. All of it only reads.
+`test/xaero_import_test.dart` guards it.
+
 **Importing or restoring a world always adds one.** `WorldReader.importWorldZip` never writes
 in a world that is there: it unpacks in a `.luma-import-…` folder in `saves`, compares every
 file with the zip's checksum and only then gives the world a free name. A backup refuses what an
@@ -404,7 +422,8 @@ to "This instance". The launcher leaves the overall playtime, the launches, ever
 folder and its accounts' ids in `.luma-client.json` (`LauncherTotals`), and
 `data/LauncherStats.java` reads the worlds. Minecraft doesn't record in which game mode
 something was done, so a world counts as a whole under its own mode (adventure with survival,
-spectator with creative). Only the launcher's own accounts count, because a world also keeps
+spectator with creative). The exception is a world set to creative in which the player mined a lot
+(`playedAsSurvival`), such as a copy of a survival server: blocks broken in creative never count as mined. Only the launcher's own accounts count, because a world also keeps
 the statistics of everyone who joined it. "See all stats" opens `StatsScreen` with every
 statistic Minecraft kept (`WorldStats.counts`), one kind at a time. `-Ponly=stats` runs just that game test.
 
@@ -456,9 +475,13 @@ their plotline or timeline. Text links entries by name (`[[name]]`), so names ar
 `renameEntry` may change one: it takes every link along. Names of kinds, relations and terms are stored, so never
 rename those enum values. A drawn map stores its recipe (`StoryTerrain`: seed and brush strokes), so a change to
 the noise or the sea level changes the coasts of maps people already drew on. A new map is an empty sheet (`land` 0)
-that is drawn entirely by hand, in a `MapStyle`: `modern` and `pirate` are two looks of the same drawing, and `atlas` is
-only for older maps with generated land. Coasts are traced to lines (`MapCoast`) and everything on them is a `MapMark`,
-whose enum names are stored too. Every line is the user's own: no ready-made symbols or generated land in a new map.
+that the user draws, in a `MapStyle`: `modern` is printed in colour and can be shown on a globe (`map_globe.dart`), `pirate`
+and `ink` are drawn with a pen (`MapStyle.inked`), and `atlas` is only for older maps with generated land. Never put
+generated land in a new map. Everything on the land is a `MapMark`, whose enum names are stored too. `MapCoast` works out
+coasts, grounds and relief in an isolate. A forest or mountain range is stored as the stroke it was brushed with;
+`MapScattering` works out where every tree stands from that stroke alone, so a change to its spacing or its `_chance` moves
+the trees on maps people already drew. Their drawings (`map_symbols.dart`) are luma's own. A new `MapScatter`, `MapSymbol` or
+`MapGround` goes at the end of its enum and needs a string in every ARB file.
 `test/storymaker_test.dart` guards it.
 
 **The Wiki plugin is an offline copy of wiki.luma-app.cc.** The built site
@@ -540,6 +563,43 @@ what the layout shows; weather goes to Open-Meteo with nothing but the place the
 layout holds paths of this PC, so it does not sync. Names in `kSymbols` are saved in layouts: never
 rename one. `test/homescreen_editor_test.dart` and `test/homescreen_editor_widget_test.dart` guard
 it; the latter saves pictures in the folder `HOMESCREEN_PICTURES` names.
+
+**Heirloom Island** (`island_game/`, `features/plugins/installed/heirloom_island/`, Windows only) is a Unity 6 game in a
+window of its own. luma ships none of it: the page downloads one zip whose address, size and SHA-256 are compiled into
+`heirloom_release.dart`, so nothing else can be started in its place, and a new game only reaches people with a new luma.
+Its folder is `<app support>/heirloom_island`: `game-<version>` may be deleted, `saves` never. The release that holds the
+zip has a tag of its own (`heirloom-island-v…`) and must not be marked as the latest, because luma's updater looks there.
+`test/heirloom_island_test.dart` guards it.
+
+Every model is a GLB made for this game. `island_game/models/*.py` describe them, and `./models.sh [file or model]` lets a
+headless Blender write them to `Glb/`, which is in the repo. The game never reads a GLB: the build bakes them, together with
+the textures `Assets/Scripts/Art` paints, to `Resources/Generated` (not in the repo). A material in a GLB is only a name
+from `Materials.cs`. `Sheet.Run` draws models next to each other in `Shots`.
+
+The sounds and the music are never generated. They come out of free Unity Asset Store packs, which may be used in a game but
+not handed on as files. So `node sounds.mjs` takes them from the packs on this PC to `Resources/Sounds` and
+`Resources/Music`, which are not in the repo either: never commit them. Without a music pack there is only ambience.
+
+E opens the bag and F uses things. The tent is a stage of its own (`App.Inside`, `App.Back`) while the island waits, so a
+position is only saved when the stage is an `Isle`. Whoever stands somewhere has a `Body`, which the player walks around.
+A conversation starts with `Story.Meet` and ends with `Part`; `Talk.cs` moves mouths and hands by the letters as they
+appear, so a new line only needs `Say`, with a `Gesture` when it should start with one. `HEIRLOOM_BUILD` picks another
+folder to build in while somebody plays.
+
+What stands in the tent and at the camp is `SaveData.placed`. `Furniture` knows how big each thing is and makes all of it anew
+after a change; a new thing needs a line in `Furniture.Kinds`, one in `Icons.Poses` and an `item.` text. A sapling is in the
+same list and counts as a tree once it is old enough. The hotbar (`SaveData.bar`) only names what is in the bag. A boulder
+stays whole on purpose, because the old pickaxe can't break it. `Puppet.Gait` places the feet first and is not smoothed.
+
+An id in a saved game is a place in `Growth.Plant`, so a change there or to an `IslandShape` moves the
+trees on islands people already have. Weeds have ids from
+100000 on, so more kinds of plants can be added without moving the others. All waiting goes by game time (`Time.deltaTime`, `WaitForSeconds`), or the
+self-playing test runs away from it. Every text is in `Resources/strings.txt` in luma's five languages.
+
+In `island_game/`: `./unity.sh Heirloom.EditorTools.Build.Windows` builds, `./unity.sh Heirloom.EditorTools.Check.Islands`
+checks that everything on each island can be reached, `./play.sh <name> <island> <language> [chapter]` lets the game play
+itself without a window and leaves pictures in `Shots/<name>`, and `./package.sh` makes the zip and fills in
+`heirloom_release.dart`.
 
 **Voice typing.** With nothing typed, the Assistant's send button is a mic
 (`features/chat/voice/`, the `record` package, 16 kHz mono WAV). The clip goes
@@ -783,10 +843,9 @@ GitHub Actions (`.github/workflows/release.yml`) builds on every push to `master
 - Windows: produces `dist/luma-setup.exe` (Inno Setup installer).
 - Linux: produces `luma-<version>-linux-x64.tar.gz`.
 - Android: produces one release-signed APK per ABI (`--split-per-abi`) — `luma-<version>-arm64-v8a.apk`, `-armeabi-v7a`, `-x86_64`. A universal APK would carry all three copies of every native library (engine, `libapp.so`, ONNX Runtime, ML Kit), stored uncompressed, which is why it weighed ~240 MB against a 20 MB Windows installer. The in-app updater picks the asset matching its own ABI (`UpdateService.pickAssetName`), so the trailing `-<abi>.apk` in those names is load-bearing. The job fails on purpose if an APK came out debug-signed — a debug-signed release can never be installed over a properly signed one.
-- iOS: produces an unsigned `luma-<version>-unsigned.ipa` (no Apple Developer account is configured), for resigning and sideloading. This job is the one that catches CocoaPods problems — a pod whose minimum deployment target is above `ios/Podfile`'s `platform :ios` line fails `pod install` outright, and nothing on Windows or Linux will tell you first.
-- All four are attached to an automatically created GitHub Release tagged `v1.0.<run_number>`.
+- All three are attached to an automatically created GitHub Release tagged `v1.0.<run_number>`.
 
-Windows, Linux and iOS build while `security.yml` runs; Android holds the signing key and waits for it. The build jobs only upload artifacts. `publish` needs the security checks to pass, signs the manifest and puts everything on the release at once, and `publish-ios` adds the `.ipa` when it is ready. Keep `contents: write` in those two jobs only.
+Windows and Linux build while `security.yml` runs; Android holds the signing key and waits for it. The build jobs only upload artifacts. `publish` needs the security checks to pass, signs the manifest and puts everything on the release at once. Keep `contents: write` in that job only.
 
 The Minecraft world converter takes ten to fifteen minutes to compile, so its installed files are cached under a key made from `tool/world_converter/`, `world_versions.dart` and the Java version. Anything new that goes into that build has to be in the key too. `verify_round_trip_test.dart` runs on every build, cached or not.
 

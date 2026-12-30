@@ -57,6 +57,8 @@ class StoryTerrain {
     this.strokes = const [],
     this.marks = const [],
     this.style = MapStyle.atlas,
+    this.rugged = false,
+    this.span = 4000,
   });
 
   static const width = 960;
@@ -74,29 +76,56 @@ class StoryTerrain {
   final List<MapMark> marks;
   final MapStyle style;
 
+  /// Whether the coasts get bays and headlands of their own.
+  final bool rugged;
+
+  /// How many kilometres the map is across, to measure with.
+  final double span;
+
   StoryTerrain copyWith({
     List<TerrainStroke>? strokes,
     List<MapMark>? marks,
     MapStyle? style,
+    bool? rugged,
+    double? span,
   }) => StoryTerrain(
     seed: seed,
     land: land,
     strokes: strokes ?? this.strokes,
     marks: marks ?? this.marks,
     style: style ?? this.style,
+    rugged: rugged ?? this.rugged,
+    span: span ?? this.span,
   );
 
-  /// Whether [other] has the same coasts, whatever is drawn on them.
+  /// The marks that colour the land and the sea.
+  Iterable<MapMark> get grounds => marks.where((m) => m.ground != null);
+
+  /// Whether [other] has the same coasts and grounds, whatever is drawn on
+  /// top of them.
   bool sameLand(StoryTerrain other) =>
       seed == other.seed &&
       land == other.land &&
       style == other.style &&
-      identical(strokes, other.strokes);
+      rugged == other.rugged &&
+      identical(strokes, other.strokes) &&
+      (identical(marks, other.marks) || _sameGrounds(other));
+
+  bool _sameGrounds(StoryTerrain other) {
+    final mine = grounds.toList(), theirs = other.grounds.toList();
+    if (mine.length != theirs.length) return false;
+    for (var i = 0; i < mine.length; i++) {
+      if (!identical(mine[i], theirs[i])) return false;
+    }
+    return true;
+  }
 
   String encode() => jsonEncode({
     'seed': seed,
     'land': land,
     'style': style.name,
+    if (rugged) 'rugged': true,
+    if (span != 4000) 'span': span,
     'strokes': [
       for (final s in strokes)
         {
@@ -119,6 +148,11 @@ class StoryTerrain {
         seed: (value['seed'] as num?)?.toInt() ?? 1,
         land: (value['land'] as num?)?.toDouble() ?? 0.42,
         style: MapStyle.values.asNameMap()[value['style']] ?? MapStyle.atlas,
+        rugged: value['rugged'] == true,
+        span: switch (value['span']) {
+          final num span when span > 0 => span.toDouble(),
+          _ => 4000,
+        },
         marks: [
           if (value['marks'] case final List<Object?> marks)
             for (final m in marks) ?MapMark.fromJson(m),

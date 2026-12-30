@@ -1,0 +1,912 @@
+# title
+en: Heirloom Island
+nl: Heirloom Island
+fr: Heirloom Island
+es: Heirloom Island
+zh: Heirloom Island
+# menu.new
+en: New game
+nl: Nieuw spel
+fr: Nouvelle partie
+es: Partida nueva
+zh: 新游戏
+# menu.continue
+en: Continue
+nl: Verder spelen
+fr: Continuer
+es: Continuar
+zh: 继续游戏
+# menu.settings
+en: Settings
+nl: Instellingen
+fr: Réglages
+es: Ajustes
+zh: 设置
+# menu.quit
+en: Quit
+nl: Afsluiten
+fr: Quitter
+es: Salir
+zh: 退出
+# menu.resume
+en: Back to the game
+nl: Terug naar het spel
+fr: Retour au jeu
+es: Volver al juego
+zh: 返回游戏
+# menu.savequit
+en: Save and quit
+nl: Opslaan en afsluiten
+fr: Sauvegarder et quitter
+es: Guardar y salir
+zh: 保存并退出
+# menu.back
+en: Back
+nl: Terug
+fr: Retour
+es: Atrás
+zh: 返回
+# menu.overwrite
+en: Starting again replaces your saved island. Start a new game?
+nl: Opnieuw beginnen vervangt je opgeslagen eiland. Een nieuw spel beginnen?
+fr: Recommencer remplacera ton île sauvegardée. Commencer une nouvelle partie ?
+es: Empezar de nuevo reemplaza tu isla guardada. ¿Empezar una partida nueva?
+zh: 重新开始会覆盖你保存的岛屿。要开始新游戏吗？
+# menu.yes
+en: Start again
+nl: Opnieuw beginnen
+fr: Recommencer
+es: Empezar de nuevo
+zh: 重新开始
+# menu.no
+en: Keep my island
+nl: Mijn eiland houden
+fr: Garder mon île
+es: Conservar mi isla
+zh: 保留我的岛屿
+# set.music
+en: Music
+nl: Muziek
+fr: Musique
+es: Música
+zh: 音乐
+# set.sound
+en: Sounds
+nl: Geluiden
+fr: Sons
+es: Sonidos
+zh: 音效
+# set.fullscreen
+en: Full screen
+nl: Volledig scherm
+fr: Plein écran
+es: Pantalla completa
+zh: 全屏
+# set.on
+en: On
+nl: Aan
+fr: Activé
+es: Sí
+zh: 开
+# set.off
+en: Off
+nl: Uit
+fr: Désactivé
+es: No
+zh: 关
+# hud.saved
+en: Saved
+nl: Opgeslagen
+fr: Sauvegardé
+es: Guardado
+zh: 已保存
+# hud.notsaved
+en: Your game could not be saved. Is the disk full?
+nl: Je spel kon niet worden opgeslagen. Is de schijf vol?
+fr: La partie n'a pas pu être sauvegardée. Le disque est-il plein ?
+es: No se pudo guardar la partida. ¿Está lleno el disco?
+zh: 无法保存游戏。磁盘已满吗？
+# hud.bag
+en: Bag
+nl: Tas
+fr: Sac
+es: Bolsa
+zh: 背包
+# hud.coins
+en: Coins
+nl: Munten
+fr: Pièces
+es: Monedas
+zh: 金币
+# hud.empty
+en: Nothing in here yet.
+nl: Er zit nog niets in.
+fr: Il n'y a encore rien ici.
+es: Aquí no hay nada todavía.
+zh: 这里还什么都没有。
+# hud.move
+en: Move with WASD or the arrow keys. Hold Shift to run. E opens your bag.
+nl: Loop met WASD of de pijltjestoetsen. Houd Shift ingedrukt om te rennen. E opent je tas.
+fr: Déplace-toi avec WASD ou les flèches. Maintiens Maj pour courir. E ouvre ton sac.
+es: Muévete con WASD o las flechas. Mantén Mayús para correr. E abre la bolsa.
+zh: 用 WASD 或方向键移动，按住 Shift 奔跑，按 E 打开背包。
+# make.title
+en: Who are you?
+nl: Wie ben jij?
+fr: Qui es-tu ?
+es: ¿Quién eres?
+zh: 你是谁？
+# make.name
+en: Name
+nl: Naam
+fr: Nom
+es: Nombre
+zh: 名字
+# make.skin
+en: Skin
+nl: Huid
+fr: Peau
+es: Piel
+zh: 肤色
+# make.hair
+en: Hair
+nl: Haar
+fr: Cheveux
+es: Pelo
+zh: 发型
+# make.eyes
+en: Eyes
+nl: Ogen
+fr: Yeux
+es: Ojos
+zh: 眼睛
+# make.top
+en: Top
+nl: Bovenkant
+fr: Haut
+es: Camiseta
+zh: 上衣
+# make.pattern
+en: Pattern
+nl: Patroon
+fr: Motif
+es: Estampado
+zh: 图案
+# make.bottom
+en: Trousers
+nl: Broek
+fr: Pantalon
+es: Pantalón
+zh: 裤子
+# make.shoes
+en: Shoes
+nl: Schoenen
+fr: Chaussures
+es: Zapatos
+zh: 鞋子
+# make.random
+en: Surprise me
+nl: Verras me
+fr: Au hasard
+es: Sorpréndeme
+zh: 随机
+# make.start
+en: Begin
+nl: Beginnen
+fr: Commencer
+es: Empezar
+zh: 开始
+# make.needname
+en: Type a name first
+nl: Typ eerst een naam
+fr: Écris d'abord un nom
+es: Escribe primero un nombre
+zh: 请先输入名字
+# who.alder
+en: Mr. Alder
+nl: Meneer Alder
+fr: M. Alder
+es: Sr. Alder
+zh: 奥尔德先生
+# who.driver
+en: Driver
+nl: Chauffeur
+fr: Chauffeur
+es: Chófer
+zh: 司机
+# who.juno
+en: Juno
+nl: Juno
+fr: Juno
+es: Juno
+zh: 朱诺
+# home.1
+en: Morning already. The roof leaked again, and there are twelve coins left in the jar.
+nl: Alweer ochtend. Het dak lekte weer, en er zitten nog twaalf munten in de pot.
+fr: Déjà le matin. Le toit a encore fui, et il reste douze pièces dans le bocal.
+es: Ya es de día. El techo volvió a gotear, y quedan doce monedas en el bote.
+zh: 又到早上了。屋顶又漏水了，罐子里只剩十二枚硬币。
+# home.2
+en: Hm? Something just slid under the door.
+nl: Hm? Er schoof net iets onder de deur door.
+fr: Hm ? Quelque chose vient de glisser sous la porte.
+es: ¿Eh? Algo acaba de deslizarse por debajo de la puerta.
+zh: 嗯？有什么东西从门缝里塞了进来。
+# home.3
+en: An island? Mine? I didn't even know I had a great-uncle Barnaby.
+nl: Een eiland? Van mij? Ik wist niet eens dat ik een oudoom Barnaby had.
+fr: Une île ? À moi ? Je ne savais même pas que j'avais un grand-oncle Barnaby.
+es: ¿Una isla? ¿Mía? Ni siquiera sabía que tenía un tío abuelo Barnaby.
+zh: 一座岛？是我的？我都不知道自己有个叔公叫巴纳比。
+# home.wait
+en: First I want to see what came under the door.
+nl: Eerst wil ik zien wat er onder de deur door kwam.
+fr: Je veux d'abord voir ce qui est passé sous la porte.
+es: Primero quiero ver qué ha entrado por debajo de la puerta.
+zh: 我想先看看门缝里塞进来的是什么。
+# home.bed
+en: The springs know me by name.
+nl: De veren kennen me bij naam.
+fr: Les ressorts me connaissent par mon prénom.
+es: Los muelles ya me conocen por mi nombre.
+zh: 这床的弹簧都认识我了。
+# home.fridge
+en: Half a lemon and some mustard. Not much of a breakfast.
+nl: Een halve citroen en wat mosterd. Geen geweldig ontbijt.
+fr: Un demi-citron et de la moutarde. Pas terrible comme petit-déjeuner.
+es: Medio limón y algo de mostaza. Vaya desayuno.
+zh: 半个柠檬和一点芥末。算不上早餐。
+# home.bucket
+en: Drip. Drip. Nearly full again.
+nl: Drup. Drup. Alweer bijna vol.
+fr: Plic. Ploc. Encore presque plein.
+es: Plic. Ploc. Casi lleno otra vez.
+zh: 滴答，滴答。又快满了。
+# home.tv
+en: It gets one channel, and that one is mostly snow.
+nl: Hij heeft één zender, en die is vooral sneeuw.
+fr: Elle capte une seule chaîne, et c'est surtout de la neige.
+es: Coge un solo canal, y casi todo es nieve.
+zh: 只能收到一个频道，还基本都是雪花。
+# goal.envelope
+en: Pick up the envelope by the door
+nl: Raap de envelop bij de deur op
+fr: Ramasse l'enveloppe près de la porte
+es: Recoge el sobre junto a la puerta
+zh: 捡起门边的信封
+# goal.lobby
+en: Go down to the lobby
+nl: Ga naar beneden, naar de lobby
+fr: Descends dans le hall
+es: Baja al vestíbulo
+zh: 下楼去大堂
+# goal.alder
+en: Talk to the man in the lobby
+nl: Praat met de man in de lobby
+fr: Parle à l'homme dans le hall
+es: Habla con el hombre del vestíbulo
+zh: 和大堂里的那位先生谈谈
+# goal.car
+en: Follow Mr. Alder to the limousine
+nl: Volg meneer Alder naar de limousine
+fr: Suis M. Alder jusqu'à la limousine
+es: Sigue al Sr. Alder hasta la limusina
+zh: 跟着奥尔德先生去坐豪华轿车
+# goal.plane
+en: Walk to the seaplane
+nl: Loop naar het watervliegtuig
+fr: Marche jusqu'à l'hydravion
+es: Camina hasta el hidroavión
+zh: 走到水上飞机那里
+# goal.tent
+en: Look inside the tent
+nl: Kijk in de tent
+fr: Regarde dans la tente
+es: Mira dentro de la tienda
+zh: 去帐篷里看看
+# do.pick
+en: Pick up
+nl: Oprapen
+fr: Ramasser
+es: Recoger
+zh: 捡起
+# do.look
+en: Look
+nl: Bekijken
+fr: Regarder
+es: Mirar
+zh: 查看
+# do.enter
+en: Go inside
+nl: Naar binnen
+fr: Entrer
+es: Entrar
+zh: 进去
+# do.leave
+en: Leave
+nl: Naar buiten
+fr: Sortir
+es: Salir
+zh: 出门
+# do.talk
+en: Talk
+nl: Praten
+fr: Parler
+es: Hablar
+zh: 交谈
+# do.ride
+en: Get in
+nl: Instappen
+fr: Monter
+es: Subir
+zh: 上车
+# do.board
+en: Board
+nl: Aan boord gaan
+fr: Embarquer
+es: Embarcar
+zh: 登机
+# do.open
+en: Open
+nl: Openen
+fr: Ouvrir
+es: Abrir
+zh: 打开
+# do.chop
+en: Chop
+nl: Hakken
+fr: Couper
+es: Talar
+zh: 砍树
+# do.break
+en: Break
+nl: Breken
+fr: Casser
+es: Romper
+zh: 敲碎
+# do.read
+en: Read
+nl: Lezen
+fr: Lire
+es: Leer
+zh: 阅读
+# letter.text
+en: Dear {name},\n\nI am sorry to tell you that your great-uncle Barnaby Fenwick has passed away. You never met him. He lived very far away, on an island of his own.\n\nHe had no children. In his will he leaves that island, with everything on it, to you.\n\nI will be waiting in the lobby of your building this morning. Please pack lightly.
+nl: Beste {name},\n\nTot mijn spijt moet ik u vertellen dat uw oudoom Barnaby Fenwick is overleden. U hebt hem nooit ontmoet. Hij woonde heel ver weg, op een eiland van hemzelf.\n\nHij had geen kinderen. In zijn testament laat hij dat eiland, met alles erop, aan u na.\n\nIk wacht vanochtend in de lobby van uw gebouw. Neem niet te veel mee.
+fr: {name},\n\nJ'ai le regret de vous annoncer le décès de votre grand-oncle Barnaby Fenwick. Vous ne l'avez jamais rencontré. Il vivait très loin, sur une île à lui.\n\nIl n'avait pas d'enfants. Dans son testament, il vous lègue cette île et tout ce qui s'y trouve.\n\nJe vous attendrai ce matin dans le hall de votre immeuble. Voyagez léger.
+es: Hola, {name}:\n\nLamento comunicarle que su tío abuelo Barnaby Fenwick ha fallecido. Nunca llegó a conocerlo. Vivía muy lejos, en una isla propia.\n\nNo tuvo hijos. En su testamento le deja esa isla, con todo lo que hay en ella.\n\nLe espero esta mañana en el vestíbulo de su edificio. Lleve poco equipaje.
+zh: 亲爱的{name}：\n\n很遗憾地通知您，您的叔公巴纳比·芬威克已经去世。您从未见过他，他住在很远很远的地方，在一座属于他自己的岛上。\n\n他没有子女。他在遗嘱中把那座岛和岛上的一切都留给了您。\n\n今天上午我会在您楼下的大堂等候。请轻装前来。
+# letter.sign
+en: Edmund Alder, notary
+nl: Edmund Alder, notaris
+fr: Edmund Alder, notaire
+es: Edmund Alder, notario
+zh: 公证人 埃德蒙·奥尔德
+# lobby.1
+en: Ah, {name}! There you are. Edmund Alder, notary. My condolences, and also my congratulations. It's an odd job, saying both.
+nl: Ah, {name}! Daar bent u. Edmund Alder, notaris. Gecondoleerd, en ook gefeliciteerd. Een vreemd vak, waarin je beide zegt.
+fr: Ah, {name} ! Vous voilà. Edmund Alder, notaire. Mes condoléances, et mes félicitations. Drôle de métier, où l'on dit les deux.
+es: ¡Ah, {name}! Aquí está. Edmund Alder, notario. Mi pésame, y también mi enhorabuena. Extraño oficio, este de decir ambas cosas.
+zh: 啊，{name}！您来了。我是公证人埃德蒙·奥尔德。请节哀，也恭喜您。这份工作真奇怪，两句话得一起说。
+# lobby.ask1
+en: Is this real?
+nl: Is dit echt?
+fr: C'est vrai, tout ça ?
+es: ¿Esto va en serio?
+zh: 这是真的吗？
+# lobby.ask2
+en: Who was Barnaby?
+nl: Wie was Barnaby?
+fr: Qui était Barnaby ?
+es: ¿Quién era Barnaby?
+zh: 巴纳比是谁？
+# lobby.a1
+en: Quite real. Signed, sealed and stamped twice. Barnaby never trusted a single stamp.
+nl: Helemaal echt. Getekend, verzegeld en twee keer gestempeld. Barnaby vertrouwde één stempel nooit.
+fr: Tout à fait. Signé, scellé et tamponné deux fois. Barnaby ne se fiait jamais à un seul tampon.
+es: Muy en serio. Firmado, lacrado y sellado dos veces. Barnaby nunca se fió de un solo sello.
+zh: 千真万确。签了字，封了蜡，还盖了两次章。巴纳比从不相信只盖一个章的东西。
+# lobby.a2
+en: A quiet man with a loud laugh. He sailed away forty years ago, and never wanted to come back.
+nl: Een stille man met een harde lach. Hij voer veertig jaar geleden weg en wilde nooit meer terug.
+fr: Un homme discret au rire sonore. Il a pris la mer il y a quarante ans et n'a jamais voulu revenir.
+es: Un hombre callado con una risa muy fuerte. Se hizo a la mar hace cuarenta años y nunca quiso volver.
+zh: 一个话不多、笑声却很响的人。四十年前他扬帆出海，再也不想回来。
+# lobby.2
+en: I should warn you, nobody has looked after the island for a while. There are trees and stones everywhere.
+nl: Ik moet u waarschuwen: er heeft al een tijd niemand voor het eiland gezorgd. Overal staan bomen en liggen stenen.
+fr: Je dois vous prévenir : personne ne s'occupe de l'île depuis un moment. Il y a des arbres et des pierres partout.
+es: Debo avisarle: hace tiempo que nadie cuida la isla. Hay árboles y piedras por todas partes.
+zh: 我得提醒您，那座岛已经很久没人打理了，到处都是树和石头。
+# lobby.3
+en: There's a car outside, and a plane that is waiting for the two of us. Shall we?
+nl: Buiten staat een auto, en er wacht een vliegtuig op ons tweeën. Zullen we?
+fr: Une voiture est dehors, et un avion nous attend tous les deux. On y va ?
+es: Fuera hay un coche, y un avión que nos espera a los dos. ¿Vamos?
+zh: 外面有车，还有一架飞机在等我们俩。走吧？
+# street.1
+en: Morning! The harbour airport, was it? Sit back. The seats are softer than they look.
+nl: Goedemorgen! Het havenvliegveld, toch? Leun lekker achterover. De stoelen zijn zachter dan ze lijken.
+fr: Bonjour ! L'aéroport du port, c'est ça ? Installez-vous. Les sièges sont plus moelleux qu'ils en ont l'air.
+es: ¡Buenos días! Al aeropuerto del puerto, ¿no? Pónganse cómodos. Los asientos son más blandos de lo que parecen.
+zh: 早上好！去港口机场对吧？请坐好，座椅比看上去软多了。
+# drive.1
+en: Barnaby wrote to me every spring. Always one page, always about the weather and his trees.
+nl: Barnaby schreef me elke lente. Altijd één bladzijde, altijd over het weer en zijn bomen.
+fr: Barnaby m'écrivait chaque printemps. Toujours une page, toujours sur le temps et ses arbres.
+es: Barnaby me escribía cada primavera. Siempre una página, siempre sobre el tiempo y sus árboles.
+zh: 巴纳比每年春天都给我写信。总是一页纸，总是写天气和他的树。
+# drive.2
+en: In his last letter he asked me to find you. He said an island should not be left alone.
+nl: In zijn laatste brief vroeg hij me om u te zoeken. Een eiland mag niet alleen blijven, schreef hij.
+fr: Dans sa dernière lettre, il m'a demandé de vous retrouver. Il disait qu'une île ne doit pas rester seule.
+es: En su última carta me pidió que le buscara. Decía que una isla no debe quedarse sola.
+zh: 他在最后一封信里请我找到您。他说，一座岛不该孤零零的。
+# port.1
+en: Here we are. The red one on the water is ours. She has floats, because there's no runway where we are going.
+nl: Daar zijn we. Die rode op het water is de onze. Hij heeft drijvers, want waar wij heen gaan is geen landingsbaan.
+fr: Nous y voilà. Le rouge, sur l'eau, est le nôtre. Il a des flotteurs, car là où nous allons, il n'y a pas de piste.
+es: Ya estamos. El rojo que está en el agua es el nuestro. Lleva flotadores, porque adonde vamos no hay pista.
+zh: 到了。水上那架红色的就是我们的。它装的是浮筒，因为我们要去的地方没有跑道。
+# port.2
+en: Hi, I'm Juno! I flew Barnaby's post for eleven years. Hop aboard, the sea is flat as a pancake today.
+nl: Hoi, ik ben Juno! Ik vloog elf jaar lang Barnaby's post. Spring aan boord, de zee is vandaag zo plat als een pannenkoek.
+fr: Salut, moi c'est Juno ! J'ai livré le courrier de Barnaby pendant onze ans. Montez, la mer est plate comme une crêpe aujourd'hui.
+es: ¡Hola, soy Juno! Llevé el correo de Barnaby durante once años. Subid, hoy el mar está liso como un plato.
+zh: 嗨，我是朱诺！我给巴纳比送了十一年的信。上来吧，今天的海面平得像煎饼。
+# fly.1
+en: That was the last of the mainland. Nothing but blue from here on!
+nl: Dat was het laatste stukje vasteland. Vanaf hier is alles blauw!
+fr: C'était le dernier bout du continent. À partir d'ici, il n'y a plus que du bleu !
+es: Eso era lo último del continente. ¡A partir de aquí, todo es azul!
+zh: 那就是大陆的尽头了。从这里开始，只剩一片蔚蓝！
+# fly.2
+en: One thing is still open. Barnaby had maps of six islands, and the will says the choice is yours.
+nl: Eén ding staat nog open. Barnaby had kaarten van zes eilanden, en volgens het testament mag u kiezen.
+fr: Il reste une chose à régler. Barnaby avait les cartes de six îles, et le testament dit que le choix vous revient.
+es: Queda una cosa pendiente. Barnaby tenía mapas de seis islas, y el testamento dice que la elección es suya.
+zh: 还有一件事没定。巴纳比有六座岛的地图，遗嘱上说由您来选。
+# fly.3
+en: {island}! That's a good name. Hold on tight, we're going down.
+nl: {island}! Dat is een goede naam. Hou je vast, we gaan landen.
+fr: {island} ! C'est un beau nom. Accrochez-vous, on descend.
+es: ¡{island}! Buen nombre. Agarraos fuerte, que bajamos.
+zh: {island}！好名字。抓紧了，我们要降落了。
+# pick.title
+en: Which island is yours?
+nl: Welk eiland is van jou?
+fr: Quelle île est la tienne ?
+es: ¿Qué isla es la tuya?
+zh: 哪座岛是你的？
+# pick.name
+en: What will you call it?
+nl: Hoe noem je het?
+fr: Comment vas-tu l'appeler ?
+es: ¿Cómo la llamarás?
+zh: 你想给它取什么名字？
+# pick.go
+en: This is the one
+nl: Deze wordt het
+fr: C'est celle-ci
+es: Esta es la mía
+zh: 就是它了
+# pick.lakes
+en: Lakes: {n}
+nl: Meren: {n}
+fr: Lacs : {n}
+es: Lagos: {n}
+zh: 湖泊：{n}
+# pick.rivers
+en: Rivers: {n}
+nl: Rivieren: {n}
+fr: Rivières : {n}
+es: Ríos: {n}
+zh: 河流：{n}
+# isle.moonbay
+en: Moon Bay
+nl: Maanbaai
+fr: Baie de la Lune
+es: Bahía Luna
+zh: 月亮湾
+# isle.moonbay.text
+en: A crescent around a wide, calm bay, with a lake up north.
+nl: Een halve maan om een brede, kalme baai, met een meer in het noorden.
+fr: Un croissant autour d'une large baie calme, avec un lac au nord.
+es: Una media luna en torno a una bahía ancha y tranquila, con un lago al norte.
+zh: 弯弯的月牙环抱着宽阔平静的海湾，北边有一座湖。
+# isle.heartwater
+en: Heartwater
+nl: Hartwater
+fr: Cœur-d'Eau
+es: Aguacorazón
+zh: 心之水
+# isle.heartwater.text
+en: Shaped like a heart, with a round lake right in the middle.
+nl: In de vorm van een hart, met een rond meer precies in het midden.
+fr: En forme de cœur, avec un lac rond en plein milieu.
+es: Con forma de corazón y un lago redondo justo en el centro.
+zh: 形状像一颗心，正中间有一座圆圆的湖。
+# isle.twinbanks
+en: Twin Banks
+nl: Tweeoever
+fr: Deux-Rives
+es: Dos Orillas
+zh: 双岸岛
+# isle.twinbanks.text
+en: One big river splits it in two. Two old bridges still stand.
+nl: Eén grote rivier deelt het in tweeën. Twee oude bruggen staan er nog.
+fr: Une grande rivière la coupe en deux. Deux vieux ponts tiennent encore debout.
+es: Un gran río la parte en dos. Aún quedan dos puentes viejos en pie.
+zh: 一条大河把它分成两半，两座老桥依然立着。
+# isle.threestreams
+en: Three Streams
+nl: Driestroom
+fr: Trois-Ruisseaux
+es: Tres Arroyos
+zh: 三溪岛
+# isle.threestreams.text
+en: Three small rivers run from one lake down to the sea.
+nl: Vanuit één meer stromen drie riviertjes naar zee.
+fr: Trois petites rivières descendent d'un même lac jusqu'à la mer.
+es: Tres riachuelos bajan de un mismo lago hasta el mar.
+zh: 三条小河从同一座湖流向大海。
+# isle.longtail
+en: Longtail
+nl: Langstaart
+fr: Longue-Queue
+es: Cola Larga
+zh: 长尾岛
+# isle.longtail.text
+en: Long and slender, with beaches on both sides and two lakes.
+nl: Lang en smal, met stranden aan beide kanten en twee meren.
+fr: Longue et fine, avec des plages des deux côtés et deux lacs.
+es: Larga y estrecha, con playas a ambos lados y dos lagos.
+zh: 又长又窄，两侧都是沙滩，还有两座湖。
+# isle.lagoon
+en: The Lagoon
+nl: De Lagune
+fr: Le Lagon
+es: La Laguna
+zh: 潟湖岛
+# isle.lagoon.text
+en: Curled around a hidden lagoon, with a short stream that ends in it.
+nl: Gekruld om een verborgen lagune, waar een kort beekje in uitkomt.
+fr: Enroulée autour d'un lagon caché, où se jette un petit ruisseau.
+es: Enroscada en torno a una laguna escondida, donde termina un arroyo corto.
+zh: 环绕着一片隐秘的潟湖，一条短短的小溪流入其中。
+# land.1
+en: Welcome to {island}. It's rather wilder than in the photographs.
+nl: Welkom op {island}. Het is wel wat wilder dan op de foto's.
+fr: Bienvenue à {island}. C'est un peu plus sauvage que sur les photos.
+es: Bienvenido a {island}. Es algo más salvaje que en las fotos.
+zh: 欢迎来到{island}。这里比照片上荒凉多了。
+# land.2
+en: Barnaby's tent is just up the path. He left a chest in it, and it's for you alone.
+nl: Barnaby's tent staat verderop langs het pad. Daarin liet hij een kist achter, alleen voor u.
+fr: La tente de Barnaby est au bout du sentier. Il y a laissé un coffre, rien que pour vous.
+es: La tienda de Barnaby está siguiendo el sendero. Dejó un cofre dentro, solo para usted.
+zh: 巴纳比的帐篷就在小路那头。他在里面留了一只箱子，是专门给您的。
+# land.3
+en: We'll be off, then. I fly past with the post, so just wave if you need anything!
+nl: Dan gaan wij weer. Ik vlieg langs met de post, dus zwaai maar als je iets nodig hebt!
+fr: Bon, on vous laisse. Je passe avec le courrier, alors fais signe si tu as besoin de quelque chose !
+es: Pues nosotros nos vamos. Paso volando con el correo, ¡así que saluda si necesitas algo!
+zh: 那我们先走啦。我送信时会飞过这里，需要什么就挥挥手！
+# land.4
+en: It's so quiet here. Just the waves, and me.
+nl: Wat is het hier stil. Alleen de golven, en ik.
+fr: C'est si calme ici. Juste les vagues, et moi.
+es: Qué silencio hay aquí. Solo las olas y yo.
+zh: 这里好安静。只有海浪，和我。
+# tent.bed
+en: Barnaby's old bedroll. The quilt still smells of campfire.
+nl: Barnaby's oude slaaprol. De deken ruikt nog naar kampvuur.
+fr: Le vieux couchage de Barnaby. La couverture sent encore le feu de camp.
+es: El viejo saco de Barnaby. La colcha aún huele a hoguera.
+zh: 巴纳比的旧铺盖，被子上还有篝火的味道。
+# chest.title
+en: In the chest
+nl: In de kist
+fr: Dans le coffre
+es: En el cofre
+zh: 箱子里有
+# chest.take
+en: Take everything
+nl: Alles meenemen
+fr: Tout prendre
+es: Cogerlo todo
+zh: 全部拿走
+# note.text
+en: To whoever opens this,\n\nThe axe is old, but willing. The pickaxe bites. Wear the hat, because the sun here doesn't joke.\n\nThe island grew over while I was getting slow. Make a little room, and it will do the rest.
+nl: Aan wie dit opent,\n\nDe bijl is oud, maar van goede wil. De pikhouweel bijt. Zet de hoed op, want de zon maakt hier geen grapjes.\n\nHet eiland is dichtgegroeid terwijl ik trager werd. Maak een beetje ruimte, dan doet het de rest.
+fr: À qui ouvrira ce coffre,\n\nLa hache est vieille, mais pleine de bonne volonté. La pioche mord. Porte le chapeau, car ici le soleil ne plaisante pas.\n\nL'île s'est refermée pendant que je ralentissais. Fais un peu de place, et elle fera le reste.
+es: A quien abra esto:\n\nEl hacha es vieja, pero tiene ganas. El pico muerde. Ponte el sombrero, que aquí el sol no bromea.\n\nLa isla se cerró mientras yo me volvía lento. Haz un poco de sitio y ella hará el resto.
+zh: 致打开箱子的人：\n\n斧头旧了，但还肯出力。镐子很锋利。戴上帽子，这里的太阳可不开玩笑。\n\n我渐渐走不动的时候，岛也长满了。腾出一点地方来，剩下的它自己会办好。
+# note.sign
+en: Barnaby
+nl: Barnaby
+fr: Barnaby
+es: Barnaby
+zh: 巴纳比
+# chest.after
+en: All right, Barnaby. Let's make some room.
+nl: Goed dan, Barnaby. Laten we wat ruimte maken.
+fr: D'accord, Barnaby. Faisons un peu de place.
+es: Está bien, Barnaby. Hagamos un poco de sitio.
+zh: 好吧，巴纳比。我们来腾点地方。
+# task.0
+en: Chop down trees ({n}/3)
+nl: Hak bomen om ({n}/3)
+fr: Abats des arbres ({n}/3)
+es: Tala árboles ({n}/3)
+zh: 砍倒树木（{n}/3）
+# task.1
+en: Break stones ({n}/3)
+nl: Breek stenen ({n}/3)
+fr: Casse des pierres ({n}/3)
+es: Rompe piedras ({n}/3)
+zh: 敲碎石头（{n}/3）
+# task.2
+en: Find branches or shells on the ground ({n}/5)
+nl: Zoek takken of schelpen op de grond ({n}/5)
+fr: Trouve des branches ou des coquillages par terre ({n}/5)
+es: Encuentra ramas o conchas en el suelo ({n}/5)
+zh: 在地上寻找树枝或贝壳（{n}/5）
+# task.3
+en: Make room: trees and stones cleared ({n}/25)
+nl: Maak ruimte: bomen en stenen opgeruimd ({n}/25)
+fr: Fais de la place : arbres et pierres dégagés ({n}/25)
+es: Haz sitio: árboles y piedras retirados ({n}/25)
+zh: 腾出地方：清理树木和石头（{n}/25）
+# task.done.0
+en: That's three. The axe was willing after all.
+nl: Dat zijn er drie. De bijl was inderdaad van goede wil.
+fr: Et de trois. La hache était bien pleine de bonne volonté.
+es: Ya van tres. Pues sí que tenía ganas el hacha.
+zh: 三棵了。这把斧头果然肯出力。
+# task.done.1
+en: Good stones, these. Someone could build with them.
+nl: Goede stenen zijn dit. Daar kun je mee bouwen.
+fr: De bonnes pierres, ça. On pourrait bâtir avec.
+es: Buenas piedras. Con esto se podría construir.
+zh: 这些石头不错，可以用来盖东西。
+# task.done.2
+en: The island keeps handing me things.
+nl: Het eiland blijft me dingen aanreiken.
+fr: L'île n'arrête pas de m'offrir des choses.
+es: La isla no para de darme cosas.
+zh: 这座岛总在送我东西。
+# task.done.3
+en: Look at that. There's room for something new now. Barnaby would have liked it.
+nl: Kijk nou. Er is nu ruimte voor iets nieuws. Barnaby had het mooi gevonden.
+fr: Regarde-moi ça. Il y a de la place pour du neuf, maintenant. Barnaby aurait aimé.
+es: Mira qué bien. Ahora hay sitio para algo nuevo. A Barnaby le habría gustado.
+zh: 瞧，现在有地方迎接新东西了。巴纳比一定会喜欢的。
+# item.wood
+en: Wood
+nl: Hout
+fr: Bois
+es: Madera
+zh: 木头
+# item.stone
+en: Stone
+nl: Steen
+fr: Pierre
+es: Piedra
+zh: 石头
+# item.branch
+en: Branch
+nl: Tak
+fr: Branche
+es: Rama
+zh: 树枝
+# item.shell
+en: Shell
+nl: Schelp
+fr: Coquillage
+es: Concha
+zh: 贝壳
+# item.axe
+en: Barnaby's axe
+nl: Barnaby's bijl
+fr: Hache de Barnaby
+es: Hacha de Barnaby
+zh: 巴纳比的斧头
+# item.pickaxe
+en: Barnaby's pickaxe
+nl: Barnaby's pikhouweel
+fr: Pioche de Barnaby
+es: Pico de Barnaby
+zh: 巴纳比的镐子
+# item.hat
+en: Straw hat
+nl: Strohoed
+fr: Chapeau de paille
+es: Sombrero de paja
+zh: 草帽
+# item.journal
+en: Old journal
+nl: Oud dagboek
+fr: Vieux journal
+es: Diario viejo
+zh: 旧日记
+# item.photo
+en: Faded photo
+nl: Verbleekte foto
+fr: Photo jaunie
+es: Foto descolorida
+zh: 褪色的照片
+# item.coins
+en: 20 coins
+nl: 20 munten
+fr: 20 pièces
+es: 20 monedas
+zh: 20 枚硬币
+# do.lift
+en: Pick up
+nl: Oppakken
+fr: Ramasser
+es: Recoger
+zh: 拿起
+# do.place
+en: Put down
+nl: Neerzetten
+fr: Poser
+es: Colocar
+zh: 放下
+# do.plant
+en: Plant
+nl: Planten
+fr: Planter
+es: Plantar
+zh: 种下
+# do.turn
+en: Turn
+nl: Draaien
+fr: Tourner
+es: Girar
+zh: 旋转
+# do.noroom
+en: No room here
+nl: Geen plek hier
+fr: Pas de place ici
+es: No cabe aquí
+zh: 这里放不下
+# do.pull
+en: Pull out
+nl: Uittrekken
+fr: Arracher
+es: Arrancar
+zh: 拔掉
+# bag.hold
+en: Hold
+nl: Vasthouden
+fr: Prendre en main
+es: Sostener
+zh: 拿在手上
+# bag.wear
+en: Wear
+nl: Opzetten
+fr: Mettre
+es: Ponerse
+zh: 戴上
+# bag.off
+en: Take off
+nl: Afzetten
+fr: Enlever
+es: Quitarse
+zh: 摘下
+# bag.tobar
+en: Put on the hotbar
+nl: Op de snelbalk zetten
+fr: Mettre dans la barre rapide
+es: Poner en la barra rápida
+zh: 放到快捷栏
+# bag.frombar
+en: Take off the hotbar
+nl: Van de snelbalk halen
+fr: Retirer de la barre rapide
+es: Quitar de la barra rápida
+zh: 从快捷栏移除
+# bag.nothing
+en: Never mind
+nl: Laat maar
+fr: Laisse tomber
+es: Nada
+zh: 算了
+# hud.bar
+en: Choose from the bar with 1 to 8 or the mouse wheel. R picks up furniture.
+nl: Kies uit de balk met 1 tot 8 of het muiswiel. Met R pak je meubels op.
+fr: Choisis dans la barre avec 1 à 8 ou la molette. R ramasse les meubles.
+es: Elige en la barra con 1 a 8 o la rueda del ratón. R recoge muebles.
+zh: 用数字键 1 到 8 或鼠标滚轮选择。按 R 拿起家具。
+# pick.old
+en: Ouch, my hands! This old pickaxe doesn't leave a scratch. A stone that big needs a stronger one.
+nl: Au, mijn handen! Dit oude pikhouweel maakt nog geen krasje. Voor zo'n grote steen heb ik een sterker nodig.
+fr: Aïe, mes mains ! Cette vieille pioche ne laisse pas une égratignure. Pour une pierre pareille, il m'en faut une plus solide.
+es: ¡Ay, mis manos! Este viejo pico no le hace ni un rasguño. Una piedra tan grande necesita uno más fuerte.
+zh: 哎哟，我的手！这把旧镐连道印子都没留下。这么大的石头，得用更结实的镐子。
+# pick.short
+en: Too hard for this pickaxe
+nl: Te hard voor dit pikhouweel
+fr: Trop dur pour cette pioche
+es: Demasiado dura para este pico
+zh: 这把镐子敲不动
+# photo.look
+en: Barnaby, laughing, next to someone I don't know. The island was still open land then.
+nl: Barnaby, lachend, naast iemand die ik niet ken. Het eiland was toen nog open land.
+fr: Barnaby, qui rit, à côté de quelqu'un que je ne connais pas. L'île était encore dégagée à l'époque.
+es: Barnaby, riendo, junto a alguien que no conozco. Entonces la isla aún estaba despejada.
+zh: 巴纳比在笑，旁边的人我不认识。那时候岛上还很空旷。
+# item.weed
+en: Weeds
+nl: Onkruid
+fr: Mauvaises herbes
+es: Malas hierbas
+zh: 杂草
+# item.sap
+en: Tree sap
+nl: Boomhars
+fr: Résine
+es: Resina
+zh: 树脂
+# item.sapling
+en: Sapling
+nl: Boompje
+fr: Jeune arbre
+es: Arbolito
+zh: 树苗
+# item.pine_sapling
+en: Pine sapling
+nl: Dennenboompje
+fr: Jeune pin
+es: Pino joven
+zh: 松树苗
+# item.bedroll
+en: Bedroll
+nl: Slaaprol
+fr: Couchage
+es: Saco de dormir
+zh: 铺盖
+# item.crate
+en: Crate
+nl: Krat
+fr: Caisse
+es: Cajón
+zh: 木箱
+# item.lantern
+en: Lantern
+nl: Lantaarn
+fr: Lanterne
+es: Farol
+zh: 提灯
+# item.chest
+en: Barnaby's chest
+nl: Barnaby's kist
+fr: Coffre de Barnaby
+es: Cofre de Barnaby
+zh: 巴纳比的箱子
+# item.barrel
+en: Barrel
+nl: Ton
+fr: Tonneau
+es: Barril
+zh: 木桶
+# item.suitcase
+en: Suitcase
+nl: Koffer
+fr: Valise
+es: Maleta
+zh: 手提箱
+# item.seat
+en: Log seat
+nl: Zitblok
+fr: Rondin
+es: Asiento de tronco
+zh: 原木凳
+# item.rug
+en: Rug
+nl: Kleed
+fr: Tapis
+es: Alfombra
+zh: 地毯

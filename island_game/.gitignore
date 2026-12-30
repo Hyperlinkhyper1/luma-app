@@ -1,0 +1,20 @@
+/Library/
+/Temp/
+/Logs/
+/obj/
+/Build/
+/Shots/
+/UserSettings/
+/Assets/Resources/Generated/
+/Assets/Resources/Generated.meta
+/*.csproj
+/*.sln
+/*.slnx
+.vs/
+.idea/
+
+# Sound effects out of Unity Asset Store packs, see sounds.mjs.
+/Assets/Resources/Sounds/
+/Assets/Resources/Sounds.meta
+/Assets/Resources/Music/
+/Assets/Resources/Music.meta

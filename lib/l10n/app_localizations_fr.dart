@@ -6997,10 +6997,6 @@ class LFr extends L {
   }
 
   @override
-  String get aiSettingsLocalNotAvailableIos =>
-      'Le modèle sur l\'appareil n\'est pas disponible sur iOS. Choisissez un autre modèle ci-dessus.';
-
-  @override
   String get aiSettingsRetentionNotice =>
       'La rétention zéro des données du modèle hébergé doit être activée sur le compte du fournisseur derrière la clé API, y compris pour une clé serveur partagée. Luma ne peut ni modifier ni vérifier ce paramètre. Les requêtes OpenAI désactivent le stockage des réponses, mais cela ne remplace pas l\'approbation du fournisseur. Mistral utilise son point de terminaison de chat sans état. Le Qwen sur l\'appareil n\'envoie aucune requête à un fournisseur de modèle ; Luma enregistre toutefois l\'historique des discussions sur cet appareil.';
 
@@ -7211,10 +7207,6 @@ class LFr extends L {
   String get assistantDownloadTitle => 'Télécharger Luma Assistant';
 
   @override
-  String get assistantDownloadUnsupported =>
-      'Le modèle embarqué n\'est pas disponible sur cette plateforme.';
-
-  @override
   String assistantDownloadingModel(String model, String size) {
     return 'Téléchargement de $model ($size)…';
   }
@@ -7223,10 +7215,6 @@ class LFr extends L {
   String assistantDownloadPrompt(String model, String size) {
     return 'Téléchargez $model ($size) pour commencer à discuter. Il fonctionne sur cet appareil.';
   }
-
-  @override
-  String get assistantChooseAnotherModel =>
-      'Choisissez un autre modèle dans le sélecteur ci-dessous.';
 
   @override
   String get assistantDownloadingModelShort => 'Téléchargement du modèle…';
@@ -50898,6 +50886,70 @@ class LFr extends L {
   String get mcCategoryMoveTo => 'Déplacer vers une catégorie';
 
   @override
+  String get mcCategoryAuto => 'Classer automatiquement';
+
+  @override
+  String mcCategoryAutoDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mods classés.',
+      one: '1 mod classé.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcCategoryAutoLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sans résultat.',
+      one: '1 sans résultat.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcCategoryAutoNone => 'Aucune catégorie trouvée pour ces mods.';
+
+  @override
+  String get mcCategoryPerformance => 'Performances';
+
+  @override
+  String get mcCategoryLibraries => 'Bibliothèques';
+
+  @override
+  String get mcCategoryWorld => 'Génération du monde';
+
+  @override
+  String get mcCategoryMobs => 'Créatures';
+
+  @override
+  String get mcCategoryMagic => 'Magie';
+
+  @override
+  String get mcCategoryFood => 'Nourriture et agriculture';
+
+  @override
+  String get mcCategoryStorage => 'Stockage';
+
+  @override
+  String get mcCategoryTechnology => 'Technologie';
+
+  @override
+  String get mcCategoryAdventure => 'Aventure et combat';
+
+  @override
+  String get mcCategoryDecoration => 'Décoration';
+
+  @override
+  String get mcCategoryUtility => 'Utilitaires';
+
+  @override
+  String get mcCategoryGameplay => 'Jouabilité';
+
+  @override
   String mcCrashTitle(String name) {
     return '$name a planté';
   }
@@ -53860,7 +53912,7 @@ class LFr extends L {
 
   @override
   String get storyNoMapsHint =>
-      'Dessinez votre propre monde sur une feuille vierge, en style moderne ou pirate.';
+      'Dessinez votre propre monde sur une feuille vierge : en couleur avec un globe, à l’encre ou en carte de pirate.';
 
   @override
   String get storyBlankMap =>
@@ -53926,7 +53978,7 @@ class LFr extends L {
 
   @override
   String get storyEraseHint =>
-      'Cliquez ou glissez sur les traits, lignes, textes et sols. Pour les terres, utilisez le pinceau mer.';
+      'Cliquez ou glissez sur ce que vous voulez effacer. Cliquez pour les forêts et les sols, et utilisez le pinceau mer pour les terres.';
 
   @override
   String get storyCoastHint =>
@@ -53973,6 +54025,45 @@ class LFr extends L {
   String get storyUsePicture => 'Utiliser plutôt une image';
 
   @override
+  String get storyXaeroImport => 'Importer depuis Xaero’s World Map';
+
+  @override
+  String get storyXaeroTitle => 'Xaero’s World Map';
+
+  @override
+  String get storyXaeroNone =>
+      'Aucune carte trouvée. Jouez d’abord dans un monde ou sur un serveur avec Xaero’s World Map, ou choisissez son dossier.';
+
+  @override
+  String get storyXaeroFolder => 'Choisir un dossier';
+
+  @override
+  String storyXaeroCave(int height) {
+    return 'Grottes vers Y $height';
+  }
+
+  @override
+  String get storyXaeroAreaHint => 'Faites glisser sur la partie voulue.';
+
+  @override
+  String storyXaeroSize(String width, String length, int blocks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blocks,
+      locale: localeName,
+      other: '$blocks blocs',
+      one: '1 bloc',
+    );
+    return '$width × $length blocs, $_temp0 par pixel';
+  }
+
+  @override
+  String get storyXaeroWhole => 'Carte entière';
+
+  @override
+  String get storyXaeroFailed =>
+      'Rien n’a pu être dessiné ici. Essayez une partie plus petite ou une autre carte.';
+
+  @override
   String get storyToolMove => 'Se déplacer';
 
   @override
@@ -53999,6 +54090,209 @@ class LFr extends L {
 
   @override
   String get storyAreaHint => 'Tracez le contour d’un pays ou d’une région.';
+
+  @override
+  String get storyStyleInk => 'Encre';
+
+  @override
+  String get storyGroundForest => 'Forêt';
+
+  @override
+  String get storyGroundJungle => 'Jungle';
+
+  @override
+  String get storyGroundDesert => 'Désert';
+
+  @override
+  String get storyGroundTundra => 'Toundra';
+
+  @override
+  String get storyGroundLake => 'Lac';
+
+  @override
+  String get storyGroundShallow => 'Mer peu profonde';
+
+  @override
+  String get storyGroundDeep => 'Mer profonde';
+
+  @override
+  String get storyScatterMountains => 'Montagnes';
+
+  @override
+  String get storyScatterHills => 'Collines';
+
+  @override
+  String get storyScatterForest => 'Forêt';
+
+  @override
+  String get storyScatterPines => 'Sapins';
+
+  @override
+  String get storyScatterPalms => 'Palmiers';
+
+  @override
+  String get storyScatterMarsh => 'Marais';
+
+  @override
+  String get storyScatterDunes => 'Dunes';
+
+  @override
+  String get storyScatterWaves => 'Vagues';
+
+  @override
+  String get storyScatterClear => 'Enlever';
+
+  @override
+  String get storySymbolCity => 'Ville';
+
+  @override
+  String get storySymbolCastle => 'Château';
+
+  @override
+  String get storySymbolVillage => 'Village';
+
+  @override
+  String get storySymbolTower => 'Tour';
+
+  @override
+  String get storySymbolRuins => 'Ruines';
+
+  @override
+  String get storySymbolTemple => 'Temple';
+
+  @override
+  String get storySymbolHarbor => 'Port';
+
+  @override
+  String get storySymbolLighthouse => 'Phare';
+
+  @override
+  String get storySymbolMine => 'Mine ou grotte';
+
+  @override
+  String get storySymbolCamp => 'Camp';
+
+  @override
+  String get storySymbolBattle => 'Champ de bataille';
+
+  @override
+  String get storySymbolVolcano => 'Volcan';
+
+  @override
+  String get storySymbolShip => 'Navire';
+
+  @override
+  String get storySymbolSerpent => 'Serpent de mer';
+
+  @override
+  String get storySymbolWhirlpool => 'Tourbillon';
+
+  @override
+  String get storySymbolCompass => 'Rose des vents';
+
+  @override
+  String get storySymbolSkull => 'Tête de mort';
+
+  @override
+  String get storySymbolCross => 'Croix du trésor';
+
+  @override
+  String get storyToolScatter => 'Dessiner montagnes et forêts';
+
+  @override
+  String get storyToolSymbol => 'Placer des symboles';
+
+  @override
+  String get storyToolFill => 'Remplir le sol';
+
+  @override
+  String get storyToolPick => 'Prélever un sol';
+
+  @override
+  String get storyToolMeasure => 'Mesurer';
+
+  @override
+  String get storyScatterHint =>
+      'Glissez là où ils doivent apparaître. Rivières, routes et villes restent dégagées.';
+
+  @override
+  String get storySymbolHint =>
+      'Cliquez pour en placer un, ou glissez-en un pour le déplacer.';
+
+  @override
+  String get storyFillHint =>
+      'Cliquez sur une terre ou une mer pour la remplir jusqu’au sol voisin.';
+
+  @override
+  String get storyPickHint => 'Cliquez sur un sol pour peindre avec.';
+
+  @override
+  String get storyMeasureHint =>
+      'Glissez le long d’un trajet pour voir sa longueur.';
+
+  @override
+  String get storyTextPlain => 'Texte';
+
+  @override
+  String get storyTextPlate => 'Cartouche';
+
+  @override
+  String get storySymbolSize => 'Taille';
+
+  @override
+  String get storyMapSpanTitle => 'Largeur de la carte en km';
+
+  @override
+  String get storyViewFlat => 'Carte plane';
+
+  @override
+  String get storyViewSplit => 'Carte et globe';
+
+  @override
+  String get storyViewGlobe => 'Globe';
+
+  @override
+  String get storyShow => 'Afficher sur la carte';
+
+  @override
+  String get storyShowNames => 'Noms';
+
+  @override
+  String get storyShowPins => 'Repères';
+
+  @override
+  String get storyShowAreas => 'Zones';
+
+  @override
+  String get storyShowLines => 'Routes et frontières';
+
+  @override
+  String get storyShowGrid => 'Quadrillage';
+
+  @override
+  String get storyShowRelief => 'Relief';
+
+  @override
+  String get storyRuggedCoasts => 'Côtes découpées';
+
+  @override
+  String get storyResetView => 'Réinitialiser la vue';
+
+  @override
+  String get storySaveMapPicture => 'Enregistrer comme image';
+
+  @override
+  String get storySaveMapFailed => 'L’image n’a pas pu être enregistrée.';
+
+  @override
+  String storyMapSpan(String km) {
+    return 'Largeur : $km km';
+  }
+
+  @override
+  String storyDistance(String km) {
+    return '$km km';
+  }
 
   @override
   String get storyRemoveFromMap => 'Retirer de la carte';
@@ -54460,4 +54754,91 @@ class LFr extends L {
 
   @override
   String get homescreenAppSettings => 'Paramètres';
+
+  @override
+  String get pluginNameHeirloomIsland => 'Heirloom Island';
+
+  @override
+  String get heirloomAbout =>
+      'Une lettre arrive dans votre minuscule appartement : un parent que vous n’avez jamais rencontré vous lègue une île. Créez votre personnage, voyagez en limousine et en hydravion, choisissez la forme de votre île et faites-vous une place entre les arbres et les pierres.';
+
+  @override
+  String get heirloomWindowsOnlyTitle => 'Uniquement sur Windows';
+
+  @override
+  String get heirloomWindowsOnlyBody =>
+      'Heirloom Island fonctionne pour l’instant sur les ordinateurs Windows. Ouvrez luma là-bas pour y jouer.';
+
+  @override
+  String get heirloomRemoveTitle => 'Supprimer le jeu ?';
+
+  @override
+  String get heirloomRemoveBody =>
+      'Cela libère l’espace sur cet ordinateur. Votre partie reste enregistrée : vous pourrez continuer après un nouveau téléchargement.';
+
+  @override
+  String get heirloomRemove => 'Supprimer';
+
+  @override
+  String heirloomSaved(String player, String island) {
+    return 'Partie enregistrée : $player sur $island';
+  }
+
+  @override
+  String heirloomSavedOnTheWay(String player) {
+    return 'Partie enregistrée : $player, en route vers l’île';
+  }
+
+  @override
+  String heirloomMegabytes(int size) {
+    return '$size Mo';
+  }
+
+  @override
+  String get heirloomUnpacking => 'Extraction…';
+
+  @override
+  String heirloomDownloading(int percent) {
+    return 'Téléchargement… $percent %';
+  }
+
+  @override
+  String get heirloomRunning => 'Le jeu est ouvert dans sa propre fenêtre.';
+
+  @override
+  String get heirloomPlay => 'Jouer';
+
+  @override
+  String heirloomUpdate(String size) {
+    return 'Mettre à jour ($size)';
+  }
+
+  @override
+  String heirloomDownload(String size) {
+    return 'Télécharger ($size)';
+  }
+
+  @override
+  String get heirloomDownloadHint =>
+      'Le jeu ne fait pas partie de luma : il ne prend de la place qu’une fois téléchargé.';
+
+  @override
+  String get heirloomProblemOffline =>
+      'Le téléchargement s’est arrêté. Vérifiez votre connexion internet et réessayez.';
+
+  @override
+  String get heirloomProblemUnavailable =>
+      'Le jeu ne peut pas être téléchargé pour le moment. Réessayez plus tard.';
+
+  @override
+  String get heirloomProblemDamaged =>
+      'Le téléchargement était incomplet ou incorrect, luma l’a donc supprimé. Réessayez.';
+
+  @override
+  String get heirloomProblemDisk =>
+      'Impossible de modifier les fichiers du jeu. Vérifiez qu’il y a assez d’espace et que le jeu est fermé.';
+
+  @override
+  String get heirloomProblemStart =>
+      'Le jeu n’a pas démarré. Supprimez-le et téléchargez-le à nouveau.';
 }

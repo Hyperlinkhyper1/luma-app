@@ -1421,8 +1421,6 @@ class SyncService extends ChangeNotifier
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return 'Android';
-      case TargetPlatform.iOS:
-        return 'iPhone/iPad';
       case TargetPlatform.macOS:
         return 'Mac';
       case TargetPlatform.windows:

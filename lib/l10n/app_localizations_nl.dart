@@ -6967,10 +6967,6 @@ class LNl extends L {
   }
 
   @override
-  String get aiSettingsLocalNotAvailableIos =>
-      'Het model op het apparaat is niet beschikbaar op iOS. Kies hierboven een ander model.';
-
-  @override
   String get aiSettingsRetentionNotice =>
       'Zero Data Retention voor gehoste modellen moet ingeschakeld zijn op het provideraccount achter de API-sleutel, ook bij een gedeelde serversleutel. Luma kan deze accountinstelling niet wijzigen of controleren. OpenAI-verzoeken schakelen opslag van antwoorden uit, maar dat vervangt de goedkeuring van de provider niet. Mistral gebruikt zijn stateless chat-eindpunt. Het Qwen-model op het apparaat stuurt geen prompts naar een modelprovider; Luma slaat de chatgeschiedenis wel op dit apparaat op.';
 
@@ -7182,10 +7178,6 @@ class LNl extends L {
   String get assistantDownloadTitle => 'Luma Assistant downloaden';
 
   @override
-  String get assistantDownloadUnsupported =>
-      'Het model op het apparaat is op dit platform niet beschikbaar.';
-
-  @override
   String assistantDownloadingModel(String model, String size) {
     return '$model ($size) wordt gedownload…';
   }
@@ -7194,9 +7186,6 @@ class LNl extends L {
   String assistantDownloadPrompt(String model, String size) {
     return 'Download $model ($size) om te beginnen met chatten. Het draait op dit apparaat.';
   }
-
-  @override
-  String get assistantChooseAnotherModel => 'Kies hieronder een ander model.';
 
   @override
   String get assistantDownloadingModelShort => 'Model wordt gedownload…';
@@ -50643,6 +50632,70 @@ class LNl extends L {
   String get mcCategoryMoveTo => 'Naar categorie verplaatsen';
 
   @override
+  String get mcCategoryAuto => 'Automatisch indelen';
+
+  @override
+  String mcCategoryAutoDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mods ingedeeld.',
+      one: '1 mod ingedeeld.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mcCategoryAutoLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Voor $count is niets gevonden.',
+      one: 'Voor 1 is niets gevonden.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcCategoryAutoNone => 'Geen categorie gevonden voor deze mods.';
+
+  @override
+  String get mcCategoryPerformance => 'Prestaties';
+
+  @override
+  String get mcCategoryLibraries => 'Bibliotheken';
+
+  @override
+  String get mcCategoryWorld => 'Wereldgeneratie';
+
+  @override
+  String get mcCategoryMobs => 'Mobs';
+
+  @override
+  String get mcCategoryMagic => 'Magie';
+
+  @override
+  String get mcCategoryFood => 'Eten en landbouw';
+
+  @override
+  String get mcCategoryStorage => 'Opslag';
+
+  @override
+  String get mcCategoryTechnology => 'Technologie';
+
+  @override
+  String get mcCategoryAdventure => 'Avontuur en gevechten';
+
+  @override
+  String get mcCategoryDecoration => 'Decoratie';
+
+  @override
+  String get mcCategoryUtility => 'Hulpmiddelen';
+
+  @override
+  String get mcCategoryGameplay => 'Gameplay';
+
+  @override
   String mcCrashTitle(String name) {
     return '$name is gecrasht';
   }
@@ -53597,7 +53650,7 @@ class LNl extends L {
 
   @override
   String get storyNoMapsHint =>
-      'Teken je eigen wereld op een leeg vel, in een moderne stijl of als piratenkaart.';
+      'Teken je eigen wereld op een leeg vel: in kleur met een wereldbol, in inkt of als piratenkaart.';
 
   @override
   String get storyBlankMap =>
@@ -53663,7 +53716,7 @@ class LNl extends L {
 
   @override
   String get storyEraseHint =>
-      'Klik of sleep over penstreken, lijnen, teksten en ondergrond. Gebruik voor land het zeepenseel.';
+      'Klik of sleep over wat weg moet. Klik om bossen en ondergrond weg te halen, en gebruik voor land het zeepenseel.';
 
   @override
   String get storyCoastHint => 'Teken om een eiland heen om land te maken.';
@@ -53709,6 +53762,45 @@ class LNl extends L {
   String get storyUsePicture => 'Liever een afbeelding gebruiken';
 
   @override
+  String get storyXaeroImport => 'Importeren uit Xaero’s World Map';
+
+  @override
+  String get storyXaeroTitle => 'Xaero’s World Map';
+
+  @override
+  String get storyXaeroNone =>
+      'Geen kaarten gevonden. Speel eerst een wereld of server met Xaero’s World Map, of kies de map waar die in staat.';
+
+  @override
+  String get storyXaeroFolder => 'Map kiezen';
+
+  @override
+  String storyXaeroCave(int height) {
+    return 'Grotten rond Y $height';
+  }
+
+  @override
+  String get storyXaeroAreaHint => 'Sleep over het deel dat je wilt.';
+
+  @override
+  String storyXaeroSize(String width, String length, int blocks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      blocks,
+      locale: localeName,
+      other: '$blocks blokken',
+      one: '1 blok',
+    );
+    return '$width × $length blokken, $_temp0 per pixel';
+  }
+
+  @override
+  String get storyXaeroWhole => 'Hele kaart';
+
+  @override
+  String get storyXaeroFailed =>
+      'Hier kon niets getekend worden. Probeer een kleiner deel of een andere kaart.';
+
+  @override
   String get storyToolMove => 'Verplaatsen';
 
   @override
@@ -53735,6 +53827,209 @@ class LNl extends L {
 
   @override
   String get storyAreaHint => 'Teken om een land of gebied heen.';
+
+  @override
+  String get storyStyleInk => 'Inkt';
+
+  @override
+  String get storyGroundForest => 'Bos';
+
+  @override
+  String get storyGroundJungle => 'Jungle';
+
+  @override
+  String get storyGroundDesert => 'Woestijn';
+
+  @override
+  String get storyGroundTundra => 'Toendra';
+
+  @override
+  String get storyGroundLake => 'Meer';
+
+  @override
+  String get storyGroundShallow => 'Ondiepe zee';
+
+  @override
+  String get storyGroundDeep => 'Diepe zee';
+
+  @override
+  String get storyScatterMountains => 'Bergen';
+
+  @override
+  String get storyScatterHills => 'Heuvels';
+
+  @override
+  String get storyScatterForest => 'Loofbos';
+
+  @override
+  String get storyScatterPines => 'Naaldbos';
+
+  @override
+  String get storyScatterPalms => 'Palmen';
+
+  @override
+  String get storyScatterMarsh => 'Moeras';
+
+  @override
+  String get storyScatterDunes => 'Duinen';
+
+  @override
+  String get storyScatterWaves => 'Golven';
+
+  @override
+  String get storyScatterClear => 'Weghalen';
+
+  @override
+  String get storySymbolCity => 'Stad';
+
+  @override
+  String get storySymbolCastle => 'Kasteel';
+
+  @override
+  String get storySymbolVillage => 'Dorp';
+
+  @override
+  String get storySymbolTower => 'Toren';
+
+  @override
+  String get storySymbolRuins => 'Ruïne';
+
+  @override
+  String get storySymbolTemple => 'Tempel';
+
+  @override
+  String get storySymbolHarbor => 'Haven';
+
+  @override
+  String get storySymbolLighthouse => 'Vuurtoren';
+
+  @override
+  String get storySymbolMine => 'Mijn of grot';
+
+  @override
+  String get storySymbolCamp => 'Kamp';
+
+  @override
+  String get storySymbolBattle => 'Slagveld';
+
+  @override
+  String get storySymbolVolcano => 'Vulkaan';
+
+  @override
+  String get storySymbolShip => 'Schip';
+
+  @override
+  String get storySymbolSerpent => 'Zeeslang';
+
+  @override
+  String get storySymbolWhirlpool => 'Draaikolk';
+
+  @override
+  String get storySymbolCompass => 'Windroos';
+
+  @override
+  String get storySymbolSkull => 'Doodshoofd';
+
+  @override
+  String get storySymbolCross => 'Schatkruis';
+
+  @override
+  String get storyToolScatter => 'Teken bergen en bossen';
+
+  @override
+  String get storyToolSymbol => 'Zet symbolen neer';
+
+  @override
+  String get storyToolFill => 'Vul met ondergrond';
+
+  @override
+  String get storyToolPick => 'Neem een ondergrond over';
+
+  @override
+  String get storyToolMeasure => 'Meten';
+
+  @override
+  String get storyScatterHint =>
+      'Sleep waar ze moeten komen. Rivieren, wegen en plaatsen blijven vrij.';
+
+  @override
+  String get storySymbolHint =>
+      'Klik om er een neer te zetten, of sleep er een om hem te verplaatsen.';
+
+  @override
+  String get storyFillHint =>
+      'Klik op land of zee om die te vullen tot aan de volgende ondergrond.';
+
+  @override
+  String get storyPickHint => 'Klik op een ondergrond om ermee te schilderen.';
+
+  @override
+  String get storyMeasureHint =>
+      'Sleep langs een weg om te zien hoe lang die is.';
+
+  @override
+  String get storyTextPlain => 'Tekst';
+
+  @override
+  String get storyTextPlate => 'Naambord';
+
+  @override
+  String get storySymbolSize => 'Grootte';
+
+  @override
+  String get storyMapSpanTitle => 'Breedte van de kaart in km';
+
+  @override
+  String get storyViewFlat => 'Platte kaart';
+
+  @override
+  String get storyViewSplit => 'Kaart en wereldbol';
+
+  @override
+  String get storyViewGlobe => 'Wereldbol';
+
+  @override
+  String get storyShow => 'Tonen op de kaart';
+
+  @override
+  String get storyShowNames => 'Namen';
+
+  @override
+  String get storyShowPins => 'Spelden';
+
+  @override
+  String get storyShowAreas => 'Gebieden';
+
+  @override
+  String get storyShowLines => 'Wegen en grenzen';
+
+  @override
+  String get storyShowGrid => 'Raster';
+
+  @override
+  String get storyShowRelief => 'Reliëf';
+
+  @override
+  String get storyRuggedCoasts => 'Grillige kusten';
+
+  @override
+  String get storyResetView => 'Weergave herstellen';
+
+  @override
+  String get storySaveMapPicture => 'Opslaan als afbeelding';
+
+  @override
+  String get storySaveMapFailed => 'De afbeelding kon niet worden opgeslagen.';
+
+  @override
+  String storyMapSpan(String km) {
+    return 'Kaartbreedte: $km km';
+  }
+
+  @override
+  String storyDistance(String km) {
+    return '$km km';
+  }
 
   @override
   String get storyRemoveFromMap => 'Van de kaart halen';
@@ -54196,4 +54491,91 @@ class LNl extends L {
 
   @override
   String get homescreenAppSettings => 'Instellingen';
+
+  @override
+  String get pluginNameHeirloomIsland => 'Heirloom Island';
+
+  @override
+  String get heirloomAbout =>
+      'In je kleine appartement valt een brief op de mat: een familielid dat je nooit hebt ontmoet, laat je een eiland na. Maak je personage, reis er met een limousine en een watervliegtuig heen, kies de vorm van je eiland en maak een plek voor jezelf tussen de bomen en stenen.';
+
+  @override
+  String get heirloomWindowsOnlyTitle => 'Alleen op Windows';
+
+  @override
+  String get heirloomWindowsOnlyBody =>
+      'Heirloom Island werkt voorlopig alleen op Windows-computers. Open luma daar om het te spelen.';
+
+  @override
+  String get heirloomRemoveTitle => 'Spel verwijderen?';
+
+  @override
+  String get heirloomRemoveBody =>
+      'Hiermee komt de ruimte op deze computer vrij. Je opgeslagen spel blijft bewaard, dus na een nieuwe download kun je verder.';
+
+  @override
+  String get heirloomRemove => 'Verwijderen';
+
+  @override
+  String heirloomSaved(String player, String island) {
+    return 'Opgeslagen spel: $player op $island';
+  }
+
+  @override
+  String heirloomSavedOnTheWay(String player) {
+    return 'Opgeslagen spel: $player, onderweg naar het eiland';
+  }
+
+  @override
+  String heirloomMegabytes(int size) {
+    return '$size MB';
+  }
+
+  @override
+  String get heirloomUnpacking => 'Uitpakken…';
+
+  @override
+  String heirloomDownloading(int percent) {
+    return 'Downloaden… $percent%';
+  }
+
+  @override
+  String get heirloomRunning => 'Het spel staat open in een eigen venster.';
+
+  @override
+  String get heirloomPlay => 'Spelen';
+
+  @override
+  String heirloomUpdate(String size) {
+    return 'Bijwerken ($size)';
+  }
+
+  @override
+  String heirloomDownload(String size) {
+    return 'Downloaden ($size)';
+  }
+
+  @override
+  String get heirloomDownloadHint =>
+      'Het spel zit niet in luma zelf en neemt dus pas ruimte in als je het downloadt.';
+
+  @override
+  String get heirloomProblemOffline =>
+      'De download is gestopt. Controleer je internetverbinding en probeer het opnieuw.';
+
+  @override
+  String get heirloomProblemUnavailable =>
+      'Het spel kan nu niet worden gedownload. Probeer het later opnieuw.';
+
+  @override
+  String get heirloomProblemDamaged =>
+      'De download was niet volledig of klopte niet, dus luma heeft hem weggegooid. Probeer het opnieuw.';
+
+  @override
+  String get heirloomProblemDisk =>
+      'De bestanden van het spel kunnen niet worden gewijzigd. Controleer of er genoeg ruimte is en of het spel is afgesloten.';
+
+  @override
+  String get heirloomProblemStart =>
+      'Het spel is niet gestart. Verwijder het en download het opnieuw.';
 }

@@ -751,7 +751,6 @@ Future<void> _confirmTurnOff(
 IconData _platformIcon(String platform) {
   switch (platform) {
     case 'android':
-    case 'ios':
       return Icons.phone_android_rounded;
     case 'windows':
     case 'macos':

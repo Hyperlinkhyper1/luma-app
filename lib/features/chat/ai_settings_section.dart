@@ -31,14 +31,8 @@ class AiSettingsSection extends StatelessWidget {
           const SizedBox(height: 12),
           // Re-mounts the key-management body whenever the provider changes,
           // so its per-provider loaded state (masked key, etc.) is fresh.
-          if (settings.aiProviderId == AiProviderId.local.name &&
-              LocalModelStore.supported)
+          if (settings.aiProviderId == AiProviderId.local.name)
             const _LocalModelBody()
-          else if (settings.aiProviderId == AiProviderId.local.name)
-            Text(
-              L.of(context).aiSettingsLocalNotAvailableIos,
-              style: TextStyle(color: context.luma.textMuted, fontSize: 12),
-            )
           else
             const _ApiKeysPointer(),
           const SizedBox(height: 16),
@@ -411,8 +405,7 @@ class _ProviderPicker extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final provider in kAiProviders)
-          if (provider.id != AiProviderId.mistral &&
-              (provider.id != AiProviderId.local || LocalModelStore.supported))
+          if (provider.id != AiProviderId.mistral)
             _ProviderChip(
               provider: provider,
               selected: provider.id.name == settings.aiProviderId,

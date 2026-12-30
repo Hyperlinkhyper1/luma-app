@@ -398,7 +398,7 @@ void main() {
       // Two analysers claiming the same platform would look at every photo
       // twice; none claiming it would leave a platform with no smart albums
       // and no explanation.
-      const phones = [TargetPlatform.android, TargetPlatform.iOS];
+      const phones = [TargetPlatform.android];
       const desktops = [
         TargetPlatform.windows,
         TargetPlatform.linux,

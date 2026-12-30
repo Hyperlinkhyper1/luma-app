@@ -65,7 +65,7 @@ Future<String?> saveTeamFile(
 ) async {
   final bytes = await controller.file(file.id);
   if (bytes == null) throw Exception(currentL.teamClipboardCouldNotLoad);
-  final mobile = Platform.isAndroid || Platform.isIOS;
+  final mobile = Platform.isAndroid;
   final target = await FilePicker.saveFile(
     fileName: file.name,
     bytes: mobile ? bytes : null,
@@ -96,7 +96,7 @@ Future<(String, int)?> saveAllTeamFiles(
   return (dir, saved);
 }
 
-bool get teamCanSaveAll => !(Platform.isAndroid || Platform.isIOS);
+bool get teamCanSaveAll => !(Platform.isAndroid);
 
 /// How fast `name.png` animates, from `name.png.mcmeta` beside it: its
 /// `frametime` is in game ticks of 50 ms.

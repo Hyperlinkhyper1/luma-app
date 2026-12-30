@@ -2,6 +2,7 @@ package cc.lumaapp.client.menu;
 
 import cc.lumaapp.client.LumaClient;
 import cc.lumaapp.client.mc.Game;
+import cc.lumaapp.client.studio.Capture;
 import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
@@ -158,7 +159,7 @@ public final class ScreenshotsScreen extends PanelScreen {
 	}
 
 	/** Draws a picture as large as it goes inside an area without stretching it. */
-	private static void fitted(Canvas c, ScreenshotPictures.@Nullable Picture picture, float x, float y, float w, float h) {
+	static void fitted(Canvas c, ScreenshotPictures.@Nullable Picture picture, float x, float y, float w, float h) {
 		if (picture == null || picture.id() == null) {
 			c.rounded(x, y, w, h, 10, 0x40100D18);
 			c.icon(picture == null ? Icon.PHOTOS : Icon.WARNING, x + w / 2, y + h / 2, 30, Palette.TEXT_MUTED);
@@ -238,6 +239,7 @@ public final class ScreenshotsScreen extends PanelScreen {
 		int at = shown.indexOf(shot);
 		try {
 			Files.deleteIfExists(shot.file);
+			Files.deleteIfExists(Capture.previews().resolve(shot.name));
 		} catch (IOException e) {
 			LumaClient.LOGGER.warn("Could not delete {}", shot.file, e);
 			return;

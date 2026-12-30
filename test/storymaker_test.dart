@@ -1,3 +1,4 @@
+import 'dart:math' show max;
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -9,6 +10,7 @@ import 'package:image/image.dart' as img;
 import 'package:luma/features/plugins/installed/storymaker/data/storymaker_database.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/map_coast.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/map_mark.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/map_scatter.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_data.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_kind.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/story_layout.dart';
@@ -196,6 +198,99 @@ void main() {
         MapStyle.atlas,
       );
     });
+  });
+
+  group('scattering', () {
+    bool land(Offset at) => at.dx < .8;
+    const path = [Offset(.2, .5), Offset(.5, .5)];
+    List<MapSprite> of(List<MapMark> marks) =>
+        MapScattering.of(marks, isLand: land).sprites;
+
+    test('sweeping twice plants nothing double, and trees stay put', () {
+      final once = of([MapMark.scatter(MapScatter.forest, path, .04)]);
+      expect(once.length, greaterThan(100));
+      final twice = of([
+        MapMark.scatter(MapScatter.forest, path, .04),
+        MapMark.scatter(MapScatter.forest, path, .04),
+      ]);
+      expect(twice.length, once.length);
+      final longer = of([
+        MapMark.scatter(MapScatter.forest, [
+          ...path,
+          const Offset(.7, .5),
+        ], .04),
+      ]).map((s) => s.foot).toSet();
+      expect(once.every((s) => longer.contains(s.foot)), isTrue);
+    });
+
+    test('trees keep to land and off the river, waves to the sea', () {
+      const all = [Offset(.1, .5), Offset(.95, .5)];
+      final trees = of([
+        MapMark.scatter(MapScatter.pines, all, .05),
+        MapMark.line(MapLine.river, const [Offset(.4, 0), Offset(.4, 1)], .01),
+      ]);
+      expect(trees.every((s) => s.foot.dx / StoryTerrain.width < .8), isTrue);
+      expect(
+        trees.any((s) => (s.foot.dx - .4 * StoryTerrain.width).abs() < 4),
+        isFalse,
+      );
+      final waves = of([MapMark.scatter(MapScatter.waves, all, .05)]);
+      expect(waves, isNotEmpty);
+      expect(waves.every((s) => s.foot.dx / StoryTerrain.width >= .8), isTrue);
+    });
+
+    test('taking away only counts for what was there before', () {
+      final forest = MapMark.scatter(MapScatter.forest, path, .04);
+      final clear = MapMark.scatter(MapScatter.clear, path, .08);
+      expect(of([forest, clear]), isEmpty);
+      expect(of([clear, forest]), isNotEmpty);
+    });
+  });
+
+  test('ground is poured over one land up to the next ground', () {
+    const west = [
+      Offset(.1, .2),
+      Offset(.4, .2),
+      Offset(.4, .8),
+      Offset(.1, .8),
+    ];
+    final terrain = StoryTerrain(
+      seed: 4,
+      land: 0,
+      style: MapStyle.modern,
+      strokes: [
+        const TerrainStroke(land: true, radius: 0, points: west, filled: true),
+        TerrainStroke(
+          land: true,
+          radius: 0,
+          points: [for (final p in west) p + const Offset(.5, 0)],
+          filled: true,
+        ),
+      ],
+      marks: [
+        MapMark.ground(MapGround.desert, const [
+          Offset(.05, .5),
+          Offset(.45, .5),
+        ], .05),
+        MapMark.fill(MapGround.forest, const Offset(.25, .28)),
+      ],
+    );
+    final read = StoryTerrain.decode(terrain.encode());
+    expect(read.encode(), terrain.encode());
+    final coast = MapCoast.trace(read);
+    double top(MapGround ground) => [
+      for (final line in coast.grounds[ground]!)
+        for (var i = 1; i < line.length; i += 2) line[i],
+    ].reduce(max);
+    double right(MapGround ground) => [
+      for (final line in coast.grounds[ground]!)
+        for (var i = 0; i < line.length; i += 2) line[i],
+    ].reduce(max);
+    expect(coast.grounds[MapGround.forest], hasLength(1));
+    // Only the part north of the desert, and not the other island.
+    expect(top(MapGround.forest), lessThan(.5 * StoryTerrain.height));
+    expect(right(MapGround.forest), lessThan(.5 * StoryTerrain.width));
+    expect(coast.relief, isNotNull);
   });
 
   test('pictures are made smaller and nonsense is refused', () {

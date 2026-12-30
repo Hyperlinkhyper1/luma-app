@@ -16,14 +16,13 @@ class BarcodeScanResult {
 /// Reads a card's barcode / QR code from the camera or a picked screenshot so
 /// the number and symbology are filled in automatically instead of typed and
 /// chosen by hand. Backed by mobile_scanner (ML Kit / Vision), which drives
-/// the camera on Android, iOS and macOS and decodes images on the same.
+/// the camera on Android and macOS and decodes images on the same.
 class CardWalletScanner {
   const CardWalletScanner._();
 
   static bool get _isMobile =>
       !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      defaultTargetPlatform == TargetPlatform.android;
 
   static bool get _isMacOS =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;

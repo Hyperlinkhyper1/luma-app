@@ -2,8 +2,10 @@ package cc.lumaapp.client.menu;
 
 import cc.lumaapp.client.LumaClient;
 import cc.lumaapp.client.mc.Texture;
+import cc.lumaapp.client.studio.Capture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -75,21 +77,35 @@ final class ScreenshotPictures {
 	}
 
 	private @Nullable Read read(Path file) {
-		try (InputStream in = Files.newInputStream(file)) {
+		// The studio leaves a small copy of its large pictures.
+		Path preview = Capture.previews().resolve(String.valueOf(file.getFileName()));
+		boolean small = Files.isRegularFile(preview);
+		try (InputStream in = Files.newInputStream(small ? preview : file)) {
+			int[] size = small ? size(file) : null;
 			NativeImage full = NativeImage.read(in);
 			int width = full.getWidth();
 			int height = full.getHeight();
+			int realWidth = size == null ? width : size[0];
+			int realHeight = size == null ? height : size[1];
 			if (width <= widest) {
-				return new Read(full, width, height);
+				return new Read(full, realWidth, realHeight);
 			}
 			try (full) {
-				NativeImage small = new NativeImage(widest, Math.max(1, height * widest / width), false);
-				full.resizeSubRectTo(0, 0, width, height, small);
-				return new Read(small, width, height);
+				NativeImage shrunk = new NativeImage(widest, Math.max(1, height * widest / width), false);
+				full.resizeSubRectTo(0, 0, width, height, shrunk);
+				return new Read(shrunk, realWidth, realHeight);
 			}
 		} catch (IOException | UncheckedIOException | IllegalArgumentException e) {
 			LumaClient.LOGGER.debug("Could not read {}", file, e);
 			return null;
+		}
+	}
+
+	/** The width and height a PNG starts with. */
+	private static int[] size(Path file) throws IOException {
+		try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
+			in.skipNBytes(16);
+			return new int[] {in.readInt(), in.readInt()};
 		}
 	}
 

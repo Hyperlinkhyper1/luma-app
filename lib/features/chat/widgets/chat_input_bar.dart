@@ -442,7 +442,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
         MediaQuery.sizeOf(context).height -
         MediaQuery.viewInsetsOf(context).bottom;
     final touch = switch (Theme.of(context).platform) {
-      TargetPlatform.android || TargetPlatform.iOS => true,
+      TargetPlatform.android => true,
       _ => false,
     };
     final buttonSize = touch ? 42.0 : 34.0;

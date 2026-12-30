@@ -96,7 +96,7 @@ class _ModelPreviewState extends State<ModelPreview> {
     if (Platform.isWindows) {
       return WindowsWebview(fileUrl: url.toString());
     }
-    if (Platform.isAndroid || Platform.isIOS) {
+    if (Platform.isAndroid) {
       return InAppWebView(
         initialUrlRequest: URLRequest(url: WebUri(url.toString())),
         initialSettings: InAppWebViewSettings(

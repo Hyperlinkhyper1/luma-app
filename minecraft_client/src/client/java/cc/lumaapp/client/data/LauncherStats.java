@@ -18,11 +18,15 @@ import org.jspecify.annotations.Nullable;
 /**
  * The statistics of every world in every instance of the launcher. Minecraft
  * does not keep in which game mode something was done, so a world counts as a
- * whole, under the game mode it is set to.
+ * whole: under the game mode it is set to, unless the player clearly played
+ * survival in it.
  */
 public record LauncherStats(WorldStats survival, WorldStats creative, WorldStats total) {
 	private static final int CREATIVE = 1;
 	private static final int SPECTATOR = 3;
+	private static final int TICKS_PER_HOUR = 72_000;
+	private static final int SURVIVAL_MINED = 100;
+	private static final int SURVIVAL_MINED_PER_HOUR = 60;
 
 	/** Only the worlds of this instance. */
 	public static CompletableFuture<LauncherStats> loadInstance() {
@@ -58,8 +62,9 @@ public record LauncherStats(WorldStats survival, WorldStats creative, WorldStats
 		WorldStats[] sums = {WorldStats.NONE, WorldStats.NONE};
 		for (Path saves : folders) {
 			WorldStats.eachWorld(saves, world -> {
-				int mode = isCreative(world) ? 1 : 0;
-				sums[mode] = sums[mode].plus(WorldStats.of(world, players));
+				WorldStats stats = WorldStats.of(world, players);
+				int mode = isCreative(world) && !playedAsSurvival(stats) ? 1 : 0;
+				sums[mode] = sums[mode].plus(stats);
 			});
 		}
 		return new LauncherStats(sums[0], sums[1], sums[0].plus(sums[1]));
@@ -82,6 +87,16 @@ public record LauncherStats(WorldStats survival, WorldStats creative, WorldStats
 			return null;
 		}
 		return new UUID(Long.parseUnsignedLong(hex.substring(0, 16), 16), Long.parseUnsignedLong(hex.substring(16), 16));
+	}
+
+	/**
+	 * The world of a survival server is often set to creative once someone has a
+	 * copy of it. Minecraft counts no block broken in creative as mined, so many
+	 * of them mean that the world was played in survival.
+	 */
+	private static boolean playedAsSurvival(WorldStats stats) {
+		return stats.mined() >= SURVIVAL_MINED
+			&& stats.mined() * TICKS_PER_HOUR >= stats.ticks() * SURVIVAL_MINED_PER_HOUR;
 	}
 
 	/** Adventure plays by the rules of survival, and counts there. */

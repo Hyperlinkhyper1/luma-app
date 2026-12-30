@@ -1,0 +1,43 @@
+{
+  "id": "heirloom-island",
+  "name": "Heirloom Island",
+  "description": "You inherit an island from a relative you never met. A cosy game with its own window, downloaded only when you want it.",
+  "icon": "sailing",
+  "category": "Games",
+  "tags": [
+    "Games",
+    "Adventure"
+  ],
+  "free": true,
+  "version": "1.0.0",
+  "details": "Make your own character, open the envelope in your small apartment and follow the notary to the limousine, the airport and a seaplane that lands on the water. Choose one of six islands, each with its own lakes and rivers, and give it a name.\n\nIn an old tent you find a chest with your relative's things. Use the axe and pickaxe to clear trees and stones, gather wood, stone, shells and branches, and make the island yours. The game saves by itself.\n\nThe game is a separate download, so luma stays small if you don't play it. You can remove it at any time and keep your saved game. Works with keyboard and controller. Windows only.",
+  "screenshots": [
+    "island.jpg",
+    "islands.jpg",
+    "home.jpg",
+    "harbour.jpg",
+    "tent.jpg"
+  ],
+  "i18n": {
+    "nl": {
+      "name": "Heirloom Island",
+      "description": "Je erft een eiland van een familielid dat je nooit hebt ontmoet. Een gezellig spel in een eigen venster, dat je pas downloadt als je wilt spelen.",
+      "details": "Maak je eigen personage, open de envelop in je kleine appartement en volg de notaris naar de limousine, het vliegveld en een watervliegtuig dat op zee landt. Kies een van zes eilanden, elk met eigen meren en rivieren, en geef het een naam.\n\nIn een oude tent vind je een kist met spullen van je familielid. Ruim met de bijl en het houweel bomen en stenen op, verzamel hout, steen, schelpen en takken en maak het eiland van jou. Het spel slaat vanzelf op.\n\nHet spel is een aparte download, zodat luma klein blijft als je het niet speelt. Je kunt het altijd verwijderen en je opgeslagen spel houden. Werkt met toetsenbord en controller. Alleen voor Windows."
+    },
+    "fr": {
+      "name": "Heirloom Island",
+      "description": "Vous héritez d’une île d’un parent jamais rencontré. Un jeu douillet dans sa propre fenêtre, téléchargé seulement si vous le voulez.",
+      "details": "Créez votre personnage, ouvrez l’enveloppe dans votre petit appartement et suivez le notaire jusqu’à la limousine, l’aéroport et un hydravion qui se pose sur l’eau. Choisissez l’une des six îles, chacune avec ses lacs et ses rivières, et donnez-lui un nom.\n\nDans une vieille tente, un coffre contient les affaires de votre parent. Avec la hache et la pioche, dégagez arbres et pierres, ramassez du bois, de la pierre, des coquillages et des branches, et faites de l’île la vôtre. La partie s’enregistre toute seule.\n\nLe jeu se télécharge séparément : luma reste léger si vous n’y jouez pas. Vous pouvez le supprimer à tout moment en gardant votre partie. Clavier et manette. Windows uniquement."
+    },
+    "es": {
+      "name": "Heirloom Island",
+      "description": "Heredas una isla de un familiar al que nunca conociste. Un juego acogedor en su propia ventana, que solo se descarga si quieres.",
+      "details": "Crea tu personaje, abre el sobre en tu pequeño apartamento y sigue al notario hasta la limusina, el aeropuerto y un hidroavión que se posa en el agua. Elige una de seis islas, cada una con sus lagos y ríos, y ponle nombre.\n\nEn una vieja tienda de campaña hay un cofre con las cosas de tu familiar. Con el hacha y el pico despeja árboles y piedras, reúne madera, piedra, conchas y ramas, y haz tuya la isla. La partida se guarda sola.\n\nEl juego se descarga aparte, así que luma sigue siendo pequeño si no juegas. Puedes eliminarlo cuando quieras y conservar la partida. Funciona con teclado y mando. Solo para Windows."
+    },
+    "zh": {
+      "name": "Heirloom Island",
+      "description": "你从素未谋面的亲戚那里继承了一座岛。一款在独立窗口中运行的温馨游戏，想玩时才下载。",
+      "details": "创建自己的角色，在小公寓里打开信封，跟随公证人坐上豪华轿车，前往机场，搭乘能降落在水面的水上飞机。从六座各有湖泊与河流的岛屿中选择一座，并为它取名。\n\n在一顶旧帐篷里，你会找到装着亲戚遗物的箱子。用斧头和镐清理树木与石头，收集木材、石头、贝壳和树枝，把岛变成你的家。游戏会自动保存。\n\n游戏需要单独下载，不玩的话 luma 依然小巧。你可以随时删除游戏并保留存档。支持键盘和手柄。仅限 Windows。"
+    }
+  }
+}

@@ -57,7 +57,7 @@ String? _steamIdFrom(Object? raw) {
 }
 
 bool get cs2SteamSessionSupported =>
-    Platform.isWindows || Platform.isAndroid || Platform.isIOS ||
+    Platform.isWindows || Platform.isAndroid ||
     Platform.isMacOS;
 
 /// A one-pixel browser that holds the user's Steam session and serves

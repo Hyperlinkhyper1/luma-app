@@ -241,7 +241,7 @@ void main() {
       debugDefaultTargetPlatformOverride = platform;
       expect(HomeRepository.deviceFamily, 'desktop');
     }
-    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    for (final platform in [TargetPlatform.android]) {
       debugDefaultTargetPlatformOverride = platform;
       expect(HomeRepository.deviceFamily, 'phone');
     }

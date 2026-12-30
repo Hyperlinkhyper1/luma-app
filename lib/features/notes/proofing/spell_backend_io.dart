@@ -15,7 +15,7 @@ SpellBackend createPlatformSpellBackend() {
     return const NoSpellBackend();
   }
   if (Platform.isWindows) return WindowsSpellBackend();
-  if (Platform.isAndroid || Platform.isIOS) return SystemSpellBackend();
+  if (Platform.isAndroid) return SystemSpellBackend();
   return const NoSpellBackend();
 }
 
@@ -197,7 +197,7 @@ class WindowsSpellBackend implements SpellBackend {
   }
 }
 
-/// The Android / iOS system spell checker, the one the keyboard uses.
+/// The Android system spell checker, the one the keyboard uses.
 class SystemSpellBackend implements SpellBackend {
   @override
   Future<bool> supports(String language) async =>

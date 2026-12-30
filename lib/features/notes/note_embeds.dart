@@ -820,7 +820,7 @@ class _NoteTableBlockState extends State<NoteTableBlock> {
 
   static bool _isTouch(BuildContext context) =>
       switch (Theme.of(context).platform) {
-        TargetPlatform.android || TargetPlatform.iOS => true,
+        TargetPlatform.android => true,
         _ => false,
       };
 

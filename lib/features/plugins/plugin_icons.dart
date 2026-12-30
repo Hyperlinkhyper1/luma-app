@@ -127,6 +127,8 @@ IconData pluginIconFor(String? name) {
       return Icons.sticky_note_2_rounded;
     case 'history_edu':
       return Icons.history_edu_rounded;
+    case 'sailing':
+      return Icons.sailing_rounded;
     case 'castle':
       return Icons.castle_rounded;
     default:

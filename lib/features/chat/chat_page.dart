@@ -76,7 +76,7 @@ const _detailsBreakpoint = 1080.0;
 /// Phones and tablets: no hover, so row actions stay visible and tap
 /// targets grow to finger size.
 bool _isTouch(BuildContext context) => switch (Theme.of(context).platform) {
-  TargetPlatform.android || TargetPlatform.iOS => true,
+  TargetPlatform.android => true,
   _ => false,
 };
 
@@ -2677,7 +2677,7 @@ Future<void> _exportConversationMarkdown(
         await Clipboard.setData(ClipboardData(text: markdown));
         status = t.assistantChatMarkdownCopied;
       } else {
-        final mobile = Platform.isAndroid || Platform.isIOS;
+        final mobile = Platform.isAndroid;
         final bytes = utf8.encode(markdown);
         final path = await FilePicker.saveFile(
           dialogTitle: t.assistantSaveChatMarkdown,
@@ -3239,9 +3239,7 @@ class _NoKeyState extends StatelessWidget {
           builder: (context, _) => LumaEmptyState(
             icon: Icons.smart_toy_rounded,
             title: t.assistantDownloadTitle,
-            subtitle: !LocalModelStore.supported
-                ? t.assistantDownloadUnsupported
-                : store.isDownloading
+            subtitle: store.isDownloading
                 ? t.assistantDownloadingModel(
                     LocalModelStore.modelDisplayName,
                     LocalModelStore.modelSizeLabel,
@@ -3253,9 +3251,7 @@ class _NoKeyState extends StatelessWidget {
             action: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!LocalModelStore.supported) ...[
-                  Text(t.assistantChooseAnotherModel),
-                ] else if (store.isDownloading) ...[
+                if (store.isDownloading) ...[
                   SizedBox(
                     width: 280,
                     child: LinearProgressIndicator(value: store.progress),

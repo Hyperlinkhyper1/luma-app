@@ -74,6 +74,16 @@ class WorldLevelFile {
   Future<bool> inUse() async {
     final lock = _file('session.lock');
     if (!await lock.exists()) return false;
+    // Windows refuses to read a locked file, so there is no need to take the
+    // lock, which would stop the game from opening the world at that moment.
+    if (Platform.isWindows) {
+      try {
+        await lock.readAsBytes();
+        return false;
+      } on FileSystemException {
+        return true;
+      }
+    }
     RandomAccessFile? file;
     try {
       file = await lock.open(mode: FileMode.append);

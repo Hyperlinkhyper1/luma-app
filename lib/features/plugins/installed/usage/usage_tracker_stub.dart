@@ -1,7 +1,7 @@
 import 'usage_tracker_base.dart';
 
 /// Placeholder tracker for platforms we haven't implemented yet (macOS,
-/// Linux, Android, iOS, web). Always reports [supported] = false so the page
+/// Linux, Android, web). Always reports [supported] = false so the page
 /// can show a friendly message instead of silently doing nothing.
 class UsageTracker {
   UsageTracker._();

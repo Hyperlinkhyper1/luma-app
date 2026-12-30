@@ -112,7 +112,7 @@ class _AssistantDataControlsState extends State<AssistantDataControls> {
       widget.repository,
     ).exportJson();
     if (!mounted) return null;
-    final mobile = Platform.isAndroid || Platform.isIOS;
+    final mobile = Platform.isAndroid;
     final path = await FilePicker.saveFile(
       dialogTitle: t.assistantHistoryExport,
       fileName: 'luma-chat-history.json',

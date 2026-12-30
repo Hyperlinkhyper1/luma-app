@@ -18,6 +18,7 @@ import '../logic/launcher_prefs.dart';
 import '../logic/launcher_window.dart';
 import '../logic/modpack_importer.dart';
 import '../logic/other_launchers/hand_over.dart';
+import '../logic/open_target.dart';
 import '../logic/quick_play.dart';
 import '../logic/version_change.dart';
 import '../minecraft_launcher_repository.dart';
@@ -259,7 +260,8 @@ class McBrandButton extends StatefulWidget {
 
   final String label;
   final IconData icon;
-  final VoidCallback onTap;
+  /// Null greys the button out.
+  final VoidCallback? onTap;
   final bool danger;
   final bool large;
 
@@ -279,8 +281,9 @@ class _McBrandButtonState extends State<McBrandButton> {
     final hover = widget.danger
         ? Color.lerp(fill, Colors.black, 0.12)!
         : brand.hover;
+    final enabled = widget.onTap != null;
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
       child: GestureDetector(
@@ -290,7 +293,11 @@ class _McBrandButtonState extends State<McBrandButton> {
           height: widget.large ? 44 : 36,
           padding: EdgeInsets.symmetric(horizontal: widget.large ? 20 : 14),
           decoration: BoxDecoration(
-            color: _hovering ? hover : fill,
+            color: !enabled
+                ? fill.withValues(alpha: 0.35)
+                : _hovering
+                ? hover
+                : fill,
             borderRadius: BorderRadius.circular(widget.large ? 14 : 12),
           ),
           child: Row(
@@ -325,7 +332,7 @@ class McPlayButton extends StatelessWidget {
   });
 
   final bool running;
-  final VoidCallback onPlay;
+  final VoidCallback? onPlay;
   final VoidCallback onStop;
   final bool large;
 
@@ -569,7 +576,11 @@ Future<void> playInstance(
     }
     final id = launchId;
     final startedAt = DateTime.now();
-    ActiveLaunchRegistry.instance.register(instance.id, handle);
+    ActiveLaunchRegistry.instance.register(
+      instance.id,
+      handle,
+      quickPlay: quickPlay,
+    );
     unawaited(
       handle.exitCode.then(
         (code) => _gameClosed(
@@ -650,8 +661,9 @@ Future<void> _gameClosed({
 void stopInstance(String instanceId) =>
     ActiveLaunchRegistry.instance.stop(instanceId);
 
-/// Play/Stop pill bound to the running state of [instance].
-class McInstancePlayButton extends StatelessWidget {
+/// Play/Stop pill bound to the running state of [instance]. With [quickPlay]
+/// it only offers Stop while the game is in that world or on that server.
+class McInstancePlayButton extends StatefulWidget {
   const McInstancePlayButton({
     super.key,
     required this.instance,
@@ -666,16 +678,83 @@ class McInstancePlayButton extends StatelessWidget {
   final bool large;
 
   @override
+  State<McInstancePlayButton> createState() => _McInstancePlayButtonState();
+}
+
+class _McInstancePlayButtonState extends State<McInstancePlayButton> {
+  Timer? _timer;
+  bool _open = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ActiveLaunchRegistry.instance.addListener(_watch);
+    _watch();
+  }
+
+  @override
+  void didUpdateWidget(McInstancePlayButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _watch();
+  }
+
+  @override
+  void dispose() {
+    ActiveLaunchRegistry.instance.removeListener(_watch);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Worlds are opened and left inside the game, so this keeps looking for as
+  /// long as it runs.
+  void _watch() {
+    if (widget.quickPlay == null ||
+        !ActiveLaunchRegistry.instance.isRunning(widget.instance.id)) {
+      _timer?.cancel();
+      _timer = null;
+      _open = false;
+      return;
+    }
+    if (_timer != null) return;
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) => _check());
+    unawaited(_check());
+  }
+
+  Future<void> _check() async {
+    final target = widget.quickPlay;
+    if (target == null) return;
+    var open = false;
+    try {
+      open = await isTargetOpen(widget.instance.id, target);
+    } catch (_) {}
+    if (mounted && _timer != null && open != _open) {
+      setState(() => _open = open);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: ActiveLaunchRegistry.instance,
-      builder: (context, _) => McPlayButton(
-        large: large,
-        running: ActiveLaunchRegistry.instance.isRunning(instance.id),
-        onPlay: () =>
-            playInstance(context, repository, instance, quickPlay: quickPlay),
-        onStop: () => stopInstance(instance.id),
-      ),
+      builder: (context, _) {
+        final running = ActiveLaunchRegistry.instance.isRunning(
+          widget.instance.id,
+        );
+        final stop = running && (widget.quickPlay == null || _open);
+        return McPlayButton(
+          large: widget.large,
+          running: stop,
+          onPlay: running
+              ? null
+              : () => playInstance(
+                  context,
+                  widget.repository,
+                  widget.instance,
+                  quickPlay: widget.quickPlay,
+                ),
+          onStop: () => stopInstance(widget.instance.id),
+        );
+      },
     );
   }
 }

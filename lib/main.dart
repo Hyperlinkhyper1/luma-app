@@ -173,6 +173,8 @@ import 'features/plugins/installed/music_player/music_player_scope.dart';
 import 'features/plugins/installed/sftp/share/device_share_repository.dart';
 import 'features/plugins/installed/sftp/share/device_share_scope.dart';
 import 'features/plugins/installed/sftp/share/shared_folder.dart';
+import 'features/plugins/installed/heirloom_island/heirloom_island_scope.dart';
+import 'features/plugins/installed/heirloom_island/logic/heirloom_game.dart';
 import 'features/plugins/installed/homescreen_editor/desktop/homescreen_controller.dart';
 import 'features/plugins/installed/homescreen_editor/desktop/homescreen_feed.dart';
 import 'features/plugins/installed/homescreen_editor/desktop/homescreen_window.dart';
@@ -274,8 +276,10 @@ class _LumaAppState extends State<LumaApp> {
     beforeUninstall: {
       'emergency-info-card': _emergencyInfoCardRepository.disableLockScreen,
       'homescreen-editor': () => _homescreenController.turnOff(),
+      'heirloom-island': () => _heirloomGame.remove(),
     },
   );
+  late final HeirloomGame _heirloomGame = HeirloomGame();
   late final HomescreenRepository _homescreenRepository =
       HomescreenRepository();
   late final HomescreenFeed _homescreenFeed = HomescreenFeed(
@@ -1156,6 +1160,7 @@ class _LumaAppState extends State<LumaApp> {
     _homescreenController.dispose();
     _homescreenFeed.dispose();
     _homescreenRepository.dispose();
+    _heirloomGame.dispose();
     _commandDashboardRepository.dispose();
     _accountConnections.dispose();
     _accountOverviewRepository.dispose();
@@ -1208,10 +1213,13 @@ class _LumaAppState extends State<LumaApp> {
           child: StorymakerScope(
             repository: _storymakerRepository,
             child: HomescreenScope(
-            repository: _homescreenRepository,
-            feed: _homescreenFeed,
-            child: _buildApp(),
-          ),
+              repository: _homescreenRepository,
+              feed: _homescreenFeed,
+              child: HeirloomIslandScope(
+                game: _heirloomGame,
+                child: _buildApp(),
+              ),
+            ),
           ),
         ),
       ),

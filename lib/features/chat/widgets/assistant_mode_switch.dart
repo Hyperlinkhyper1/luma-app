@@ -22,7 +22,7 @@ class AssistantModeSwitch extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final touch = switch (Theme.of(context).platform) {
-      TargetPlatform.android || TargetPlatform.iOS => true,
+      TargetPlatform.android => true,
       _ => false,
     };
 

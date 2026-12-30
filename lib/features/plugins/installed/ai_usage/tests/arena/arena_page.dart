@@ -182,7 +182,7 @@ class _BenchmarkArenaPageState extends State<BenchmarkArenaPage> {
 
   bool get _mobile {
     final platform = Theme.of(context).platform;
-    return platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+    return platform == TargetPlatform.android;
   }
 
   /// A phone held sideways: two big scenes next to each other and the vote

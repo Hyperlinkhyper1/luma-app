@@ -6,7 +6,7 @@ import '../../../../../l10n/current_l.dart';
 
 Future<String?> saveQuizPdf(Uint8List bytes) async {
   final title = currentL.schoolPracticeTestSaveTitle;
-  if (Platform.isAndroid || Platform.isIOS) {
+  if (Platform.isAndroid) {
     final path = await FilePicker.saveFile(
       dialogTitle: title,
       fileName: 'oefentoets.pdf',

@@ -56,10 +56,10 @@ class BingoCardExport {
         fileName: 'bingo-cards-$count.pdf',
         type: FileType.custom,
         allowedExtensions: const ['pdf'],
-        bytes: Platform.isAndroid || Platform.isIOS ? bytes : null,
+        bytes: Platform.isAndroid ? bytes : null,
       );
       if (path == null) return null;
-      if (Platform.isAndroid || Platform.isIOS) return path;
+      if (Platform.isAndroid) return path;
       final output = path.toLowerCase().endsWith('.pdf') ? path : '$path.pdf';
       await File(output).writeAsBytes(bytes, flush: true);
       return output;

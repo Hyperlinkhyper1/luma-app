@@ -1545,7 +1545,6 @@ class _SessionsDialogState extends State<_SessionsDialog> {
   IconData _iconFor(String? deviceLabel) {
     switch (deviceLabel) {
       case 'Android':
-      case 'iPhone/iPad':
         return Icons.smartphone_rounded;
       case 'Windows':
       case 'Mac':

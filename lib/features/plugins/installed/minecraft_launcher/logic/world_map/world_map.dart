@@ -40,9 +40,10 @@ class WorldMap {
   /// The dimensions with terrain: the game's three first, then those of mods
   /// and data packs.
   static Future<List<WorldDimension>> dimensions(String world) =>
-      Isolate.run(() => _dimensions(world));
+      Isolate.run(() => readDimensions(world));
 
-  static List<WorldDimension> _dimensions(String world) {
+  /// [dimensions] for code that already runs in an isolate.
+  static List<WorldDimension> readDimensions(String world) {
     final sep = Platform.pathSeparator;
     final folders = <String, List<String>>{
       // Minecraft 26.1 gave every dimension a folder in `dimensions`. A world
@@ -147,7 +148,7 @@ class WorldMap {
         // A full disk only means this piece is drawn again next time.
       }
     }
-    return shrink == 1 ? pixels : _shrunk(pixels, shrink);
+    return shrink == 1 ? pixels : shrunk(pixels, shrink);
   }
 
   static Uint8List? _kept(File file, Uint8List head) {
@@ -164,7 +165,8 @@ class WorldMap {
     }
   }
 
-  static Uint8List _shrunk(Uint8List pixels, int by) {
+  /// Averages every [by]×[by] pixels of a region into one.
+  static Uint8List shrunk(Uint8List pixels, int by) {
     final side = kRegionSize ~/ by;
     final out = Uint8List(side * side * 4);
     for (var y = 0; y < side; y++) {

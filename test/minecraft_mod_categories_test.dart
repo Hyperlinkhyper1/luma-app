@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/auto_categories.dart';
+import 'package:luma/features/plugins/installed/minecraft_launcher/logic/modrinth_api_client.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/content_categories.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'package:luma/features/plugins/installed/minecraft_launcher/ui/content_section.dart';
@@ -41,6 +43,10 @@ class _Repository extends Fake implements MinecraftLauncherRepository {
   }
 
   @override
+  Future<List<McInstalledMod>> installedContent(String instanceId) async =>
+      items;
+
+  @override
   Future<void> setContentCategory(Iterable<int> ids, String? category) async {
     items = [
       for (final item in items)
@@ -53,6 +59,35 @@ class _Repository extends Fake implements MinecraftLauncherRepository {
 
   Map<String, String?> get categories => {
     for (final item in items) item.projectName!: item.category,
+  };
+}
+
+class _Source extends AutoCategorySource {
+  ModrinthProject _project(String id, List<String> categories) =>
+      ModrinthProject.fromJson({
+        'id': id,
+        'slug': id,
+        'title': id,
+        'categories': categories,
+      });
+
+  @override
+  Future<List<ModrinthProject>> modrinthProjects(List<String> ids) async => [
+    for (final id in ids)
+      _project(id, [id == 'sodium' ? 'optimization' : 'library']),
+  ];
+
+  @override
+  Future<List<ModrinthProject>> curseForgeProjects(List<String> ids) async => [
+    for (final id in ids) _project(id, ['technology']),
+  ];
+
+  @override
+  Future<Map<String, ModrinthVersion>> modrinthBySha1(
+    List<String> hashes,
+  ) async => {
+    for (final hash in hashes)
+      hash: ModrinthVersion.fromJson({'id': 'v', 'project_id': 'lib'}),
   };
 }
 
@@ -143,6 +178,7 @@ void main() {
               instance: _instance,
               repository: repository,
               fixedKind: 'mod',
+              categorySource: _Source(),
             ),
           ),
         ),
@@ -150,6 +186,47 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  test('mods are sorted by what their catalogue files them under', () async {
+    final found = await suggestCategories([
+      _mod(1, 'Sodium').copyWith(projectId: const Value('sodium')),
+      _mod(2, 'Create').copyWith(projectId: const Value('cf:328085')),
+      _mod(3, 'Dropped').copyWith(sha1: const Value('abc')),
+      _mod(4, 'Mine', category: 'Own').copyWith(
+        projectId: const Value('sodium'),
+      ),
+      _mod(5, 'Unknown'),
+    ], source: _Source());
+    expect(found, {
+      1: AutoCategory.performance,
+      2: AutoCategory.technology,
+      3: AutoCategory.libraries,
+    });
+  });
+
+  testWidgets('auto-categorize leaves own categories and can be undone', (
+    tester,
+  ) async {
+    final repository = _Repository([
+      _mod(1, 'Sodium').copyWith(projectId: const Value('sodium')),
+      _mod(2, 'Lithium', category: 'Mine'),
+      _mod(3, 'Unknown'),
+    ]);
+    await open(tester, repository);
+    await tester.tap(find.text('Auto-categorize'));
+    await tester.pumpAndSettle();
+    expect(repository.categories, {
+      'Sodium': 'Performance',
+      'Lithium': 'Mine',
+      'Unknown': null,
+    });
+    expect(find.text('Sorted 1 mod. 1 had no match.'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(repository.categories['Sodium'], isNull);
+    expect(repository.categories['Lithium'], 'Mine');
+  });
 
   testWidgets('several mods go into a new category at once', (tester) async {
     final repository = _Repository([

@@ -3747,7 +3747,6 @@
       }
     }
   },
-  "aiSettingsLocalNotAvailableIos": "The on-device model is not available on iOS. Pick another model above.",
   "aiSettingsRetentionNotice": "Hosted model Zero Data Retention must be enabled on the provider account behind the API key, including a shared server key. Luma cannot switch or verify that account setting. OpenAI requests disable response storage, but that does not replace provider approval. Mistral uses its stateless chat endpoint. On-device Qwen sends no prompts to a model provider; Luma still saves chat history on this device.",
   "aiSettingsLocalModelTitle": "Luma Assistant · {model} on-device",
   "@aiSettingsLocalModelTitle": {
@@ -3910,7 +3909,6 @@
   "assistantApiKeyHeader": "API key",
   "assistantWouldntWakeUp": "The assistant wouldn't wake up",
   "assistantDownloadTitle": "Download Luma Assistant",
-  "assistantDownloadUnsupported": "The on-device model is not available on this platform.",
   "assistantDownloadingModel": "Downloading {model} ({size})…",
   "@assistantDownloadingModel": {
     "placeholders": {
@@ -3933,7 +3931,6 @@
       }
     }
   },
-  "assistantChooseAnotherModel": "Choose another model from the selector below.",
   "assistantDownloadingModelShort": "Downloading model…",
   "assistantDownloadModel": "Download model",
   "assistantDownloadFailed": "Download failed: {error}",
@@ -30142,6 +30139,36 @@
   "mcCategoryNone": "No category",
   "mcCategoryHint": "For example: Performance",
   "mcCategoryMoveTo": "Move to category",
+  "mcCategoryAuto": "Auto-categorize",
+  "mcCategoryAutoDone": "{count, plural, =1{Sorted 1 mod.} other{Sorted {count} mods.}}",
+  "@mcCategoryAutoDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcCategoryAutoLeft": "{count, plural, =1{1 had no match.} other{{count} had no match.}}",
+  "@mcCategoryAutoLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcCategoryAutoNone": "No category found for these mods.",
+  "mcCategoryPerformance": "Performance",
+  "mcCategoryLibraries": "Libraries",
+  "mcCategoryWorld": "World generation",
+  "mcCategoryMobs": "Mobs",
+  "mcCategoryMagic": "Magic",
+  "mcCategoryFood": "Food & farming",
+  "mcCategoryStorage": "Storage",
+  "mcCategoryTechnology": "Technology",
+  "mcCategoryAdventure": "Adventure & combat",
+  "mcCategoryDecoration": "Decoration",
+  "mcCategoryUtility": "Utility",
+  "mcCategoryGameplay": "Gameplay",
   "mcCrashTitle": "{name} crashed",
   "@mcCrashTitle": {
     "placeholders": {
@@ -31484,7 +31511,7 @@
   },
   "storyArrangeAgain": "Arrange again",
   "storyNoMaps": "No maps yet",
-  "storyNoMapsHint": "Draw your own world on an empty sheet, in a modern or a pirate style.",
+  "storyNoMapsHint": "Draw your own world on an empty sheet: in colour with a globe, in ink or as a pirate map.",
   "storyBlankMap": "You start with an empty sheet and draw everything yourself. The style can be changed later.",
   "storyDrawInstead": "Draw it myself",
   "storyMapStyle": "Map style",
@@ -31505,7 +31532,7 @@
   "storyPenGreen": "Green",
   "storyPenBlue": "Blue",
   "storyPenWhite": "White",
-  "storyEraseHint": "Click or drag over pen strokes, lines, texts and ground. Use the sea brush for land.",
+  "storyEraseHint": "Click or drag over what you want to take away. Click to take away forests and ground, and use the sea brush for land.",
   "storyCoastHint": "Draw around an island to make land.",
   "storyTextHint": "Click to write. Click a text to change it, or drag it to move it.",
   "storyLineRiver": "River",
@@ -31520,6 +31547,17 @@
   "storyNewMap": "New map",
   "storyWorldMap": "World map",
   "storyUsePicture": "Use a picture instead",
+  "storyXaeroImport": "Import from Xaero’s World Map",
+  "storyXaeroTitle": "Xaero’s World Map",
+  "storyXaeroNone": "No maps found. Play a world or server with Xaero’s World Map first, or choose the folder it is in.",
+  "storyXaeroFolder": "Choose a folder",
+  "storyXaeroCave": "Caves around Y {height}",
+  "@storyXaeroCave": {"placeholders": {"height": {"type": "int"}}},
+  "storyXaeroAreaHint": "Drag over the part you want.",
+  "storyXaeroSize": "{width} × {length} blocks, {blocks, plural, =1{1 block} other{{blocks} blocks}} per pixel",
+  "@storyXaeroSize": {"placeholders": {"width": {"type": "String"}, "length": {"type": "String"}, "blocks": {"type": "int"}}},
+  "storyXaeroWhole": "Whole map",
+  "storyXaeroFailed": "Nothing could be drawn here. Try a smaller part or another map.",
   "storyToolMove": "Move around",
   "storyToolPin": "Place on the map",
   "storyToolArea": "Draw a border",
@@ -31529,6 +31567,73 @@
   "storyMoveHint": "Drag pins to move them. Right-click or hold one to take it off.",
   "storyPinHint": "Click where it is.",
   "storyAreaHint": "Draw around a country or region.",
+  "storyStyleInk": "Ink",
+  "storyGroundForest": "Forest",
+  "storyGroundJungle": "Jungle",
+  "storyGroundDesert": "Desert",
+  "storyGroundTundra": "Tundra",
+  "storyGroundLake": "Lake",
+  "storyGroundShallow": "Shallow sea",
+  "storyGroundDeep": "Deep sea",
+  "storyScatterMountains": "Mountains",
+  "storyScatterHills": "Hills",
+  "storyScatterForest": "Forest",
+  "storyScatterPines": "Pines",
+  "storyScatterPalms": "Palms",
+  "storyScatterMarsh": "Marsh",
+  "storyScatterDunes": "Dunes",
+  "storyScatterWaves": "Waves",
+  "storyScatterClear": "Take away",
+  "storySymbolCity": "City",
+  "storySymbolCastle": "Castle",
+  "storySymbolVillage": "Village",
+  "storySymbolTower": "Tower",
+  "storySymbolRuins": "Ruins",
+  "storySymbolTemple": "Temple",
+  "storySymbolHarbor": "Harbour",
+  "storySymbolLighthouse": "Lighthouse",
+  "storySymbolMine": "Mine or cave",
+  "storySymbolCamp": "Camp",
+  "storySymbolBattle": "Battlefield",
+  "storySymbolVolcano": "Volcano",
+  "storySymbolShip": "Ship",
+  "storySymbolSerpent": "Sea serpent",
+  "storySymbolWhirlpool": "Whirlpool",
+  "storySymbolCompass": "Compass rose",
+  "storySymbolSkull": "Skull",
+  "storySymbolCross": "Treasure cross",
+  "storyToolScatter": "Draw mountains and forests",
+  "storyToolSymbol": "Place symbols",
+  "storyToolFill": "Fill with ground",
+  "storyToolPick": "Pick up a ground",
+  "storyToolMeasure": "Measure",
+  "storyScatterHint": "Drag where they should grow. Rivers, roads and towns stay clear.",
+  "storySymbolHint": "Click to place one, or drag one to move it.",
+  "storyFillHint": "Click a land or sea to fill it up to the next ground.",
+  "storyPickHint": "Click a ground to paint with it.",
+  "storyMeasureHint": "Drag along a way to see how long it is.",
+  "storyTextPlain": "Text",
+  "storyTextPlate": "Name plate",
+  "storySymbolSize": "Size",
+  "storyMapSpanTitle": "Width of the map in km",
+  "storyViewFlat": "Flat map",
+  "storyViewSplit": "Map and globe",
+  "storyViewGlobe": "Globe",
+  "storyShow": "Show on the map",
+  "storyShowNames": "Names",
+  "storyShowPins": "Pins",
+  "storyShowAreas": "Areas",
+  "storyShowLines": "Roads and borders",
+  "storyShowGrid": "Grid",
+  "storyShowRelief": "Relief",
+  "storyRuggedCoasts": "Rugged coasts",
+  "storyResetView": "Reset view",
+  "storySaveMapPicture": "Save as a picture",
+  "storySaveMapFailed": "The picture could not be saved.",
+  "storyMapSpan": "Map width: {km} km",
+  "@storyMapSpan": {"placeholders": {"km": {"type": "String"}}},
+  "storyDistance": "{km} km",
+  "@storyDistance": {"placeholders": {"km": {"type": "String"}}},
   "storyRemoveFromMap": "Take off the map",
   "pluginNameHomescreenEditor": "Homescreen Editor",
   "homescreenWindowsOnlyTitle": "Homescreen Editor is Windows only",
@@ -31684,5 +31789,72 @@
   "homescreenAppDocuments": "Documents",
   "homescreenAppDownloads": "Downloads",
   "homescreenAppCalculator": "Calculator",
-  "homescreenAppSettings": "Settings"
+  "homescreenAppSettings": "Settings",
+  "pluginNameHeirloomIsland": "Heirloom Island",
+  "heirloomAbout": "A letter arrives at your tiny apartment: a relative you never met has left you an island. Make your character, travel there by limousine and seaplane, choose the shape of your island, and clear a place for yourself between the trees and stones.",
+  "heirloomWindowsOnlyTitle": "Only on Windows",
+  "heirloomWindowsOnlyBody": "Heirloom Island runs on Windows computers for now. Open luma there to play it.",
+  "heirloomRemoveTitle": "Remove the game?",
+  "heirloomRemoveBody": "This frees up the space on this computer. Your saved game stays, so you can go on after downloading it again.",
+  "heirloomRemove": "Remove",
+  "heirloomSaved": "Saved game: {player} on {island}",
+  "@heirloomSaved": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "island": {
+        "type": "String"
+      }
+    }
+  },
+  "heirloomSavedOnTheWay": "Saved game: {player}, on the way to the island",
+  "@heirloomSavedOnTheWay": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "heirloomMegabytes": "{size} MB",
+  "@heirloomMegabytes": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "heirloomUnpacking": "Unpacking…",
+  "heirloomDownloading": "Downloading… {percent}%",
+  "@heirloomDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "heirloomRunning": "The game is open in its own window.",
+  "heirloomPlay": "Play",
+  "heirloomUpdate": "Update ({size})",
+  "@heirloomUpdate": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "heirloomDownload": "Download ({size})",
+  "@heirloomDownload": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "heirloomDownloadHint": "The game is not part of luma itself, so it only takes up space once you download it.",
+  "heirloomProblemOffline": "The download stopped. Check your internet connection and try again.",
+  "heirloomProblemUnavailable": "The game can’t be downloaded right now. Try again later.",
+  "heirloomProblemDamaged": "The download was not complete or not right, so luma threw it away. Try again.",
+  "heirloomProblemDisk": "The game’s files can’t be changed. Check that there is enough space and that the game is closed.",
+  "heirloomProblemStart": "The game didn’t start. Remove it and download it again."
 }

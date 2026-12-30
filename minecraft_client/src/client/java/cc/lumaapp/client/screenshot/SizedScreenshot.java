@@ -54,7 +54,7 @@ public final class SizedScreenshot {
 	}
 
 	/** The game's own targets follow by themselves with the next frame it draws. */
-	private static void resize(Minecraft minecraft, int width, int height, int guiScale) {
+	public static void resize(Minecraft minecraft, int width, int height, int guiScale) {
 		Window window = minecraft.getWindow();
 		int wide = window.getGuiScaledWidth();
 		int high = window.getGuiScaledHeight();

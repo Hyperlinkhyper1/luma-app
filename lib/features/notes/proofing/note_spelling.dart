@@ -18,7 +18,7 @@ typedef SpellHit = ({
 });
 
 /// The device's own spell checker. Text never leaves the device: Windows
-/// checks through its built-in spelling API, Android and iOS through the
+/// checks through its built-in spelling API, Android through the
 /// system spell-check service.
 abstract class SpellBackend {
   /// The checker for this platform, or one that finds nothing where there

@@ -13,6 +13,8 @@ import cc.lumaapp.client.media.NowPlaying;
 import cc.lumaapp.client.media.Track;
 import cc.lumaapp.client.scene.SceneRenderer;
 import cc.lumaapp.client.scene.SceneState;
+import cc.lumaapp.client.studio.Capturer;
+import cc.lumaapp.client.studio.Studio;
 import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
@@ -109,6 +111,8 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 
 	@Override
 	public void added() {
+		Capturer.stop();
+		Studio.closed();
 		targets.load();
 		stats = LauncherStats.loadInstance();
 		LauncherInfo.Everything launcher = LauncherInfo.get().launcher;
@@ -274,7 +278,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 
 	private void leftColumn(Canvas c, float bottom) {
 		float y = bottom - 62;
-		float quick = 216;
+		float quick = 236;
 		c.panel(EDGE, y, LEFT_WIDTH - quick - 14, 62, 16);
 		c.face(skin.get().body().texturePath(), EDGE + 14, y + 13, 36);
 		c.text(Face.MEDIUM, 17, c.fit(Face.MEDIUM, 17, minecraft.getUser().getName(), LEFT_WIDTH - quick - 90), EDGE + 62, y + 22, Palette.TEXT);
@@ -282,16 +286,18 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 
 		float x = EDGE + LEFT_WIDTH - quick;
 		c.panel(x, y, quick, 62, 16);
-		float step = quick / 4;
+		float step = quick / 5;
 		ui.iconButton("language", Icon.LANGUAGE, I18n.get("options.language.title"), x + step * 0.5F, y + 31, 44, 23, false,
 			() -> openSettings(SettingsPage.LANGUAGE, () -> new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager())));
 		ui.iconButton("accessibility", Icon.ACCESSIBILITY, I18n.get("options.accessibility.title"), x + step * 1.5F, y + 31, 44, 23, false,
 			() -> openSettings(SettingsPage.ACCESSIBILITY, () -> new AccessibilityOptionsScreen(this, minecraft.options)));
 		ui.iconButton("screenshots", Icon.PHOTOS, t("screenshots"), x + step * 2.5F, y + 31, 44, 23, false,
 			() -> open(new ScreenshotsScreen(this)));
+		ui.iconButton("captures", Icon.WORLD, t("studio.captures"), x + step * 3.5F, y + 31, 44, 23, false,
+			() -> open(new CapturesScreen(this)));
 		var music = minecraft.options.getSoundSourceOptionInstance(SoundSource.MUSIC);
 		boolean on = music.get() > 0;
-		ui.iconButton("music", on ? Icon.VOLUME : Icon.MUTED, t(on ? "music.mute" : "music.unmute"), x + step * 3.5F, y + 31, 44, 23, false, () -> {
+		ui.iconButton("music", on ? Icon.VOLUME : Icon.MUTED, t(on ? "music.mute" : "music.unmute"), x + step * 4.5F, y + 31, 44, 23, false, () -> {
 			music.set(on ? 0.0 : 1.0);
 			minecraft.options.save();
 		});

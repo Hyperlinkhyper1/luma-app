@@ -11771,12 +11771,6 @@ abstract class L {
   /// **'Server error ({status}).'**
   String familyApiServerError(String status);
 
-  /// No description provided for @aiSettingsLocalNotAvailableIos.
-  ///
-  /// In en, this message translates to:
-  /// **'The on-device model is not available on iOS. Pick another model above.'**
-  String get aiSettingsLocalNotAvailableIos;
-
   /// No description provided for @aiSettingsRetentionNotice.
   ///
   /// In en, this message translates to:
@@ -12095,12 +12089,6 @@ abstract class L {
   /// **'Download Luma Assistant'**
   String get assistantDownloadTitle;
 
-  /// No description provided for @assistantDownloadUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'The on-device model is not available on this platform.'**
-  String get assistantDownloadUnsupported;
-
   /// No description provided for @assistantDownloadingModel.
   ///
   /// In en, this message translates to:
@@ -12112,12 +12100,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Download {model} ({size}) to start chatting. It runs on this device.'**
   String assistantDownloadPrompt(String model, String size);
-
-  /// No description provided for @assistantChooseAnotherModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose another model from the selector below.'**
-  String get assistantChooseAnotherModel;
 
   /// No description provided for @assistantDownloadingModelShort.
   ///
@@ -82657,6 +82639,102 @@ abstract class L {
   /// **'Move to category'**
   String get mcCategoryMoveTo;
 
+  /// No description provided for @mcCategoryAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-categorize'**
+  String get mcCategoryAuto;
+
+  /// No description provided for @mcCategoryAutoDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Sorted 1 mod.} other{Sorted {count} mods.}}'**
+  String mcCategoryAutoDone(int count);
+
+  /// No description provided for @mcCategoryAutoLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 had no match.} other{{count} had no match.}}'**
+  String mcCategoryAutoLeft(int count);
+
+  /// No description provided for @mcCategoryAutoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No category found for these mods.'**
+  String get mcCategoryAutoNone;
+
+  /// No description provided for @mcCategoryPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get mcCategoryPerformance;
+
+  /// No description provided for @mcCategoryLibraries.
+  ///
+  /// In en, this message translates to:
+  /// **'Libraries'**
+  String get mcCategoryLibraries;
+
+  /// No description provided for @mcCategoryWorld.
+  ///
+  /// In en, this message translates to:
+  /// **'World generation'**
+  String get mcCategoryWorld;
+
+  /// No description provided for @mcCategoryMobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobs'**
+  String get mcCategoryMobs;
+
+  /// No description provided for @mcCategoryMagic.
+  ///
+  /// In en, this message translates to:
+  /// **'Magic'**
+  String get mcCategoryMagic;
+
+  /// No description provided for @mcCategoryFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food & farming'**
+  String get mcCategoryFood;
+
+  /// No description provided for @mcCategoryStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get mcCategoryStorage;
+
+  /// No description provided for @mcCategoryTechnology.
+  ///
+  /// In en, this message translates to:
+  /// **'Technology'**
+  String get mcCategoryTechnology;
+
+  /// No description provided for @mcCategoryAdventure.
+  ///
+  /// In en, this message translates to:
+  /// **'Adventure & combat'**
+  String get mcCategoryAdventure;
+
+  /// No description provided for @mcCategoryDecoration.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoration'**
+  String get mcCategoryDecoration;
+
+  /// No description provided for @mcCategoryUtility.
+  ///
+  /// In en, this message translates to:
+  /// **'Utility'**
+  String get mcCategoryUtility;
+
+  /// No description provided for @mcCategoryGameplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Gameplay'**
+  String get mcCategoryGameplay;
+
   /// No description provided for @mcCrashTitle.
   ///
   /// In en, this message translates to:
@@ -87568,7 +87646,7 @@ abstract class L {
   /// No description provided for @storyNoMapsHint.
   ///
   /// In en, this message translates to:
-  /// **'Draw your own world on an empty sheet, in a modern or a pirate style.'**
+  /// **'Draw your own world on an empty sheet: in colour with a globe, in ink or as a pirate map.'**
   String get storyNoMapsHint;
 
   /// No description provided for @storyBlankMap.
@@ -87694,7 +87772,7 @@ abstract class L {
   /// No description provided for @storyEraseHint.
   ///
   /// In en, this message translates to:
-  /// **'Click or drag over pen strokes, lines, texts and ground. Use the sea brush for land.'**
+  /// **'Click or drag over what you want to take away. Click to take away forests and ground, and use the sea brush for land.'**
   String get storyEraseHint;
 
   /// No description provided for @storyCoastHint.
@@ -87781,6 +87859,60 @@ abstract class L {
   /// **'Use a picture instead'**
   String get storyUsePicture;
 
+  /// No description provided for @storyXaeroImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from Xaero’s World Map'**
+  String get storyXaeroImport;
+
+  /// No description provided for @storyXaeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Xaero’s World Map'**
+  String get storyXaeroTitle;
+
+  /// No description provided for @storyXaeroNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No maps found. Play a world or server with Xaero’s World Map first, or choose the folder it is in.'**
+  String get storyXaeroNone;
+
+  /// No description provided for @storyXaeroFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder'**
+  String get storyXaeroFolder;
+
+  /// No description provided for @storyXaeroCave.
+  ///
+  /// In en, this message translates to:
+  /// **'Caves around Y {height}'**
+  String storyXaeroCave(int height);
+
+  /// No description provided for @storyXaeroAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag over the part you want.'**
+  String get storyXaeroAreaHint;
+
+  /// No description provided for @storyXaeroSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{width} × {length} blocks, {blocks, plural, =1{1 block} other{{blocks} blocks}} per pixel'**
+  String storyXaeroSize(String width, String length, int blocks);
+
+  /// No description provided for @storyXaeroWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole map'**
+  String get storyXaeroWhole;
+
+  /// No description provided for @storyXaeroFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing could be drawn here. Try a smaller part or another map.'**
+  String get storyXaeroFailed;
+
   /// No description provided for @storyToolMove.
   ///
   /// In en, this message translates to:
@@ -87834,6 +87966,396 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Draw around a country or region.'**
   String get storyAreaHint;
+
+  /// No description provided for @storyStyleInk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ink'**
+  String get storyStyleInk;
+
+  /// No description provided for @storyGroundForest.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get storyGroundForest;
+
+  /// No description provided for @storyGroundJungle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jungle'**
+  String get storyGroundJungle;
+
+  /// No description provided for @storyGroundDesert.
+  ///
+  /// In en, this message translates to:
+  /// **'Desert'**
+  String get storyGroundDesert;
+
+  /// No description provided for @storyGroundTundra.
+  ///
+  /// In en, this message translates to:
+  /// **'Tundra'**
+  String get storyGroundTundra;
+
+  /// No description provided for @storyGroundLake.
+  ///
+  /// In en, this message translates to:
+  /// **'Lake'**
+  String get storyGroundLake;
+
+  /// No description provided for @storyGroundShallow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shallow sea'**
+  String get storyGroundShallow;
+
+  /// No description provided for @storyGroundDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep sea'**
+  String get storyGroundDeep;
+
+  /// No description provided for @storyScatterMountains.
+  ///
+  /// In en, this message translates to:
+  /// **'Mountains'**
+  String get storyScatterMountains;
+
+  /// No description provided for @storyScatterHills.
+  ///
+  /// In en, this message translates to:
+  /// **'Hills'**
+  String get storyScatterHills;
+
+  /// No description provided for @storyScatterForest.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get storyScatterForest;
+
+  /// No description provided for @storyScatterPines.
+  ///
+  /// In en, this message translates to:
+  /// **'Pines'**
+  String get storyScatterPines;
+
+  /// No description provided for @storyScatterPalms.
+  ///
+  /// In en, this message translates to:
+  /// **'Palms'**
+  String get storyScatterPalms;
+
+  /// No description provided for @storyScatterMarsh.
+  ///
+  /// In en, this message translates to:
+  /// **'Marsh'**
+  String get storyScatterMarsh;
+
+  /// No description provided for @storyScatterDunes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dunes'**
+  String get storyScatterDunes;
+
+  /// No description provided for @storyScatterWaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves'**
+  String get storyScatterWaves;
+
+  /// No description provided for @storyScatterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Take away'**
+  String get storyScatterClear;
+
+  /// No description provided for @storySymbolCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get storySymbolCity;
+
+  /// No description provided for @storySymbolCastle.
+  ///
+  /// In en, this message translates to:
+  /// **'Castle'**
+  String get storySymbolCastle;
+
+  /// No description provided for @storySymbolVillage.
+  ///
+  /// In en, this message translates to:
+  /// **'Village'**
+  String get storySymbolVillage;
+
+  /// No description provided for @storySymbolTower.
+  ///
+  /// In en, this message translates to:
+  /// **'Tower'**
+  String get storySymbolTower;
+
+  /// No description provided for @storySymbolRuins.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruins'**
+  String get storySymbolRuins;
+
+  /// No description provided for @storySymbolTemple.
+  ///
+  /// In en, this message translates to:
+  /// **'Temple'**
+  String get storySymbolTemple;
+
+  /// No description provided for @storySymbolHarbor.
+  ///
+  /// In en, this message translates to:
+  /// **'Harbour'**
+  String get storySymbolHarbor;
+
+  /// No description provided for @storySymbolLighthouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighthouse'**
+  String get storySymbolLighthouse;
+
+  /// No description provided for @storySymbolMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine or cave'**
+  String get storySymbolMine;
+
+  /// No description provided for @storySymbolCamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp'**
+  String get storySymbolCamp;
+
+  /// No description provided for @storySymbolBattle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battlefield'**
+  String get storySymbolBattle;
+
+  /// No description provided for @storySymbolVolcano.
+  ///
+  /// In en, this message translates to:
+  /// **'Volcano'**
+  String get storySymbolVolcano;
+
+  /// No description provided for @storySymbolShip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship'**
+  String get storySymbolShip;
+
+  /// No description provided for @storySymbolSerpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sea serpent'**
+  String get storySymbolSerpent;
+
+  /// No description provided for @storySymbolWhirlpool.
+  ///
+  /// In en, this message translates to:
+  /// **'Whirlpool'**
+  String get storySymbolWhirlpool;
+
+  /// No description provided for @storySymbolCompass.
+  ///
+  /// In en, this message translates to:
+  /// **'Compass rose'**
+  String get storySymbolCompass;
+
+  /// No description provided for @storySymbolSkull.
+  ///
+  /// In en, this message translates to:
+  /// **'Skull'**
+  String get storySymbolSkull;
+
+  /// No description provided for @storySymbolCross.
+  ///
+  /// In en, this message translates to:
+  /// **'Treasure cross'**
+  String get storySymbolCross;
+
+  /// No description provided for @storyToolScatter.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw mountains and forests'**
+  String get storyToolScatter;
+
+  /// No description provided for @storyToolSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Place symbols'**
+  String get storyToolSymbol;
+
+  /// No description provided for @storyToolFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill with ground'**
+  String get storyToolFill;
+
+  /// No description provided for @storyToolPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up a ground'**
+  String get storyToolPick;
+
+  /// No description provided for @storyToolMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure'**
+  String get storyToolMeasure;
+
+  /// No description provided for @storyScatterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag where they should grow. Rivers, roads and towns stay clear.'**
+  String get storyScatterHint;
+
+  /// No description provided for @storySymbolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to place one, or drag one to move it.'**
+  String get storySymbolHint;
+
+  /// No description provided for @storyFillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a land or sea to fill it up to the next ground.'**
+  String get storyFillHint;
+
+  /// No description provided for @storyPickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a ground to paint with it.'**
+  String get storyPickHint;
+
+  /// No description provided for @storyMeasureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag along a way to see how long it is.'**
+  String get storyMeasureHint;
+
+  /// No description provided for @storyTextPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get storyTextPlain;
+
+  /// No description provided for @storyTextPlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Name plate'**
+  String get storyTextPlate;
+
+  /// No description provided for @storySymbolSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get storySymbolSize;
+
+  /// No description provided for @storyMapSpanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Width of the map in km'**
+  String get storyMapSpanTitle;
+
+  /// No description provided for @storyViewFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat map'**
+  String get storyViewFlat;
+
+  /// No description provided for @storyViewSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Map and globe'**
+  String get storyViewSplit;
+
+  /// No description provided for @storyViewGlobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get storyViewGlobe;
+
+  /// No description provided for @storyShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the map'**
+  String get storyShow;
+
+  /// No description provided for @storyShowNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Names'**
+  String get storyShowNames;
+
+  /// No description provided for @storyShowPins.
+  ///
+  /// In en, this message translates to:
+  /// **'Pins'**
+  String get storyShowPins;
+
+  /// No description provided for @storyShowAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas'**
+  String get storyShowAreas;
+
+  /// No description provided for @storyShowLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Roads and borders'**
+  String get storyShowLines;
+
+  /// No description provided for @storyShowGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get storyShowGrid;
+
+  /// No description provided for @storyShowRelief.
+  ///
+  /// In en, this message translates to:
+  /// **'Relief'**
+  String get storyShowRelief;
+
+  /// No description provided for @storyRuggedCoasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Rugged coasts'**
+  String get storyRuggedCoasts;
+
+  /// No description provided for @storyResetView.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset view'**
+  String get storyResetView;
+
+  /// No description provided for @storySaveMapPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a picture'**
+  String get storySaveMapPicture;
+
+  /// No description provided for @storySaveMapFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture could not be saved.'**
+  String get storySaveMapFailed;
+
+  /// No description provided for @storyMapSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'Map width: {km} km'**
+  String storyMapSpan(String km);
+
+  /// No description provided for @storyDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String storyDistance(String km);
 
   /// No description provided for @storyRemoveFromMap.
   ///
@@ -88728,6 +89250,138 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Settings'**
   String get homescreenAppSettings;
+
+  /// No description provided for @pluginNameHeirloomIsland.
+  ///
+  /// In en, this message translates to:
+  /// **'Heirloom Island'**
+  String get pluginNameHeirloomIsland;
+
+  /// No description provided for @heirloomAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'A letter arrives at your tiny apartment: a relative you never met has left you an island. Make your character, travel there by limousine and seaplane, choose the shape of your island, and clear a place for yourself between the trees and stones.'**
+  String get heirloomAbout;
+
+  /// No description provided for @heirloomWindowsOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on Windows'**
+  String get heirloomWindowsOnlyTitle;
+
+  /// No description provided for @heirloomWindowsOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Heirloom Island runs on Windows computers for now. Open luma there to play it.'**
+  String get heirloomWindowsOnlyBody;
+
+  /// No description provided for @heirloomRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the game?'**
+  String get heirloomRemoveTitle;
+
+  /// No description provided for @heirloomRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This frees up the space on this computer. Your saved game stays, so you can go on after downloading it again.'**
+  String get heirloomRemoveBody;
+
+  /// No description provided for @heirloomRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get heirloomRemove;
+
+  /// No description provided for @heirloomSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved game: {player} on {island}'**
+  String heirloomSaved(String player, String island);
+
+  /// No description provided for @heirloomSavedOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved game: {player}, on the way to the island'**
+  String heirloomSavedOnTheWay(String player);
+
+  /// No description provided for @heirloomMegabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String heirloomMegabytes(int size);
+
+  /// No description provided for @heirloomUnpacking.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpacking…'**
+  String get heirloomUnpacking;
+
+  /// No description provided for @heirloomDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String heirloomDownloading(int percent);
+
+  /// No description provided for @heirloomRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'The game is open in its own window.'**
+  String get heirloomRunning;
+
+  /// No description provided for @heirloomPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get heirloomPlay;
+
+  /// No description provided for @heirloomUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ({size})'**
+  String heirloomUpdate(String size);
+
+  /// No description provided for @heirloomDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ({size})'**
+  String heirloomDownload(String size);
+
+  /// No description provided for @heirloomDownloadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The game is not part of luma itself, so it only takes up space once you download it.'**
+  String get heirloomDownloadHint;
+
+  /// No description provided for @heirloomProblemOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The download stopped. Check your internet connection and try again.'**
+  String get heirloomProblemOffline;
+
+  /// No description provided for @heirloomProblemUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The game can’t be downloaded right now. Try again later.'**
+  String get heirloomProblemUnavailable;
+
+  /// No description provided for @heirloomProblemDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'The download was not complete or not right, so luma threw it away. Try again.'**
+  String get heirloomProblemDamaged;
+
+  /// No description provided for @heirloomProblemDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'The game’s files can’t be changed. Check that there is enough space and that the game is closed.'**
+  String get heirloomProblemDisk;
+
+  /// No description provided for @heirloomProblemStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The game didn’t start. Remove it and download it again.'**
+  String get heirloomProblemStart;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

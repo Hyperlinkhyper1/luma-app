@@ -5,7 +5,7 @@
 ///   * `usage_tracker_windows.dart` — real `win32`-backed implementation
 ///     on Windows desktop.
 ///   * `usage_tracker_stub.dart`    — no-op stub on every other target (macOS,
-///     Linux, Android, iOS, web) that exposes `supported = false` so the page
+///     Linux, Android, web) that exposes `supported = false` so the page
 ///     can show a friendly "not available here" message.
 library;
 

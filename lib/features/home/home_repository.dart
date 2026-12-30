@@ -19,8 +19,7 @@ class HomeRepository extends ChangeNotifier {
   }
 
   static String get deviceFamily =>
-      defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS
+      defaultTargetPlatform == TargetPlatform.android
       ? 'phone'
       : 'desktop';
 

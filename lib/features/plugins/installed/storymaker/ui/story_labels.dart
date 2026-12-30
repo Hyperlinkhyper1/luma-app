@@ -153,6 +153,7 @@ extension MapStyleLabel on MapStyle {
     MapStyle.atlas => t.storyStyleAtlas,
     MapStyle.modern => t.storyStyleModern,
     MapStyle.pirate => t.storyStylePirate,
+    MapStyle.ink => t.storyStyleInk,
   };
 }
 
@@ -172,6 +173,13 @@ extension MapGroundLabel on MapGround {
     MapGround.rock => t.storyGroundRock,
     MapGround.snow => t.storyGroundSnow,
     MapGround.swamp => t.storyGroundSwamp,
+    MapGround.forest => t.storyGroundForest,
+    MapGround.jungle => t.storyGroundJungle,
+    MapGround.desert => t.storyGroundDesert,
+    MapGround.tundra => t.storyGroundTundra,
+    MapGround.lake => t.storyGroundLake,
+    MapGround.shallow => t.storyGroundShallow,
+    MapGround.deep => t.storyGroundDeep,
   };
 }
 
@@ -184,5 +192,42 @@ extension MapPenLabel on MapPen {
     MapPen.green => t.storyPenGreen,
     MapPen.blue => t.storyPenBlue,
     MapPen.white => t.storyPenWhite,
+  };
+}
+
+extension MapScatterLabel on MapScatter {
+  String label(L t) => switch (this) {
+    MapScatter.mountains => t.storyScatterMountains,
+    MapScatter.hills => t.storyScatterHills,
+    MapScatter.forest => t.storyScatterForest,
+    MapScatter.pines => t.storyScatterPines,
+    MapScatter.palms => t.storyScatterPalms,
+    MapScatter.marsh => t.storyScatterMarsh,
+    MapScatter.dunes => t.storyScatterDunes,
+    MapScatter.waves => t.storyScatterWaves,
+    MapScatter.clear => t.storyScatterClear,
+  };
+}
+
+extension MapSymbolLabel on MapSymbol {
+  String label(L t) => switch (this) {
+    MapSymbol.city => t.storySymbolCity,
+    MapSymbol.castle => t.storySymbolCastle,
+    MapSymbol.village => t.storySymbolVillage,
+    MapSymbol.tower => t.storySymbolTower,
+    MapSymbol.ruins => t.storySymbolRuins,
+    MapSymbol.temple => t.storySymbolTemple,
+    MapSymbol.harbor => t.storySymbolHarbor,
+    MapSymbol.lighthouse => t.storySymbolLighthouse,
+    MapSymbol.mine => t.storySymbolMine,
+    MapSymbol.camp => t.storySymbolCamp,
+    MapSymbol.battle => t.storySymbolBattle,
+    MapSymbol.volcano => t.storySymbolVolcano,
+    MapSymbol.ship => t.storySymbolShip,
+    MapSymbol.serpent => t.storySymbolSerpent,
+    MapSymbol.whirlpool => t.storySymbolWhirlpool,
+    MapSymbol.compass => t.storySymbolCompass,
+    MapSymbol.skull => t.storySymbolSkull,
+    MapSymbol.cross => t.storySymbolCross,
   };
 }

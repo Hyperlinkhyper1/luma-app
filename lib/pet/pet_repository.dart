@@ -140,7 +140,7 @@ class PetRepository extends ChangeNotifier {
   /// the OS or another app already holds the chord.
   String? get hotKeyError => _hotKeyError;
 
-  /// Whether a global hotkey is possible at all here. Android and iOS have no
+  /// Whether a global hotkey is possible at all here. Android has no
   /// such thing, so the pet is opened by hand there.
   static bool get supportsGlobalHotKey =>
       !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);

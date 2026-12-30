@@ -64,6 +64,10 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			}
 			return;
 		}
+		if (only.equals("studio")) {
+			StudioTest.run(context);
+			return;
+		}
 		if (only.equals("editor")) {
 			try (var world = context.worldBuilder().create()) {
 				overlay(context);

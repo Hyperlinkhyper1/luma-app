@@ -42,8 +42,7 @@ abstract class MusicSource {
 
   factory MusicSource.forPlatform() {
     if (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS)) {
+        defaultTargetPlatform == TargetPlatform.android) {
       return MediaStoreMusicSource();
     }
     return FolderMusicSource();

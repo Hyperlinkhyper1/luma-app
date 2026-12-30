@@ -105,7 +105,7 @@ class GalleryOnnxAnalyser {
   OrtSession? _faceDetector;
   bool _failed = false;
 
-  /// Only on the desktops that have no ML Kit. Android and iOS keep using
+  /// Only on the desktops that have no ML Kit. Android keeps using
   /// Google's models, which are better tuned and already installed.
   static bool get isSupported =>
       !kIsWeb &&

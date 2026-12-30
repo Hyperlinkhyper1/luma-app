@@ -71,6 +71,7 @@ import '../features/plugins/installed/usage/usage_page.dart';
 import '../features/plugins/installed/wifi_speed_test/wifi_speed_test_page.dart';
 import '../features/plugins/installed/smart_home/smart_home_page.dart';
 import '../features/plugins/installed/small_games/small_games_page.dart';
+import '../features/plugins/installed/heirloom_island/heirloom_island_page.dart';
 import '../features/plugins/installed/homescreen_editor/homescreen_page.dart';
 import '../features/plugins/installed/lan_games/lan_games_page.dart';
 import '../features/plugins/installed/worth_counter/worth_counter_page.dart';
@@ -1170,6 +1171,7 @@ class _AppShellState extends State<AppShell> {
     'emergency-info-card' => const EmergencyInfoCardPage(),
     'device-health' => const DeviceHealthPage(),
     'homescreen-editor' => const HomescreenPage(),
+    'heirloom-island' => const HeirloomIslandPage(),
     'command-dashboard' => const CommandDashboardPage(),
     'account-overview' => const AccountOverviewPage(),
     'wiki' => const WikiPage(),

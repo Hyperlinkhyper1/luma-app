@@ -41,7 +41,7 @@ class PmcWebViewFetcher extends StatefulWidget {
   /// wired up in this app, so PMC says so rather than silently reporting no
   /// content.
   static bool get isSupported =>
-      Platform.isWindows || Platform.isAndroid || Platform.isIOS ||
+      Platform.isWindows || Platform.isAndroid ||
       Platform.isMacOS;
 
   @override

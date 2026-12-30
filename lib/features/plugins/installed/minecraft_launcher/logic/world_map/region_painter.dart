@@ -8,6 +8,9 @@ import 'map_colors.dart';
 /// Blocks along one side of a region file.
 const kRegionSize = 512;
 
+/// The height of a column that isn't drawn.
+const kNoHeight = -0x80000000;
+
 /// Draws one `r.x.z.mca` file from above, one pixel per block, as RGBA. Parts
 /// of it the game has not made yet stay see-through. [underRoof] is for the
 /// Nether: it looks below the bedrock ceiling instead of at it.
@@ -20,11 +23,9 @@ class RegionPainter {
   final _color = Uint32List(kRegionSize * kRegionSize);
   final _height = Int32List(kRegionSize * kRegionSize);
 
-  static const _nowhere = -0x80000000;
-
   Uint8List paint(File region) {
     _color.fillRange(0, _color.length, 0);
-    _height.fillRange(0, _height.length, _nowhere);
+    _height.fillRange(0, _height.length, kNoHeight);
     final file = region.openSync();
     try {
       final length = file.lengthSync();
@@ -44,7 +45,7 @@ class RegionPainter {
     } finally {
       file.closeSync();
     }
-    return _shaded();
+    return shadeTerrain(_color, _height);
   }
 
   static Uint8List? _read(
@@ -90,7 +91,7 @@ class RegionPainter {
     final origin = chunkZ * 16 * kRegionSize + chunkX * 16;
 
     // Per column: the water found on the way down, and whether it is done.
-    final waterTop = Int32List(256)..fillRange(0, 256, _nowhere);
+    final waterTop = Int32List(256)..fillRange(0, 256, kNoHeight);
     final waterTint = Int32List(256);
     final done = Uint8List(256);
     final open = Uint8List(256);
@@ -120,29 +121,29 @@ class RegionPainter {
           if (open[column] == 0) continue;
           final height = section.y * 16 + y;
           if (tint == MapTint.water) {
-            if (waterTop[column] == _nowhere) {
+            if (waterTop[column] == kNoHeight) {
               waterTop[column] = height;
               waterTint[column] = chunk.biome(section, column, y).water;
             }
             continue;
           }
           color = switch (tint) {
-            MapTint.grass => _multiply(
+            MapTint.grass => multiplyColor(
               color,
               chunk.biome(section, column, y).grass,
             ),
-            MapTint.foliage => _multiply(
+            MapTint.foliage => multiplyColor(
               color,
               chunk.biome(section, column, y).foliage,
             ),
             _ => color,
           };
           var top = height;
-          if (waterTop[column] != _nowhere) {
+          if (waterTop[column] != kNoHeight) {
             top = waterTop[column];
             final depth = top - height;
             final cover = depth > 14 ? 0.92 : 0.5 + depth * 0.03;
-            color = _mix(color, _multiply(0xD0D0D0, waterTint[column]), cover);
+            color = mixColor(color, multiplyColor(0xD0D0D0, waterTint[column]), cover);
           }
           _put(origin, column, color, top);
           done[column] = 1;
@@ -153,11 +154,11 @@ class RegionPainter {
     }
     for (var column = 0; column < 256; column++) {
       if (done[column] != 0) continue;
-      if (waterTop[column] != _nowhere) {
+      if (waterTop[column] != kNoHeight) {
         _put(
           origin,
           column,
-          _multiply(0xD0D0D0, waterTint[column]),
+          multiplyColor(0xD0D0D0, waterTint[column]),
           waterTop[column],
         );
       } else if (open[column] == 0 && sections.isNotEmpty) {
@@ -172,54 +173,59 @@ class RegionPainter {
     _color[at] = 0xFF000000 | color;
     _height[at] = height;
   }
+}
 
-  /// Slopes facing north-west catch the light, the others fall into shade.
-  Uint8List _shaded() {
-    final out = Uint8List(_color.length * 4);
-    for (var z = 0; z < kRegionSize; z++) {
-      for (var x = 0; x < kRegionSize; x++) {
-        final at = z * kRegionSize + x;
-        final color = _color[at];
-        if (color == 0) continue;
-        final here = _height[at];
-        // The first row and column take their slope from the next one, so the
-        // edges of two regions don't show as a line.
-        final north = z > 0 ? at - kRegionSize : at;
-        final west = x > 0 ? at - 1 : at;
-        int rise(int low, int step) {
-          final a = _height[low], b = low == at ? _height[at + step] : here;
-          return a == _nowhere || b == _nowhere ? 0 : b - a;
-        }
-
-        final slope = rise(north, kRegionSize) + rise(west, 1) * 0.6;
-        final light = 1 + (slope * 0.07).clamp(-0.3, 0.2);
-        out[at * 4] = _lit(color >> 16 & 0xFF, light);
-        out[at * 4 + 1] = _lit(color >> 8 & 0xFF, light);
-        out[at * 4 + 2] = _lit(color & 0xFF, light);
-        out[at * 4 + 3] = 255;
+/// Slopes facing north-west catch the light, the others fall into shade.
+///
+/// [colors] and [heights] cover a whole region; a colour of 0 stays
+/// see-through and a height of [kNoHeight] gives no slope.
+Uint8List shadeTerrain(Uint32List colors, Int32List heights) {
+  final out = Uint8List(colors.length * 4);
+  for (var z = 0; z < kRegionSize; z++) {
+    for (var x = 0; x < kRegionSize; x++) {
+      final at = z * kRegionSize + x;
+      final color = colors[at];
+      if (color == 0) continue;
+      final here = heights[at];
+      // The first row and column take their slope from the next one, so the
+      // edges of two regions don't show as a line.
+      final north = z > 0 ? at - kRegionSize : at;
+      final west = x > 0 ? at - 1 : at;
+      int rise(int low, int step) {
+        final a = heights[low], b = low == at ? heights[at + step] : here;
+        return a == kNoHeight || b == kNoHeight ? 0 : b - a;
       }
+
+      final slope = rise(north, kRegionSize) + rise(west, 1) * 0.6;
+      final light = 1 + (slope * 0.07).clamp(-0.3, 0.2);
+      out[at * 4] = _lit(color >> 16 & 0xFF, light);
+      out[at * 4 + 1] = _lit(color >> 8 & 0xFF, light);
+      out[at * 4 + 2] = _lit(color & 0xFF, light);
+      out[at * 4 + 3] = 255;
     }
-    return out;
+  }
+  return out;
+}
+
+int _lit(int channel, double light) {
+  final v = (channel * light).round();
+  return v > 255 ? 255 : v;
+}
+
+/// [a] tinted with [b].
+int multiplyColor(int a, int b) =>
+    ((a >> 16 & 0xFF) * (b >> 16 & 0xFF) ~/ 255) << 16 |
+    ((a >> 8 & 0xFF) * (b >> 8 & 0xFF) ~/ 255) << 8 |
+    (a & 0xFF) * (b & 0xFF) ~/ 255;
+
+/// From [a] at 0 to [b] at 1.
+int mixColor(int a, int b, double t) {
+  int channel(int shift) {
+    final from = a >> shift & 0xFF;
+    return (from + ((b >> shift & 0xFF) - from) * t).round() << shift;
   }
 
-  static int _lit(int channel, double light) {
-    final v = (channel * light).round();
-    return v > 255 ? 255 : v;
-  }
-
-  static int _multiply(int a, int b) =>
-      ((a >> 16 & 0xFF) * (b >> 16 & 0xFF) ~/ 255) << 16 |
-      ((a >> 8 & 0xFF) * (b >> 8 & 0xFF) ~/ 255) << 8 |
-      (a & 0xFF) * (b & 0xFF) ~/ 255;
-
-  static int _mix(int a, int b, double t) {
-    int channel(int shift) {
-      final from = a >> shift & 0xFF;
-      return (from + ((b >> shift & 0xFF) - from) * t).round() << shift;
-    }
-
-    return channel(16) | channel(8) | channel(0);
-  }
+  return channel(16) | channel(8) | channel(0);
 }
 
 class _Section {
