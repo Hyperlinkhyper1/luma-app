@@ -172,6 +172,9 @@ class LNl extends L {
   String get spotifyHistoryImport => 'Spotify-geschiedenis importeren';
 
   @override
+  String get spotifyHistoryAdd => 'Import toevoegen';
+
+  @override
   String get spotifyHistoryReplace => 'Import vervangen';
 
   @override
@@ -46215,11 +46218,11 @@ class LNl extends L {
   String get mealChefTitle => 'Maaltijdchef';
 
   @override
-  String get mealChefOpen => 'Plan een maaltijd met AI';
+  String get mealChefOpen => 'Plan je maaltijden met AI';
 
   @override
   String get mealChefSubtitle =>
-      'Nebula kiest een maaltijd en vertelt wat je moet kopen';
+      'Eén maaltijd of een hele week, met recepten van je supermarkt';
 
   @override
   String get mealChefPaidOnly => 'Inbegrepen bij Orbit en Nova';
@@ -46249,7 +46252,7 @@ class LNl extends L {
 
   @override
   String get mealChefGreeting =>
-      'Hoi! Ik ben je maaltijdchef. Ik plan een maaltijd en vertel precies wat je moet kopen. Eerst: heeft iemand die mee-eet allergieën of intoleranties?';
+      'Hoi! Ik ben je maaltijdchef. Hoeveel dagen zal ik plannen? Eén maaltijd, of tot een hele week.';
 
   @override
   String get mealChefAskPeople => 'Met hoeveel personen eten jullie?';
@@ -46264,7 +46267,7 @@ class LNl extends L {
 
   @override
   String get mealChefAskNotes =>
-      'Nog iets wat ik moet weten? Dieet, keuken, hoeveel tijd je hebt, budget, geen oven…';
+      'Nog iets wat ik moet weten? Dieet, keuken, hoeveel tijd je hebt, budget…';
 
   @override
   String get mealChefNoAllergies => 'Geen allergieën';
@@ -46298,9 +46301,6 @@ class LNl extends L {
   String get mealChefFindingDeals => 'Aanbiedingen van deze week bekijken…';
 
   @override
-  String get mealChefCooking => 'Maaltijd bedenken…';
-
-  @override
   String get mealChefIngredients => 'Ingrediënten';
 
   @override
@@ -46313,14 +46313,7 @@ class LNl extends L {
   String get mealChefPantry => 'voorraad';
 
   @override
-  String get mealChefAskGroceries =>
-      'Zal ik de ingrediënten op een lijst in Boodschappenlijst zetten?';
-
-  @override
   String get mealChefMakeList => 'Maak boodschappenlijst';
-
-  @override
-  String get mealChefNoList => 'Nee, bedankt';
 
   @override
   String get mealChefBuildingList => 'Producten zoeken…';
@@ -46356,21 +46349,7 @@ class LNl extends L {
   String get mealChefSaveRecipe => 'Recept opslaan';
 
   @override
-  String get mealChefSaved => 'Opgeslagen bij je recepten.';
-
-  @override
-  String mealChefPlanned(String date) {
-    return 'Toegevoegd aan je planner op $date.';
-  }
-
-  @override
   String get mealChefAnother => 'Andere maaltijd';
-
-  @override
-  String get mealChefAnotherFeedback => 'Iets heel anders graag.';
-
-  @override
-  String get mealChefAfterMeal => 'Iets aanpassen? Vertel me gewoon wat.';
 
   @override
   String get mealChefStartOver => 'Opnieuw beginnen';
@@ -46406,11 +46385,11 @@ class LNl extends L {
   String get recipePlanDayWithAi => 'Plan deze dag met AI';
 
   @override
-  String get mealChefIntroTitle => 'Wat eten we vandaag?';
+  String get mealChefIntroTitle => 'Wat eten we?';
 
   @override
   String get mealChefIntroBody =>
-      'Beantwoord een paar korte vragen — dat is gratis. Alleen het bedenken van de maaltijd gebruikt je AI-limiet.';
+      'Beantwoord een paar korte vragen — dat is gratis. Alleen het maken van het menu gebruikt je AI-limiet.';
 
   @override
   String mealChefStepOf(int current, int total) {
@@ -46433,7 +46412,7 @@ class LNl extends L {
   String get mealChefStepNotes => 'Wensen';
 
   @override
-  String get mealChefStepMeal => 'Je maaltijd';
+  String get mealChefStepMeal => 'Je menu';
 
   @override
   String get mealChefPickAbove => 'Kies hierboven een optie';
@@ -54872,4 +54851,471 @@ class LNl extends L {
   @override
   String get heirloomProblemStart =>
       'Het spel is niet gestart. Verwijder het en download het opnieuw.';
+
+  @override
+  String get mealChefAskAllergies =>
+      'Heeft iemand die mee-eet allergieën of intoleranties?';
+
+  @override
+  String get mealChefAskKitchen =>
+      'Wat heb je in je keuken staan? Ik onthoud het voor de volgende keer.';
+
+  @override
+  String get mealChefKitchenNone => 'Geen apparaten';
+
+  @override
+  String get mealChefDaysInvalid => 'Vul een getal van 1 tot 7 in.';
+
+  @override
+  String mealChefDaysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dagen',
+      one: '1 maaltijd',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealChefFullWeek => 'Hele week';
+
+  @override
+  String get mealChefStepDays => 'Dagen';
+
+  @override
+  String get mealChefStepKitchen => 'Keuken';
+
+  @override
+  String get mealChefFindingRecipes => 'Recepten van supermarkten bekijken…';
+
+  @override
+  String get mealChefChoosing => 'Gerechten kiezen…';
+
+  @override
+  String get mealChefWritingRecipe => 'Recept schrijven…';
+
+  @override
+  String get mealChefWritingRecipes => 'Recepten schrijven…';
+
+  @override
+  String get mealChefYourMenu => 'Je menu';
+
+  @override
+  String mealChefStartsOn(String date) {
+    return 'Vanaf $date';
+  }
+
+  @override
+  String get mealChefSwapDish => 'Ander gerecht';
+
+  @override
+  String get mealChefDayFailed => 'Dit is niet gelukt';
+
+  @override
+  String mealChefRecipeFrom(String store) {
+    return 'Recept van $store';
+  }
+
+  @override
+  String mealChefInspiredBy(String store) {
+    return 'Geïnspireerd door $store';
+  }
+
+  @override
+  String get mealChefSaveRecipes => 'Recepten opslaan';
+
+  @override
+  String get mealChefSaving => 'Opslaan…';
+
+  @override
+  String mealChefSavedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recepten opgeslagen.',
+      one: 'Opgeslagen bij je recepten.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealChefPlannedCount(int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dagen toegevoegd aan je planner, vanaf $date.',
+      one: 'Toegevoegd aan je planner op $date.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealChefListName(String date) {
+    return 'Menu vanaf $date';
+  }
+
+  @override
+  String get mealChefAnotherMenu => 'Ander menu';
+
+  @override
+  String get recipeOriginal => 'Origineel recept';
+
+  @override
+  String get kitchenTitle => 'Je keuken';
+
+  @override
+  String get kitchenSubtitle =>
+      'De maaltijdchef plant alleen wat je hiermee kunt maken.';
+
+  @override
+  String get kitchenHob => 'Kookplaat';
+
+  @override
+  String get kitchenOven => 'Oven';
+
+  @override
+  String get kitchenMicrowave => 'Magnetron';
+
+  @override
+  String get kitchenAirfryer => 'Airfryer';
+
+  @override
+  String get kitchenGrill => 'Grill of barbecue';
+
+  @override
+  String get kitchenSlowCooker => 'Slowcooker';
+
+  @override
+  String get kitchenPressureCooker => 'Snelkookpan';
+
+  @override
+  String get kitchenRiceCooker => 'Rijstkoker';
+
+  @override
+  String get kitchenSteamer => 'Stoompan';
+
+  @override
+  String get kitchenSandwichMaker => 'Tosti-ijzer';
+
+  @override
+  String get kitchenBlender => 'Blender';
+
+  @override
+  String get kitchenHandBlender => 'Staafmixer';
+
+  @override
+  String get kitchenFoodProcessor => 'Keukenmachine';
+
+  @override
+  String get kitchenMixer => 'Mixer';
+
+  @override
+  String get storyBooks => 'Boeken';
+
+  @override
+  String get storyBook => 'Boek';
+
+  @override
+  String get storyNewBook => 'Nieuw boek';
+
+  @override
+  String get storyStartBook => 'Begin een boek';
+
+  @override
+  String get storyBookSubtitleHint => 'Voeg een ondertitel of premisse toe…';
+
+  @override
+  String get storyDeleteBookMessage =>
+      'Hiermee verwijder je het boek en alle hoofdstukken. Je wereldelementen blijven bewaard.';
+
+  @override
+  String get storyChapters => 'Hoofdstukken';
+
+  @override
+  String storyChapterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hoofdstukken',
+      one: '1 hoofdstuk',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String storyChapterDefault(int number) {
+    return 'Hoofdstuk $number';
+  }
+
+  @override
+  String storyPartDefault(int number) {
+    return 'Deel $number';
+  }
+
+  @override
+  String get storyAddChapter => 'Hoofdstuk';
+
+  @override
+  String get storyAddPart => 'Deel';
+
+  @override
+  String get storyDeleteChapterMessage =>
+      'Hiermee verwijder je dit hoofdstuk en de bijbehorende tekst.';
+
+  @override
+  String get storyDeletePartMessage =>
+      'Hiermee verwijder je deze deelkop. Hoofdstukken blijven in het boek.';
+
+  @override
+  String get storyBinder => 'Overzicht';
+
+  @override
+  String get storyReports => 'Rapporten';
+
+  @override
+  String storyWordsToday(String count) {
+    return '+$count vandaag';
+  }
+
+  @override
+  String get storySetGoal => 'Doel instellen';
+
+  @override
+  String get storyWordGoal => 'Woordendoel';
+
+  @override
+  String get storyWordGoalHint =>
+      'Streefaantal woorden (laat leeg om te wissen)';
+
+  @override
+  String get storyCompile => 'Exporteren';
+
+  @override
+  String storyCompiledTo(String path) {
+    return 'Opgeslagen in $path';
+  }
+
+  @override
+  String get storyCompileFailed => 'Kon het geëxporteerde boek niet opslaan.';
+
+  @override
+  String get storyFormatDocx => 'Word (.docx)';
+
+  @override
+  String get storyFormatPdf => 'PDF (.pdf)';
+
+  @override
+  String get storyFormatMarkdown => 'Markdown (.md)';
+
+  @override
+  String get storyFormatTxt => 'Platte tekst (.txt)';
+
+  @override
+  String get storyFontSerif => 'Serif';
+
+  @override
+  String get storyFontSans => 'Sans';
+
+  @override
+  String get storyFontMono => 'Courier';
+
+  @override
+  String get storyChapterStatusOutline => 'Opzet';
+
+  @override
+  String get storyChapterStatusDraft => 'Concept';
+
+  @override
+  String get storyChapterStatusRevised => 'Herzien';
+
+  @override
+  String get storyChapterStatusDone => 'Definitief';
+
+  @override
+  String get storyPov => 'Perspectief';
+
+  @override
+  String get storyLinkPov => 'Koppelen';
+
+  @override
+  String get storyChapterGoal => 'Doel';
+
+  @override
+  String get storyChapterNotes => 'Notities';
+
+  @override
+  String get storyChapterNotesHint =>
+      'Opzet, herinneringen of notities voor dit hoofdstuk…';
+
+  @override
+  String get storyChapterBodyHint =>
+      'Begin met het schrijven van dit hoofdstuk… Gebruik [[Naam]] om personages, plaatsen of gebeurtenissen te koppelen.';
+
+  @override
+  String get storyImportScene => 'Scène invoegen';
+
+  @override
+  String storyReadingTime(int minutes) {
+    return '~$minutes min leestijd';
+  }
+
+  @override
+  String get storyByStatus => 'Op status';
+
+  @override
+  String get storyByPov => 'Op perspectief';
+
+  @override
+  String storyAvgPerChapter(String count) {
+    return '$count woorden / hoofdstuk';
+  }
+
+  @override
+  String get storyNoBooksYet => 'Nog geen boeken begonnen.';
+
+  @override
+  String get aiTestAirlineTitle => 'Airlinespel: algoritmes';
+
+  @override
+  String get aiTestAirlineBlurb =>
+      'Elk model schreef een algoritme dat vijf jaar lang zelf een luchtvaartmaatschappij runt. Het rapport laat zien hoe het presteerde tegen rivalen en met ander geluk.';
+
+  @override
+  String get airlineLiveTitle => 'Airlinespel: live matches';
+
+  @override
+  String get airlineLiveBlurb =>
+      'Vier AI-modellen runnen elk vijf jaar lang een luchtvaartmaatschappij in één markt en beslissen elke drie maanden. Elke match heeft een rapport met alle beslissingen, grafieken en hoeveel van het resultaat geluk was.';
+
+  @override
+  String get airlineNoMatches => 'Nog geen matches';
+
+  @override
+  String get airlineNoMatchesBody => 'Gespeelde matches verschijnen hier.';
+
+  @override
+  String get airlineSignIn =>
+      'Log in met een goedgekeurd account om de matches te zien.';
+
+  @override
+  String get airlineOpenReport => 'Rapport openen';
+
+  @override
+  String get airlineReportTitle => 'Matchrapport';
+
+  @override
+  String get airlineFixedRules => 'Vaste regels';
+
+  @override
+  String get airlineBankrupt => 'failliet';
+
+  @override
+  String get airlineBoardTitle => 'Alle matches samen';
+
+  @override
+  String get airlineBoardModel => 'Model';
+
+  @override
+  String get airlineBoardMatches => 'Matches';
+
+  @override
+  String get airlineBoardWins => 'Gewonnen';
+
+  @override
+  String get airlineBoardSurvived => 'Overleefd';
+
+  @override
+  String get airlineBoardAverage => 'Met ander geluk';
+
+  @override
+  String get airlineBoardSkill => 'Tegen vaste regels';
+
+  @override
+  String get airlineBoardNote =>
+      'Miljoen euro. Een paar matches zeggen weinig over welk model beter is.';
+
+  @override
+  String get airlineMatchAction => 'Match spelen';
+
+  @override
+  String get airlineMatchTitle => 'Algoritmematch';
+
+  @override
+  String get airlineMatchBlurb =>
+      'Kies vier algoritmes. Ze runnen elk een luchtvaartmaatschappij in dezelfde markt, op dit apparaat, en daarna wordt een rapport geschreven. Je kunt ook huisstrategieën kiezen.';
+
+  @override
+  String get airlineHouse => 'Huisstrategie';
+
+  @override
+  String get airlineHouseSaver => 'De Spaarder';
+
+  @override
+  String get airlineHouseExpander => 'De Uitbreider';
+
+  @override
+  String get airlineHouseDiscounter => 'De Prijsvechter';
+
+  @override
+  String get airlineRuleset => 'Regels';
+
+  @override
+  String get airlineRulesStandard => 'Standaard';
+
+  @override
+  String get airlineRulesCrisis => 'Crisis';
+
+  @override
+  String get airlineRulesPriceWar => 'Prijzenoorlog';
+
+  @override
+  String get airlineRulesTightCredit => 'Krap krediet';
+
+  @override
+  String get airlineLuck => 'Geluksgetal';
+
+  @override
+  String get airlineLuckHint =>
+      'Hetzelfde getal geeft dezelfde goede en slechte maanden.';
+
+  @override
+  String get airlineStart => 'Match starten';
+
+  @override
+  String get airlineLoading => 'Algoritmes ophalen…';
+
+  @override
+  String airlineYear(Object month, Object year) {
+    return '$month, jaar $year';
+  }
+
+  @override
+  String airlinePlanes(Object count) {
+    return '$count vliegtuigen';
+  }
+
+  @override
+  String get airlineWorth => 'Wat elke maatschappij waard is, in miljoen euro';
+
+  @override
+  String get airlinePlaying => 'Vijf jaar spelen…';
+
+  @override
+  String airlineAgain(Object done, Object total) {
+    return 'Opnieuw spelen met ander geluk: $done van $total';
+  }
+
+  @override
+  String get airlineFailed => 'De match kon niet worden gespeeld';
+
+  @override
+  String airlinePicked(Object count, Object max) {
+    return 'Algoritmes: $count van $max';
+  }
+
+  @override
+  String airlineNoAlgorithm(Object model) {
+    return '$model heeft geen algoritme dat kan spelen. Kies een ander model.';
+  }
 }

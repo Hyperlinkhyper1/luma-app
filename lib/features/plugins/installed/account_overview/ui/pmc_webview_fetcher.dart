@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ class PmcWebViewFetcher extends StatefulWidget {
     super.key,
     required this.member,
     required this.onReady,
+    this.onHostChanged,
   });
 
   final String member;
@@ -36,6 +38,10 @@ class PmcWebViewFetcher extends StatefulWidget {
   /// Called with a fetch function once the engine is up, and with null when
   /// this widget goes away.
   final void Function(PmcFetchFunction? fetch) onReady;
+
+  /// Called synchronously in `initState` (true) and `dispose` (false) so the
+  /// repository knows whether a browser is currently starting up.
+  final ValueChanged<bool>? onHostChanged;
 
   /// True where an embedded engine exists at all. Linux has neither backend
   /// wired up in this app, so PMC says so rather than silently reporting no
@@ -69,6 +75,12 @@ class _PmcWebViewFetcherState extends State<PmcWebViewFetcher> {
   static const _idleUrl = 'about:blank';
 
   @override
+  void initState() {
+    super.initState();
+    widget.onHostChanged?.call(true);
+  }
+
+  @override
   void didUpdateWidget(PmcWebViewFetcher oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.member != widget.member) _register();
@@ -76,6 +88,7 @@ class _PmcWebViewFetcherState extends State<PmcWebViewFetcher> {
 
   @override
   void dispose() {
+    widget.onHostChanged?.call(false);
     widget.onReady(null);
     super.dispose();
   }
@@ -125,9 +138,10 @@ class _PmcWebViewFetcherState extends State<PmcWebViewFetcher> {
     }
 
     final pages = <PmcPage>[];
-    for (final url in pmcPagesFor(member, maxPages: maxPages)) {
-      await _navigate(url);
-      final page = await _extractWhenReady(exec, member);
+    final urls = pmcPagesFor(member, maxPages: maxPages);
+    for (var i = 0; i < urls.length; i++) {
+      await _navigate(urls[i]);
+      final page = await _extractWhenReady(exec, member, pageNumber: i + 1);
       if (page == null) {
         // A page that never resolved is the end of what can be trusted, not
         // a reason to throw away the pages that did.
@@ -145,18 +159,56 @@ class _PmcWebViewFetcherState extends State<PmcWebViewFetcher> {
     return pages;
   }
 
+  static const _locationScript =
+      '(function(){try{return JSON.stringify({'
+      'host:location.hostname,'
+      'page:new URLSearchParams(location.search).get("p")||"1",'
+      'ready:document.readyState'
+      '});}catch(e){return "";}})()';
+
+  static ({String host, String page, String ready})? _parseLocation(
+    Object? raw,
+  ) {
+    if (raw == null) return null;
+    final text = raw.toString().trim();
+    if (text.isEmpty) return null;
+    try {
+      Object? decoded = jsonDecode(text);
+      if (decoded is String) decoded = jsonDecode(decoded);
+      if (decoded is! Map) return null;
+      return (
+        host: '${decoded['host'] ?? ''}'.toLowerCase(),
+        page: '${decoded['page'] ?? '1'}',
+        ready: '${decoded['ready'] ?? ''}',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Polls the page until it has resolved into something worth parsing.
   ///
   /// Polling rather than waiting on a load event on purpose: Cloudflare's
   /// interstitial *is* a completed navigation, and the real page arrives a
   /// second or two later without another one. Asking the document what it
   /// currently contains is the only reliable signal.
-  Future<PmcPage?> _extractWhenReady(_JsExec exec, String member) async {
+  Future<PmcPage?> _extractWhenReady(
+    _JsExec exec,
+    String member, {
+    required int pageNumber,
+  }) async {
+    final expectedPage = '$pageNumber';
     final deadline = DateTime.now().add(const Duration(seconds: 25));
     while (DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 600));
       if (!mounted) return null;
       try {
+        // Wait until the browser has actually left about:blank (or the
+        // previous listing page) before trusting an empty/complete DOM.
+        final loc = _parseLocation(await exec(_locationScript));
+        if (loc == null || !loc.host.endsWith('planetminecraft.com')) continue;
+        if (pageNumber > 1 && loc.page != expectedPage) continue;
+
         final raw = await exec(pmcExtractorScript);
         final page = parsePmcPayload(raw?.toString(), memberName: member);
         if (page.blocked) continue;
@@ -164,8 +216,7 @@ class _PmcWebViewFetcherState extends State<PmcWebViewFetcher> {
 
         // A member with nothing published is legitimate, so an empty result
         // is accepted once the document itself has finished.
-        final ready = await exec('document.readyState');
-        if (ready?.toString().contains('complete') ?? false) return page;
+        if (loc.ready == 'complete') return page;
       } catch (_) {
         // Scripts thrown at a page mid-navigation fail; keep polling.
       }
@@ -188,7 +239,6 @@ class _PmcWebViewFetcherState extends State<PmcWebViewFetcher> {
           child: ClipRect(
             child: Platform.isWindows
                 ? WindowsWebview(
-                    fileUrl: _idleUrl,
                     onController: (controller) {
                       _windowsController = controller;
                       _register();

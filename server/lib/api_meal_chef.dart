@@ -16,16 +16,46 @@ extension MealChefApi on Api {
     } on FormatException catch (e) {
       return errorResponse(400, 'bad_request', e.message.toString());
     }
+    return _mealChefAnswer(user, mealChefMessages(input), 4000,
+        (content) => parseMealChefReply(content, input.dealIds)?.toJson());
+  }
+
+  /// Chooses the dishes of one to seven days, from supermarket recipes the
+  /// app found where possible. The app then has each day cooked by
+  /// [_aiMealChef], a few at a time, so no single answer takes minutes.
+  Future<Response> _aiMealChefPlan(Request request, StoredUser user) async {
+    if (!mealChefAllowed(user.planId)) {
+      return errorResponse(403, 'plan_required', mealChefPlanMessage);
+    }
+    final MealChefPlanInput input;
+    try {
+      input = MealChefPlanInput.parse(
+          await Api._readJson(request, maxBytes: kMealChefMaxBodyBytes));
+    } on FormatException catch (e) {
+      return errorResponse(400, 'bad_request', e.message.toString());
+    }
+    return _mealChefAnswer(user, mealChefPlanMessages(input), 6000,
+        (content) => parseMealChefPlanReply(content, input)?.toJson());
+  }
+
+  Future<Response> _mealChefAnswer(
+    StoredUser user,
+    List<Map<String, String>> messages,
+    int maxTokens,
+    Map<String, Object>? Function(String content) parse,
+  ) async {
     final route = aiModeRoutes.resolve(
         kMealChefSelector, config.configuredAiUpstreams);
     if (route == null) {
       return errorResponse(
           404, 'not_configured', 'No server-wide Luma AI key is configured.');
     }
-    if (!_mealChefPending.add(user.id)) {
+    final cooking = _mealChefPending[user.id] ?? 0;
+    if (cooking >= kMealChefMaxAtOnce) {
       return errorResponse(409, 'already_cooking',
           'The chef is still working on your last meal.');
     }
+    _mealChefPending[user.id] = cooking + 1;
     final budget = aiTokenBudget(user.planId);
     String? reservation;
     var settled = false;
@@ -46,14 +76,13 @@ extension MealChefApi on Api {
         return errorResponse(503, 'model_disabled',
             'The meal chef is paused right now. Try again later.');
       }
-      final messages = mealChefMessages(input);
       var spentTokens = 0;
       var answered = false;
       try {
         for (final candidate in candidates) {
           final upstreamBody = Api._aiUpstreamBody({
             'messages': messages,
-            'max_tokens': 4000,
+            'max_tokens': maxTokens,
             'temperature': 0.7,
           }, candidate.route);
           _applyAiMaxPrice(candidate.key, candidate.route, upstreamBody);
@@ -82,10 +111,8 @@ extension MealChefApi on Api {
             }
           } catch (_) {}
           spentTokens += tokens > 0 ? tokens : kMealChefReserveTokens;
-          final meal = content == null
-              ? null
-              : parseMealChefReply(content, input.dealIds);
-          if (meal != null) return jsonResponse(200, meal.toJson());
+          final answer = content == null ? null : parse(content);
+          if (answer != null) return jsonResponse(200, answer);
         }
       } finally {
         if (answered) {
@@ -103,7 +130,12 @@ extension MealChefApi on Api {
       if (!settled && reservation != null) {
         await aiUsage.releaseWeeklyOnly(user.id, reservation);
       }
-      _mealChefPending.remove(user.id);
+      final left = (_mealChefPending[user.id] ?? 1) - 1;
+      if (left > 0) {
+        _mealChefPending[user.id] = left;
+      } else {
+        _mealChefPending.remove(user.id);
+      }
     }
   }
 

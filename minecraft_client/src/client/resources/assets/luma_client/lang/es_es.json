@@ -177,6 +177,8 @@
   "luma_client.options.keys.reset.message": "Todas las teclas vuelven a su valor original. No se puede deshacer.",
   "luma_client.options.vanilla": "Opciones de Minecraft",
   "luma_client.options.vanilla.help": "Otros mods pueden añadir ahí sus botones.",
+  "luma_client.options.essential": "Ajustes de Essential",
+  "luma_client.options.essential.help": "Ajustes propios de Essential para social, cosméticos, notificaciones y privacidad.",
   "luma_client.options.telemetry": "Datos de telemetría",
   "luma_client.options.credits": "Créditos y atribuciones",
   "luma_client.packs.search": "Buscar en tus paquetes",

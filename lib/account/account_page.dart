@@ -731,6 +731,7 @@ class _StatusTag extends StatelessWidget {
     return (t.accountStatusActive, luma.success);
   }
   if (sync.awaitingApproval) return (t.accountStatusPending, luma.warning);
+  if (sync.requiresReauth) return (t.accountNotSignedIn, luma.warning);
   if (sync.isLocalOnly) return (t.accountStatusLocal, luma.textSecondary);
   return (t.accountNotSignedIn, luma.textMuted);
 }

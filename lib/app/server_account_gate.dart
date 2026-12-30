@@ -70,6 +70,7 @@ class _ServerAccountRequiredState extends State<ServerAccountRequired> {
         final pending = sync.pendingApprovalEmail;
         final byEmail = sync.awaitingEmailCode;
         final expired = sync.signedIn && !sync.accountApproved;
+        final signInAgain = pending == null && sync.requiresReauth;
         return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -97,6 +98,8 @@ class _ServerAccountRequiredState extends State<ServerAccountRequired> {
                           : sync.pendingEmailVerified
                               ? t.serverGateAwaitingApproval(pending)
                               : t.serverGatePendingApproval(pending)
+                      : signInAgain
+                          ? t.syncSettingsSessionExpired
                       : expired
                           ? t.serverGateExpired
                           : t.serverGateSetupHint(widget.description),
@@ -121,10 +124,14 @@ class _ServerAccountRequiredState extends State<ServerAccountRequired> {
                     LumaPrimaryButton(
                       label: pending != null
                           ? (byEmail ? t.serverGateEnterCode : t.commonSignIn)
-                          : t.serverGateSetUpAccount,
-                      icon: Icons.person_add_rounded,
+                          : signInAgain
+                              ? t.commonSignIn
+                              : t.serverGateSetUpAccount,
+                      icon: signInAgain
+                          ? Icons.login_rounded
+                          : Icons.person_add_rounded,
                       onTap: () => showAccountSetupDialog(context, sync,
-                          initialMode: pending != null ? 0 : 1),
+                          initialMode: pending != null || signInAgain ? 0 : 1),
                     ),
                     if (pending != null && byEmail)
                       LumaGhostButton(

@@ -800,6 +800,18 @@ class _NewsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final border = context.lumaDecor.borderWidth * 2;
+    // Reserve space for the maximum body height (meta row + 2-line title +
+    // 2-line summary) so every card across all rows has the exact same size.
+    final metaHeight = math.max(
+      15.0,
+      (textScaler.scale(11) * 1.3).ceilToDouble(),
+    );
+    final titleHeight = (textScaler.scale(14) * 1.3 * 2).ceilToDouble();
+    final summaryHeight = (textScaler.scale(12.5) * 1.4 * 2).ceilToDouble();
+    final bodyHeight = 28 + metaHeight + 5 + titleHeight + 5 + summaryHeight + 4;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= 920
@@ -808,12 +820,18 @@ class _NewsList extends StatelessWidget {
                 ? 2
                 : 1;
         final width = (constraints.maxWidth - (columns - 1) * 14) / columns;
+        final bannerHeight = (width - border) / 2;
+        final cardHeight = border + bannerHeight + 2 + bodyHeight;
         return Wrap(
           spacing: 14,
           runSpacing: 14,
           children: [
             for (final item in items.take(9))
-              SizedBox(width: width, child: _NewsCard(item: item)),
+              SizedBox(
+                width: width,
+                height: cardHeight,
+                child: _NewsCard(item: item),
+              ),
           ],
         );
       },
@@ -848,8 +866,7 @@ class _NewsCardState extends State<_NewsCard> {
           onTap: () => openWebLink(item.url),
           onHover: (hovered) => setState(() => _hovered = hovered),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AspectRatio(
                 aspectRatio: 2,
@@ -867,58 +884,64 @@ class _NewsCardState extends State<_NewsCard> {
                 height: 2,
                 color: brand.withValues(alpha: _hovered ? 0.95 : 0.45),
               ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.publishedAt == null
-                                ? item.source
-                                : relativeDay(item.publishedAt!),
-                            style: TextStyle(
-                              color: luma.textMuted,
-                              fontSize: 11,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.publishedAt == null
+                                  ? item.source
+                                  : relativeDay(item.publishedAt!),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: luma.textMuted,
+                                fontSize: 11,
+                                height: 1.3,
+                              ),
                             ),
                           ),
-                        ),
-                        Icon(
-                          Icons.north_east_rounded,
-                          size: 15,
-                          color: _hovered ? brand : luma.textMuted,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
+                          Icon(
+                            Icons.north_east_rounded,
+                            size: 15,
+                            color: _hovered ? brand : luma.textMuted,
+                          ),
+                        ],
                       ),
-                    ),
-                    if (item.summary != null) ...[
                       const SizedBox(height: 5),
                       Text(
-                        _firstSentence(item.summary!),
+                        item.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: luma.textMuted,
-                          fontSize: 12.5,
-                          height: 1.4,
+                          color: luma.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
                         ),
                       ),
+                      if (item.summary != null) ...[
+                        const SizedBox(height: 5),
+                        Flexible(
+                          child: Text(
+                            _firstSentence(item.summary!),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: luma.textMuted,
+                              fontSize: 12.5,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],

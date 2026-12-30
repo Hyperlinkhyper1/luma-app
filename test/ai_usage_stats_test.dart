@@ -177,6 +177,16 @@ void main() {
     test('Flash-Lite is never shadowed by the shorter Flash prefix', () {
       final rates = pricingFor(AiUsageSource.antigravity, 'Gemini 3.5 Flash-Lite (Low)');
       expect(rates!.input, kGeminiPricing['Gemini 3.5 Flash-Lite']!.input);
+      for (final name in const [
+        'Gemini Neon (XHigh)',
+        'Gemini 4 Neon (Low)',
+        'Gemini Helium (High)',
+        'Gemini 4 Hydrogen (Medium)',
+        'Gemini Hydrogen (Low)',
+      ]) {
+        expect(isBillableModel(AiUsageSource.antigravity, name), isTrue,
+            reason: name);
+      }
       expect(rates.input, isNot(kGeminiPricing['Gemini 3.5 Flash']!.input));
     });
 

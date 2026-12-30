@@ -48,7 +48,10 @@ class StoryData {
     required this.groups,
     required this.maps,
     required this.pins,
-  }) : _byId = {for (final e in entries) e.id: e} {
+    this.books = const [],
+    this.chapters = const [],
+  }) : _byId = {for (final e in entries) e.id: e},
+       _bookById = {for (final b in books) b.id: b} {
     for (final entry in entries) {
       for (final alias in entry.aliasList) {
         _byName.putIfAbsent(alias.toLowerCase(), () => entry);
@@ -66,8 +69,11 @@ class StoryData {
   final List<StoryGroup> groups;
   final List<StoryMap> maps;
   final List<StoryPin> pins;
+  final List<StoryBook> books;
+  final List<StoryChapter> chapters;
 
   final Map<int, StoryEntry> _byId;
+  final Map<int, StoryBook> _bookById;
   final Map<String, StoryEntry> _byName = {};
 
   late final Map<int, Set<int>> _mentions = {
@@ -84,12 +90,28 @@ class StoryData {
       }..remove(entry.id),
   };
 
-  late final int wordCount = entries.fold(
-    0,
-    (sum, e) => sum + StoryText.wordCount(e.body),
-  );
+  late final int wordCount =
+      entries.fold(0, (sum, e) => sum + StoryText.wordCount(e.body)) +
+      chapters.fold(0, (sum, c) => sum + StoryText.wordCount(c.body));
 
   StoryEntry? entry(int? id) => _byId[id];
+
+  StoryBook? book(int? id) => _bookById[id];
+
+  List<StoryChapter> chaptersOf(int bookId) => [
+    for (final c in chapters)
+      if (c.bookId == bookId) c,
+  ]..sort((a, b) {
+    final order = a.position.compareTo(b.position);
+    return order != 0 ? order : a.id.compareTo(b.id);
+  });
+
+  int bookWordCount(int bookId) => chaptersOf(
+    bookId,
+  ).fold(0, (sum, c) => sum + (c.isPart ? 0 : StoryText.wordCount(c.body)));
+
+  int bookChapterCount(int bookId) =>
+      chaptersOf(bookId).where((c) => !c.isPart).length;
 
   /// The entry called [name], by its name or one of its aliases.
   StoryEntry? named(String name) => _byName[name.trim().toLowerCase()];

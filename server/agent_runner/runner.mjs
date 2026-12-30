@@ -29,6 +29,7 @@ import {
   TOOL_INSTRUCTION,
   harnessEnv,
   parseClineFree,
+  parseKimiConfig,
   parseModelList,
   parseModelNames,
   parseUsage,
@@ -313,6 +314,18 @@ async function refreshHarness(h, { models = false } = {}) {
     modelNames = signedIn && r.code === 0 ? parseVibeCatalog(r.stdout.toString('utf8')) : {};
     list = Object.keys(modelNames);
   }
+  if (installed && h.modelConfig) {
+    const r = signedIn
+      ? await runAs(h, 'cat', [`${homeOf(h)}/${h.modelConfig}`], { timeoutMs: 10000 })
+      : null;
+    modelNames = r && r.code === 0 ? parseKimiConfig(r.stdout.toString('utf8')) : {};
+    list = Object.keys(modelNames);
+    if (!signedIn || list.length === 0) {
+      modelsAt = 0;
+    } else if (models || !modelsAt || list.join('\0') !== (prev.models ?? []).join('\0')) {
+      modelsAt = Date.now();
+    }
+  }
   if (h.id === 'freebuff' && installed) {
     if (signedIn) {
       const account = await runAs(h, process.execPath, [FREEBUFF_HELPER, 'snapshot', version], { timeoutMs: 15000 });
@@ -380,7 +393,7 @@ function publishHeartbeat() {
         models: s.models ?? [],
         modelNames: s.modelNames ?? {},
         modelsUpdatedAtMs: s.modelsAt || 0,
-        listsModels: !!h.models || !!h.modelFeed || !!h.modelCache || h.id === 'freebuff',
+        listsModels: !!h.models || !!h.modelFeed || !!h.modelCache || !!h.modelConfig || h.id === 'freebuff',
         ...(s.freebuff ? { freebuff: s.freebuff } : {}),
         free: h.free,
         busy: running.get(h.id)?.job.id ?? null,

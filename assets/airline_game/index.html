@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airline game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="play" aria-live="off">
+  <header><h1 id="when"></h1><p id="ruleset"></p></header>
+  <div id="chart"></div>
+  <ol id="standing"></ol>
+  <div id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <p id="status" role="status"></p>
+</section>
+<div id="report" hidden></div>
+<script type="application/json" id="match-config">{}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

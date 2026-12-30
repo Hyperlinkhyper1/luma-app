@@ -172,6 +172,9 @@ class LEn extends L {
   String get spotifyHistoryImport => 'Import Spotify history';
 
   @override
+  String get spotifyHistoryAdd => 'Add import';
+
+  @override
   String get spotifyHistoryReplace => 'Replace import';
 
   @override
@@ -45892,11 +45895,11 @@ class LEn extends L {
   String get mealChefTitle => 'Meal chef';
 
   @override
-  String get mealChefOpen => 'Plan a meal with AI';
+  String get mealChefOpen => 'Plan your meals with AI';
 
   @override
   String get mealChefSubtitle =>
-      'Nebula picks a meal and tells you what to buy';
+      'One meal or a full week, with recipes from your supermarket';
 
   @override
   String get mealChefPaidOnly => 'Included with Orbit and Nova';
@@ -45925,7 +45928,7 @@ class LEn extends L {
 
   @override
   String get mealChefGreeting =>
-      'Hi! I\'m your meal chef. I\'ll plan a meal and tell you exactly what to buy. First: does anyone who\'s eating have allergies or intolerances?';
+      'Hi! I\'m your meal chef. How many days shall I plan? One meal, or up to a full week.';
 
   @override
   String get mealChefAskPeople => 'How many people are eating?';
@@ -45940,7 +45943,7 @@ class LEn extends L {
 
   @override
   String get mealChefAskNotes =>
-      'Anything else I should know? Diet, cuisine, how much time you have, budget, no oven…';
+      'Anything else I should know? Diet, cuisine, how much time you have, budget…';
 
   @override
   String get mealChefNoAllergies => 'No allergies';
@@ -45974,9 +45977,6 @@ class LEn extends L {
   String get mealChefFindingDeals => 'Checking this week\'s deals…';
 
   @override
-  String get mealChefCooking => 'Cooking up a meal…';
-
-  @override
   String get mealChefIngredients => 'Ingredients';
 
   @override
@@ -45989,14 +45989,7 @@ class LEn extends L {
   String get mealChefPantry => 'pantry';
 
   @override
-  String get mealChefAskGroceries =>
-      'Shall I put the ingredients on a grocery list in Groceries List?';
-
-  @override
   String get mealChefMakeList => 'Make grocery list';
-
-  @override
-  String get mealChefNoList => 'No thanks';
 
   @override
   String get mealChefBuildingList => 'Finding the products…';
@@ -46032,22 +46025,7 @@ class LEn extends L {
   String get mealChefSaveRecipe => 'Save recipe';
 
   @override
-  String get mealChefSaved => 'Saved to your recipes.';
-
-  @override
-  String mealChefPlanned(String date) {
-    return 'Added to your planner on $date.';
-  }
-
-  @override
   String get mealChefAnother => 'Try another meal';
-
-  @override
-  String get mealChefAnotherFeedback =>
-      'Something completely different, please.';
-
-  @override
-  String get mealChefAfterMeal => 'Want changes? Just tell me what to adjust.';
 
   @override
   String get mealChefStartOver => 'Start over';
@@ -46083,11 +46061,11 @@ class LEn extends L {
   String get recipePlanDayWithAi => 'Plan this day with AI';
 
   @override
-  String get mealChefIntroTitle => 'What\'s for dinner?';
+  String get mealChefIntroTitle => 'What are we eating?';
 
   @override
   String get mealChefIntroBody =>
-      'Answer a few quick questions — that part is free. Only cooking the meal uses your AI limit.';
+      'Answer a few quick questions — that part is free. Only making the menu uses your AI limit.';
 
   @override
   String mealChefStepOf(int current, int total) {
@@ -46110,7 +46088,7 @@ class LEn extends L {
   String get mealChefStepNotes => 'Notes';
 
   @override
-  String get mealChefStepMeal => 'Your meal';
+  String get mealChefStepMeal => 'Your menu';
 
   @override
   String get mealChefPickAbove => 'Pick an option above';
@@ -54482,4 +54460,470 @@ class LEn extends L {
   @override
   String get heirloomProblemStart =>
       'The game didn’t start. Remove it and download it again.';
+
+  @override
+  String get mealChefAskAllergies =>
+      'Does anyone who\'s eating have allergies or intolerances?';
+
+  @override
+  String get mealChefAskKitchen =>
+      'What do you have in your kitchen? I\'ll remember it for next time.';
+
+  @override
+  String get mealChefKitchenNone => 'No appliances';
+
+  @override
+  String get mealChefDaysInvalid => 'Please enter a number from 1 to 7.';
+
+  @override
+  String mealChefDaysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 meal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealChefFullWeek => 'Full week';
+
+  @override
+  String get mealChefStepDays => 'Days';
+
+  @override
+  String get mealChefStepKitchen => 'Kitchen';
+
+  @override
+  String get mealChefFindingRecipes => 'Looking through supermarket recipes…';
+
+  @override
+  String get mealChefChoosing => 'Choosing the dishes…';
+
+  @override
+  String get mealChefWritingRecipe => 'Writing the recipe…';
+
+  @override
+  String get mealChefWritingRecipes => 'Writing the recipes…';
+
+  @override
+  String get mealChefYourMenu => 'Your menu';
+
+  @override
+  String mealChefStartsOn(String date) {
+    return 'Starts $date';
+  }
+
+  @override
+  String get mealChefSwapDish => 'Swap this dish';
+
+  @override
+  String get mealChefDayFailed => 'This one didn\'t work out';
+
+  @override
+  String mealChefRecipeFrom(String store) {
+    return 'Recipe from $store';
+  }
+
+  @override
+  String mealChefInspiredBy(String store) {
+    return 'Inspired by $store';
+  }
+
+  @override
+  String get mealChefSaveRecipes => 'Save recipes';
+
+  @override
+  String get mealChefSaving => 'Saving…';
+
+  @override
+  String mealChefSavedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes saved.',
+      one: 'Saved to your recipes.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealChefPlannedCount(int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days added to your planner, starting $date.',
+      one: 'Added to your planner on $date.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealChefListName(String date) {
+    return 'Menu from $date';
+  }
+
+  @override
+  String get mealChefAnotherMenu => 'Try another menu';
+
+  @override
+  String get recipeOriginal => 'Original recipe';
+
+  @override
+  String get kitchenTitle => 'Your kitchen';
+
+  @override
+  String get kitchenSubtitle =>
+      'The meal chef only plans what you can make with this.';
+
+  @override
+  String get kitchenHob => 'Stove';
+
+  @override
+  String get kitchenOven => 'Oven';
+
+  @override
+  String get kitchenMicrowave => 'Microwave';
+
+  @override
+  String get kitchenAirfryer => 'Air fryer';
+
+  @override
+  String get kitchenGrill => 'Grill or barbecue';
+
+  @override
+  String get kitchenSlowCooker => 'Slow cooker';
+
+  @override
+  String get kitchenPressureCooker => 'Pressure cooker';
+
+  @override
+  String get kitchenRiceCooker => 'Rice cooker';
+
+  @override
+  String get kitchenSteamer => 'Steamer';
+
+  @override
+  String get kitchenSandwichMaker => 'Sandwich maker';
+
+  @override
+  String get kitchenBlender => 'Blender';
+
+  @override
+  String get kitchenHandBlender => 'Hand blender';
+
+  @override
+  String get kitchenFoodProcessor => 'Food processor';
+
+  @override
+  String get kitchenMixer => 'Mixer';
+
+  @override
+  String get storyBooks => 'Books';
+
+  @override
+  String get storyBook => 'Book';
+
+  @override
+  String get storyNewBook => 'New book';
+
+  @override
+  String get storyStartBook => 'Start a book';
+
+  @override
+  String get storyBookSubtitleHint => 'Add a subtitle or premise…';
+
+  @override
+  String get storyDeleteBookMessage =>
+      'This removes the book and all its chapters. Your world entries stay untouched.';
+
+  @override
+  String get storyChapters => 'Chapters';
+
+  @override
+  String storyChapterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters',
+      one: '1 chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String storyChapterDefault(int number) {
+    return 'Chapter $number';
+  }
+
+  @override
+  String storyPartDefault(int number) {
+    return 'Part $number';
+  }
+
+  @override
+  String get storyAddChapter => 'Chapter';
+
+  @override
+  String get storyAddPart => 'Part';
+
+  @override
+  String get storyDeleteChapterMessage =>
+      'This removes this chapter and its text.';
+
+  @override
+  String get storyDeletePartMessage =>
+      'This removes this part heading. Chapters stay in the book.';
+
+  @override
+  String get storyBinder => 'Binder';
+
+  @override
+  String get storyReports => 'Reports';
+
+  @override
+  String storyWordsToday(String count) {
+    return '+$count today';
+  }
+
+  @override
+  String get storySetGoal => 'Set a goal';
+
+  @override
+  String get storyWordGoal => 'Word goal';
+
+  @override
+  String get storyWordGoalHint => 'Target word count (leave empty to clear)';
+
+  @override
+  String get storyCompile => 'Compile';
+
+  @override
+  String storyCompiledTo(String path) {
+    return 'Saved to $path';
+  }
+
+  @override
+  String get storyCompileFailed => 'Could not save the compiled book.';
+
+  @override
+  String get storyFormatDocx => 'Word (.docx)';
+
+  @override
+  String get storyFormatPdf => 'PDF (.pdf)';
+
+  @override
+  String get storyFormatMarkdown => 'Markdown (.md)';
+
+  @override
+  String get storyFormatTxt => 'Plain text (.txt)';
+
+  @override
+  String get storyFontSerif => 'Serif';
+
+  @override
+  String get storyFontSans => 'Sans';
+
+  @override
+  String get storyFontMono => 'Courier';
+
+  @override
+  String get storyChapterStatusOutline => 'Outline';
+
+  @override
+  String get storyChapterStatusDraft => 'Draft';
+
+  @override
+  String get storyChapterStatusRevised => 'Revised';
+
+  @override
+  String get storyChapterStatusDone => 'Final';
+
+  @override
+  String get storyPov => 'POV';
+
+  @override
+  String get storyLinkPov => 'Link';
+
+  @override
+  String get storyChapterGoal => 'Goal';
+
+  @override
+  String get storyChapterNotes => 'Notes';
+
+  @override
+  String get storyChapterNotesHint =>
+      'Outline, reminders, or research notes for this chapter…';
+
+  @override
+  String get storyChapterBodyHint =>
+      'Begin writing this chapter… Use [[Name]] to link characters, places or events.';
+
+  @override
+  String get storyImportScene => 'Insert scene';
+
+  @override
+  String storyReadingTime(int minutes) {
+    return '~$minutes min read';
+  }
+
+  @override
+  String get storyByStatus => 'By status';
+
+  @override
+  String get storyByPov => 'By POV';
+
+  @override
+  String storyAvgPerChapter(String count) {
+    return '$count words / chapter';
+  }
+
+  @override
+  String get storyNoBooksYet => 'No books started yet.';
+
+  @override
+  String get aiTestAirlineTitle => 'Airline game: algorithms';
+
+  @override
+  String get aiTestAirlineBlurb =>
+      'Each model wrote an algorithm that runs an airline for five years by itself. Its report shows how it did against rivals and under other luck.';
+
+  @override
+  String get airlineLiveTitle => 'Airline game: live matches';
+
+  @override
+  String get airlineLiveBlurb =>
+      'Four AI models each run an airline for five years in one market and decide every three months. Each match has a report with every decision, graphs, and how much of the result was luck.';
+
+  @override
+  String get airlineNoMatches => 'No matches yet';
+
+  @override
+  String get airlineNoMatchesBody => 'Finished matches show up here.';
+
+  @override
+  String get airlineSignIn =>
+      'Sign in to an approved account to see the matches.';
+
+  @override
+  String get airlineOpenReport => 'Open report';
+
+  @override
+  String get airlineReportTitle => 'Match report';
+
+  @override
+  String get airlineFixedRules => 'Fixed rules';
+
+  @override
+  String get airlineBankrupt => 'bankrupt';
+
+  @override
+  String get airlineBoardTitle => 'All matches together';
+
+  @override
+  String get airlineBoardModel => 'Model';
+
+  @override
+  String get airlineBoardMatches => 'Matches';
+
+  @override
+  String get airlineBoardWins => 'Won';
+
+  @override
+  String get airlineBoardSurvived => 'Survived';
+
+  @override
+  String get airlineBoardAverage => 'Under other luck';
+
+  @override
+  String get airlineBoardSkill => 'Against fixed rules';
+
+  @override
+  String get airlineBoardNote =>
+      'Million euros. A few matches say little about which model is better.';
+
+  @override
+  String get airlineMatchAction => 'Play a match';
+
+  @override
+  String get airlineMatchTitle => 'Algorithm match';
+
+  @override
+  String get airlineMatchBlurb =>
+      'Pick four algorithms. They run an airline each in the same market, on this device, and then a report is written. You can add house strategies.';
+
+  @override
+  String get airlineHouse => 'House strategy';
+
+  @override
+  String get airlineHouseSaver => 'The Saver';
+
+  @override
+  String get airlineHouseExpander => 'The Expander';
+
+  @override
+  String get airlineHouseDiscounter => 'The Discounter';
+
+  @override
+  String get airlineRuleset => 'Ruleset';
+
+  @override
+  String get airlineRulesStandard => 'Standard';
+
+  @override
+  String get airlineRulesCrisis => 'Crisis';
+
+  @override
+  String get airlineRulesPriceWar => 'Price war';
+
+  @override
+  String get airlineRulesTightCredit => 'Tight credit';
+
+  @override
+  String get airlineLuck => 'Luck number';
+
+  @override
+  String get airlineLuckHint =>
+      'The same number gives the same good and bad months.';
+
+  @override
+  String get airlineStart => 'Start match';
+
+  @override
+  String get airlineLoading => 'Getting the algorithms…';
+
+  @override
+  String airlineYear(Object month, Object year) {
+    return '$month, year $year';
+  }
+
+  @override
+  String airlinePlanes(Object count) {
+    return '$count aircraft';
+  }
+
+  @override
+  String get airlineWorth => 'What each airline is worth, in million euros';
+
+  @override
+  String get airlinePlaying => 'Playing five years…';
+
+  @override
+  String airlineAgain(Object done, Object total) {
+    return 'Playing it again under other luck: $done of $total';
+  }
+
+  @override
+  String get airlineFailed => 'The match could not be played';
+
+  @override
+  String airlinePicked(Object count, Object max) {
+    return 'Algorithms: $count of $max';
+  }
+
+  @override
+  String airlineNoAlgorithm(Object model) {
+    return '$model has no algorithm that can play. Choose another model.';
+  }
 }

@@ -60,10 +60,12 @@ class _SoundboardCardState extends State<SoundboardCard> {
       final t = L.of(context);
       final board = _board;
       final small = TextStyle(color: luma.textSecondary, fontSize: 12.5);
-      final add = LumaGhostButton(
-        label: t.audioToolsAddSounds,
-        icon: Icons.add_rounded,
-        onTap: board.adding ? null : _pick,
+      final add = IntrinsicWidth(
+        child: LumaGhostButton(
+          label: t.audioToolsAddSounds,
+          icon: Icons.add_rounded,
+          onTap: board.adding ? null : _pick,
+        ),
       );
       return DropTarget(
         onDragEntered: (_) => setState(() => _dropping = true),
@@ -101,10 +103,12 @@ class _SoundboardCardState extends State<SoundboardCard> {
                       runSpacing: 8,
                       children: [
                         if (board.anyPlaying)
-                          LumaGhostButton(
-                            label: t.audioToolsStopSounds,
-                            icon: Icons.stop_rounded,
-                            onTap: board.stopAll,
+                          IntrinsicWidth(
+                            child: LumaGhostButton(
+                              label: t.audioToolsStopSounds,
+                              icon: Icons.stop_rounded,
+                              onTap: board.stopAll,
+                            ),
                           ),
                         add,
                       ],
@@ -400,7 +404,7 @@ class _SoundDialogState extends State<_SoundDialog> {
                         label: t.audioToolsShortcutSet,
                         icon: Icons.keyboard_rounded,
                         onTap: () {
-                          FocusScope.of(context).unfocus();
+                          FocusManager.instance.primaryFocus?.unfocus();
                           setState(() => _recording = true);
                         },
                       ),

@@ -168,6 +168,9 @@ class LZh extends L {
   String get spotifyHistoryImport => '导入 Spotify 历史记录';
 
   @override
+  String get spotifyHistoryAdd => '添加导入';
+
+  @override
   String get spotifyHistoryReplace => '替换导入';
 
   @override
@@ -43741,10 +43744,10 @@ class LZh extends L {
   String get mealChefTitle => '餐食大厨';
 
   @override
-  String get mealChefOpen => '用 AI 规划一餐';
+  String get mealChefOpen => '用 AI 规划餐食';
 
   @override
-  String get mealChefSubtitle => 'Nebula 为你挑选一餐并告诉你该买什么';
+  String get mealChefSubtitle => '一餐或整整一周，配上超市的食谱';
 
   @override
   String get mealChefPaidOnly => 'Orbit 和 Nova 套餐包含';
@@ -43772,8 +43775,7 @@ class LZh extends L {
       '大厨运行在 luma 服务器上。请在“设置 → 同步与账户”中使用已批准的账户登录。';
 
   @override
-  String get mealChefGreeting =>
-      '你好！我是你的餐食大厨。我会规划一餐，并告诉你具体要买什么。首先：用餐的人中有人有过敏或不耐受吗？';
+  String get mealChefGreeting => '你好！我是你的餐食大厨。要规划几天？可以只做一餐，也可以规划整整一周。';
 
   @override
   String get mealChefAskPeople => '有几个人用餐？';
@@ -43785,7 +43787,7 @@ class LZh extends L {
   String get mealChefAskStores => '你在哪些超市购物？可选择一个或多个。';
 
   @override
-  String get mealChefAskNotes => '还有什么需要我知道的吗？饮食、菜系、有多少时间、预算、没有烤箱……';
+  String get mealChefAskNotes => '还有什么需要我知道的吗？饮食、菜系、有多少时间、预算……';
 
   @override
   String get mealChefNoAllergies => '没有过敏';
@@ -43818,9 +43820,6 @@ class LZh extends L {
   String get mealChefFindingDeals => '正在查看本周折扣……';
 
   @override
-  String get mealChefCooking => '正在构思一餐……';
-
-  @override
   String get mealChefIngredients => '食材';
 
   @override
@@ -43833,13 +43832,7 @@ class LZh extends L {
   String get mealChefPantry => '常备';
 
   @override
-  String get mealChefAskGroceries => '要我把这些食材加入“购物清单”中的一个清单吗？';
-
-  @override
   String get mealChefMakeList => '生成购物清单';
-
-  @override
-  String get mealChefNoList => '不用了，谢谢';
 
   @override
   String get mealChefBuildingList => '正在查找商品……';
@@ -43867,21 +43860,7 @@ class LZh extends L {
   String get mealChefSaveRecipe => '保存食谱';
 
   @override
-  String get mealChefSaved => '已保存到你的食谱。';
-
-  @override
-  String mealChefPlanned(String date) {
-    return '已加入你 $date 的计划。';
-  }
-
-  @override
   String get mealChefAnother => '换一道菜';
-
-  @override
-  String get mealChefAnotherFeedback => '请换一道完全不同的菜。';
-
-  @override
-  String get mealChefAfterMeal => '想要修改吗？告诉我要调整什么就行。';
 
   @override
   String get mealChefStartOver => '重新开始';
@@ -43914,10 +43893,10 @@ class LZh extends L {
   String get recipePlanDayWithAi => '用 AI 规划这一天';
 
   @override
-  String get mealChefIntroTitle => '今天吃什么？';
+  String get mealChefIntroTitle => '吃什么好呢？';
 
   @override
-  String get mealChefIntroBody => '回答几个简单的问题——这部分免费。只有生成餐食才会消耗你的 AI 额度。';
+  String get mealChefIntroBody => '回答几个简单的问题——这部分免费。只有生成菜单才会消耗你的 AI 额度。';
 
   @override
   String mealChefStepOf(int current, int total) {
@@ -43940,7 +43919,7 @@ class LZh extends L {
   String get mealChefStepNotes => '备注';
 
   @override
-  String get mealChefStepMeal => '你的餐食';
+  String get mealChefStepMeal => '你的菜单';
 
   @override
   String get mealChefPickAbove => '请在上方选择一个选项';
@@ -51938,4 +51917,453 @@ class LZh extends L {
 
   @override
   String get heirloomProblemStart => '游戏未能启动。请将其删除后重新下载。';
+
+  @override
+  String get mealChefAskAllergies => '用餐的人中有人有过敏或不耐受吗？';
+
+  @override
+  String get mealChefAskKitchen => '你的厨房里有什么？我会记住，下次不用再填。';
+
+  @override
+  String get mealChefKitchenNone => '没有电器';
+
+  @override
+  String get mealChefDaysInvalid => '请输入 1 到 7 之间的数字。';
+
+  @override
+  String mealChefDaysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+      one: '1 餐',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealChefFullWeek => '整周';
+
+  @override
+  String get mealChefStepDays => '天数';
+
+  @override
+  String get mealChefStepKitchen => '厨房';
+
+  @override
+  String get mealChefFindingRecipes => '正在查看超市食谱……';
+
+  @override
+  String get mealChefChoosing => '正在挑选菜品……';
+
+  @override
+  String get mealChefWritingRecipe => '正在编写食谱……';
+
+  @override
+  String get mealChefWritingRecipes => '正在编写食谱……';
+
+  @override
+  String get mealChefYourMenu => '你的菜单';
+
+  @override
+  String mealChefStartsOn(String date) {
+    return '从$date开始';
+  }
+
+  @override
+  String get mealChefSwapDish => '换一道菜';
+
+  @override
+  String get mealChefDayFailed => '这道没有成功';
+
+  @override
+  String mealChefRecipeFrom(String store) {
+    return '$store 的食谱';
+  }
+
+  @override
+  String mealChefInspiredBy(String store) {
+    return '灵感来自 $store';
+  }
+
+  @override
+  String get mealChefSaveRecipes => '保存食谱';
+
+  @override
+  String get mealChefSaving => '正在保存……';
+
+  @override
+  String mealChefSavedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已保存 $count 个食谱。',
+      one: '已保存到你的食谱。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealChefPlannedCount(int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 天添加到计划，从$date开始。',
+      one: '已添加到$date的计划。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealChefListName(String date) {
+    return '$date起的菜单';
+  }
+
+  @override
+  String get mealChefAnotherMenu => '换一份菜单';
+
+  @override
+  String get recipeOriginal => '原食谱';
+
+  @override
+  String get kitchenTitle => '你的厨房';
+
+  @override
+  String get kitchenSubtitle => '餐食大厨只会规划你用这些能做的菜。';
+
+  @override
+  String get kitchenHob => '炉灶';
+
+  @override
+  String get kitchenOven => '烤箱';
+
+  @override
+  String get kitchenMicrowave => '微波炉';
+
+  @override
+  String get kitchenAirfryer => '空气炸锅';
+
+  @override
+  String get kitchenGrill => '烤架或烧烤炉';
+
+  @override
+  String get kitchenSlowCooker => '慢炖锅';
+
+  @override
+  String get kitchenPressureCooker => '高压锅';
+
+  @override
+  String get kitchenRiceCooker => '电饭煲';
+
+  @override
+  String get kitchenSteamer => '蒸锅';
+
+  @override
+  String get kitchenSandwichMaker => '三明治机';
+
+  @override
+  String get kitchenBlender => '搅拌机';
+
+  @override
+  String get kitchenHandBlender => '手持搅拌棒';
+
+  @override
+  String get kitchenFoodProcessor => '食物料理机';
+
+  @override
+  String get kitchenMixer => '打蛋器';
+
+  @override
+  String get storyBooks => '书籍';
+
+  @override
+  String get storyBook => '书籍';
+
+  @override
+  String get storyNewBook => '新建书籍';
+
+  @override
+  String get storyStartBook => '开始写书';
+
+  @override
+  String get storyBookSubtitleHint => '添加副标题或简介…';
+
+  @override
+  String get storyDeleteBookMessage => '这将删除本书及其所有章节。你的世界设定条目不受影响。';
+
+  @override
+  String get storyChapters => '章节';
+
+  @override
+  String storyChapterCount(int count) {
+    return '$count 章';
+  }
+
+  @override
+  String storyChapterDefault(int number) {
+    return '第 $number 章';
+  }
+
+  @override
+  String storyPartDefault(int number) {
+    return '第 $number 部';
+  }
+
+  @override
+  String get storyAddChapter => '章节';
+
+  @override
+  String get storyAddPart => '分部';
+
+  @override
+  String get storyDeleteChapterMessage => '这将删除该章节及其内容。';
+
+  @override
+  String get storyDeletePartMessage => '这将删除该分部标题，章节仍会保留。';
+
+  @override
+  String get storyBinder => '目录';
+
+  @override
+  String get storyReports => '统计';
+
+  @override
+  String storyWordsToday(String count) {
+    return '今日 +$count';
+  }
+
+  @override
+  String get storySetGoal => '设置目标';
+
+  @override
+  String get storyWordGoal => '字数目标';
+
+  @override
+  String get storyWordGoalHint => '目标字数（留空则清除）';
+
+  @override
+  String get storyCompile => '导出';
+
+  @override
+  String storyCompiledTo(String path) {
+    return '已保存到 $path';
+  }
+
+  @override
+  String get storyCompileFailed => '无法保存导出的书籍。';
+
+  @override
+  String get storyFormatDocx => 'Word (.docx)';
+
+  @override
+  String get storyFormatPdf => 'PDF (.pdf)';
+
+  @override
+  String get storyFormatMarkdown => 'Markdown (.md)';
+
+  @override
+  String get storyFormatTxt => '纯文本 (.txt)';
+
+  @override
+  String get storyFontSerif => '衬线体';
+
+  @override
+  String get storyFontSans => '无衬线体';
+
+  @override
+  String get storyFontMono => '等宽体';
+
+  @override
+  String get storyChapterStatusOutline => '大纲';
+
+  @override
+  String get storyChapterStatusDraft => '草稿';
+
+  @override
+  String get storyChapterStatusRevised => '修订';
+
+  @override
+  String get storyChapterStatusDone => '定稿';
+
+  @override
+  String get storyPov => '视角';
+
+  @override
+  String get storyLinkPov => '关联';
+
+  @override
+  String get storyChapterGoal => '目标';
+
+  @override
+  String get storyChapterNotes => '笔记';
+
+  @override
+  String get storyChapterNotesHint => '本章的大纲、备忘或资料笔记…';
+
+  @override
+  String get storyChapterBodyHint => '开始撰写本章… 使用 [[名称]] 可链接角色、地点或事件。';
+
+  @override
+  String get storyImportScene => '插入场景';
+
+  @override
+  String storyReadingTime(int minutes) {
+    return '预计阅读 $minutes 分钟';
+  }
+
+  @override
+  String get storyByStatus => '按状态';
+
+  @override
+  String get storyByPov => '按视角';
+
+  @override
+  String storyAvgPerChapter(String count) {
+    return '$count 字 / 章';
+  }
+
+  @override
+  String get storyNoBooksYet => '还没有开始写书。';
+
+  @override
+  String get aiTestAirlineTitle => '航空公司游戏：算法';
+
+  @override
+  String get aiTestAirlineBlurb =>
+      '每个模型都编写了一个独立经营航空公司五年的算法。报告展示它面对对手以及在不同运气下的表现。';
+
+  @override
+  String get airlineLiveTitle => '航空公司游戏：实时对局';
+
+  @override
+  String get airlineLiveBlurb =>
+      '四个 AI 模型在同一市场中各自经营一家航空公司五年，每三个月做一次决策。每场对局都有报告，包含所有决策、图表以及运气所占的比重。';
+
+  @override
+  String get airlineNoMatches => '还没有对局';
+
+  @override
+  String get airlineNoMatchesBody => '已结束的对局会显示在这里。';
+
+  @override
+  String get airlineSignIn => '请登录已获批准的账户以查看对局。';
+
+  @override
+  String get airlineOpenReport => '打开报告';
+
+  @override
+  String get airlineReportTitle => '对局报告';
+
+  @override
+  String get airlineFixedRules => '固定规则';
+
+  @override
+  String get airlineBankrupt => '破产';
+
+  @override
+  String get airlineBoardTitle => '全部对局汇总';
+
+  @override
+  String get airlineBoardModel => '模型';
+
+  @override
+  String get airlineBoardMatches => '对局';
+
+  @override
+  String get airlineBoardWins => '获胜';
+
+  @override
+  String get airlineBoardSurvived => '存活';
+
+  @override
+  String get airlineBoardAverage => '不同运气下';
+
+  @override
+  String get airlineBoardSkill => '对比固定规则';
+
+  @override
+  String get airlineBoardNote => '单位：百万欧元。少量对局不足以说明哪个模型更好。';
+
+  @override
+  String get airlineMatchAction => '开始对局';
+
+  @override
+  String get airlineMatchTitle => '算法对局';
+
+  @override
+  String get airlineMatchBlurb =>
+      '选择四个算法。它们在此设备上于同一市场各自经营一家航空公司，随后生成报告。也可以加入内置策略。';
+
+  @override
+  String get airlineHouse => '内置策略';
+
+  @override
+  String get airlineHouseSaver => '储蓄者';
+
+  @override
+  String get airlineHouseExpander => '扩张者';
+
+  @override
+  String get airlineHouseDiscounter => '折扣者';
+
+  @override
+  String get airlineRuleset => '规则';
+
+  @override
+  String get airlineRulesStandard => '标准';
+
+  @override
+  String get airlineRulesCrisis => '危机';
+
+  @override
+  String get airlineRulesPriceWar => '价格战';
+
+  @override
+  String get airlineRulesTightCredit => '信贷紧缩';
+
+  @override
+  String get airlineLuck => '运气编号';
+
+  @override
+  String get airlineLuckHint => '相同编号会带来相同的好坏月份。';
+
+  @override
+  String get airlineStart => '开始对局';
+
+  @override
+  String get airlineLoading => '正在获取算法…';
+
+  @override
+  String airlineYear(Object month, Object year) {
+    return '第 $year 年 $month';
+  }
+
+  @override
+  String airlinePlanes(Object count) {
+    return '$count 架飞机';
+  }
+
+  @override
+  String get airlineWorth => '各航空公司的价值（百万欧元）';
+
+  @override
+  String get airlinePlaying => '正在进行五年对局…';
+
+  @override
+  String airlineAgain(Object done, Object total) {
+    return '以不同运气重新对局：$done / $total';
+  }
+
+  @override
+  String get airlineFailed => '无法进行对局';
+
+  @override
+  String airlinePicked(Object count, Object max) {
+    return '算法：$count / $max';
+  }
+
+  @override
+  String airlineNoAlgorithm(Object model) {
+    return '$model 没有可用的算法。请选择其他模型。';
+  }
 }

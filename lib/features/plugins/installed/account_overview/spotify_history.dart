@@ -71,12 +71,26 @@ class SpotifyHistory {
 
   // ---- building -------------------------------------------------------------
 
-  static SpotifyHistory parse(Uint8List bytes, {required bool zip}) {
+  static SpotifyHistory parse(Uint8List bytes, {required bool zip}) =>
+      parseFiles([(bytes: bytes, zip: zip)]);
+
+  static SpotifyHistory parseFiles(List<({Uint8List bytes, bool zip})> files) {
+    final builder = _Builder();
+    for (final file in files) {
+      _parseInto(file.bytes, zip: file.zip, builder: builder);
+    }
+    return builder.build();
+  }
+
+  static void _parseInto(
+    Uint8List bytes, {
+    required bool zip,
+    required _Builder builder,
+  }) {
     if (bytes.length > maxFileBytes) {
       throw const FormatException('Spotify export is too large');
     }
 
-    final builder = _Builder();
     if (zip) {
       final archive = ZipDecoder().decodeBytes(bytes);
       var expandedBytes = 0;
@@ -93,7 +107,6 @@ class SpotifyHistory {
     } else {
       _readPlays(bytes, builder);
     }
-    return builder.build();
   }
 
   static void _readPlays(List<int> bytes, _Builder builder) {
@@ -186,6 +199,15 @@ class SpotifyHistory {
           durationMs: other._durations[i],
         ),
   ]);
+
+  /// This history combined with [other]'s imported plays, deduplicating
+  /// overlapping plays and preserving live plays that come after both.
+  SpotifyHistory merge(SpotifyHistory other) {
+    final builder = _Builder()
+      ..addHistory(this, includeLive: false)
+      ..addHistory(other, includeLive: false);
+    return builder.build().withLiveFrom(this).withLiveFrom(other);
+  }
 
   // ---- storage --------------------------------------------------------------
 

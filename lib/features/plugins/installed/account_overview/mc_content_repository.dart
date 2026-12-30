@@ -27,12 +27,22 @@ typedef PmcPageFetcher =
 /// and are credentialed independently, exactly like Steam Tools keeps its
 /// price tracker and CS2 market apart.
 class McContentRepository extends ChangeNotifier {
-  McContentRepository({ModrinthApi? modrinth, CurseForgeApi? curseforge})
-    : _modrinth = modrinth ?? ModrinthApi(),
-      _curseforge = curseforge ?? CurseForgeApi();
+  McContentRepository({
+    ModrinthApi? modrinth,
+    CurseForgeApi? curseforge,
+    bool? pmcBrowserSupported,
+    this.pmcFetcherWait = const Duration(seconds: 15),
+  }) : _modrinth = modrinth ?? ModrinthApi(),
+       _curseforge = curseforge ?? CurseForgeApi(),
+       _pmcBrowserSupported = pmcBrowserSupported ?? _defaultPmcBrowserSupported;
+
+  static bool get _defaultPmcBrowserSupported =>
+      !kIsWeb && (Platform.isWindows || Platform.isAndroid || Platform.isMacOS);
 
   final ModrinthApi _modrinth;
   final CurseForgeApi _curseforge;
+  final bool _pmcBrowserSupported;
+  final Duration pmcFetcherWait;
 
   McCredentials _credentials = const McCredentials();
   McCredentials get credentials => _credentials;
@@ -44,6 +54,9 @@ class McContentRepository extends ChangeNotifier {
   McHistoryStore get history => _history;
 
   PmcPageFetcher? _pmcFetcher;
+  bool _pmcHostMounted = false;
+  bool _pmcPendingRefresh = false;
+  Completer<void>? _pmcFetcherArrived;
 
   /// True once a browser engine has offered itself for PMC scraping.
   bool get pmcFetcherReady => _pmcFetcher != null;
@@ -77,10 +90,46 @@ class McContentRepository extends ChangeNotifier {
     );
   }
 
+  /// Tracks whether the widget that hosts the embedded browser is in the tree.
+  ///
+  /// Called from the host widget's `initState` and `dispose`, so it must not
+  /// notify listeners synchronously.
+  void setPmcHostMounted(bool mounted) {
+    _pmcHostMounted = mounted;
+  }
+
   /// Registers (or clears) the browser-backed PMC fetcher.
   void attachPmcFetcher(PmcPageFetcher? fetcher) {
     _pmcFetcher = fetcher;
+    if (fetcher == null) return;
+    final arrived = _pmcFetcherArrived;
+    _pmcFetcherArrived = null;
+    if (arrived != null && !arrived.isCompleted) arrived.complete();
     _notify();
+    if (!_refreshing && _shouldRetryPmcOnAttach) {
+      _pmcPendingRefresh = false;
+      unawaited(_refreshPmc());
+    }
+  }
+
+  bool get _shouldRetryPmcOnAttach {
+    if (!_credentials.hasPmc) return false;
+    if (_pmcPendingRefresh) return true;
+    final current = _snapshot.resultFor(McPlatform.planetMinecraft);
+    if (current.state != McPlatformState.ok) return true;
+    return _isStale;
+  }
+
+  Future<PmcPageFetcher?> _waitForPmcFetcher() async {
+    final ready = _pmcFetcher;
+    if (ready != null) return ready;
+    final arrived = _pmcFetcherArrived ??= Completer<void>();
+    try {
+      await arrived.future.timeout(pmcFetcherWait);
+    } on TimeoutException {
+      return null;
+    }
+    return _pmcFetcher;
   }
 
   Future<Map<String, dynamic>?> exportConnection() async {
@@ -335,7 +384,46 @@ class McContentRepository extends ChangeNotifier {
 
       await _backfillModrinth();
 
+      // If the PMC browser finished starting while the other platforms were
+      // being fetched, run the deferred PMC read before ending the refresh.
+      if (_pmcPendingRefresh && _pmcFetcher != null && _credentials.hasPmc) {
+        _stage = McPlatform.planetMinecraft;
+        _notify();
+        final result = await _fetchPlatform(McPlatform.planetMinecraft);
+        _snapshot = _snapshot.withResult(result);
+        _recordHistory(result);
+        _notify();
+      }
+
       _snapshot = _snapshot.withFetchedAt(DateTime.now());
+      await _history.persist();
+      await _persist();
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _refreshing = false;
+      _connectionBusy?.complete();
+      _connectionBusy = null;
+      _stage = null;
+      _notify();
+    }
+  }
+
+  Future<void> _refreshPmc() async {
+    if (_disposed || _refreshing || !_credentials.hasPmc) return;
+    _refreshing = true;
+    _connectionBusy = Completer<void>();
+    _stage = McPlatform.planetMinecraft;
+    _error = null;
+    _notify();
+
+    try {
+      final result = await _fetchPlatform(McPlatform.planetMinecraft);
+      _snapshot = _snapshot.withResult(result);
+      if (_snapshot.fetchedAt.millisecondsSinceEpoch == 0) {
+        _snapshot = _snapshot.withFetchedAt(DateTime.now());
+      }
+      _recordHistory(result);
       await _history.persist();
       await _persist();
     } catch (e) {
@@ -432,11 +520,27 @@ class McContentRepository extends ChangeNotifier {
 
   Future<McPlatformResult> _fetchPmc() async {
     final member = _credentials.pmcUsername!;
-    final fetcher = _pmcFetcher;
-    if (fetcher == null) {
+    if (!_pmcBrowserSupported) {
       throw McApiException(currentL.accountOverviewPmcNeedsBrowser);
     }
 
+    var fetcher = _pmcFetcher;
+    if (fetcher == null && _pmcHostMounted) {
+      fetcher = await _waitForPmcFetcher();
+    }
+    if (fetcher == null) {
+      if (!_pmcHostMounted) {
+        // Account Overview preloads MC Content before its tab is opened, and
+        // saving a PMC username triggers refresh before the next frame mounts
+        // the WebView. Defer until the browser attaches rather than recording
+        // a false "not available on this platform" error.
+        _pmcPendingRefresh = true;
+        return _snapshot.resultFor(McPlatform.planetMinecraft);
+      }
+      throw McApiException(currentL.pmcBrowserNotReady);
+    }
+
+    _pmcPendingRefresh = false;
     final pages = await fetcher(member, maxPages: 4);
     final projects = [for (final page in pages) ...page.projects];
     projects.sort((a, b) => b.views.compareTo(a.views));
@@ -548,6 +652,9 @@ class McContentRepository extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    final arrived = _pmcFetcherArrived;
+    _pmcFetcherArrived = null;
+    if (arrived != null && !arrived.isCompleted) arrived.complete();
     _modrinth.dispose();
     _curseforge.dispose();
     super.dispose();

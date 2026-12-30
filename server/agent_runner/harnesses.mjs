@@ -192,6 +192,9 @@ export const HARNESSES = [
       ...(model ? ['--model', model] : []),
     ],
     models: null,
+    // Kimi Code CLI has no command that lists models; `kimi login` writes
+    // the signed-in account's models into `[models."..."]` in config.toml.
+    modelConfig: '.kimi-code/config.toml',
     defaultModel: '',
     // OAuth tokens live under credentials/: kimi-code.json for mainland-cn
     // (kimi.com) and the scoped hash for global (kimi.ai). config.toml is
@@ -328,6 +331,124 @@ export function parseVibeCatalog(text) {
     if (!m || m.requires != null || (m.provider != null && m.provider !== 'mistral') || !m.capabilities?.function_calling) continue;
     if (typeof m.id !== 'string' || !modelPattern.test(m.id)) continue;
     models[m.id] = typeof m.label === 'string' && m.label.trim() ? m.label.trim().slice(0, 120) : m.id;
+  }
+  return models;
+}
+
+function parseTomlString(raw) {
+  const s = raw.trim();
+  if (s.startsWith('"')) {
+    let i = 1;
+    while (i < s.length) {
+      if (s[i] === '\\') i += 2;
+      else if (s[i] === '"') {
+        try {
+          return JSON.parse(s.slice(0, i + 1));
+        } catch {
+          return null;
+        }
+      } else i++;
+    }
+    return null;
+  }
+  if (s.startsWith("'")) {
+    const end = s.indexOf("'", 1);
+    return end > 0 ? s.slice(1, end) : null;
+  }
+  return null;
+}
+
+function parseTomlTableHeader(line) {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith('[') || trimmed.startsWith('[[')) return null;
+  const parts = [];
+  let i = 1;
+  while (i < trimmed.length) {
+    while (i < trimmed.length && (trimmed[i] === ' ' || trimmed[i] === '\t')) i++;
+    if (i >= trimmed.length) return null;
+    let seg;
+    if (trimmed[i] === '"') {
+      let j = i + 1;
+      while (j < trimmed.length && trimmed[j] !== '"') {
+        if (trimmed[j] === '\\') j += 2;
+        else j++;
+      }
+      if (j >= trimmed.length) return null;
+      try {
+        seg = JSON.parse(trimmed.slice(i, j + 1));
+      } catch {
+        return null;
+      }
+      i = j + 1;
+    } else if (trimmed[i] === "'") {
+      const j = trimmed.indexOf("'", i + 1);
+      if (j < 0) return null;
+      seg = trimmed.slice(i + 1, j);
+      i = j + 1;
+    } else {
+      const m = /^[A-Za-z0-9_-]+/.exec(trimmed.slice(i));
+      if (!m) return null;
+      seg = m[0];
+      i += seg.length;
+    }
+    parts.push(seg);
+    while (i < trimmed.length && (trimmed[i] === ' ' || trimmed[i] === '\t')) i++;
+    if (trimmed[i] === '.') {
+      i++;
+      continue;
+    }
+    if (trimmed[i] === ']') {
+      const rest = trimmed.slice(i + 1).trim();
+      if (rest && !rest.startsWith('#')) return null;
+      return parts;
+    }
+    return null;
+  }
+  return null;
+}
+
+/** The models configured in Kimi Code CLI's `config.toml` (`{ id: name }`):
+ * every `[models."..."]` section, with its `display_name` when present. */
+export function parseKimiConfig(text) {
+  const models = {};
+  let current = null;
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (line.startsWith('[')) {
+      const parts = parseTomlTableHeader(line);
+      current = null;
+      const id = parts?.[1];
+      if (
+        parts &&
+        parts[0] === 'models' &&
+        parts.length === 2 &&
+        typeof id === 'string' &&
+        id !== '__proto__' &&
+        id !== 'constructor' &&
+        id !== 'prototype' &&
+        modelPattern.test(id)
+      ) {
+        current = id;
+        if (!Object.hasOwn(models, current)) models[current] = current;
+      } else if (
+        parts &&
+        parts[0] === 'models' &&
+        parts.length === 3 &&
+        parts[2] === 'overrides' &&
+        typeof id === 'string' &&
+        Object.hasOwn(models, id)
+      ) {
+        current = id;
+      }
+      continue;
+    }
+    if (!current) continue;
+    const m = /^display_name\s*=\s*(.+)$/.exec(line);
+    if (m) {
+      const name = parseTomlString(m[1])?.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim();
+      if (name) models[current] = name.slice(0, 120);
+    }
   }
   return models;
 }

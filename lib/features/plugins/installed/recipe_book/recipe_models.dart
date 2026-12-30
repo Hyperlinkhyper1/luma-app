@@ -124,6 +124,8 @@ class LocalRecipe {
     this.photoPath,
     this.isFavorite = false,
     this.publicId,
+    this.sourceUrl,
+    this.photoFromSource = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -140,6 +142,13 @@ class LocalRecipe {
   final String? photoPath;
   final bool isFavorite;
   final String? publicId;
+
+  /// The supermarket's own page this recipe was based on.
+  final String? sourceUrl;
+
+  /// The photo is that supermarket's: fine to look at here, but it is never
+  /// published along with the recipe.
+  final bool photoFromSource;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -158,6 +167,7 @@ class LocalRecipe {
     Object? photoPath = _sentinel,
     bool? isFavorite,
     Object? publicId = _sentinel,
+    bool? photoFromSource,
     DateTime? updatedAt,
   }) =>
       LocalRecipe(
@@ -175,6 +185,8 @@ class LocalRecipe {
             photoPath == _sentinel ? this.photoPath : photoPath as String?,
         isFavorite: isFavorite ?? this.isFavorite,
         publicId: publicId == _sentinel ? this.publicId : publicId as String?,
+        sourceUrl: sourceUrl,
+        photoFromSource: photoFromSource ?? this.photoFromSource,
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
@@ -192,6 +204,8 @@ class LocalRecipe {
         'photoPath': photoPath,
         'isFavorite': isFavorite,
         'publicId': publicId,
+        if (sourceUrl != null) 'sourceUrl': sourceUrl,
+        if (photoFromSource) 'photoFromSource': true,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -211,6 +225,8 @@ class LocalRecipe {
         photoPath: j['photoPath'] as String?,
         isFavorite: j['isFavorite'] as bool? ?? false,
         publicId: j['publicId'] as String?,
+        sourceUrl: j['sourceUrl'] as String?,
+        photoFromSource: j['photoFromSource'] as bool? ?? false,
         createdAt:
             DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
         updatedAt:

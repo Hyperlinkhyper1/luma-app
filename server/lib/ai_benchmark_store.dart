@@ -8,6 +8,7 @@ import 'benchmark_generate.dart';
 import 'benchmark_tasks.dart';
 import 'benchmark_token_use.dart';
 import 'document_benchmarks.dart';
+import 'airline_game.dart';
 import 'robot_battles.dart';
 import 'tool_benchmarks.dart';
 import 'util.dart';
@@ -200,6 +201,7 @@ class AiBenchmarkStore {
     kAssetThreejs,
     kAssetBlender,
     kRobotBattlesKind,
+    kAirlineAlgorithmKind,
   ];
 
   static final RegExp vendorPattern = RegExp(r'^[a-z0-9-]{0,40}$');
@@ -252,6 +254,7 @@ class AiBenchmarkStore {
     if (kind == kRobotBattlesKind) {
       return prepareRobotBattlesScene(bytes);
     }
+    if (kind == kAirlineAlgorithmKind) return prepareAirlineScene(bytes);
     final gun = kWeaponSkinGuns[kind];
     if (gun == null) return bytes;
     final recipe = parseWeaponSkinRecipe(bytes, gun: gun);
@@ -697,6 +700,8 @@ class AiBenchmarkStore {
         'film), with ScaleDown making the tool calls',
     kRobotBattlesKind: '3D combat robot design, AI controller, animations and '
         'honest capability blueprint evaluated in the 3D arena',
+    kAirlineAlgorithmKind: 'Algorithm that runs an airline for five years by '
+        'itself, against rivals and luck',
   };
 
   static const _efforts = {

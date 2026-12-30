@@ -162,7 +162,14 @@ class _Builder {
   _Builder();
 
   _Builder.from(SpotifyHistory history) {
+    addHistory(history);
+  }
+
+  void addHistory(SpotifyHistory history, {bool includeLive = true}) {
     for (var i = 0; i < history.length; i++) {
+      if (!includeLive && history._flags[i] & SpotifyHistory._live != 0) {
+        continue;
+      }
       final track = history._tracks[history._trackOf[i]];
       add(
         at: SpotifyHistory._utc(history._times[i]),
@@ -205,7 +212,21 @@ class _Builder {
       return _tracks.length - 1;
     });
     // Spotify lists some plays twice, most of them from offline listening.
-    if (!_seen.add((time, ms, index))) return;
+    if (!_seen.add((time, ms, index))) {
+      if (_tracks[index].id == null && id != null && id.isNotEmpty) {
+        _tracks[index].id = id;
+      }
+      if (_tracks[index].album < 0 && album.isNotEmpty) {
+        _tracks[index].album = _albumIndex.putIfAbsent(
+          (artistIndex, album),
+          () {
+            _albums.add(_Album(album, artistIndex));
+            return _albums.length - 1;
+          },
+        );
+      }
+      return;
+    }
     if (time >= _newest[index]) {
       _newest[index] = time;
       if (id != null && id.isNotEmpty) _tracks[index].id = id;

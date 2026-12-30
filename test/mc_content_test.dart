@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:luma/features/plugins/installed/account_overview/mc_api.dart';
+import 'package:luma/features/plugins/installed/account_overview/mc_content_repository.dart';
 import 'package:luma/features/plugins/installed/account_overview/mc_credentials.dart';
 import 'package:luma/features/plugins/installed/account_overview/mc_history.dart';
 import 'package:luma/features/plugins/installed/account_overview/mc_models.dart';
 import 'package:luma/features/plugins/installed/account_overview/pmc_extract.dart';
 import 'package:luma/features/plugins/installed/account_overview/ui/mc_charts.dart';
+import 'package:luma/l10n/current_l.dart';
 
 /// A real extractor payload, captured by running [pmcExtractorScript] against
 /// a live Planet Minecraft member page.
@@ -617,5 +620,127 @@ void main() {
       expect(restored.curseforgeProjectIds, ['1', '2']);
       expect(restored.pmcUsername, isNull);
     });
+  });
+
+  group('PMC browser lifecycle', () {
+    PmcPage samplePage() => parsePmcPayload(
+      _capturedPmcPayload,
+      memberName: 'cyprezz',
+    );
+
+    test(
+      'defers PMC when the browser host is not mounted yet and runs once it attaches',
+      () async {
+        final repo = McContentRepository(pmcBrowserSupported: true);
+        addTearDown(repo.dispose);
+        repo.seedForTest(
+          McSnapshot.empty,
+          credentials: const McCredentials(pmcUsername: 'cyprezz'),
+        );
+
+        await repo.refresh();
+        final beforeAttach = repo.snapshot.resultFor(
+          McPlatform.planetMinecraft,
+        );
+        expect(beforeAttach.state, isNot(McPlatformState.failed));
+
+        final fetched = Completer<void>();
+        repo.setPmcHostMounted(true);
+        repo.attachPmcFetcher((member, {int maxPages = 4}) async {
+          expect(member, 'cyprezz');
+          if (!fetched.isCompleted) fetched.complete();
+          return [samplePage()];
+        });
+
+        await fetched.future;
+        while (repo.refreshing) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+
+        final afterAttach = repo.snapshot.resultFor(McPlatform.planetMinecraft);
+        expect(afterAttach.state, McPlatformState.ok);
+        expect(afterAttach.projects.length, 2);
+      },
+    );
+
+    test(
+      'waits for an initializing browser host instead of failing immediately',
+      () async {
+        final repo = McContentRepository(
+          pmcBrowserSupported: true,
+          pmcFetcherWait: const Duration(seconds: 2),
+        );
+        addTearDown(repo.dispose);
+        repo.seedForTest(
+          McSnapshot.empty,
+          credentials: const McCredentials(pmcUsername: 'cyprezz'),
+        );
+        repo.setPmcHostMounted(true);
+
+        final refreshFuture = repo.refresh();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        repo.attachPmcFetcher((member, {int maxPages = 4}) async {
+          return [samplePage()];
+        });
+        await refreshFuture;
+
+        final result = repo.snapshot.resultFor(McPlatform.planetMinecraft);
+        expect(result.state, McPlatformState.ok);
+        expect(result.projects.length, 2);
+      },
+    );
+
+    test(
+      'recovers from a previously persisted PMC failure once the browser attaches',
+      () async {
+        final repo = McContentRepository(pmcBrowserSupported: true);
+        addTearDown(repo.dispose);
+        repo.seedForTest(
+          McSnapshot.empty
+              .withResult(
+                McPlatformResult(
+                  platform: McPlatform.planetMinecraft,
+                  state: McPlatformState.failed,
+                  message: currentL.accountOverviewPmcNeedsBrowser,
+                ),
+              )
+              .withFetchedAt(DateTime.now()),
+          credentials: const McCredentials(pmcUsername: 'cyprezz'),
+        );
+
+        final fetched = Completer<void>();
+        repo.setPmcHostMounted(true);
+        repo.attachPmcFetcher((member, {int maxPages = 4}) async {
+          if (!fetched.isCompleted) fetched.complete();
+          return [samplePage()];
+        });
+
+        await fetched.future;
+        while (repo.refreshing) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+
+        final result = repo.snapshot.resultFor(McPlatform.planetMinecraft);
+        expect(result.state, McPlatformState.ok);
+        expect(result.projects.length, 2);
+      },
+    );
+
+    test(
+      'reports platform unsupported immediately when no browser engine exists',
+      () async {
+        final repo = McContentRepository(pmcBrowserSupported: false);
+        addTearDown(repo.dispose);
+        repo.seedForTest(
+          McSnapshot.empty,
+          credentials: const McCredentials(pmcUsername: 'cyprezz'),
+        );
+
+        await repo.refresh();
+        final result = repo.snapshot.resultFor(McPlatform.planetMinecraft);
+        expect(result.state, McPlatformState.failed);
+        expect(result.message, currentL.accountOverviewPmcNeedsBrowser);
+      },
+    );
   });
 }

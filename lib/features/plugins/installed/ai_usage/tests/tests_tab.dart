@@ -8,6 +8,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import 'ai_benchmark_repository.dart';
 import 'ai_benchmark_scope.dart';
+import 'airline_game/airline_games_page.dart';
 import 'arena/arena_source.dart';
 import 'arena/arena_votes.dart';
 import 'arena/benchmark_rankings_page.dart';
@@ -249,6 +250,15 @@ class _TestsTabState extends State<TestsTab> {
         width: width,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const WikiSearchTestPage()),
+        ),
+      ),
+      LumaHeroBanner(
+        title: t.airlineLiveTitle,
+        subtitle: newOpenScreen,
+        fallbackIcon: Icons.flight_takeoff_rounded,
+        width: width,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const AirlineGamesPage()),
         ),
       ),
       LumaHeroBanner(

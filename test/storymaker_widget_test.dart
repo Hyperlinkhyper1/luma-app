@@ -712,6 +712,79 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.windows),
   );
+
+  testWidgets('a book can be started, written, read and inspected', (
+    tester,
+  ) async {
+    await fill(tester);
+    await open(tester, const Size(1400, 900));
+    await tester.tap(find.text('In the Shadows of History'));
+    await settle(tester);
+
+    await tester.tap(find.text(_en.storyStartBook));
+    await settle(tester);
+    await tester.tap(find.text(_en.commonCreate));
+    await settle(tester);
+
+    expect(find.text(_en.storyChapterDefault(1)), findsWidgets);
+
+    final body = find.byWidgetPredicate(
+      (w) =>
+          w is TextField && w.decoration?.hintText == _en.storyChapterBodyHint,
+    );
+    await tester.enterText(
+      body,
+      'The morning light fell on [[Elyran Moonshadow|Elyran]].',
+    );
+    await tester.tap(find.text(_en.storyRead));
+    await settle(tester);
+
+    expect(find.textContaining('Elyran'), findsWidgets);
+
+    // Add a second chapter and a part, and open Reports.
+    await tester.tap(find.text(_en.storyAddChapter));
+    await settle(tester);
+    await tester.tap(find.text(_en.storyAddPart));
+    await settle(tester);
+    await tester.tap(find.text(_en.storyReports));
+    await settle(tester);
+    expect(find.text(_en.storyByStatus), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final data = (await tester.runAsync(() => repo.load(1)))!;
+    expect(data.books, hasLength(1));
+    expect(data.chaptersOf(data.books.single.id), hasLength(3));
+    expect(
+      data.chaptersOf(data.books.single.id).first.body,
+      'The morning light fell on [[Elyran Moonshadow|Elyran]].',
+    );
+    await close(tester);
+  });
+
+  testWidgets('a book fits a phone screen without overflow', (tester) async {
+    await fill(tester);
+    await tester.runAsync(() async {
+      await repo.createBook(
+        1,
+        'Book One',
+        firstChapterTitle: 'Chapter 1',
+      );
+    });
+    await open(tester, const Size(380, 760));
+    await tester.tap(find.text('In the Shadows of History'));
+    await settle(tester);
+    await tester.tap(find.text('Book One').first);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text(_en.storyBinder));
+    await settle(tester);
+    expect(find.text('Chapter 1'), findsOneWidget);
+    await tester.tap(find.text(_en.storyReports));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
 }
 
 /// Two islands with everything on them that can be drawn.

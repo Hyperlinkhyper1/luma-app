@@ -1,9 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/app/widgets.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_catalog_repository.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_catalog_scope.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_leaderboard_graph.dart';
+import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_leaderboard_insights.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_leaderboard_metric.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_leaderboard_tab.dart';
 import 'package:luma/features/plugins/installed/ai_usage/leaderboard/ai_model.dart';
@@ -497,6 +499,72 @@ void main() {
 
       expect(find.textContaining('400 tok'), findsOneWidget);
       expect(find.textContaining('1,200 tok'), findsOneWidget);
+    });
+  });
+
+  group('insights news cards', () {
+    testWidgets('all news cards keep the exact same size regardless of copy', (
+      tester,
+    ) async {
+      _desktopSurface(tester);
+      final now = DateTime.now();
+      final catalog = AiCatalog(
+        models: _catalog.models,
+        news: [
+          AiNewsItem(
+            id: 'short-no-summary',
+            title: 'Short headline',
+            url: 'https://example.com/1',
+            source: 'Google AI',
+            publishedAt: now.subtract(const Duration(days: 1)),
+          ),
+          AiNewsItem(
+            id: 'one-line-summary',
+            title: 'The latest AI news we announced in December 2026',
+            url: 'https://example.com/2',
+            source: 'Google AI',
+            publishedAt: now.subtract(const Duration(days: 1)),
+            summary: 'Here are the latest updates.',
+          ),
+          AiNewsItem(
+            id: 'long-title-and-summary',
+            title:
+                'A much longer announcement headline that wraps onto two full lines inside the card body',
+            url: 'https://example.com/3',
+            source: 'OpenAI',
+            publishedAt: now.subtract(const Duration(days: 2)),
+            summary:
+                'A month-by-month timeline of 60 of our top AI launches in 2026, including multiple frontier models, tools, and much more detail.',
+          ),
+        ],
+        refreshedAt: now,
+      );
+
+      await tester.pumpWidget(
+        _wrap(const AiLeaderboardInsightsView(), catalog: catalog),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Short headline'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      Size cardSizeFor(String title) => tester.getSize(
+        find.ancestor(of: find.text(title), matching: find.byType(LumaCard)),
+      );
+
+      final first = cardSizeFor('Short headline');
+      final second = cardSizeFor(
+        'The latest AI news we announced in December 2026',
+      );
+      final third = cardSizeFor(
+        'A much longer announcement headline that wraps onto two full lines inside the card body',
+      );
+      expect(second, first);
+      expect(third, first);
     });
   });
 }

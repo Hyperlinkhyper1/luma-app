@@ -230,12 +230,20 @@ class SpotifyRepository extends ChangeNotifier {
     if (connected) unawaitedRefresh();
   }
 
-  Future<void> importHistory(Uint8List bytes, {required bool zip}) async {
-    await _updateHistory(() async {
-      final imported = await compute(_parseHistory, (bytes, zip));
-      final current = _history;
-      return current == null ? imported : imported.withLiveFrom(current);
-    });
+  Future<void> importHistory(
+    Uint8List bytes, {
+    required bool zip,
+    bool replace = true,
+  }) => importHistoryFiles([(bytes: bytes, zip: zip)], replace: replace);
+
+  Future<void> importHistoryFiles(
+    List<({Uint8List bytes, bool zip})> files, {
+    bool replace = true,
+  }) async {
+    if (files.isEmpty) return;
+    await _updateHistory(
+      () => compute(_importHistoryFiles, (files, _history, replace)),
+    );
     if (connected) unawaitedRefresh();
   }
 
@@ -640,8 +648,14 @@ class SpotifyRepository extends ChangeNotifier {
   }
 }
 
-SpotifyHistory _parseHistory((Uint8List, bool) input) =>
-    SpotifyHistory.parse(input.$1, zip: input.$2);
+SpotifyHistory _importHistoryFiles(
+  (List<({Uint8List bytes, bool zip})>, SpotifyHistory?, bool) input,
+) {
+  final (files, current, replace) = input;
+  final imported = SpotifyHistory.parseFiles(files);
+  if (current == null) return imported;
+  return replace ? imported.withLiveFrom(current) : current.merge(imported);
+}
 
 Uint8List _encodeHistory(SpotifyHistory history) => history.encode();
 

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
+import 'package:luma/app/widgets.dart';
 import 'package:luma/features/plugins/installed/audio_tools/audio_tools_page.dart';
 import 'package:luma/features/plugins/installed/audio_tools/audio_tools_repository.dart';
 import 'package:luma/features/plugins/installed/audio_tools/audio_tools_scope.dart';
@@ -445,6 +446,12 @@ void main() {
       );
       await tester.ensureVisible(find.text('Air horn'));
       await tester.pump();
+      expect(
+        tester
+            .getSize(find.widgetWithText(LumaGhostButton, 'Add sounds'))
+            .width,
+        lessThan(220),
+      );
       await tester.tap(find.text('Air horn'));
       await tester.pump();
       expect(find.text('Stop all'), findsOneWidget);

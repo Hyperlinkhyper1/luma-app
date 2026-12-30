@@ -202,6 +202,8 @@ flutter:
     # scene's vendor folder above rather than shipping a second copy.
     - assets/text_library/scene/
     - assets/heirloom_island/
+    - assets/airline_game/
+    - assets/airline_game/engine/
     - assets/robot_battles/
     - assets/robot_battles/engine/
     - assets/robot_battles/viewer/

@@ -204,7 +204,8 @@ void main() {
     final result = await buildMealChefGroceryList(
       repository: repository,
       api: api,
-      meal: _meal(),
+      name: 'Kip met groenten',
+      meals: [_meal()],
       stores: const ['jumbo', 'ah'],
       deals: [_product('deal-1', 'Kipfilet 500 g', deal: true)],
       preferDeals: true,
@@ -227,12 +228,37 @@ void main() {
     final result = await buildMealChefGroceryList(
       repository: repository,
       api: _FakeGroceriesApi(const {}),
-      meal: _meal(),
+      name: 'Kip met groenten',
+      meals: [_meal()],
       stores: const [],
       deals: const [],
       preferDeals: false,
     );
     expect(result.listId, isNull);
     expect(await repository.watchLists().first, isEmpty);
+  });
+
+  test('a week puts what several meals need together and counts packs',
+      () async {
+    final db = GroceriesDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = GroceriesRepository(db);
+    final api = _FakeGroceriesApi({
+      'broccoli': [_product('broc', 'Broccoli')],
+      'saffraan': [_product('saf', 'Saffraan')],
+    });
+    final result = await buildMealChefGroceryList(
+      repository: repository,
+      api: api,
+      name: 'Menu',
+      meals: [_meal(), _meal(), _meal()],
+      stores: const ['jumbo'],
+      deals: [_product('deal-1', 'Kipfilet', deal: true)],
+      preferDeals: true,
+    );
+    expect(api.searches, hasLength(2));
+    final items = await repository.watchItems(result.listId!).first;
+    expect({for (final i in items) i.name: i.quantity},
+        {'Kipfilet': 3, 'Broccoli': 1, 'Saffraan': 1});
   });
 }

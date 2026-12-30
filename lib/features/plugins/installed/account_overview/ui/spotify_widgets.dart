@@ -347,6 +347,8 @@ class SpotifyAlbumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
+    final time = spotifyMinutes(t, item.milliseconds ?? 0);
+    final plays = spotifyPlays(t, item.plays ?? 0);
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -414,10 +416,14 @@ class SpotifyAlbumCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                sort == SpotifySort.time
-                    ? spotifyMinutes(t, item.milliseconds ?? 0)
-                    : spotifyPlays(t, item.plays ?? 0),
-                style: TextStyle(color: luma.textMuted, fontSize: 11),
+                sort == SpotifySort.time ? '$time · $plays' : '$plays · $time',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: luma.textMuted,
+                  fontSize: 11,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ],
           ),

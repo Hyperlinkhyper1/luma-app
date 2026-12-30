@@ -177,6 +177,8 @@
   "luma_client.options.keys.reset.message": "所有按键都将恢复默认值，此操作无法撤销。",
   "luma_client.options.vanilla": "Minecraft 自带选项",
   "luma_client.options.vanilla.help": "其他模组可能会在那里添加按钮。",
+  "luma_client.options.essential": "Essential 设置",
+  "luma_client.options.essential.help": "Essential 的社交、装扮、通知和隐私设置。",
   "luma_client.options.telemetry": "遥测数据",
   "luma_client.options.credits": "鸣谢与归属",
   "luma_client.packs.search": "搜索你的资源包",

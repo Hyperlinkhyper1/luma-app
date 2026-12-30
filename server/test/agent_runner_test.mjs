@@ -14,6 +14,7 @@ import {
   harnessEnv,
   parseAgentModel,
   parseClineFree,
+  parseKimiConfig,
   parseModelList,
   parseModelNames,
   parseUsage,
@@ -112,6 +113,7 @@ test('Kimi uses Kimi Code CLI flags, credentials, and env', () => {
   assert.deepEqual(args, ['-p', INSTRUCTION, '--output-format', 'stream-json', '--model', 'kimi-code/k3']);
   assert.deepEqual(kimi.args('', INSTRUCTION), ['-p', INSTRUCTION, '--output-format', 'stream-json']);
   assert.deepEqual(kimi.login, ['login']);
+  assert.equal(kimi.modelConfig, '.kimi-code/config.toml');
   assert.deepEqual(kimi.credentials, [
     '.kimi-code/credentials/kimi-code.json',
     '.kimi-code/credentials/kimi-code-env-0e4f99c69cc27850.json',
@@ -119,6 +121,46 @@ test('Kimi uses Kimi Code CLI flags, credentials, and env', () => {
   const env = harnessEnv(kimi, '/agents/kimi');
   assert.equal(env.KIMI_CODE_NO_AUTO_UPDATE, '1');
   assert.equal(env.KIMI_DISABLE_TELEMETRY, '1');
+});
+
+test('Kimi lists the models configured in config.toml', () => {
+  const toml = `
+default_model = "kimi-code/k3"
+
+[providers."managed:kimi-code"]
+type = "kimi"
+display_name = "Ignored Provider Name"
+
+[models."kimi-code/k3"]
+provider = "managed:kimi-code"
+model = "k3"
+display_name = "K3" # inline comment
+
+[models."kimi-code/kimi-for-coding"]
+provider = "managed:kimi-code"
+model = "kimi-for-coding"
+
+[models."kimi-code/kimi-for-coding".overrides]
+display_name = 'Kimi for Coding'
+
+[models."kimi-code/k3".headers]
+display_name = "Not a model name"
+
+[models.bare-model]
+model = "bare"
+
+[models."bad model id"]
+display_name = "Invalid"
+
+[models.__proto__]
+display_name = "Nope"
+`;
+  assert.deepEqual(parseKimiConfig(toml), {
+    'kimi-code/k3': 'K3',
+    'kimi-code/kimi-for-coding': 'Kimi for Coding',
+    'bare-model': 'bare-model',
+  });
+  assert.deepEqual(parseKimiConfig(''), {});
 });
 
 test('parses harness:model ids', () => {

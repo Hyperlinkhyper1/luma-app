@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -17,13 +18,17 @@ import '../../groceries/groceries_repository.dart';
 import '../../groceries/groceries_scope.dart';
 import '../recipe_book_controller.dart';
 import '../recipe_models.dart';
-import '../recipe_widgets.dart';
+import 'chef_deals.dart';
+import 'chef_kitchen.dart';
+import 'chef_menu_view.dart';
+import 'chef_planner.dart';
+import 'chef_recipes.dart';
 import 'meal_chef_api.dart';
 import 'meal_chef_groceries.dart';
 import 'meal_chef_models.dart';
 
-/// Opens the meal chef: a chat where Nebula plans a meal from a few
-/// questions. [day] is the planner day the meal is offered for first.
+/// Opens the meal chef: a few questions, after which Nebula makes a menu of
+/// one meal up to a full week. [day] is the planner day it starts on.
 Future<void> showMealChef(BuildContext context, RecipeBookController controller,
     {DateTime? day}) {
   return Navigator.of(context).push<void>(MaterialPageRoute(
@@ -31,32 +36,44 @@ Future<void> showMealChef(BuildContext context, RecipeBookController controller,
   ));
 }
 
-enum _Stage { allergies, people, deals, stores, notes, cooking, failed, meal }
+enum _Stage {
+  days,
+  allergies,
+  people,
+  kitchen,
+  deals,
+  stores,
+  notes,
+  failed,
+  menu,
+}
 
 class _Msg {
-  const _Msg.bot(this.text, {this.error = false})
-      : user = false,
-        meal = null;
+  const _Msg.bot(this.text, {this.error = false}) : user = false;
   const _Msg.user(this.text)
       : user = true,
-        error = false,
-        meal = null;
-  const _Msg.meal(ChefMeal this.meal)
-      : text = '',
-        user = false,
         error = false;
 
   final String text;
   final bool user;
   final bool error;
-  final ChefMeal? meal;
 }
 
 class MealChefPage extends StatefulWidget {
-  const MealChefPage({super.key, required this.controller, this.initialDay});
+  const MealChefPage({
+    super.key,
+    required this.controller,
+    this.initialDay,
+    this.api,
+    this.recipes,
+  });
 
   final RecipeBookController controller;
   final DateTime? initialDay;
+
+  /// Stand-ins for the server and the supermarkets, for tests.
+  final MealChefApi? api;
+  final ChefRecipeSource? recipes;
 
   @override
   State<MealChefPage> createState() => _MealChefPageState();
@@ -68,21 +85,35 @@ class _MealChefPageState extends State<MealChefPage> {
   final _scroll = ScrollController();
   final _focus = FocusNode();
 
-  _Stage _stage = _Stage.allergies;
-  String? _busyLabel;
+  _Stage _stage = _Stage.days;
   bool? _inNetherlands;
 
+  /// Whether this conversation asks what is in the kitchen: only the first
+  /// time, because the answer is saved.
+  bool _asksKitchen = false;
+
+  int _days = 1;
   String _allergies = '';
   int _people = 2;
+  Set<String> _kitchen = kUsualAppliances;
   bool? _useDeals;
   final Set<String> _stores = {};
   String _notes = '';
-  final List<String> _feedback = [];
-  List<RemoteProduct>? _deals;
 
-  ChefMeal? _meal;
-  LocalRecipe? _savedRecipe;
-  bool _groceryPending = false;
+  ChefPlanner? _planner;
+  int _selected = 0;
+
+  /// What the last action came to, shown above the buttons.
+  _Msg? _notice;
+
+  /// What is being done with the finished menu: saving it, or its groceries.
+  String? _working;
+
+  /// Meals that are in the Recipe Book already, and where the menu was put in
+  /// the planner, so doing it again after a change replaces it.
+  final _saved = <ChefMeal, LocalRecipe>{};
+  final _planned = <(DateTime, String)>[];
+  List<Object>? _plannedMenu;
 
   @override
   void initState() {
@@ -106,30 +137,28 @@ class _MealChefPageState extends State<MealChefPage> {
         platformLocale = Platform.localeName;
       } catch (_) {}
       _inNetherlands = mealChefShopsInNetherlands(platformLocale, t.localeName);
+      _asksKitchen = widget.controller.appliances == null;
       _messages.add(_Msg.bot(t.mealChefGreeting));
     }
   }
 
   @override
   void dispose() {
+    _planner?.dispose();
     _input.dispose();
     _scroll.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  bool get _busy => _busyLabel != null;
-
-  MealChefAnswers get _answers => MealChefAnswers(
-        allergies: _allergies,
-        people: _people,
-        useDeals: _useDeals,
-        stores: _stores.toList(),
-        notes: _notes,
-      );
+  bool get _busy => _working != null || (_planner?.busy ?? false);
 
   void _say(_Msg msg) {
     setState(() => _messages.add(msg));
+    _toEnd();
+  }
+
+  void _toEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
       _scroll.animateTo(_scroll.position.maxScrollExtent,
@@ -139,21 +168,25 @@ class _MealChefPageState extends State<MealChefPage> {
 
   void _startOver() {
     final t = L.of(context);
+    _planner?.dispose();
     setState(() {
+      _planner = null;
       _messages
         ..clear()
         ..add(_Msg.bot(t.mealChefGreeting));
-      _stage = _Stage.allergies;
+      _stage = _Stage.days;
+      _asksKitchen = widget.controller.appliances == null;
+      _days = 1;
       _allergies = '';
       _people = 2;
       _useDeals = null;
       _stores.clear();
       _notes = '';
-      _feedback.clear();
-      _deals = null;
-      _meal = null;
-      _savedRecipe = null;
-      _groceryPending = false;
+      _selected = 0;
+      _notice = null;
+      _saved.clear();
+      _planned.clear();
+      _plannedMenu = null;
       _input.clear();
     });
   }
@@ -165,6 +198,15 @@ class _MealChefPageState extends State<MealChefPage> {
     if (text.isEmpty || _busy) return;
     final t = L.of(context);
     switch (_stage) {
+      case _Stage.days:
+        final n = int.tryParse(text);
+        _input.clear();
+        if (n == null || n < 1 || n > kMealChefMaxDays) {
+          _say(_Msg.user(text));
+          _say(_Msg.bot(t.mealChefDaysInvalid, error: true));
+        } else {
+          _answerDays(n);
+        }
       case _Stage.allergies:
         _input.clear();
         _answerAllergies(text, text);
@@ -180,13 +222,25 @@ class _MealChefPageState extends State<MealChefPage> {
       case _Stage.notes:
         _input.clear();
         _answerNotes(text, text);
-      case _Stage.meal:
+      case _Stage.menu:
         _input.clear();
-        _requestChange(text, text);
+        _change(feedback: text);
       default:
         break;
     }
   }
+
+  void _answerDays(int days) {
+    final t = L.of(context);
+    _say(_Msg.user(_daysLabel(t, days)));
+    _days = days;
+    _stage = _Stage.allergies;
+    _say(_Msg.bot(t.mealChefAskAllergies));
+  }
+
+  String _daysLabel(L t, int days) => days == kMealChefMaxDays
+      ? t.mealChefFullWeek
+      : t.mealChefDaysCount(days);
 
   void _answerAllergies(String shown, String value) {
     _say(_Msg.user(shown));
@@ -196,9 +250,32 @@ class _MealChefPageState extends State<MealChefPage> {
   }
 
   void _answerPeople(int people) {
-    final t = L.of(context);
     _say(_Msg.user('$people'));
     _people = people;
+    if (_asksKitchen) {
+      _stage = _Stage.kitchen;
+      _say(_Msg.bot(L.of(context).mealChefAskKitchen));
+    } else {
+      _askShopping();
+    }
+  }
+
+  Future<void> _confirmKitchen() async {
+    final t = L.of(context);
+    _say(_Msg.user(_kitchenLabel(t, _kitchen)));
+    _askShopping();
+    await widget.controller.setAppliances(_kitchen);
+  }
+
+  String _kitchenLabel(L t, Set<String> kitchen) => kitchen.isEmpty
+      ? t.mealChefKitchenNone
+      : [
+          for (final id in kKitchenAppliances.keys)
+            if (kitchen.contains(id)) kitchenApplianceName(t, id),
+        ].join(', ');
+
+  void _askShopping() {
+    final t = L.of(context);
     if (_inNetherlands == true) {
       _stage = _Stage.deals;
       _say(_Msg.bot(t.mealChefAskDeals));
@@ -207,6 +284,28 @@ class _MealChefPageState extends State<MealChefPage> {
       _say(_Msg.bot(t.mealChefAskNotes));
     }
   }
+
+  /// Changes the saved kitchen. A menu that is already there keeps its dishes;
+  /// anything cooked from now on follows the new kitchen.
+  Future<void> _editKitchen() async {
+    final chosen = await showKitchenDialog(
+        context, widget.controller.appliances ?? _kitchen);
+    if (chosen == null || !mounted) return;
+    await widget.controller.setAppliances(chosen);
+    if (!mounted) return;
+    setState(() => _kitchen = chosen);
+    _planner?.answers = _answers;
+    if (_stage == _Stage.kitchen) await _confirmKitchen();
+  }
+
+  MealChefAnswers get _answers => MealChefAnswers(
+        allergies: _allergies,
+        people: _people,
+        useDeals: _useDeals,
+        stores: _stores.toList(),
+        notes: _notes,
+        appliances: widget.controller.appliances,
+      );
 
   void _answerDeals(bool yes) {
     final t = L.of(context);
@@ -230,69 +329,76 @@ class _MealChefPageState extends State<MealChefPage> {
     _cook();
   }
 
-  void _requestChange(String shown, String feedback) {
-    _say(_Msg.user(shown));
-    _feedback.add(feedback);
-    if (_feedback.length > 5) _feedback.removeAt(0);
-    _cook(changing: true);
-  }
-
   // ---- Cooking ------------------------------------------------------------
 
-  Future<void> _cook({bool changing = false}) async {
+  Future<void> _cook() async {
     final t = L.of(context);
     final sync = SyncScope.of(context);
     final groceries = _groceriesApi();
-    setState(() => _stage = _Stage.cooking);
-    if (_useDeals == true && _deals == null && groceries != null) {
-      setState(() => _busyLabel = t.mealChefFindingDeals);
-      _deals = await fetchMealChefDeals(groceries, _stores.toList());
-      if (!mounted) return;
-    }
-    setState(() => _busyLabel = t.mealChefCooking);
     final serverUrl = sync.serverUrl;
     if (!sync.serverReady || serverUrl == null) {
-      setState(() {
-        _busyLabel = null;
-        _stage = _meal != null ? _Stage.meal : _Stage.failed;
-      });
+      setState(() => _stage = _Stage.failed);
       _say(_Msg.bot(t.mealChefSignInError, error: true));
       return;
     }
-    final api = MealChefApi(serverUrl, token: sync.authToken);
-    try {
-      final meal = await api.plan(
-        MealChefApi.requestBody(
-          answers: _answers,
-          language: t.localeName,
-          deals: _deals ?? const [],
-          previous: changing ? _meal : null,
-          feedback: changing ? _feedback : const [],
-        ),
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = widget.initialDay ?? today;
+    final stores = _stores.toList();
+    _planner?.dispose();
+    final planner = ChefPlanner(
+      api: widget.api ?? MealChefApi(serverUrl, token: sync.authToken),
+      recipes: widget.recipes ?? ChefRecipeSource(),
+      findDeals: () async => groceries == null
+          ? const []
+          : await fetchMealChefDeals(groceries, stores),
+      answers: _answers,
+      days: _days,
+      language: t.localeName,
+      errors: (
         signIn: t.mealChefSignInError,
         unreachable: t.mealChefUnreachable,
-      );
-      if (!mounted) return;
-      setState(() {
-        _busyLabel = null;
-        _meal = meal;
-        _savedRecipe = null;
-        _groceryPending = true;
-        _stage = _Stage.meal;
-      });
-      if (meal.message.isNotEmpty) _say(_Msg.bot(meal.message));
-      _say(_Msg.meal(meal));
-      _say(_Msg.bot(t.mealChefAskGroceries));
+      ),
+      start: day.isBefore(today) ? today : day,
+    )..addListener(_onPlannerChanged);
+    setState(() {
+      _planner = planner;
+      _selected = 0;
+      _stage = _Stage.menu;
+    });
+    _toEnd();
+    try {
+      await planner.plan();
     } on MealChefException catch (e) {
-      if (!mounted) return;
-      if (changing && _feedback.isNotEmpty) _feedback.removeLast();
-      setState(() {
-        _busyLabel = null;
-        _stage = _meal != null ? _Stage.meal : _Stage.failed;
-      });
+      if (!mounted || _planner != planner) return;
+      setState(() => _stage = _Stage.failed);
       _say(_Msg.bot(e.message, error: true));
-    } finally {
-      api.close();
+    }
+  }
+
+  bool _hadMenu = false;
+
+  void _onPlannerChanged() {
+    if (!mounted) return;
+    final hasMenu = _planner?.menu.isNotEmpty ?? false;
+    if (hasMenu && !_hadMenu && _scroll.hasClients) _scroll.jumpTo(0);
+    _hadMenu = hasMenu;
+    setState(() {});
+  }
+
+  Future<void> _change({String? feedback, Set<int> swap = const {}}) async {
+    final planner = _planner;
+    if (planner == null || _busy) return;
+    setState(() => _notice = feedback == null ? null : _Msg.user(feedback));
+    try {
+      await planner.plan(feedback: feedback, swap: swap);
+      if (!mounted || _planner != planner) return;
+      if (planner.message.isNotEmpty) {
+        setState(() => _notice = null);
+      }
+    } on MealChefException catch (e) {
+      if (!mounted || _planner != planner) return;
+      setState(() => _notice = _Msg.bot(e.message, error: true));
     }
   }
 
@@ -302,110 +408,163 @@ class _MealChefPageState extends State<MealChefPage> {
   GroceriesRepository? _groceriesRepository() =>
       context.getInheritedWidgetOfExactType<GroceriesScope>()?.repository;
 
-  // ---- After the meal -----------------------------------------------------
+  // ---- After the menu ------------------------------------------------------
 
-  Future<LocalRecipe?> _ensureSaved() async {
-    final meal = _meal;
-    if (meal == null) return null;
-    if (_savedRecipe case final saved?) return saved;
-    final now = DateTime.now();
-    final recipe =
-        meal.toLocalRecipe('chef_${now.microsecondsSinceEpoch}', now);
-    await widget.controller.addLocalRecipe(recipe);
-    _savedRecipe = recipe;
-    return recipe;
+  Future<void> _work(String label, Future<_Msg?> Function() action) async {
+    if (_busy) return;
+    setState(() {
+      _working = label;
+      _notice = null;
+    });
+    _Msg? result;
+    try {
+      result = await action();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _working = null;
+          _notice = result;
+        });
+      }
+    }
   }
 
-  Future<void> _saveRecipe() async {
+  /// Puts [day]'s meal in the Recipe Book, with the supermarket's photo.
+  Future<LocalRecipe> _ensureSaved(ChefPlanner planner, ChefDay day) async {
+    final meal = day.meal!;
+    if (_saved[meal] case final saved?) return saved;
+    final now = DateTime.now();
+    final photoUrl = day.recipe?.imageUrl;
+    final photo =
+        photoUrl == null ? null : await planner.recipes.photo(photoUrl);
+    return _saved[meal] = await widget.controller.addLocalRecipe(
+      meal.toLocalRecipe('chef_${now.microsecondsSinceEpoch}', now,
+          sourceUrl:
+              day.recipe?.isComplete ?? false ? day.recipe!.url : null),
+      sourcePhoto: photo == null ? null : Uint8List.fromList(photo),
+    );
+  }
+
+  bool get _allSaved =>
+      _planner?.meals.every(_saved.containsKey) ?? false;
+
+  Future<void> _saveRecipes() {
     final t = L.of(context);
-    final already = _savedRecipe != null;
-    await _ensureSaved();
-    if (!mounted || already) return;
-    _say(_Msg.bot(t.mealChefSaved));
+    final planner = _planner!;
+    return _work(t.mealChefSaving, () async {
+      for (final day in planner.menu) {
+        await _ensureSaved(planner, day);
+      }
+      return _Msg.bot(t.mealChefSavedCount(planner.menu.length));
+    });
+  }
+
+  List<Object> get _menuNow =>
+      [_planner!.start, for (final m in _planner!.meals) m];
+
+  bool get _isPlanned {
+    final then = _plannedMenu;
+    final now = _menuNow;
+    return then != null &&
+        then.length == now.length &&
+        [for (var i = 0; i < now.length; i++) then[i] == now[i]]
+            .every((same) => same);
   }
 
   Future<void> _addToPlanner() async {
     final t = L.of(context);
+    final planner = _planner!;
+    if (planner.menu.length == 1 && !await _pickStart()) return;
+    await _work(t.mealChefSaving, () async {
+      for (final (date, id) in _planned) {
+        await widget.controller.removeFromPlan(date, id);
+      }
+      _planned.clear();
+      for (final (i, day) in planner.menu.indexed) {
+        final date = planner.dateOf(i);
+        await widget.controller
+            .addLocalToPlan(date, await _ensureSaved(planner, day));
+        _planned.add((date, widget.controller.plannedForDate(date).last.id));
+      }
+      _plannedMenu = _menuNow;
+      return _Msg.bot(t.mealChefPlannedCount(planner.menu.length,
+          DateFormat('EEEE d MMMM', t.localeName).format(planner.start)));
+    });
+  }
+
+  Future<bool> _pickStart() async {
+    final planner = _planner!;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final initial = widget.initialDay ?? today;
     final date = await showDatePicker(
       context: context,
-      initialDate: initial.isBefore(today) ? today : initial,
+      initialDate: planner.start,
       firstDate: today.subtract(const Duration(days: 365)),
       lastDate: today.add(const Duration(days: 365)),
     );
-    if (date == null || !mounted) return;
-    final recipe = await _ensureSaved();
-    if (recipe == null) return;
-    await widget.controller.addLocalToPlan(date, recipe);
-    if (!mounted) return;
-    _say(_Msg.bot(t.mealChefPlanned(
-        DateFormat('EEEE d MMMM', t.localeName).format(date))));
-  }
-
-  void _skipGroceries() {
-    final t = L.of(context);
-    setState(() => _groceryPending = false);
-    _say(_Msg.user(t.mealChefNoList));
-    _say(_Msg.bot(t.mealChefAfterMeal));
+    if (date == null || !mounted) return false;
+    planner.start = date;
+    return true;
   }
 
   Future<void> _makeGroceryList() async {
     final t = L.of(context);
-    final meal = _meal;
+    final planner = _planner!;
     final api = _groceriesApi();
     final repository = _groceriesRepository();
     final plugins = PluginScope.of(context);
-    if (meal == null || api == null || repository == null) return;
-    setState(() {
-      _groceryPending = false;
-      _busyLabel = t.mealChefBuildingList;
+    if (api == null || repository == null) return;
+    await _work(t.mealChefBuildingList, () async {
+      final name = planner.menu.length == 1
+          ? planner.menu.single.title
+          : t.mealChefListName(
+              DateFormat('d MMMM', t.localeName).format(planner.start));
+      final result = await buildMealChefGroceryList(
+        repository: repository,
+        api: api,
+        name: name,
+        meals: planner.meals,
+        stores: _stores.toList(),
+        deals: planner.deals ?? const [],
+        preferDeals: _useDeals == true,
+      );
+      if (result.listId == null) {
+        return _Msg.bot(t.mealChefListFailed, error: true);
+      }
+      final installed = await plugins.isInstalled('groceries-list');
+      return _Msg.bot([
+        t.mealChefListCreated(result.added, name),
+        if (result.missing.isNotEmpty)
+          t.mealChefListMissing(result.missing.join(', ')),
+        if (!installed) t.mealChefListInstallHint,
+      ].join(' '));
     });
-    _say(_Msg.user(t.mealChefMakeList));
-    final result = await buildMealChefGroceryList(
-      repository: repository,
-      api: api,
-      meal: meal,
-      stores: _stores.toList(),
-      deals: _deals ?? const [],
-      preferDeals: _useDeals == true,
-    );
-    final installed = await plugins.isInstalled('groceries-list');
-    if (!mounted) return;
-    setState(() => _busyLabel = null);
-    if (result.listId == null) {
-      _say(_Msg.bot(t.mealChefListFailed, error: true));
-      return;
-    }
-    _say(_Msg.bot(t.mealChefListCreated(result.added, meal.title)));
-    if (result.missing.isNotEmpty) {
-      _say(_Msg.bot(t.mealChefListMissing(result.missing.join(', '))));
-    }
-    if (!installed) _say(_Msg.bot(t.mealChefListInstallHint));
-    _say(_Msg.bot(t.mealChefAfterMeal));
   }
 
   // ---- UI -----------------------------------------------------------------
 
-  /// The questions this conversation asks, in order, ending with the meal.
+  /// The questions this conversation asks, in order, ending with the menu.
   /// The two deal questions only exist for Dutch shoppers.
   List<_Stage> get _steps => [
+        _Stage.days,
         _Stage.allergies,
         _Stage.people,
+        if (_asksKitchen) _Stage.kitchen,
         if (_inNetherlands == true) ...[_Stage.deals, _Stage.stores],
         _Stage.notes,
-        _Stage.meal,
+        _Stage.menu,
       ];
 
   int get _stepIndex => switch (_stage) {
-        _Stage.cooking || _Stage.failed || _Stage.meal => _steps.length - 1,
+        _Stage.failed || _Stage.menu => _steps.length - 1,
         final s => _steps.indexOf(s),
       };
 
   String _stepName(L t, _Stage s) => switch (s) {
+        _Stage.days => t.mealChefStepDays,
         _Stage.allergies => t.mealChefStepAllergies,
         _Stage.people => t.mealChefStepPeople,
+        _Stage.kitchen => t.mealChefStepKitchen,
         _Stage.deals => t.mealChefStepDeals,
         _Stage.stores => t.mealChefStepStores,
         _Stage.notes => t.mealChefStepNotes,
@@ -419,6 +578,8 @@ class _MealChefPageState extends State<MealChefPage> {
     final settings = SettingsScope.of(context);
     final sync = SyncScope.of(context);
     final paid = planAtLeast(settings.selectedPlanId, 'orbit');
+    final hasMenu =
+        _stage == _Stage.menu && (_planner?.menu.isNotEmpty ?? false);
 
     Widget body;
     if (!paid) {
@@ -443,8 +604,9 @@ class _MealChefPageState extends State<MealChefPage> {
     } else {
       body = Column(
         children: [
-          _progress(luma, t),
-          Expanded(child: _chat(luma, t)),
+          if (!hasMenu) _progress(luma, t),
+          Expanded(child: hasMenu ? _menu(luma, t) : _chat(luma, t)),
+          if (hasMenu) _actions(luma, t),
           _inputBar(luma, t),
         ],
       );
@@ -471,19 +633,25 @@ class _MealChefPageState extends State<MealChefPage> {
           ],
         ),
         actions: [
-          if (paid && sync.serverReady)
+          if (paid && sync.serverReady) ...[
+            IconButton(
+              tooltip: t.kitchenTitle,
+              icon: Icon(Icons.kitchen_rounded, color: luma.textSecondary),
+              onPressed: _busy ? null : _editKitchen,
+            ),
             IconButton(
               tooltip: t.mealChefStartOver,
               icon: Icon(Icons.restart_alt_rounded, color: luma.textSecondary),
-              onPressed: _busy ? null : _startOver,
+              onPressed: _working != null ? null : _startOver,
             ),
+          ],
           const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: BoxConstraints(maxWidth: hasMenu ? 1080 : 720),
             child: body,
           ),
         ),
@@ -496,7 +664,7 @@ class _MealChefPageState extends State<MealChefPage> {
   Widget _progress(LumaPalette luma, L t) {
     final steps = _steps;
     final index = _stepIndex;
-    final done = _stage == _Stage.meal;
+    final done = _stage == _Stage.menu;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
       child: Column(
@@ -549,25 +717,42 @@ class _MealChefPageState extends State<MealChefPage> {
     );
   }
 
+  String? _phaseLabel(L t) => switch (_planner?.phase) {
+        ChefPhase.deals => t.mealChefFindingDeals,
+        ChefPhase.recipes when _stores.isNotEmpty => t.mealChefFindingRecipes,
+        ChefPhase.recipes || ChefPhase.choosing => t.mealChefChoosing,
+        ChefPhase.cooking => t.mealChefWritingRecipes,
+        _ => null,
+      };
+
   Widget _chat(LumaPalette luma, L t) {
     final items = <Widget>[const _Intro()];
+    final busy = _phaseLabel(t);
     for (var i = 0; i < _messages.length; i++) {
       final m = _messages[i];
       final next = i + 1 < _messages.length ? _messages[i + 1] : null;
-      final Widget child;
-      if (m.meal != null) {
-        child = _MealCard(meal: m.meal!);
-      } else {
-        final lastOfRun = m.user ||
-            (next == null ? !_busy : next.user);
-        child = _Bubble(msg: m, showAvatar: lastOfRun, tight: !lastOfRun);
-      }
-      items.add(_Appear(key: ValueKey('msg$i'), child: child));
+      final lastOfRun =
+          m.user || (next == null ? busy == null : next.user);
+      items.add(_Appear(
+          key: ValueKey('msg$i'),
+          child: _Bubble(msg: m, showAvatar: lastOfRun, tight: !lastOfRun)));
     }
-    if (_busyLabel != null) {
+    if (busy != null) {
       items.add(_Appear(
           key: ValueKey('busy${_messages.length}'),
-          child: _TypingBubble(label: _busyLabel!)));
+          child: _TypingBubble(label: busy)));
+    }
+    if (_stage == _Stage.kitchen) {
+      items.add(_Appear(
+        key: const ValueKey('kitchen'),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 40, bottom: 12),
+          child: KitchenPicker(
+            selected: _kitchen,
+            onChanged: (k) => setState(() => _kitchen = k),
+          ),
+        ),
+      ));
     }
     final chips = _quickReplies(t);
     if (chips.isNotEmpty) {
@@ -586,10 +771,133 @@ class _MealChefPageState extends State<MealChefPage> {
     );
   }
 
+  /// The finished menu. The questions make room for one line that sums up
+  /// the answers.
+  Widget _menu(LumaPalette luma, L t) {
+    final planner = _planner!;
+    return ListView(
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+      children: [
+        Text(
+            [
+              t.recipeServingsCount(_people),
+              if (_allergies.isNotEmpty) _allergies,
+              for (final s in kMealChefStores.keys)
+                if (_stores.contains(s)) kMealChefStores[s]!,
+              if (_useDeals == true) t.mealChefStepDeals,
+              if (_notes.isNotEmpty) _notes,
+            ].join('  ·  '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: luma.textMuted, fontSize: 12.5)),
+        const SizedBox(height: 14),
+        if (planner.message.isNotEmpty) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _ChefAvatar(),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: SelectableText(planner.message,
+                      style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 14.5,
+                          height: 1.45)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+        ],
+        ChefMenuView(
+          planner: planner,
+          selected: _selected,
+          onSelect: (i) => setState(() => _selected = i),
+          onSwap: (i) {
+            setState(() => _selected = i);
+            _change(swap: {i});
+          },
+          onRetry: planner.retry,
+          onPickStart: _pickStart,
+        ),
+      ],
+    );
+  }
+
+  /// What can be done with the menu, always in reach below it.
+  Widget _actions(LumaPalette luma, L t) {
+    final planner = _planner!;
+    final ready = !_busy && planner.complete;
+    final many = planner.menu.length > 1;
+    final busy = _working ?? _phaseLabel(t);
+    final notice = _notice;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (busy != null)
+            _TypingBubble(label: busy)
+          else if (notice != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _Bubble(msg: notice),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _Chip(
+                  label: t.mealChefAddToPlanner,
+                  primary: !_isPlanned,
+                  selected: _isPlanned,
+                  icon: Icons.calendar_month_rounded,
+                  onTap: ready ? _addToPlanner : null),
+              _Chip(
+                  label: t.mealChefMakeList,
+                  icon: Icons.local_grocery_store_rounded,
+                  onTap: ready ? _makeGroceryList : null),
+              _Chip(
+                  label: many ? t.mealChefSaveRecipes : t.mealChefSaveRecipe,
+                  selected: _allSaved && planner.complete,
+                  icon: Icons.bookmark_add_outlined,
+                  onTap: ready ? _saveRecipes : null),
+              _Chip(
+                  label: many ? t.mealChefAnotherMenu : t.mealChefAnother,
+                  icon: Icons.shuffle_rounded,
+                  onTap: _busy
+                      ? null
+                      : () => _change(swap: {
+                            for (var i = 0; i < planner.menu.length; i++) i,
+                          })),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _quickReplies(L t) {
     if (_busy) return const [];
     final chips = <Widget>[];
     switch (_stage) {
+      case _Stage.days:
+        for (var n = 1; n <= kMealChefMaxDays; n++) {
+          chips.add(_Chip(
+              label: _daysLabel(t, n),
+              primary: n == kMealChefMaxDays,
+              onTap: () => _answerDays(n)));
+        }
+      case _Stage.kitchen:
+        chips.add(_Chip(
+          label: t.mealChefContinue,
+          primary: true,
+          icon: Icons.arrow_forward_rounded,
+          onTap: _confirmKitchen,
+        ));
       case _Stage.allergies:
         chips.add(_Chip(
             label: t.mealChefNoAllergies,
@@ -630,32 +938,7 @@ class _MealChefPageState extends State<MealChefPage> {
             primary: true,
             icon: Icons.refresh_rounded,
             onTap: () => _cook()));
-      case _Stage.meal:
-        if (_groceryPending) {
-          chips
-            ..add(_Chip(
-                label: t.mealChefMakeList,
-                primary: true,
-                icon: Icons.local_grocery_store_rounded,
-                onTap: _makeGroceryList))
-            ..add(_Chip(label: t.mealChefNoList, onTap: _skipGroceries));
-        }
-        chips
-          ..add(_Chip(
-              label: t.mealChefAddToPlanner,
-              icon: Icons.calendar_month_rounded,
-              onTap: _addToPlanner))
-          ..add(_Chip(
-              label: t.mealChefSaveRecipe,
-              selected: _savedRecipe != null,
-              icon: Icons.bookmark_add_outlined,
-              onTap: _saveRecipe))
-          ..add(_Chip(
-              label: t.mealChefAnother,
-              icon: Icons.casino_outlined,
-              onTap: () =>
-                  _requestChange(t.mealChefAnother, t.mealChefAnotherFeedback)));
-      case _Stage.cooking:
+      case _Stage.menu:
         break;
     }
     return chips;
@@ -663,13 +946,15 @@ class _MealChefPageState extends State<MealChefPage> {
 
   Widget _inputBar(LumaPalette luma, L t) {
     final enabled = !_busy &&
-        (_stage == _Stage.allergies ||
+        (_stage == _Stage.days ||
+            _stage == _Stage.allergies ||
             _stage == _Stage.people ||
             _stage == _Stage.notes ||
-            _stage == _Stage.meal);
+            (_stage == _Stage.menu && _planner!.menu.isNotEmpty));
     final canSend = enabled && _input.text.trim().isNotEmpty;
     final hint = switch (_stage) {
-      _Stage.meal => t.mealChefFeedbackHint,
+      _Stage.menu => t.mealChefFeedbackHint,
+      _Stage.kitchen ||
       _Stage.deals || _Stage.stores || _Stage.failed => t.mealChefPickAbove,
       _ => t.mealChefInputHint,
     };
@@ -698,7 +983,7 @@ class _MealChefPageState extends State<MealChefPage> {
                 maxLength: 600,
                 minLines: 1,
                 maxLines: 4,
-                keyboardType: _stage == _Stage.people
+                keyboardType: _stage == _Stage.people || _stage == _Stage.days
                     ? TextInputType.number
                     : TextInputType.text,
                 textInputAction: TextInputAction.send,
@@ -1092,281 +1377,4 @@ class _ChipState extends State<_Chip> {
       ),
     );
   }
-}
-
-class _MealCard extends StatelessWidget {
-  const _MealCard({required this.meal});
-  final ChefMeal meal;
-
-  @override
-  Widget build(BuildContext context) {
-    final luma = context.luma;
-    final t = L.of(context);
-    final color = recipeCategoryColor(meal.category, luma);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14, left: 40),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: luma.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: luma.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  color.withValues(alpha: 0.16),
-                  color.withValues(alpha: 0),
-                ],
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LumaIconBadge(
-                    icon: recipeCategoryIcon(meal.category),
-                    color: color,
-                    size: 46),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(meal.title,
-                          style: TextStyle(
-                              color: luma.textPrimary,
-                              fontSize: 18,
-                              height: 1.25,
-                              fontWeight: FontWeight.w800)),
-                      if (meal.description.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(meal.description,
-                            style: TextStyle(
-                                color: luma.textSecondary,
-                                fontSize: 13,
-                                height: 1.4)),
-                      ],
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          _pill(luma, localizedRecipeCategory(t, meal.category),
-                              color),
-                          if (meal.totalMinutes > 0)
-                            _pill(luma, formatRecipeTime(meal.totalMinutes, t),
-                                luma.textSecondary,
-                                icon: Icons.schedule_rounded),
-                          _pill(luma, t.recipeServingsCount(meal.servings),
-                              luma.textSecondary,
-                              icon: Icons.people_alt_outlined),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (meal.allergyNote.isNotEmpty) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: luma.warning.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: luma.warning.withValues(alpha: 0.35)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.health_and_safety_outlined,
-                            size: 16, color: luma.warning),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(meal.allergyNote,
-                              style: TextStyle(
-                                  color: luma.textPrimary,
-                                  fontSize: 12.5,
-                                  height: 1.35)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                _heading(luma, t.mealChefIngredients, meal.ingredients.length),
-                const SizedBox(height: 8),
-                LayoutBuilder(builder: (context, constraints) {
-                  final rows = [
-                    for (final i in meal.ingredients) _ingredientRow(luma, t, i),
-                  ];
-                  if (constraints.maxWidth < 500) {
-                    return Column(children: rows);
-                  }
-                  final half = (constraints.maxWidth - 20) / 2;
-                  return Wrap(
-                    spacing: 20,
-                    children: [
-                      for (final r in rows) SizedBox(width: half, child: r),
-                    ],
-                  );
-                }),
-                const SizedBox(height: 10),
-                Divider(height: 1, color: luma.border),
-                const SizedBox(height: 14),
-                _heading(luma, t.mealChefSteps, meal.steps.length),
-                const SizedBox(height: 10),
-                for (final (index, step) in meal.steps.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: luma.accentSubtle,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text('${index + 1}',
-                              style: TextStyle(
-                                  color: luma.accent,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800)),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(step,
-                                style: TextStyle(
-                                    color: luma.textPrimary,
-                                    fontSize: 13.5,
-                                    height: 1.45)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _heading(LumaPalette luma, String text, int count) => Row(
-        children: [
-          Text(text.toUpperCase(),
-              style: TextStyle(
-                  color: luma.textMuted,
-                  fontSize: 11,
-                  letterSpacing: 0.8,
-                  fontWeight: FontWeight.w800)),
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(
-              color: luma.background,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: luma.border),
-            ),
-            child: Text('$count',
-                style: TextStyle(
-                    color: luma.textSecondary,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700)),
-          ),
-        ],
-      );
-
-  Widget _pill(LumaPalette luma, String text, Color color, {IconData? icon}) =>
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 13, color: color),
-              const SizedBox(width: 4),
-            ],
-            Text(text,
-                style: TextStyle(
-                    color: color, fontSize: 12, fontWeight: FontWeight.w700)),
-          ],
-        ),
-      );
-
-  Widget _ingredientRow(LumaPalette luma, L t, ChefIngredient i) {
-    final unit = i.unit.isEmpty ? '' : localizedRecipeUnit(t, i.unit);
-    final quantity = [i.amount, unit].where((s) => s.isNotEmpty).join(' ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: i.pantry ? luma.textMuted : luma.accent,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 10),
-          if (quantity.isNotEmpty) ...[
-            Text(quantity,
-                style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700)),
-            const SizedBox(width: 6),
-          ],
-          Expanded(
-            child: Text(i.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: i.pantry ? luma.textSecondary : luma.textPrimary,
-                    fontSize: 13.5)),
-          ),
-          if (i.fromDeal)
-            _tag(luma, t.mealChefOnSale, luma.success)
-          else if (i.pantry)
-            _tag(luma, t.mealChefPantry, luma.textMuted),
-        ],
-      ),
-    );
-  }
-
-  Widget _tag(LumaPalette luma, String text, Color color) => Container(
-        margin: const EdgeInsets.only(left: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(text,
-            style: TextStyle(
-                color: color, fontSize: 10.5, fontWeight: FontWeight.w800)),
-      );
 }

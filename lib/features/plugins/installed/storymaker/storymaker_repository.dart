@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../../../storage/storage_guard.dart';
 import 'data/storymaker_database.dart';
+import 'model/book_model.dart';
 import 'model/story_data.dart';
 import 'model/story_kind.dart';
 import 'model/story_terrain.dart';
@@ -60,6 +61,8 @@ class StorymakerRepository {
           _db.storyLinks,
           _db.storyMaps,
           _db.storyPins,
+          _db.storyBooks,
+          _db.storyChapters,
         },
       )
       .watch()
@@ -74,6 +77,11 @@ class StorymakerRepository {
         await (_db.select(_db.storyMaps)
               ..where((m) => m.storyId.equals(id))
               ..orderBy([(m) => OrderingTerm.asc(m.id)]))
+            .get();
+    final books =
+        await (_db.select(_db.storyBooks)
+              ..where((b) => b.storyId.equals(id))
+              ..orderBy([(b) => OrderingTerm.asc(b.id)]))
             .get();
     return StoryData(
       story: story,
@@ -97,6 +105,16 @@ class StorymakerRepository {
       pins: await (_db.select(
         _db.storyPins,
       )..where((p) => p.mapId.isIn([for (final m in maps) m.id]))).get(),
+      books: books,
+      chapters: books.isEmpty
+          ? const []
+          : await (_db.select(_db.storyChapters)
+                  ..where((c) => c.bookId.isIn([for (final b in books) b.id]))
+                  ..orderBy([
+                    (c) => OrderingTerm.asc(c.position),
+                    (c) => OrderingTerm.asc(c.id),
+                  ]))
+                .get(),
     );
   });
 
@@ -240,6 +258,28 @@ class StorymakerRepository {
             updatedAt: Value(DateTime.now()),
           ),
         );
+      }
+      final books = await (_db.select(
+        _db.storyBooks,
+      )..where((b) => b.storyId.equals(entry.storyId))).get();
+      if (books.isNotEmpty) {
+        final chapters = await (_db.select(
+          _db.storyChapters,
+        )..where((c) => c.bookId.isIn([for (final b in books) b.id]))).get();
+        for (final ch in chapters) {
+          final body = StoryText.renameLinks(ch.body, current.name, free);
+          final notes = StoryText.renameLinks(ch.notes, current.name, free);
+          if (body == ch.body && notes == ch.notes) continue;
+          await (_db.update(
+            _db.storyChapters,
+          )..where((c) => c.id.equals(ch.id))).write(
+            StoryChaptersCompanion(
+              body: Value(body),
+              notes: Value(notes),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+        }
       }
       await _touch(entry.storyId);
       return free;
@@ -499,4 +539,148 @@ class StorymakerRepository {
     if (id == null) return;
     await (_db.delete(_db.storyImages)..where((i) => i.id.equals(id))).go();
   }
+
+  // ─── Books & chapters ────────────────────────────────────────────────────
+
+  /// Creates a book with one initial chapter so writing can begin right away.
+  Future<int> createBook(
+    int storyId,
+    String title, {
+    required String firstChapterTitle,
+  }) async {
+    final id = await _db.transaction(() async {
+      final id = await _db
+          .into(_db.storyBooks)
+          .insert(StoryBooksCompanion.insert(storyId: storyId, title: title));
+      await _db
+          .into(_db.storyChapters)
+          .insert(
+            StoryChaptersCompanion.insert(
+              bookId: id,
+              title: firstChapterTitle,
+              position: const Value(0),
+            ),
+          );
+      await _touch(storyId);
+      return id;
+    });
+    StorageGuard.instance.scheduleRefresh();
+    return id;
+  }
+
+  Future<void> updateBook(
+    StoryBook book,
+    StoryBooksCompanion changes,
+  ) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.storyBooks)..where((b) => b.id.equals(book.id)))
+          .write(changes.copyWith(updatedAt: Value(DateTime.now())));
+      await _touch(book.storyId);
+    });
+  }
+
+  Future<void> deleteBook(StoryBook book) async {
+    await _db.transaction(() async {
+      await (_db.delete(_db.storyBooks)..where((b) => b.id.equals(book.id)))
+          .go();
+      await _touch(book.storyId);
+    });
+    StorageGuard.instance.scheduleRefresh();
+  }
+
+  Future<int> createChapter(
+    StoryBook book,
+    String title, {
+    bool isPart = false,
+  }) async {
+    final id = await _db.transaction(() async {
+      final position = _db.storyChapters.position.max();
+      final last =
+          await (_db.selectOnly(_db.storyChapters)
+                ..addColumns([position])
+                ..where(_db.storyChapters.bookId.equals(book.id)))
+              .getSingle();
+      final id = await _db
+          .into(_db.storyChapters)
+          .insert(
+            StoryChaptersCompanion.insert(
+              bookId: book.id,
+              isPart: Value(isPart),
+              title: title,
+              position: Value((last.read(position) ?? -1) + 1),
+            ),
+          );
+      await _touch(book.storyId);
+      return id;
+    });
+    StorageGuard.instance.scheduleRefresh();
+    return id;
+  }
+
+  Future<void> updateChapter(
+    StoryBook book,
+    StoryChapter chapter,
+    StoryChaptersCompanion changes, {
+    DateTime? now,
+  }) async {
+    await _db.transaction(() async {
+      final time = now ?? DateTime.now();
+      if (changes.body.present && !chapter.isPart) {
+        final current = await (_db.select(
+          _db.storyChapters,
+        )..where((c) => c.id.equals(chapter.id))).getSingleOrNull();
+        final oldWords = StoryText.wordCount(current?.body ?? chapter.body);
+        final newWords = StoryText.wordCount(changes.body.value);
+        final delta = newWords - oldWords;
+        if (delta != 0) {
+          final freshBook = await (_db.select(
+            _db.storyBooks,
+          )..where((b) => b.id.equals(book.id))).getSingleOrNull();
+          if (freshBook != null) {
+            final updatedDaily = BookDailyWords.add(
+              freshBook.dailyWords,
+              time,
+              delta,
+            );
+            await (_db.update(
+              _db.storyBooks,
+            )..where((b) => b.id.equals(book.id))).write(
+              StoryBooksCompanion(
+                dailyWords: Value(updatedDaily),
+                updatedAt: Value(time),
+              ),
+            );
+          }
+        }
+      }
+      await (_db.update(
+        _db.storyChapters,
+      )..where((c) => c.id.equals(chapter.id))).write(
+        changes.copyWith(updatedAt: Value(time)),
+      );
+      await _touch(book.storyId);
+    });
+  }
+
+  Future<void> deleteChapter(StoryBook book, StoryChapter chapter) async {
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.storyChapters,
+      )..where((c) => c.id.equals(chapter.id))).go();
+      await _touch(book.storyId);
+    });
+    StorageGuard.instance.scheduleRefresh();
+  }
+
+  Future<void> reorderChapters(StoryBook book, List<int> ids) =>
+      _db.transaction(() async {
+        for (final (position, id) in ids.indexed) {
+          await (_db.update(
+            _db.storyChapters,
+          )..where((c) => c.id.equals(id))).write(
+            StoryChaptersCompanion(position: Value(position)),
+          );
+        }
+        await _touch(book.storyId);
+      });
 }

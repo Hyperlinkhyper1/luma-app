@@ -2861,6 +2861,11 @@ extension BenchmarkGenerateApi on Api {
               utf8.decode(bytes, allowMalformed: true));
           if (summary != null) job.validation = summary;
         }
+        if (job.kind == kAirlineAlgorithmKind) {
+          final summary = airlineValidationSummary(
+              utf8.decode(bytes, allowMalformed: true));
+          if (summary != null) job.validation = summary;
+        }
       }
       entry = await aiBenchmarks.saveUpload(
         kind: job.kind,

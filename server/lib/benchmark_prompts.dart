@@ -10,6 +10,8 @@ library;
 import 'asset_models.dart';
 import 'benchmark_tasks.dart';
 import 'document_benchmarks.dart';
+import 'airline_game.dart';
+import 'airline_game_prompt.dart';
 import 'robot_battles.dart';
 import 'tool_benchmarks.dart';
 import 'weapon_skin_scene.dart';
@@ -102,6 +104,10 @@ final kBenchmarkPrompts = <String, ({String label, String prompt})>{
   kRobotBattlesKind: (
     label: 'Robot Battles (3D Arena)',
     prompt: _robotBattles,
+  ),
+  kAirlineAlgorithmKind: (
+    label: 'Airline Game (algorithm)',
+    prompt: kAirlineAlgorithmPrompt,
   ),
   for (final e in documentBenchmarks.entries)
     e.key: (label: e.value.label, prompt: e.value.prompt),

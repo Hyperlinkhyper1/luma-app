@@ -30,7 +30,10 @@ void main() {
   test('every scene test is a kind the server knows and has a prompt for', () {
     String source(String path) => File(
       path,
-    ).readAsStringSync().replaceAll('kRobotBattlesKind', "'robot_battles'");
+    )
+        .readAsStringSync()
+        .replaceAll('kRobotBattlesKind', "'robot_battles'")
+        .replaceAll('kAirlineAlgorithmKind', "'airline_algorithm'");
     final store = source('server/lib/ai_benchmark_store.dart');
     final prompts = source('server/lib/benchmark_prompts.dart');
     final tasks = File('server/lib/benchmark_tasks.dart').readAsStringSync();

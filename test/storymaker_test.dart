@@ -1,6 +1,7 @@
 import 'dart:math' show max;
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart' show Icons;
@@ -8,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
 import 'package:luma/features/plugins/installed/storymaker/data/storymaker_database.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/book_compiler.dart';
+import 'package:luma/features/plugins/installed/storymaker/model/book_model.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/map_coast.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/map_mark.dart';
 import 'package:luma/features/plugins/installed/storymaker/model/map_scatter.dart';
@@ -511,6 +514,169 @@ void main() {
       expect(data.entry(a)!.placeId, c);
       expect(data.connectionsOf(b).single.relation, 'subject');
       expect(await there.watchImage(data.entry(b)!.imageId!).first, [9, 8, 7]);
+    });
+
+    test('books, chapters, daily words, renaming links and sync work', () async {
+      final elyran = await repo.createEntry(
+        story,
+        StoryKind.character,
+        'Elyran',
+      );
+      final bookId = await repo.createBook(
+        story,
+        'In the Shadows of History',
+        firstChapterTitle: 'Chapter 1',
+      );
+      var data = await load();
+      final book = data.book(bookId)!;
+      expect(data.chaptersOf(bookId), hasLength(1));
+
+      final ch1 = data.chaptersOf(bookId).single;
+      final today = DateTime(2026, 5, 10);
+      await repo.updateChapter(
+        book,
+        ch1,
+        StoryChaptersCompanion(
+          body: const Value('[[Elyran]] looked over the eastern wall.'),
+          notes: const Value('Introduce [[Elyran]] early.'),
+          povEntryId: Value(elyran),
+          wordGoal: const Value(2000),
+        ),
+        now: today,
+      );
+      data = await load();
+      expect(data.bookWordCount(bookId), 6);
+      expect(BookDailyWords.forDay(data.book(bookId)!.dailyWords, today), 6);
+
+      // Renaming an entry renames links inside chapter bodies and notes.
+      await repo.renameEntry(data.entry(elyran)!, 'Elyran Moonshadow');
+      data = await load();
+      final updatedCh1 = data.chaptersOf(bookId).single;
+      expect(
+        updatedCh1.body,
+        '[[Elyran Moonshadow]] looked over the eastern wall.',
+      );
+      expect(updatedCh1.notes, 'Introduce [[Elyran Moonshadow]] early.');
+
+      // Parts and chapter reordering.
+      final partId = await repo.createChapter(
+        data.book(bookId)!,
+        'Part I',
+        isPart: true,
+      );
+      final ch2Id = await repo.createChapter(data.book(bookId)!, 'Chapter 2');
+      await repo.reorderChapters(data.book(bookId)!, [partId, ch1.id, ch2Id]);
+      data = await load();
+      expect(data.chaptersOf(bookId).map((c) => c.id), [partId, ch1.id, ch2Id]);
+      expect(data.bookChapterCount(bookId), 2);
+
+      // Sync preserves books and chapters.
+      DriftSyncCollection sync(StorymakerDatabase db) => DriftSyncCollection(
+        id: 'storymaker',
+        label: 'Stories',
+        icon: Icons.history_edu_rounded,
+        db: db,
+      );
+      final other = StorymakerDatabase(NativeDatabase.memory());
+      addTearDown(other.close);
+      final snapshot = await sync(db).export();
+      await sync(other).import(snapshot);
+      final synced = (await StorymakerRepository(other).load(story))!;
+      expect(synced.books, hasLength(1));
+      expect(synced.chaptersOf(bookId), hasLength(3));
+      expect(synced.chaptersOf(bookId)[1].povEntryId, elyran);
+
+      // Deleting the book removes its chapters but keeps story entries.
+      await repo.deleteBook(data.book(bookId)!);
+      data = await load();
+      expect(data.books, isEmpty);
+      expect(data.chapters, isEmpty);
+      expect(data.entry(elyran), isNotNull);
+    });
+  });
+
+  group('BookCompiler', () {
+    final now = DateTime(2026, 5, 10);
+    final book = StoryBook(
+      id: 1,
+      storyId: 1,
+      title: 'In the Shadows of History',
+      subtitle: 'Book One of Venare',
+      wordGoal: 50000,
+      font: BookFont.serif.name,
+      dailyWords: '{}',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final chapters = [
+      StoryChapter(
+        id: 1,
+        bookId: 1,
+        isPart: true,
+        title: 'Part I: The Wall',
+        body: '',
+        notes: '',
+        status: ChapterStatus.draft.name,
+        position: 0,
+        createdAt: now,
+        updatedAt: now,
+      ),
+      StoryChapter(
+        id: 2,
+        bookId: 1,
+        isPart: false,
+        title: 'Chapter 1',
+        body:
+            '## Morning\n[[Elyran Moonshadow|Elyran]] walked toward **[[Westmark]]**.\n\n'
+            '> History remembers the loud.',
+        notes: '',
+        status: ChapterStatus.draft.name,
+        position: 1,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ];
+
+    test('compiles markdown and plain text with links resolved', () {
+      final md = BookCompiler.toMarkdown(book, chapters);
+      expect(md, contains('# In the Shadows of History'));
+      expect(md, contains('## Part I: The Wall'));
+      expect(md, contains('### Chapter 1'));
+      expect(md, contains('Elyran walked toward **Westmark**.'));
+      expect(md, isNot(contains('[[')));
+
+      final txt = BookCompiler.toPlainText(book, chapters);
+      expect(txt, contains('IN THE SHADOWS OF HISTORY'));
+      expect(txt, contains('Elyran walked toward Westmark.'));
+      expect(txt, isNot(contains('**')));
+    });
+
+    test('compiles valid docx archive and pdf bytes', () {
+      final docx = BookCompiler.compile(
+        book: book,
+        chapters: chapters,
+        format: BookExportFormat.docx,
+        font: BookFont.mono,
+      );
+      final archive = ZipDecoder().decodeBytes(docx);
+      final docFile = archive.findFile('word/document.xml');
+      expect(docFile, isNotNull);
+      final docXml = String.fromCharCodes(docFile!.content as List<int>);
+      expect(docXml, contains('In the Shadows of History'));
+      expect(docXml, contains('Part I: The Wall'));
+      expect(docXml, contains('Elyran'));
+      expect(docXml, contains('Westmark'));
+      expect(docXml, contains('Courier New'));
+      expect(docXml, isNot(contains('[[')));
+
+      final pdf = BookCompiler.compile(
+        book: book,
+        chapters: chapters,
+        format: BookExportFormat.pdf,
+        font: BookFont.serif,
+      );
+      expect(pdf.length, greaterThan(500));
+      expect(String.fromCharCodes(pdf.take(4)), '%PDF');
     });
   });
 }

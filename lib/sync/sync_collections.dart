@@ -291,6 +291,7 @@ class JsonStoreSyncCollection extends SyncCollection {
     this.lossChecker,
     this.minPlanId,
     this.mergeOnImport = false,
+    this.reportsEveryChange = true,
   }) : _label = label,
        _labelBuilder = labelBuilder {
     assert((label != null) != (labelBuilder != null));
@@ -310,6 +311,9 @@ class JsonStoreSyncCollection extends SyncCollection {
 
   @override
   final bool mergeOnImport;
+
+  @override
+  final bool reportsEveryChange;
 
   final Future<Object?> Function() exporter;
   final Future<void> Function(Object? data) importer;

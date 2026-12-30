@@ -131,6 +131,47 @@ class StoryPins extends Table {
   TextColumn get outline => text().withDefault(const Constant('[]'))();
 }
 
+/// A book (manuscript) written inside a story.
+@DataClassName('StoryBook')
+class StoryBooks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get storyId =>
+      integer().references(Stories, #id, onDelete: KeyAction.cascade)();
+  TextColumn get title => text()();
+  TextColumn get subtitle => text().withDefault(const Constant(''))();
+  IntColumn get wordGoal => integer().nullable()();
+
+  /// Font preset: serif, sans, or mono.
+  TextColumn get font => text().withDefault(const Constant('serif'))();
+
+  /// JSON map of `YYYY-MM-DD` to words added that day.
+  TextColumn get dailyWords => text().withDefault(const Constant('{}'))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// A chapter or part divider inside a [StoryBook].
+@DataClassName('StoryChapter')
+class StoryChapters extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get bookId =>
+      integer().references(StoryBooks, #id, onDelete: KeyAction.cascade)();
+  BoolColumn get isPart => boolean().withDefault(const Constant(false))();
+  TextColumn get title => text()();
+  TextColumn get body => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  /// Chapter status: outline, draft, revised, done.
+  TextColumn get status => text().withDefault(const Constant('draft'))();
+  IntColumn get povEntryId => integer()
+      .nullable()
+      .references(StoryEntries, #id, onDelete: KeyAction.setNull)();
+  IntColumn get wordGoal => integer().nullable()();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 @DriftDatabase(
   tables: [
     Stories,
@@ -140,6 +181,8 @@ class StoryPins extends Table {
     StoryLinks,
     StoryMaps,
     StoryPins,
+    StoryBooks,
+    StoryChapters,
   ],
 )
 class StorymakerDatabase extends _$StorymakerDatabase {
@@ -155,10 +198,16 @@ class StorymakerDatabase extends _$StorymakerDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(storyBooks);
+        await m.createTable(storyChapters);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

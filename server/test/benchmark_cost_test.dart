@@ -19,6 +19,7 @@ void main() {
         .where((k) => !kBenchmarkTypicalOutput.containsKey(k));
     expect(missing, [
       'transport_hub', 'night_drive_film', 'ascii_animations', 'robot_battles', //
+      'airline_algorithm',
     ]);
     expect(kBenchmarkPrompts.keys, containsAll(kBenchmarkTypicalOutput.keys));
     expect(kBenchmarkPrompts.keys, containsAll(kBenchmarkExtraInput.keys));

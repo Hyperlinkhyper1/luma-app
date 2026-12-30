@@ -127,6 +127,7 @@
     }
   },
   "spotifyHistoryImport": "Import Spotify history",
+  "spotifyHistoryAdd": "Add import",
   "spotifyHistoryReplace": "Replace import",
   "spotifyHistoryRemove": "Remove import",
   "spotifyHistoryLocal": "Imported history",
@@ -28017,8 +28018,8 @@
   "mapMakerCitySelection": "Selected feature",
   "mapMakerCityNavigator": "Plan navigator",
   "mealChefTitle": "Meal chef",
-  "mealChefOpen": "Plan a meal with AI",
-  "mealChefSubtitle": "Nebula picks a meal and tells you what to buy",
+  "mealChefOpen": "Plan your meals with AI",
+  "mealChefSubtitle": "One meal or a full week, with recipes from your supermarket",
   "mealChefPaidOnly": "Included with Orbit and Nova",
   "mealChefUsageNote": "Nebula · uses your weekly Luma AI limit",
   "mealChefGateTitle": "The meal chef is a paid feature",
@@ -28033,11 +28034,11 @@
   },
   "mealChefSignInTitle": "Sign in to use the meal chef",
   "mealChefSignInSubtitle": "The chef runs on the luma server. Sign in under Settings → Sync & account with an approved account.",
-  "mealChefGreeting": "Hi! I'm your meal chef. I'll plan a meal and tell you exactly what to buy. First: does anyone who's eating have allergies or intolerances?",
+  "mealChefGreeting": "Hi! I'm your meal chef. How many days shall I plan? One meal, or up to a full week.",
   "mealChefAskPeople": "How many people are eating?",
   "mealChefAskDeals": "Should I mainly use products that are on sale right now?",
   "mealChefAskStores": "Which supermarkets do you shop at? Pick one or more.",
-  "mealChefAskNotes": "Anything else I should know? Diet, cuisine, how much time you have, budget, no oven…",
+  "mealChefAskNotes": "Anything else I should know? Diet, cuisine, how much time you have, budget…",
   "mealChefNoAllergies": "No allergies",
   "mealChefNoNotes": "No notes",
   "mealChefYesDeals": "Yes, use deals",
@@ -28048,14 +28049,11 @@
   "mealChefFeedbackHint": "Ask for changes, e.g. no fish or quicker…",
   "mealChefSend": "Send",
   "mealChefFindingDeals": "Checking this week's deals…",
-  "mealChefCooking": "Cooking up a meal…",
   "mealChefIngredients": "Ingredients",
   "mealChefSteps": "Steps",
   "mealChefOnSale": "on sale",
   "mealChefPantry": "pantry",
-  "mealChefAskGroceries": "Shall I put the ingredients on a grocery list in Groceries List?",
   "mealChefMakeList": "Make grocery list",
-  "mealChefNoList": "No thanks",
   "mealChefBuildingList": "Finding the products…",
   "mealChefListCreated": "Added {count, plural, =1{1 product} other{{count} products}} to the list \"{name}\" in Groceries List.",
   "@mealChefListCreated": {
@@ -28080,18 +28078,7 @@
   "mealChefListInstallHint": "Install Groceries List from the plugin store to open it.",
   "mealChefAddToPlanner": "Add to planner",
   "mealChefSaveRecipe": "Save recipe",
-  "mealChefSaved": "Saved to your recipes.",
-  "mealChefPlanned": "Added to your planner on {date}.",
-  "@mealChefPlanned": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "mealChefAnother": "Try another meal",
-  "mealChefAnotherFeedback": "Something completely different, please.",
-  "mealChefAfterMeal": "Want changes? Just tell me what to adjust.",
   "mealChefStartOver": "Start over",
   "mealChefRetry": "Try again",
   "mealChefSignInError": "Sign in with an approved account to use the meal chef.",
@@ -28116,8 +28103,8 @@
     }
   },
   "recipePlanDayWithAi": "Plan this day with AI",
-  "mealChefIntroTitle": "What's for dinner?",
-  "mealChefIntroBody": "Answer a few quick questions — that part is free. Only cooking the meal uses your AI limit.",
+  "mealChefIntroTitle": "What are we eating?",
+  "mealChefIntroBody": "Answer a few quick questions — that part is free. Only making the menu uses your AI limit.",
   "mealChefStepOf": "Step {current} of {total}",
   "@mealChefStepOf": {
     "placeholders": {
@@ -28134,7 +28121,7 @@
   "mealChefStepDeals": "Deals",
   "mealChefStepStores": "Stores",
   "mealChefStepNotes": "Notes",
-  "mealChefStepMeal": "Your meal",
+  "mealChefStepMeal": "Your menu",
   "mealChefPickAbove": "Pick an option above",
   "pluginNameWiki": "Wiki",
   "wikiForward": "Forward",
@@ -32028,5 +32015,280 @@
   "heirloomProblemUnavailable": "The game can’t be downloaded right now. Try again later.",
   "heirloomProblemDamaged": "The download was not complete or not right, so luma threw it away. Try again.",
   "heirloomProblemDisk": "The game’s files can’t be changed. Check that there is enough space and that the game is closed.",
-  "heirloomProblemStart": "The game didn’t start. Remove it and download it again."
+  "heirloomProblemStart": "The game didn’t start. Remove it and download it again.",
+  "mealChefAskAllergies": "Does anyone who's eating have allergies or intolerances?",
+  "mealChefAskKitchen": "What do you have in your kitchen? I'll remember it for next time.",
+  "mealChefKitchenNone": "No appliances",
+  "mealChefDaysInvalid": "Please enter a number from 1 to 7.",
+  "mealChefDaysCount": "{count, plural, =1{1 meal} other{{count} days}}",
+  "@mealChefDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealChefFullWeek": "Full week",
+  "mealChefStepDays": "Days",
+  "mealChefStepKitchen": "Kitchen",
+  "mealChefFindingRecipes": "Looking through supermarket recipes…",
+  "mealChefChoosing": "Choosing the dishes…",
+  "mealChefWritingRecipe": "Writing the recipe…",
+  "mealChefWritingRecipes": "Writing the recipes…",
+  "mealChefYourMenu": "Your menu",
+  "mealChefStartsOn": "Starts {date}",
+  "@mealChefStartsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mealChefSwapDish": "Swap this dish",
+  "mealChefDayFailed": "This one didn't work out",
+  "mealChefRecipeFrom": "Recipe from {store}",
+  "@mealChefRecipeFrom": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "mealChefInspiredBy": "Inspired by {store}",
+  "@mealChefInspiredBy": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "mealChefSaveRecipes": "Save recipes",
+  "mealChefSaving": "Saving…",
+  "mealChefSavedCount": "{count, plural, =1{Saved to your recipes.} other{{count} recipes saved.}}",
+  "@mealChefSavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealChefPlannedCount": "{count, plural, =1{Added to your planner on {date}.} other{{count} days added to your planner, starting {date}.}}",
+  "@mealChefPlannedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mealChefListName": "Menu from {date}",
+  "@mealChefListName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mealChefAnotherMenu": "Try another menu",
+  "recipeOriginal": "Original recipe",
+  "kitchenTitle": "Your kitchen",
+  "kitchenSubtitle": "The meal chef only plans what you can make with this.",
+  "kitchenHob": "Stove",
+  "kitchenOven": "Oven",
+  "kitchenMicrowave": "Microwave",
+  "kitchenAirfryer": "Air fryer",
+  "kitchenGrill": "Grill or barbecue",
+  "kitchenSlowCooker": "Slow cooker",
+  "kitchenPressureCooker": "Pressure cooker",
+  "kitchenRiceCooker": "Rice cooker",
+  "kitchenSteamer": "Steamer",
+  "kitchenSandwichMaker": "Sandwich maker",
+  "kitchenBlender": "Blender",
+  "kitchenHandBlender": "Hand blender",
+  "kitchenFoodProcessor": "Food processor",
+  "kitchenMixer": "Mixer",
+  "storyBooks": "Books",
+  "storyBook": "Book",
+  "storyNewBook": "New book",
+  "storyStartBook": "Start a book",
+  "storyBookSubtitleHint": "Add a subtitle or premise…",
+  "storyDeleteBookMessage": "This removes the book and all its chapters. Your world entries stay untouched.",
+  "storyChapters": "Chapters",
+  "storyChapterCount": "{count, plural, =1{1 chapter} other{{count} chapters}}",
+  "@storyChapterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storyChapterDefault": "Chapter {number}",
+  "@storyChapterDefault": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "storyPartDefault": "Part {number}",
+  "@storyPartDefault": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "storyAddChapter": "Chapter",
+  "storyAddPart": "Part",
+  "storyDeleteChapterMessage": "This removes this chapter and its text.",
+  "storyDeletePartMessage": "This removes this part heading. Chapters stay in the book.",
+  "storyBinder": "Binder",
+  "storyReports": "Reports",
+  "storyWordsToday": "+{count} today",
+  "@storyWordsToday": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "storySetGoal": "Set a goal",
+  "storyWordGoal": "Word goal",
+  "storyWordGoalHint": "Target word count (leave empty to clear)",
+  "storyCompile": "Compile",
+  "storyCompiledTo": "Saved to {path}",
+  "@storyCompiledTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "storyCompileFailed": "Could not save the compiled book.",
+  "storyFormatDocx": "Word (.docx)",
+  "storyFormatPdf": "PDF (.pdf)",
+  "storyFormatMarkdown": "Markdown (.md)",
+  "storyFormatTxt": "Plain text (.txt)",
+  "storyFontSerif": "Serif",
+  "storyFontSans": "Sans",
+  "storyFontMono": "Courier",
+  "storyChapterStatusOutline": "Outline",
+  "storyChapterStatusDraft": "Draft",
+  "storyChapterStatusRevised": "Revised",
+  "storyChapterStatusDone": "Final",
+  "storyPov": "POV",
+  "storyLinkPov": "Link",
+  "storyChapterGoal": "Goal",
+  "storyChapterNotes": "Notes",
+  "storyChapterNotesHint": "Outline, reminders, or research notes for this chapter…",
+  "storyChapterBodyHint": "Begin writing this chapter… Use [[Name]] to link characters, places or events.",
+  "storyImportScene": "Insert scene",
+  "storyReadingTime": "~{minutes} min read",
+  "@storyReadingTime": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "storyByStatus": "By status",
+  "storyByPov": "By POV",
+  "storyAvgPerChapter": "{count} words / chapter",
+  "@storyAvgPerChapter": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "storyNoBooksYet": "No books started yet.",
+  "aiTestAirlineTitle": "Airline game: algorithms",
+  "aiTestAirlineBlurb": "Each model wrote an algorithm that runs an airline for five years by itself. Its report shows how it did against rivals and under other luck.",
+  "airlineLiveTitle": "Airline game: live matches",
+  "airlineLiveBlurb": "Four AI models each run an airline for five years in one market and decide every three months. Each match has a report with every decision, graphs, and how much of the result was luck.",
+  "airlineNoMatches": "No matches yet",
+  "airlineNoMatchesBody": "Finished matches show up here.",
+  "airlineSignIn": "Sign in to an approved account to see the matches.",
+  "airlineOpenReport": "Open report",
+  "airlineReportTitle": "Match report",
+  "airlineFixedRules": "Fixed rules",
+  "airlineBankrupt": "bankrupt",
+  "airlineBoardTitle": "All matches together",
+  "airlineBoardModel": "Model",
+  "airlineBoardMatches": "Matches",
+  "airlineBoardWins": "Won",
+  "airlineBoardSurvived": "Survived",
+  "airlineBoardAverage": "Under other luck",
+  "airlineBoardSkill": "Against fixed rules",
+  "airlineBoardNote": "Million euros. A few matches say little about which model is better.",
+  "airlineMatchAction": "Play a match",
+  "airlineMatchTitle": "Algorithm match",
+  "airlineMatchBlurb": "Pick four algorithms. They run an airline each in the same market, on this device, and then a report is written. You can add house strategies.",
+  "airlineHouse": "House strategy",
+  "airlineHouseSaver": "The Saver",
+  "airlineHouseExpander": "The Expander",
+  "airlineHouseDiscounter": "The Discounter",
+  "airlineRuleset": "Ruleset",
+  "airlineRulesStandard": "Standard",
+  "airlineRulesCrisis": "Crisis",
+  "airlineRulesPriceWar": "Price war",
+  "airlineRulesTightCredit": "Tight credit",
+  "airlineLuck": "Luck number",
+  "airlineLuckHint": "The same number gives the same good and bad months.",
+  "airlineStart": "Start match",
+  "airlineLoading": "Getting the algorithms…",
+  "airlineYear": "{month}, year {year}",
+  "@airlineYear": {
+    "placeholders": {
+      "month": {
+        "type": "Object"
+      },
+      "year": {
+        "type": "Object"
+      }
+    }
+  },
+  "airlinePlanes": "{count} aircraft",
+  "@airlinePlanes": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "airlineWorth": "What each airline is worth, in million euros",
+  "airlinePlaying": "Playing five years…",
+  "airlineAgain": "Playing it again under other luck: {done} of {total}",
+  "@airlineAgain": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "airlineFailed": "The match could not be played",
+  "airlinePicked": "Algorithms: {count} of {max}",
+  "@airlinePicked": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "airlineNoAlgorithm": "{model} has no algorithm that can play. Choose another model.",
+  "@airlineNoAlgorithm": {
+    "placeholders": {
+      "model": {
+        "type": "Object"
+      }
+    }
+  }
 }

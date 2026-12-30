@@ -17,6 +17,7 @@ import 'document_file.dart';
 import 'model_banner.dart';
 import 'model_search_field.dart';
 import 'pagoda_test_page.dart' show ModelButton;
+import 'airline_game/airline_match_page.dart';
 import 'robot_arena/robot_arena_page.dart';
 import 'test_view_prefs.dart';
 import 'workshop_awp_asset.dart' show workshopGuns;
@@ -31,6 +32,7 @@ class SceneTest {
     required this.blurb,
     required this.icon,
     this.scored = false,
+    this.voted = true,
     this.document,
     this.scaleDownKind,
   });
@@ -48,6 +50,10 @@ class SceneTest {
   final String blurb;
   final IconData icon;
   final bool scored;
+
+  /// Whether people vote on its entries in the arena. Not for a report, which
+  /// already says how its entry did.
+  final bool voted;
 
   /// For a test whose entries are Office files: the app that opens them and
   /// their extension. The scene shown is then pictures of the file's pages.
@@ -143,6 +149,13 @@ List<SceneTest> sceneTestsOf(L t) => [
     title: t.aiTestRobotBattlesTitle,
     blurb: t.aiTestRobotBattlesBlurb,
     icon: Icons.smart_toy_rounded,
+  ),
+  SceneTest(
+    kind: 'airline_algorithm',
+    title: t.aiTestAirlineTitle,
+    blurb: t.aiTestAirlineBlurb,
+    icon: Icons.flight_takeoff_rounded,
+    voted: false,
   ),
   SceneTest(
     kind: 'night_drive_film',
@@ -391,7 +404,12 @@ class _SceneTestPageState extends State<SceneTestPage> {
               contestants: repo.benchmarksOfKind(_kind),
               loadScene: (b) => repo.sceneFile(b.id),
             ),
-          if (!_test.scored)
+          if (_test.kind == 'airline_algorithm' && BenchmarkWebview.supported)
+            AirlineMatchAction(
+              contestants: repo.benchmarksOfKind(_kind),
+              loadScene: (b) => repo.sceneFile(b.id),
+            ),
+          if (!_test.scored && _test.voted)
             ArenaVoteAction(
               // Its own votes: a run with help isn't up against one without.
               key: ValueKey(_kind),

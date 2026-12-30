@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/l10n/app_localizations.dart';
 import 'package:luma/settings/settings_controller.dart';
@@ -29,6 +33,61 @@ class _FakeCollection extends SyncCollection {
 }
 
 void main() {
+  testWidgets('an ended session asks to sign in again, not to go local',
+      (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final settings = (await tester.runAsync(SettingsController.load))!;
+    final sync = SyncService(collections: const []);
+    addTearDown(settings.dispose);
+    addTearDown(sync.dispose);
+    await tester.runAsync(() async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final dir = await Directory.systemTemp.createTemp('luma-sync-section-');
+      messenger.setMockMethodCallHandler(channel, (_) async => dir.path);
+      await File('${dir.path}${Platform.pathSeparator}luma_sync.json')
+          .writeAsString(jsonEncode({
+        'serverUrl': 'https://sync.luma-app.cc',
+        'email': 'expired@example.invalid',
+        'encryptionKey': base64Encode(List.filled(32, 0)),
+        'accountApproved': true,
+        'localAccountMigrated': true,
+      }));
+      await sync.init();
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(
+      SettingsScope(
+        controller: settings,
+        child: SyncScope(
+          service: sync,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: L.localizationsDelegates,
+            supportedLocales: L.supportedLocales,
+            theme: LumaTheme.dark,
+            home: const Scaffold(
+              body: SingleChildScrollView(child: SyncSection()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final t = lookupL(const Locale('en'));
+    expect(find.text('expired@example.invalid'), findsOneWidget);
+    expect(find.text(t.syncSettingsSessionExpired), findsOneWidget);
+    expect(find.text(t.commonSignIn), findsOneWidget);
+    expect(find.text(t.syncSettingsLocalOnly), findsNothing);
+    expect(find.text(t.syncSettingsBackUpToServer), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sync toggles render as a compact searchable grid',
       (tester) async {
     tester.view.physicalSize = const Size(1400, 1000);

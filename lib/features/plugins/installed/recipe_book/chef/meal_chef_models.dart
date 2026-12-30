@@ -29,6 +29,7 @@ class MealChefAnswers {
     required this.useDeals,
     required this.stores,
     required this.notes,
+    this.appliances,
   });
 
   final String allergies;
@@ -38,6 +39,56 @@ class MealChefAnswers {
   final bool? useDeals;
   final List<String> stores;
   final String notes;
+
+  /// What stands in the kitchen, or null when that was never filled in.
+  final Set<String>? appliances;
+}
+
+/// The dish the chef chose for one day, before it is cooked.
+class ChefDish {
+  const ChefDish({
+    required this.title,
+    this.description = '',
+    this.category = 'Dinner',
+    this.minutes = 0,
+    this.recipeId = '',
+    this.dealIds = const [],
+    this.note = '',
+    this.keep = false,
+  });
+
+  final String title;
+  final String description;
+  final String category;
+  final int minutes;
+
+  /// The supermarket recipe it is based on, or empty.
+  final String recipeId;
+  final List<String> dealIds;
+  final String note;
+
+  /// Set when a changed plan leaves this day as it was.
+  final bool keep;
+
+  static ChefDish? tryParse(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    final title = raw['title'];
+    if (title is! String || title.isEmpty) return null;
+    final category = raw['category'] as String? ?? 'Dinner';
+    return ChefDish(
+      title: title,
+      description: raw['description'] as String? ?? '',
+      category: kRecipeCategories.contains(category) ? category : 'Dinner',
+      minutes: (raw['minutes'] as num?)?.toInt() ?? 0,
+      recipeId: raw['recipeId'] as String? ?? '',
+      dealIds: [
+        for (final id in raw['dealIds'] as List? ?? const [])
+          if (id is String) id,
+      ],
+      note: raw['note'] as String? ?? '',
+      keep: raw['keep'] == true,
+    );
+  }
 }
 
 class ChefIngredient {
@@ -154,7 +205,9 @@ class ChefMeal {
   }
 
   /// This meal as a private recipe, ready for the Recipe Book.
-  LocalRecipe toLocalRecipe(String id, DateTime now) => LocalRecipe(
+  /// [sourceUrl] is the supermarket's page it was based on.
+  LocalRecipe toLocalRecipe(String id, DateTime now, {String? sourceUrl}) =>
+      LocalRecipe(
         id: id,
         title: title,
         description: [description, allergyNote]
@@ -173,6 +226,7 @@ class ChefMeal {
             ),
         ],
         steps: steps,
+        sourceUrl: sourceUrl,
         createdAt: now,
         updatedAt: now,
       );

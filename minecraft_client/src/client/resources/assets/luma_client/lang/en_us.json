@@ -177,6 +177,8 @@
   "luma_client.options.keys.reset.message": "Every key goes back to its default. This can't be undone.",
   "luma_client.options.vanilla": "Minecraft's own options",
   "luma_client.options.vanilla.help": "Other mods can add their buttons there.",
+  "luma_client.options.essential": "Essential settings",
+  "luma_client.options.essential.help": "Essential's own settings for social, cosmetics, notifications and privacy.",
   "luma_client.options.telemetry": "Telemetry data",
   "luma_client.options.credits": "Credits and attribution",
   "luma_client.packs.search": "Search your packs",

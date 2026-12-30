@@ -177,6 +177,8 @@
   "luma_client.options.keys.reset.message": "Chaque touche reprend sa valeur par défaut. Cette action est irréversible.",
   "luma_client.options.vanilla": "Options de Minecraft",
   "luma_client.options.vanilla.help": "D’autres mods peuvent y ajouter leurs boutons.",
+  "luma_client.options.essential": "Paramètres d’Essential",
+  "luma_client.options.essential.help": "Paramètres propres à Essential pour le social, les cosmétiques, les notifications et la confidentialité.",
   "luma_client.options.telemetry": "Données de télémétrie",
   "luma_client.options.credits": "Crédits et attributions",
   "luma_client.packs.search": "Rechercher dans vos packs",

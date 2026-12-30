@@ -6,7 +6,7 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart' show Icons;
+import 'package:flutter/material.dart' show Icons, ValueNotifier;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/finance/data/database.dart';
@@ -194,5 +194,56 @@ void main() {
       await syncA.syncNow(silent: true);
       expect(await potNames(dbA), containsAll(['Bicycle', 'Garden']));
     });
+  });
+
+  test('a quiet JsonStoreSyncCollection is not exported again', () async {
+    await HttpOverrides.runWithHttpOverrides(() async {
+      final server = await _FakeServer.start();
+      addTearDown(server.close);
+      final revision = ValueNotifier<int>(0);
+      var value = 'alpha';
+      var exports = 0;
+      final collection = JsonStoreSyncCollection(
+        id: 'finance',
+        label: 'Notes',
+        icon: Icons.note,
+        listenable: revision,
+        exporter: () async {
+          exports++;
+          return {'value': value};
+        },
+        importer: (data) async {
+          value = (data as Map<String, dynamic>)['value'] as String;
+        },
+      );
+      final sync = SyncService(collections: [collection]);
+      addTearDown(sync.dispose);
+      await sync.init();
+      await sync.signIn(
+        serverUrl: server.url,
+        email: 'alice@example.test',
+        password: 'fixture-password',
+      );
+      await sync.enableCollection('finance');
+      await sync.syncNow(silent: true);
+      await pumpEventQueue();
+      await sync.syncNow(silent: true);
+      expect(sync.lastError, isNull);
+
+      final version = server.version;
+      exports = 0;
+      for (var round = 0; round < 5; round++) {
+        await sync.syncNow(silent: true);
+      }
+      expect(exports, 0);
+      expect(server.version, version);
+
+      value = 'beta';
+      revision.value++;
+      await pumpEventQueue();
+      await sync.syncNow(silent: true);
+      expect(exports, 1);
+      expect(server.version, version + 1);
+    }, _RealHttpOverrides());
   });
 }

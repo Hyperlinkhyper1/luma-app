@@ -395,6 +395,7 @@ only the minimum needed to do their job:
 | Passwords → Breach check (saved passwords) | Have I Been Pwned | The first 5 characters of each password's SHA-1 hash, never the password |
 | Passwords → Breach check (inbox) | Your own mail provider | Your sign-in and the words searched for; your mail is read on your device |
 | Groceries plugin | groceries.luma-app.cc | Product search terms, to look up prices |
+| Recipe Book → Meal chef | The websites of the supermarkets you pick (Jumbo, Albert Heijn, Lidl, Hoogvliet) | An anonymous request for their public recipes and photos, straight from your device — not your answers |
 | Converter / launcher tools | GitHub | One-time downloads of tools like ffmpeg — not your data |
 
 None of these send your luma account credentials, your local data, or any

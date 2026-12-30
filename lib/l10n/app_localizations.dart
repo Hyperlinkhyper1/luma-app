@@ -355,6 +355,12 @@ abstract class L {
   /// **'Import Spotify history'**
   String get spotifyHistoryImport;
 
+  /// No description provided for @spotifyHistoryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add import'**
+  String get spotifyHistoryAdd;
+
   /// No description provided for @spotifyHistoryReplace.
   ///
   /// In en, this message translates to:
@@ -75044,13 +75050,13 @@ abstract class L {
   /// No description provided for @mealChefOpen.
   ///
   /// In en, this message translates to:
-  /// **'Plan a meal with AI'**
+  /// **'Plan your meals with AI'**
   String get mealChefOpen;
 
   /// No description provided for @mealChefSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Nebula picks a meal and tells you what to buy'**
+  /// **'One meal or a full week, with recipes from your supermarket'**
   String get mealChefSubtitle;
 
   /// No description provided for @mealChefPaidOnly.
@@ -75098,7 +75104,7 @@ abstract class L {
   /// No description provided for @mealChefGreeting.
   ///
   /// In en, this message translates to:
-  /// **'Hi! I\'m your meal chef. I\'ll plan a meal and tell you exactly what to buy. First: does anyone who\'s eating have allergies or intolerances?'**
+  /// **'Hi! I\'m your meal chef. How many days shall I plan? One meal, or up to a full week.'**
   String get mealChefGreeting;
 
   /// No description provided for @mealChefAskPeople.
@@ -75122,7 +75128,7 @@ abstract class L {
   /// No description provided for @mealChefAskNotes.
   ///
   /// In en, this message translates to:
-  /// **'Anything else I should know? Diet, cuisine, how much time you have, budget, no oven…'**
+  /// **'Anything else I should know? Diet, cuisine, how much time you have, budget…'**
   String get mealChefAskNotes;
 
   /// No description provided for @mealChefNoAllergies.
@@ -75185,12 +75191,6 @@ abstract class L {
   /// **'Checking this week\'s deals…'**
   String get mealChefFindingDeals;
 
-  /// No description provided for @mealChefCooking.
-  ///
-  /// In en, this message translates to:
-  /// **'Cooking up a meal…'**
-  String get mealChefCooking;
-
   /// No description provided for @mealChefIngredients.
   ///
   /// In en, this message translates to:
@@ -75215,23 +75215,11 @@ abstract class L {
   /// **'pantry'**
   String get mealChefPantry;
 
-  /// No description provided for @mealChefAskGroceries.
-  ///
-  /// In en, this message translates to:
-  /// **'Shall I put the ingredients on a grocery list in Groceries List?'**
-  String get mealChefAskGroceries;
-
   /// No description provided for @mealChefMakeList.
   ///
   /// In en, this message translates to:
   /// **'Make grocery list'**
   String get mealChefMakeList;
-
-  /// No description provided for @mealChefNoList.
-  ///
-  /// In en, this message translates to:
-  /// **'No thanks'**
-  String get mealChefNoList;
 
   /// No description provided for @mealChefBuildingList.
   ///
@@ -75275,35 +75263,11 @@ abstract class L {
   /// **'Save recipe'**
   String get mealChefSaveRecipe;
 
-  /// No description provided for @mealChefSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to your recipes.'**
-  String get mealChefSaved;
-
-  /// No description provided for @mealChefPlanned.
-  ///
-  /// In en, this message translates to:
-  /// **'Added to your planner on {date}.'**
-  String mealChefPlanned(String date);
-
   /// No description provided for @mealChefAnother.
   ///
   /// In en, this message translates to:
   /// **'Try another meal'**
   String get mealChefAnother;
-
-  /// No description provided for @mealChefAnotherFeedback.
-  ///
-  /// In en, this message translates to:
-  /// **'Something completely different, please.'**
-  String get mealChefAnotherFeedback;
-
-  /// No description provided for @mealChefAfterMeal.
-  ///
-  /// In en, this message translates to:
-  /// **'Want changes? Just tell me what to adjust.'**
-  String get mealChefAfterMeal;
 
   /// No description provided for @mealChefStartOver.
   ///
@@ -75350,13 +75314,13 @@ abstract class L {
   /// No description provided for @mealChefIntroTitle.
   ///
   /// In en, this message translates to:
-  /// **'What\'s for dinner?'**
+  /// **'What are we eating?'**
   String get mealChefIntroTitle;
 
   /// No description provided for @mealChefIntroBody.
   ///
   /// In en, this message translates to:
-  /// **'Answer a few quick questions — that part is free. Only cooking the meal uses your AI limit.'**
+  /// **'Answer a few quick questions — that part is free. Only making the menu uses your AI limit.'**
   String get mealChefIntroBody;
 
   /// No description provided for @mealChefStepOf.
@@ -75398,7 +75362,7 @@ abstract class L {
   /// No description provided for @mealChefStepMeal.
   ///
   /// In en, this message translates to:
-  /// **'Your meal'**
+  /// **'Your menu'**
   String get mealChefStepMeal;
 
   /// No description provided for @mealChefPickAbove.
@@ -89808,6 +89772,786 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The game didn’t start. Remove it and download it again.'**
   String get heirloomProblemStart;
+
+  /// No description provided for @mealChefAskAllergies.
+  ///
+  /// In en, this message translates to:
+  /// **'Does anyone who\'s eating have allergies or intolerances?'**
+  String get mealChefAskAllergies;
+
+  /// No description provided for @mealChefAskKitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you have in your kitchen? I\'ll remember it for next time.'**
+  String get mealChefAskKitchen;
+
+  /// No description provided for @mealChefKitchenNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No appliances'**
+  String get mealChefKitchenNone;
+
+  /// No description provided for @mealChefDaysInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a number from 1 to 7.'**
+  String get mealChefDaysInvalid;
+
+  /// No description provided for @mealChefDaysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal} other{{count} days}}'**
+  String mealChefDaysCount(int count);
+
+  /// No description provided for @mealChefFullWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Full week'**
+  String get mealChefFullWeek;
+
+  /// No description provided for @mealChefStepDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get mealChefStepDays;
+
+  /// No description provided for @mealChefStepKitchen.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen'**
+  String get mealChefStepKitchen;
+
+  /// No description provided for @mealChefFindingRecipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking through supermarket recipes…'**
+  String get mealChefFindingRecipes;
+
+  /// No description provided for @mealChefChoosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing the dishes…'**
+  String get mealChefChoosing;
+
+  /// No description provided for @mealChefWritingRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing the recipe…'**
+  String get mealChefWritingRecipe;
+
+  /// No description provided for @mealChefWritingRecipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing the recipes…'**
+  String get mealChefWritingRecipes;
+
+  /// No description provided for @mealChefYourMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Your menu'**
+  String get mealChefYourMenu;
+
+  /// No description provided for @mealChefStartsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {date}'**
+  String mealChefStartsOn(String date);
+
+  /// No description provided for @mealChefSwapDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap this dish'**
+  String get mealChefSwapDish;
+
+  /// No description provided for @mealChefDayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This one didn\'t work out'**
+  String get mealChefDayFailed;
+
+  /// No description provided for @mealChefRecipeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe from {store}'**
+  String mealChefRecipeFrom(String store);
+
+  /// No description provided for @mealChefInspiredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspired by {store}'**
+  String mealChefInspiredBy(String store);
+
+  /// No description provided for @mealChefSaveRecipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save recipes'**
+  String get mealChefSaveRecipes;
+
+  /// No description provided for @mealChefSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get mealChefSaving;
+
+  /// No description provided for @mealChefSavedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Saved to your recipes.} other{{count} recipes saved.}}'**
+  String mealChefSavedCount(int count);
+
+  /// No description provided for @mealChefPlannedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added to your planner on {date}.} other{{count} days added to your planner, starting {date}.}}'**
+  String mealChefPlannedCount(int count, String date);
+
+  /// No description provided for @mealChefListName.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu from {date}'**
+  String mealChefListName(String date);
+
+  /// No description provided for @mealChefAnotherMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another menu'**
+  String get mealChefAnotherMenu;
+
+  /// No description provided for @recipeOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original recipe'**
+  String get recipeOriginal;
+
+  /// No description provided for @kitchenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your kitchen'**
+  String get kitchenTitle;
+
+  /// No description provided for @kitchenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The meal chef only plans what you can make with this.'**
+  String get kitchenSubtitle;
+
+  /// No description provided for @kitchenHob.
+  ///
+  /// In en, this message translates to:
+  /// **'Stove'**
+  String get kitchenHob;
+
+  /// No description provided for @kitchenOven.
+  ///
+  /// In en, this message translates to:
+  /// **'Oven'**
+  String get kitchenOven;
+
+  /// No description provided for @kitchenMicrowave.
+  ///
+  /// In en, this message translates to:
+  /// **'Microwave'**
+  String get kitchenMicrowave;
+
+  /// No description provided for @kitchenAirfryer.
+  ///
+  /// In en, this message translates to:
+  /// **'Air fryer'**
+  String get kitchenAirfryer;
+
+  /// No description provided for @kitchenGrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Grill or barbecue'**
+  String get kitchenGrill;
+
+  /// No description provided for @kitchenSlowCooker.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow cooker'**
+  String get kitchenSlowCooker;
+
+  /// No description provided for @kitchenPressureCooker.
+  ///
+  /// In en, this message translates to:
+  /// **'Pressure cooker'**
+  String get kitchenPressureCooker;
+
+  /// No description provided for @kitchenRiceCooker.
+  ///
+  /// In en, this message translates to:
+  /// **'Rice cooker'**
+  String get kitchenRiceCooker;
+
+  /// No description provided for @kitchenSteamer.
+  ///
+  /// In en, this message translates to:
+  /// **'Steamer'**
+  String get kitchenSteamer;
+
+  /// No description provided for @kitchenSandwichMaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandwich maker'**
+  String get kitchenSandwichMaker;
+
+  /// No description provided for @kitchenBlender.
+  ///
+  /// In en, this message translates to:
+  /// **'Blender'**
+  String get kitchenBlender;
+
+  /// No description provided for @kitchenHandBlender.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand blender'**
+  String get kitchenHandBlender;
+
+  /// No description provided for @kitchenFoodProcessor.
+  ///
+  /// In en, this message translates to:
+  /// **'Food processor'**
+  String get kitchenFoodProcessor;
+
+  /// No description provided for @kitchenMixer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixer'**
+  String get kitchenMixer;
+
+  /// No description provided for @storyBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Books'**
+  String get storyBooks;
+
+  /// No description provided for @storyBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get storyBook;
+
+  /// No description provided for @storyNewBook.
+  ///
+  /// In en, this message translates to:
+  /// **'New book'**
+  String get storyNewBook;
+
+  /// No description provided for @storyStartBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a book'**
+  String get storyStartBook;
+
+  /// No description provided for @storyBookSubtitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a subtitle or premise…'**
+  String get storyBookSubtitleHint;
+
+  /// No description provided for @storyDeleteBookMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the book and all its chapters. Your world entries stay untouched.'**
+  String get storyDeleteBookMessage;
+
+  /// No description provided for @storyChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters'**
+  String get storyChapters;
+
+  /// No description provided for @storyChapterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chapter} other{{count} chapters}}'**
+  String storyChapterCount(int count);
+
+  /// No description provided for @storyChapterDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {number}'**
+  String storyChapterDefault(int number);
+
+  /// No description provided for @storyPartDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String storyPartDefault(int number);
+
+  /// No description provided for @storyAddChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter'**
+  String get storyAddChapter;
+
+  /// No description provided for @storyAddPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part'**
+  String get storyAddPart;
+
+  /// No description provided for @storyDeleteChapterMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes this chapter and its text.'**
+  String get storyDeleteChapterMessage;
+
+  /// No description provided for @storyDeletePartMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes this part heading. Chapters stay in the book.'**
+  String get storyDeletePartMessage;
+
+  /// No description provided for @storyBinder.
+  ///
+  /// In en, this message translates to:
+  /// **'Binder'**
+  String get storyBinder;
+
+  /// No description provided for @storyReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get storyReports;
+
+  /// No description provided for @storyWordsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} today'**
+  String storyWordsToday(String count);
+
+  /// No description provided for @storySetGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a goal'**
+  String get storySetGoal;
+
+  /// No description provided for @storyWordGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Word goal'**
+  String get storyWordGoal;
+
+  /// No description provided for @storyWordGoalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Target word count (leave empty to clear)'**
+  String get storyWordGoalHint;
+
+  /// No description provided for @storyCompile.
+  ///
+  /// In en, this message translates to:
+  /// **'Compile'**
+  String get storyCompile;
+
+  /// No description provided for @storyCompiledTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {path}'**
+  String storyCompiledTo(String path);
+
+  /// No description provided for @storyCompileFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the compiled book.'**
+  String get storyCompileFailed;
+
+  /// No description provided for @storyFormatDocx.
+  ///
+  /// In en, this message translates to:
+  /// **'Word (.docx)'**
+  String get storyFormatDocx;
+
+  /// No description provided for @storyFormatPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF (.pdf)'**
+  String get storyFormatPdf;
+
+  /// No description provided for @storyFormatMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown (.md)'**
+  String get storyFormatMarkdown;
+
+  /// No description provided for @storyFormatTxt.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text (.txt)'**
+  String get storyFormatTxt;
+
+  /// No description provided for @storyFontSerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get storyFontSerif;
+
+  /// No description provided for @storyFontSans.
+  ///
+  /// In en, this message translates to:
+  /// **'Sans'**
+  String get storyFontSans;
+
+  /// No description provided for @storyFontMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier'**
+  String get storyFontMono;
+
+  /// No description provided for @storyChapterStatusOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get storyChapterStatusOutline;
+
+  /// No description provided for @storyChapterStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get storyChapterStatusDraft;
+
+  /// No description provided for @storyChapterStatusRevised.
+  ///
+  /// In en, this message translates to:
+  /// **'Revised'**
+  String get storyChapterStatusRevised;
+
+  /// No description provided for @storyChapterStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Final'**
+  String get storyChapterStatusDone;
+
+  /// No description provided for @storyPov.
+  ///
+  /// In en, this message translates to:
+  /// **'POV'**
+  String get storyPov;
+
+  /// No description provided for @storyLinkPov.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get storyLinkPov;
+
+  /// No description provided for @storyChapterGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get storyChapterGoal;
+
+  /// No description provided for @storyChapterNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get storyChapterNotes;
+
+  /// No description provided for @storyChapterNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline, reminders, or research notes for this chapter…'**
+  String get storyChapterNotesHint;
+
+  /// No description provided for @storyChapterBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Begin writing this chapter… Use [[Name]] to link characters, places or events.'**
+  String get storyChapterBodyHint;
+
+  /// No description provided for @storyImportScene.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert scene'**
+  String get storyImportScene;
+
+  /// No description provided for @storyReadingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min read'**
+  String storyReadingTime(int minutes);
+
+  /// No description provided for @storyByStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'By status'**
+  String get storyByStatus;
+
+  /// No description provided for @storyByPov.
+  ///
+  /// In en, this message translates to:
+  /// **'By POV'**
+  String get storyByPov;
+
+  /// No description provided for @storyAvgPerChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words / chapter'**
+  String storyAvgPerChapter(String count);
+
+  /// No description provided for @storyNoBooksYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No books started yet.'**
+  String get storyNoBooksYet;
+
+  /// No description provided for @aiTestAirlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Airline game: algorithms'**
+  String get aiTestAirlineTitle;
+
+  /// No description provided for @aiTestAirlineBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Each model wrote an algorithm that runs an airline for five years by itself. Its report shows how it did against rivals and under other luck.'**
+  String get aiTestAirlineBlurb;
+
+  /// No description provided for @airlineLiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Airline game: live matches'**
+  String get airlineLiveTitle;
+
+  /// No description provided for @airlineLiveBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Four AI models each run an airline for five years in one market and decide every three months. Each match has a report with every decision, graphs, and how much of the result was luck.'**
+  String get airlineLiveBlurb;
+
+  /// No description provided for @airlineNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches yet'**
+  String get airlineNoMatches;
+
+  /// No description provided for @airlineNoMatchesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished matches show up here.'**
+  String get airlineNoMatchesBody;
+
+  /// No description provided for @airlineSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to an approved account to see the matches.'**
+  String get airlineSignIn;
+
+  /// No description provided for @airlineOpenReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Open report'**
+  String get airlineOpenReport;
+
+  /// No description provided for @airlineReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match report'**
+  String get airlineReportTitle;
+
+  /// No description provided for @airlineFixedRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed rules'**
+  String get airlineFixedRules;
+
+  /// No description provided for @airlineBankrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'bankrupt'**
+  String get airlineBankrupt;
+
+  /// No description provided for @airlineBoardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All matches together'**
+  String get airlineBoardTitle;
+
+  /// No description provided for @airlineBoardModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get airlineBoardModel;
+
+  /// No description provided for @airlineBoardMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches'**
+  String get airlineBoardMatches;
+
+  /// No description provided for @airlineBoardWins.
+  ///
+  /// In en, this message translates to:
+  /// **'Won'**
+  String get airlineBoardWins;
+
+  /// No description provided for @airlineBoardSurvived.
+  ///
+  /// In en, this message translates to:
+  /// **'Survived'**
+  String get airlineBoardSurvived;
+
+  /// No description provided for @airlineBoardAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Under other luck'**
+  String get airlineBoardAverage;
+
+  /// No description provided for @airlineBoardSkill.
+  ///
+  /// In en, this message translates to:
+  /// **'Against fixed rules'**
+  String get airlineBoardSkill;
+
+  /// No description provided for @airlineBoardNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Million euros. A few matches say little about which model is better.'**
+  String get airlineBoardNote;
+
+  /// No description provided for @airlineMatchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a match'**
+  String get airlineMatchAction;
+
+  /// No description provided for @airlineMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Algorithm match'**
+  String get airlineMatchTitle;
+
+  /// No description provided for @airlineMatchBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick four algorithms. They run an airline each in the same market, on this device, and then a report is written. You can add house strategies.'**
+  String get airlineMatchBlurb;
+
+  /// No description provided for @airlineHouse.
+  ///
+  /// In en, this message translates to:
+  /// **'House strategy'**
+  String get airlineHouse;
+
+  /// No description provided for @airlineHouseSaver.
+  ///
+  /// In en, this message translates to:
+  /// **'The Saver'**
+  String get airlineHouseSaver;
+
+  /// No description provided for @airlineHouseExpander.
+  ///
+  /// In en, this message translates to:
+  /// **'The Expander'**
+  String get airlineHouseExpander;
+
+  /// No description provided for @airlineHouseDiscounter.
+  ///
+  /// In en, this message translates to:
+  /// **'The Discounter'**
+  String get airlineHouseDiscounter;
+
+  /// No description provided for @airlineRuleset.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruleset'**
+  String get airlineRuleset;
+
+  /// No description provided for @airlineRulesStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get airlineRulesStandard;
+
+  /// No description provided for @airlineRulesCrisis.
+  ///
+  /// In en, this message translates to:
+  /// **'Crisis'**
+  String get airlineRulesCrisis;
+
+  /// No description provided for @airlineRulesPriceWar.
+  ///
+  /// In en, this message translates to:
+  /// **'Price war'**
+  String get airlineRulesPriceWar;
+
+  /// No description provided for @airlineRulesTightCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Tight credit'**
+  String get airlineRulesTightCredit;
+
+  /// No description provided for @airlineLuck.
+  ///
+  /// In en, this message translates to:
+  /// **'Luck number'**
+  String get airlineLuck;
+
+  /// No description provided for @airlineLuckHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The same number gives the same good and bad months.'**
+  String get airlineLuckHint;
+
+  /// No description provided for @airlineStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start match'**
+  String get airlineStart;
+
+  /// No description provided for @airlineLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the algorithms…'**
+  String get airlineLoading;
+
+  /// No description provided for @airlineYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}, year {year}'**
+  String airlineYear(Object month, Object year);
+
+  /// No description provided for @airlinePlanes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} aircraft'**
+  String airlinePlanes(Object count);
+
+  /// No description provided for @airlineWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'What each airline is worth, in million euros'**
+  String get airlineWorth;
+
+  /// No description provided for @airlinePlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing five years…'**
+  String get airlinePlaying;
+
+  /// No description provided for @airlineAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing it again under other luck: {done} of {total}'**
+  String airlineAgain(Object done, Object total);
+
+  /// No description provided for @airlineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The match could not be played'**
+  String get airlineFailed;
+
+  /// No description provided for @airlinePicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Algorithms: {count} of {max}'**
+  String airlinePicked(Object count, Object max);
+
+  /// No description provided for @airlineNoAlgorithm.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} has no algorithm that can play. Choose another model.'**
+  String airlineNoAlgorithm(Object model);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

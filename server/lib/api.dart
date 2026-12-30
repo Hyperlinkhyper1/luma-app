@@ -58,6 +58,7 @@ import 'tts_test.dart';
 import 'wiki_search_test.dart';
 import 'deploy_console.dart';
 import 'document_benchmarks.dart';
+import 'airline_game.dart';
 import 'robot_battles.dart';
 import 'power_console.dart';
 import 'admin_ai_lab.dart';
@@ -114,6 +115,7 @@ part 'api_assistant_routines.dart';
 part 'api_benchmark_generate.dart';
 part 'api_benchmark_edit.dart';
 part 'api_benchmark_edit_model.dart';
+part 'api_airline_game.dart';
 part 'api_benchmark_judge.dart';
 part 'api_benchmark_votes.dart';
 part 'api_lumina.dart';
@@ -835,7 +837,7 @@ class Api {
 
   /// Asks Mojang who a player is. Tests answer for it.
   final MojangJoinCheck minecraftJoined;
-  final Set<String> _mealChefPending = {};
+  final Map<String, int> _mealChefPending = {};
   final SubwayRelay _subwayRelay = SubwayRelay();
   final SubwayTicketStore _subwayTickets = SubwayTicketStore();
 
@@ -1068,6 +1070,7 @@ class Api {
       ..post('/api/v1/ai/detect', _requireAuth(_aiDetect))
       ..post('/api/v1/ai/book-review', _requireAuth(_aiBookReview))
       ..post('/api/v1/ai/meal-chef', _requireAuth(_aiMealChef))
+      ..post('/api/v1/ai/meal-chef/plan', _requireAuth(_aiMealChefPlan))
       ..post('/api/v1/ai/transcribe', _requireAuth(_aiTranscribe))
       ..get('/api/v1/finance/import-model', _requireAuth(_financeImportStatus))
       ..post('/api/v1/finance/import-model', _requireAuth(_financeImportClassify))
@@ -1144,6 +1147,10 @@ class Api {
           _requireAuth(_deciderSupportResults))
       ..get('/api/v1/ai-benchmarks/decider-medical',
           _requireAuth(_deciderMedicalResults))
+      ..get('/api/v1/ai-benchmarks/airline-matches',
+          _requireAuth(_airlineMatches))
+      ..get('/api/v1/ai-benchmarks/airline-matches/<id>/report',
+          _requireAuth(_airlineReport))
       ..get('/api/v1/ai-benchmarks/tts', _requireAuth(_ttsResults))
       ..get('/api/v1/ai-benchmarks/tts/audio/<id>/<test>',
           _requireAuth(_ttsAppAudio))
@@ -1494,6 +1501,16 @@ class Api {
           _requireAdmin(_sameOriginOnly(_adminAssetModelsStart)))
       ..post('/admin/models/<id>/delete',
           _requireAdmin(_sameOriginOnly(_adminAssetModelsDelete)))
+      ..get('/admin/airline-matches', _requireAdmin(_adminAirlineState))
+      ..post('/admin/airline-matches/run', _requireAdmin(_adminAirlineStart))
+      ..post('/admin/airline-matches/<id>/stop',
+          _requireAdmin(_adminAirlineStop))
+      ..post('/admin/airline-matches/<id>/resume',
+          _requireAdmin(_adminAirlineResume))
+      ..post('/admin/airline-matches/<id>/delete',
+          _requireAdmin(_adminAirlineDelete))
+      ..get('/admin/airline-matches/<id>/<file>',
+          _requireAdmin(_adminAirlineFile))
       ..get('/admin/benchmarks/judge', _requireAdmin(_adminJudgeState))
       ..get('/admin/benchmarks/judge/votes', _requireAdmin(_adminJudgeVotes))
       ..post('/admin/benchmarks/judge/run', _requireAdmin(_adminJudgeStart))
@@ -1757,6 +1774,7 @@ class Api {
                 path == 'api/v1/ai/detect' ||
                 path == 'api/v1/ai/book-review' ||
                 path == 'api/v1/ai/meal-chef' ||
+                path == 'api/v1/ai/meal-chef/plan' ||
                 path == 'api/v1/ai/transcribe')) ||
         path == 'api/v1/classroom/question' ||
         path == 'api/v1/classroom/review') {
@@ -4428,6 +4446,12 @@ class Api {
   late final TeamBoardStore teamBoard = TeamBoardStore(config.dataDir);
   late final BenchmarkVoteStore benchmarkVotes =
       BenchmarkVoteStore(config.dataDir);
+
+  /// The airline game's live matches (see `api_airline_game.dart`), and the
+  /// one that is being played.
+  late final AirlineMatchStore airlineMatches =
+      AirlineMatchStore(config.dataDir);
+  ({AirlineMatch match, List<BenchmarkGenJob> jobs})? _airlinePlaying;
 
   /// The Tests tab's AI judge: its memory, and the run that is going (see
   /// `api_benchmark_judge.dart`).
@@ -13292,7 +13316,7 @@ syncToolbar();
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '$_adminFavicon'
         '<title>luma admin</title>'
-        '<style>$_adminCss$_bannersCss$_bmCss$_adminPolishCss$_bgCss$_jdCss$_benchmarkEditCss${PowerConsole.css}${AdminProjects.css}${AdminFishLibrary.css}${AdminDatabases.css}${AdminAiLab.css}</style>'
+        '<style>$_adminCss$_bannersCss$_bmCss$_adminPolishCss$_bgCss$_jdCss$_alCss$_benchmarkEditCss${PowerConsole.css}${AdminProjects.css}${AdminFishLibrary.css}${AdminDatabases.css}${AdminAiLab.css}</style>'
         '</head><body class="no-js"><div class="wrap admin-wrap">'
         '<header class="top">${AdminProjects.switcherHtml}'
         '<div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">'
@@ -13674,6 +13698,7 @@ syncToolbar();
         '$_bnRepairDialogHtml'
         '</div>'
         '</div>'
+        '${_alCardHtml()}'
         '${_jdCardHtml()}'
         '${_sectionLabel('School test')}'
         '${_adminSchoolTestsCard()}'
@@ -13698,6 +13723,7 @@ syncToolbar();
         '<script>$_bgScript</script>'
         '<script>$_amScript</script>'
         '<script>$_jdScript</script>'
+        '<script>$_alScript</script>'
         '<script>$_adminSchoolTestsScript</script>'
         '<script>$_adminTtsScript</script>'
         '<script>$_adminDeciderScript</script>'
@@ -16753,6 +16779,7 @@ window.lumaAskLumina = function (form) {
     'planning_optimization': 'Planning and Optimization (.html)',
     'security_review': 'Security Review (.html)',
     'robot_battles': 'Robot Battles (3D arena, .html)',
+    'airline_algorithm': 'Airline Game algorithm (.html)',
     'cathedral': 'Cathedral (3D model, .glb)',
   };
 
@@ -16814,6 +16841,7 @@ window.lumaAskLumina = function (form) {
     'planning_optimization': 'Planning and Optimization',
     'security_review': 'Security Review',
     'robot_battles': 'Robot Battles',
+    'airline_algorithm': 'Airline Game',
     'cathedral': 'Cathedral',
   };
 

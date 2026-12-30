@@ -32,4 +32,14 @@ class UsageDatabase extends _$UsageDatabase {
 
   @override
   int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        beforeOpen: (details) async {
+          await customStatement(
+            'CREATE INDEX IF NOT EXISTS usage_sessions_range '
+            'ON usage_sessions (ended_at, started_at)',
+          );
+        },
+      );
 }

@@ -64,6 +64,18 @@ class RecipeBookController extends ChangeNotifier {
   /// user can plan weeks ahead, not just a repeating template.
   final Map<String, List<PlannedMeal>> _plan = {};
 
+  Set<String>? _appliances;
+
+  /// What stands in the user's kitchen, as ids of `kKitchenAppliances`. Null
+  /// until they filled it in once.
+  Set<String>? get appliances => _appliances;
+
+  Future<void> setAppliances(Set<String> ids) async {
+    _appliances = {...ids};
+    notifyListeners();
+    await _persist();
+  }
+
   static String dateKey(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
@@ -278,6 +290,7 @@ class RecipeBookController extends ChangeNotifier {
           _migratedLegacy = raw['migratedLegacy'] as bool? ?? false;
           final ws = raw['weekStartsOn'] as int?;
           if (ws != null && ws >= 1 && ws <= 7) _weekStartsOn = ws;
+          _appliances = _readAppliances(raw) ?? _appliances;
           _plan.clear();
           final planRaw = raw['plan'];
           if (planRaw is Map) {
@@ -344,6 +357,12 @@ class RecipeBookController extends ChangeNotifier {
     _migratedLegacy = true;
   }
 
+  /// Null for data from before the kitchen was saved.
+  static Set<String>? _readAppliances(Map<String, dynamic> raw) =>
+      raw['appliances'] is List
+          ? (raw['appliances'] as List).whereType<String>().toSet()
+          : null;
+
   static List<RecipeIngredient> _decodeIngredients(String raw) {
     try {
       return (jsonDecode(raw) as List)
@@ -376,6 +395,7 @@ class RecipeBookController extends ChangeNotifier {
         'local': _local.map((r) => r.toJson()).toList(),
         'favoritePublicIds': _favoritePublicIds.toList(),
         'weekStartsOn': _weekStartsOn,
+        if (_appliances != null) 'appliances': _appliances!.toList()..sort(),
         'plan': _plan.map((key, meals) =>
             MapEntry(key, meals.map((m) => m.toJson()).toList())),
       }));
@@ -399,6 +419,7 @@ class RecipeBookController extends ChangeNotifier {
       'local': local,
       'favoritePublicIds': _favoritePublicIds.toList(),
       'weekStartsOn': _weekStartsOn,
+      if (_appliances != null) 'appliances': _appliances!.toList()..sort(),
       'plan': _plan.map((key, meals) =>
           MapEntry(key, meals.map((m) => m.toJson()).toList())),
     };
@@ -434,6 +455,7 @@ class RecipeBookController extends ChangeNotifier {
           .whereType<String>());
     final ws = data['weekStartsOn'] as int?;
     if (ws != null && ws >= 1 && ws <= 7) _weekStartsOn = ws;
+    _appliances = _readAppliances(data) ?? _appliances;
     _plan.clear();
     final planRaw = data['plan'];
     if (planRaw is Map) {
@@ -505,13 +527,22 @@ class RecipeBookController extends ChangeNotifier {
 
   /// Saves an already-built private recipe, such as one the meal chef
   /// planned. A recipe with the same id is replaced rather than duplicated.
-  Future<void> addLocalRecipe(LocalRecipe recipe) async {
+  /// [sourcePhoto] is the photo of the supermarket it was based on. Returns
+  /// the recipe as it was saved.
+  Future<LocalRecipe> addLocalRecipe(LocalRecipe recipe,
+      {Uint8List? sourcePhoto}) async {
+    if (sourcePhoto != null) {
+      final path = await _writePhotoFile(
+          recipe.id, await compute(_processImage, sourcePhoto));
+      recipe = recipe.copyWith(photoPath: path, photoFromSource: path != null);
+    }
     _local
       ..removeWhere((r) => r.id == recipe.id)
       ..insert(0, recipe);
     notifyListeners();
     await _persist();
     StorageGuard.instance.scheduleRefresh();
+    return recipe;
   }
 
   /// Edits an existing local recipe. [photoBytes] null keeps the current
@@ -556,6 +587,8 @@ class RecipeBookController extends ChangeNotifier {
       ingredients: ingredients,
       steps: steps,
       photoPath: newPhotoPath,
+      photoFromSource:
+          recipe.photoFromSource && photoBytes == null && !removePhoto,
       updatedAt: DateTime.now(),
     );
     _local[idx] = recipe;
@@ -638,7 +671,7 @@ class RecipeBookController extends ChangeNotifier {
         ingredients: recipe.ingredients,
         steps: recipe.steps,
       );
-      if (photoBytes != null) {
+      if (photoBytes != null && !recipe.photoFromSource) {
         try {
           await api.uploadRecipePhoto(published.id, photoBytes);
         } catch (_) {}

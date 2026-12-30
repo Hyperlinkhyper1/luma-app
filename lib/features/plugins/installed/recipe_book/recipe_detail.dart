@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/web_link.dart';
 import '../../../../app/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/luma_theme.dart';
@@ -99,6 +100,14 @@ class _LocalRecipeDetailState extends State<_LocalRecipeDetail> {
           footer: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              if (recipe.sourceUrl case final url?) ...[
+                LumaGhostButton(
+                  label: t.recipeOriginal,
+                  icon: Icons.open_in_new_rounded,
+                  onTap: () => openWebLink(url),
+                ),
+                const Spacer(),
+              ],
               LumaGhostButton(
                 label: t.commonDelete,
                 icon: Icons.delete_outline_rounded,

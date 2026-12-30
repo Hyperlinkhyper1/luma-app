@@ -177,6 +177,8 @@
   "luma_client.options.keys.reset.message": "Elke toets krijgt weer de standaardwaarde. Dit kan niet ongedaan worden gemaakt.",
   "luma_client.options.vanilla": "Opties van Minecraft zelf",
   "luma_client.options.vanilla.help": "Andere mods kunnen daar hun knoppen toevoegen.",
+  "luma_client.options.essential": "Instellingen van Essential",
+  "luma_client.options.essential.help": "Instellingen van Essential zelf voor sociaal, cosmetica, meldingen en privacy.",
   "luma_client.options.telemetry": "Telemetriegegevens",
   "luma_client.options.credits": "Aftiteling en naamsvermelding",
   "luma_client.packs.search": "Je pakketten doorzoeken",

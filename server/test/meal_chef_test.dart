@@ -146,6 +146,107 @@ void main() {
     });
   });
 
+  group('meal chef plan', () {
+    Map<String, Object?> planBody() => {
+          ..._body(),
+          'days': 2,
+          'startWeekday': 7,
+          'appliances': ['airfryer', 'toaster rocket'],
+          'recipes': [
+            {
+              'id': 'r1',
+              'store': 'jumbo',
+              'title': 'Orzo en kabeljauw',
+              'minutes': 20,
+              'servings': '4 porties',
+              'ingredients': ['300 g orzo'],
+              'steps': ['Kook de orzo.'],
+            },
+            {'id': 'r2', 'store': 'elsewhere', 'title': 'Nope'},
+          ],
+        };
+    Map<String, Object?> day(int n, {String recipeId = 'r1', bool? keep}) => {
+          'day': n,
+          'title': 'Dish $n',
+          'recipeId': recipeId,
+          'dealIds': ['jumbo-1', 'made-up'],
+          'keep': keep,
+        };
+
+    test('knows weekdays, appliances and recipes, but not their steps', () {
+      final input = MealChefPlanInput.parse(planBody());
+      expect(input.recipes.single.id, 'r1');
+      final prompt = input.toPromptJson();
+      expect(prompt['appliances'], ['air fryer']);
+      expect((prompt['days'] as List).map((d) => d['weekday']),
+          ['Sunday', 'Monday']);
+      expect((prompt['recipes'] as List).single, isNot(contains('steps')));
+      for (final days in [0, 8, '3', null]) {
+        expect(() => MealChefPlanInput.parse({...planBody(), 'days': days}),
+            throwsFormatException);
+      }
+    });
+
+    test('drops invented ids and uses a recipe once', () {
+      final plan = parseMealChefPlanReply(
+          jsonEncode({
+            'message': 'Hoi',
+            'days': [day(1), day(2)],
+          }),
+          MealChefPlanInput.parse(planBody()))!;
+      expect(plan.days.first['recipeId'], 'r1');
+      expect(plan.days.last['recipeId'], '');
+      expect(plan.days.first['dealIds'], ['jumbo-1']);
+    });
+
+    test('a missing day makes the reply unusable', () {
+      expect(
+          parseMealChefPlanReply(
+              jsonEncode({
+                'days': [day(1)],
+              }),
+              MealChefPlanInput.parse(planBody())),
+          isNull);
+    });
+
+    test('a day can only be kept when it was there and not swapped', () {
+      final reply = jsonEncode({
+        'days': [day(1, keep: true), day(2, keep: true)],
+      });
+      List<Object?> kept(Map<String, Object?> extra) => [
+            for (final d in parseMealChefPlanReply(reply,
+                    MealChefPlanInput.parse({...planBody(), ...extra}))!
+                .days)
+              d['keep'],
+          ];
+      expect(kept({}), [false, false]);
+      expect(
+          kept({
+            'previous': [
+              {'title': 'Dish 1', 'recipeId': 'r1'},
+              {'title': 'Dish 2', 'recipeId': ''},
+            ],
+            'swapDays': [2],
+          }),
+          [true, false]);
+    });
+
+    test('a cooked day gets its dish, its recipe with steps and the kitchen',
+        () {
+      final prompt = MealChefInput.parse({
+        ..._body(),
+        'appliances': <String>[],
+        'dish': {'title': 'Orzo', 'note': 'geen kaas'},
+        'recipe': (planBody()['recipes'] as List).first,
+      }).toPromptJson();
+      expect(prompt['appliances'], isEmpty);
+      expect((prompt['dish'] as Map)['note'], 'geen kaas');
+      expect((prompt['recipe'] as Map)['steps'], ['Kook de orzo.']);
+      expect(MealChefInput.parse(_body()).toPromptJson(),
+          isNot(contains('appliances')));
+    });
+  });
+
   group('meal chef endpoint', () {
     late Directory dir;
     late Store store;
@@ -261,6 +362,41 @@ void main() {
       expect(usage.unitsUsed('chef', const Duration(days: 7)),
           aiUsageUnits(2000, kMealChefSelector));
       expect(usage.unitsUsed('chef', const Duration(hours: 5)), 0);
+    });
+
+    test('chooses the dishes of several days on the weekly allowance',
+        () async {
+      reply = jsonEncode({
+        'message': 'Smakelijk',
+        'days': [
+          for (var d = 1; d <= 7; d++) {'day': d, 'title': 'Gerecht $d'},
+        ],
+      });
+      final response = await handler(Request(
+        'POST',
+        Uri.parse('http://localhost/api/v1/ai/meal-chef/plan'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({..._body(), 'days': 7, 'startWeekday': 1}),
+      ));
+      expect(response.statusCode, 200);
+      final decoded = jsonDecode(await response.readAsString()) as Map;
+      expect(decoded['days'], hasLength(7));
+      expect(usage.unitsUsed('chef', const Duration(days: 7)),
+          aiUsageUnits(2000, kMealChefSelector));
+      expect(usage.unitsUsed('chef', const Duration(hours: 5)), 0);
+    });
+
+    test('three days cook at once, a fourth has to wait', () async {
+      final statuses = [
+        for (final r in await Future.wait([for (var i = 0; i < 4; i++) call()]))
+          r.statusCode,
+      ];
+      expect(statuses.where((s) => s == 200), hasLength(3));
+      expect(statuses.where((s) => s == 409), hasLength(1));
+      expect((await call()).statusCode, 200);
     });
 
     test('free accounts are refused before any model call', () async {

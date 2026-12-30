@@ -1,13 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:luma/l10n/current_l.dart';
 import 'package:luma/sync/server_access.dart';
 import 'package:luma/sync/sync_api.dart';
+import 'package:luma/sync/sync_collections.dart';
+import 'package:luma/sync/sync_crypto.dart';
 import 'package:luma/sync/sync_service.dart';
 
 /// Records every request it is asked to send, so a test can assert that
@@ -20,6 +24,23 @@ class _RecordingClient extends http.BaseClient {
     sent.add(request.url);
     return http.StreamedResponse(const Stream.empty(), 200);
   }
+}
+
+class _ChangedCollection extends SyncCollection {
+  int imports = 0;
+
+  @override
+  String get id => 'notes';
+  @override
+  String get label => 'Notes';
+  @override
+  IconData get icon => Icons.notes;
+  @override
+  Stream<void> get changes => const Stream.empty();
+  @override
+  Future<Object?> export() async => 'changed on this device';
+  @override
+  Future<void> import(Object? data) async => imports++;
 }
 
 void main() {
@@ -246,6 +267,142 @@ void main() {
       expect(sync.serverReady, isFalse);
       expect(sync.waitingForReapproval, isTrue);
       expect(ServerAccessGate.instance.approved, isFalse);
+    });
+  });
+
+  group('A session the server ended', () {
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    const email = 'expired@example.invalid';
+    const password = 'a-long-cloud-password';
+    final salt = Uint8List(16);
+    const iterations = SyncCrypto.minServerKdfIterations;
+    late Directory dir;
+    late Uint8List key;
+
+    setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      FlutterSecureStorage.setMockInitialValues({});
+      dir = await Directory.systemTemp.createTemp('luma-session-ended-');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (_) async => dir.path);
+      key = (await SyncCrypto.deriveKeys(
+        password: password,
+        kdfSalt: salt,
+        iterations: iterations,
+      )).encryptionKey;
+      await File(
+        '${dir.path}${Platform.pathSeparator}luma_sync.json',
+      ).writeAsString(
+        jsonEncode({
+          'serverUrl': 'https://sync.luma-app.cc',
+          'email': email,
+          'token': 'expired-token',
+          'encryptionKey': base64Encode(key),
+          'kdfSalt': base64Encode(salt),
+          'kdfIterations': iterations,
+          'accountApproved': true,
+          'localAccountMigrated': true,
+          'collections': {
+            'notes': {
+              'enabled': true,
+              'lastSyncedVersion': 3,
+              'lastSyncedHash': 'before-the-change',
+            },
+          },
+        }),
+      );
+    });
+
+    tearDown(() async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      ServerAccessGate.instance.sessionEnded = false;
+      try {
+        await dir.delete(recursive: true);
+      } on FileSystemException {
+        return;
+      }
+    });
+
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(done(), isTrue);
+    }
+
+    test('asks to sign in again, also after a restart, and keeps what '
+        'changed meanwhile', () async {
+      final requests = <String>[];
+      await http.runWithClient(
+        () async {
+          final first = SyncService(collections: const []);
+          await first.init();
+          await until(
+            () => first.requiresReauth && first.status == SyncStatus.error,
+          );
+          first.dispose();
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+
+          final notes = _ChangedCollection();
+          final sync = SyncService(collections: [notes]);
+          await sync.init();
+          expect(sync.email, email);
+          expect(sync.requiresReauth, isTrue);
+          expect(sync.isLocalOnly, isFalse);
+          expect(sync.serverReady, isFalse);
+          expect(
+            ServerAccessGate.instance.denial.message,
+            currentL.syncSettingsSessionExpired,
+          );
+
+          await sync.signIn(
+            serverUrl: 'https://sync.luma-app.cc',
+            email: email,
+            password: password,
+          );
+          expect(sync.requiresReauth, isFalse);
+          expect(sync.serverReady, isTrue);
+          await until(() => requests.contains('PUT /api/v1/sync/notes 3'));
+          expect(notes.imports, 0);
+          expect(requests, isNot(contains('GET /api/v1/sync/notes null')));
+          await until(() => sync.status == SyncStatus.idle);
+          sync.dispose();
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        },
+        () => MockClient((request) async {
+          final path = request.url.path;
+          requests.add(
+            '${request.method} $path ${request.headers['X-Base-Version']}',
+          );
+          Object? body;
+          if (path.endsWith('/auth/params')) {
+            body = {
+              'kdfSalt': base64Encode(salt),
+              'kdfIterations': iterations,
+            };
+          } else if (path.endsWith('/auth/login')) {
+            body = {'token': 'fresh-token'};
+          } else if (request.headers['Authorization'] !=
+              'Bearer fresh-token') {
+            return http.Response(
+              jsonEncode({'error': 'unauthorized', 'message': 'Expired.'}),
+              401,
+            );
+          } else if (path.endsWith('/account')) {
+            body = {
+              'email': email,
+              'status': 'active',
+              'collections': [
+                {'name': 'notes', 'version': 3, 'size': 1},
+              ],
+            };
+          } else {
+            body = {'version': 4};
+          }
+          return http.Response(jsonEncode(body), 200);
+        }),
+      );
     });
   });
 

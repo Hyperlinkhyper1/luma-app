@@ -70,6 +70,38 @@ class OverviewView extends StatelessWidget {
           style: TextStyle(color: luma.textMuted, fontSize: 12.5),
         ),
         const SizedBox(height: 20),
+        PanelTitle(
+          t.storyBooks,
+          action: TextButton.icon(
+            onPressed: () async {
+              final id = await createStoryBook(context);
+              if (id != null) desk.openBook(id);
+            },
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            icon: const Icon(Icons.add_rounded, size: 17),
+            label: Text(t.storyStartBook),
+          ),
+        ),
+        const SizedBox(height: 6),
+        if (data.books.isEmpty)
+          Text(
+            t.storyNoBooksYet,
+            style: TextStyle(color: luma.textMuted, fontSize: 13),
+          )
+        else
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final book in data.books)
+                _BookTile(
+                  book: book,
+                  chapters: data.bookChapterCount(book.id),
+                  words: data.bookWordCount(book.id),
+                ),
+            ],
+          ),
+        const SizedBox(height: 20),
         PanelTitle(t.storyAddToStory),
         const SizedBox(height: 6),
         Wrap(
@@ -117,6 +149,68 @@ class OverviewView extends StatelessWidget {
               ),
         ],
       ],
+    );
+  }
+}
+
+class _BookTile extends StatelessWidget {
+  const _BookTile({
+    required this.book,
+    required this.chapters,
+    required this.words,
+  });
+
+  final StoryBook book;
+  final int chapters;
+  final int words;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    return Material(
+      color: luma.surface,
+      shape: context.lumaDecor.shape(
+        BorderRadius.circular(10),
+        side: BorderSide(color: luma.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => StoryDesk.read(context).openBook(book.id),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.menu_book_rounded,
+                size: 18,
+                color: Color(0xFFD98E4A),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    book.title,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${t.storyChapterCount(chapters)} · ${t.storyWords(words)}',
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -40,6 +40,7 @@ so a reply to it can be uploaded to the same test.
 | ASCII Animations | `ascii_animations` | [ascii_animations.md](ascii_animations.md) |
 | Cyberpunk SVG | `cyberpunk_svg` | [cyberpunk_svg.md](cyberpunk_svg.md) |
 | Robot Battles (3D Arena) | `robot_battles` | [robot_battles.md](robot_battles.md) |
+| Airline Game (algorithm) | `airline_algorithm` | [airline_algorithm.md](airline_algorithm.md) |
 | Excel Workbook | `excel_workbook` | [excel_workbook.md](excel_workbook.md) |
 | PowerPoint Deck | `powerpoint_deck` | [powerpoint_deck.md](powerpoint_deck.md) |
 | Word Document | `word_document` | [word_document.md](word_document.md) |

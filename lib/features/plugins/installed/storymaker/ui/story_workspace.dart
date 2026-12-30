@@ -7,6 +7,7 @@ import '../data/storymaker_database.dart';
 import '../model/story_data.dart';
 import '../model/story_kind.dart';
 import '../storymaker_repository.dart';
+import 'book_view.dart';
 import 'connections_view.dart';
 import 'entry_view.dart';
 import 'map_view.dart';
@@ -66,6 +67,7 @@ class _StoryWorkspaceState extends State<StoryWorkspace> {
 
   bool _exists(StoryPlaceRef place) => switch (place.section) {
     StorySection.entry => widget.data.entry(place.id) != null,
+    StorySection.book => widget.data.book(place.id) != null,
     StorySection.map =>
       place.id == null || widget.data.maps.any((m) => m.id == place.id),
     _ => true,
@@ -80,6 +82,7 @@ class _StoryWorkspaceState extends State<StoryWorkspace> {
         !_exists(p) &&
         switch (p.section) {
           StorySection.entry => oldWidget.data.entry(p.id) != null,
+          StorySection.book => oldWidget.data.book(p.id) != null,
           _ => oldWidget.data.maps.any((m) => m.id == p.id),
         };
     if (gone(_at)) _listOpen = true;
@@ -98,6 +101,10 @@ class _StoryWorkspaceState extends State<StoryWorkspace> {
       StorySection.connections => const ConnectionsView(),
       StorySection.tech => const TechView(),
       StorySection.stats => const StatsView(),
+      StorySection.book =>
+        widget.data.book(id) == null
+            ? const SizedBox.shrink()
+            : BookView(key: ValueKey(_at), book: widget.data.book(id)!),
       StorySection.entry =>
         widget.data.entry(id) == null
             ? const SizedBox.shrink()
@@ -165,6 +172,9 @@ class _StoryWorkspaceState extends State<StoryWorkspace> {
     case StorySection.entry:
       final entry = data.entry(place.id)!;
       return (entry.type.icon, entry.type.color, entry.name);
+    case StorySection.book:
+      final book = data.book(place.id)!;
+      return (Icons.menu_book_rounded, const Color(0xFFD98E4A), book.title);
     case StorySection.map:
       final map = data.maps.where((m) => m.id == place.id).firstOrNull;
       return (Icons.map_rounded, null, map?.name ?? t.storyMaps);
@@ -267,6 +277,7 @@ class _StoryList extends StatefulWidget {
 class _StoryListState extends State<_StoryList> {
   final _query = TextEditingController();
   final _closed = <StoryKind>{};
+  bool _booksClosed = false;
 
   @override
   void dispose() {
@@ -278,6 +289,12 @@ class _StoryListState extends State<_StoryList> {
     final desk = StoryDesk.read(context);
     final id = await createStoryEntry(context, kind);
     if (id != null) desk.openEntry(id);
+  }
+
+  Future<void> _addBook() async {
+    final desk = StoryDesk.read(context);
+    final id = await createStoryBook(context);
+    if (id != null) desk.openBook(id);
   }
 
   @override
@@ -354,10 +371,13 @@ class _StoryListState extends State<_StoryList> {
             children: [
               if (query.isEmpty) ...[
                 for (final section in StorySection.values)
-                  if (section != StorySection.entry)
+                  if (section != StorySection.entry &&
+                      section != StorySection.book)
                     page(StoryPlaceRef(section)),
                 const SizedBox(height: 12),
               ],
+              ..._books(t, data, query),
+              if (query.isEmpty) const SizedBox(height: 8),
               for (final kind in StoryKind.values)
                 ..._kind(t, data, kind, query),
             ],
@@ -365,6 +385,72 @@ class _StoryListState extends State<_StoryList> {
         ),
       ],
     );
+  }
+
+  List<Widget> _books(L t, StoryData data, String query) {
+    final luma = context.luma;
+    final q = query.toLowerCase();
+    final books = [
+      for (final b in data.books)
+        if (q.isEmpty ||
+            b.title.toLowerCase().contains(q) ||
+            b.subtitle.toLowerCase().contains(q))
+          b,
+    ];
+    if (query.isNotEmpty && books.isEmpty) return const [];
+    final open = query.isNotEmpty || !_booksClosed;
+    return [
+      InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => setState(() => _booksClosed = !_booksClosed),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.menu_book_rounded,
+                size: 16,
+                color: Color(0xFFD98E4A),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  t.storyBooks,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (books.isNotEmpty)
+                Text(
+                  '${books.length}',
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
+              QuietIcon(
+                icon: Icons.add_rounded,
+                tooltip: t.storyNewBook,
+                size: 17,
+                onTap: _addBook,
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (open)
+        for (final StoryBook b in books)
+          _Line(
+            label: b.title,
+            trailing: data.bookChapterCount(b.id) > 0
+                ? '${data.bookChapterCount(b.id)}'
+                : null,
+            selected: widget.at == StoryPlaceRef(StorySection.book, b.id),
+            onTap: () => StoryDesk.read(context).openBook(b.id),
+          ),
+    ];
   }
 
   List<Widget> _kind(L t, StoryData data, StoryKind kind, String query) {
@@ -428,12 +514,14 @@ class _Line extends StatelessWidget {
   const _Line({
     this.icon,
     required this.label,
+    this.trailing,
     required this.selected,
     required this.onTap,
   });
 
   final IconData? icon;
   final String label;
+  final String? trailing;
   final bool selected;
   final VoidCallback onTap;
 
@@ -474,6 +562,13 @@ class _Line extends StatelessWidget {
                   ),
                 ),
               ),
+              if (trailing != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  trailing!,
+                  style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                ),
+              ],
             ],
           ),
         ),

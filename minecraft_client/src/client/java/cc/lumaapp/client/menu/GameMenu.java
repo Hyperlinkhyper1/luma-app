@@ -1,6 +1,5 @@
 package cc.lumaapp.client.menu;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -11,8 +10,7 @@ import net.minecraft.network.chat.Component;
  */
 public final class GameMenu extends TitleScreen {
 	static boolean hasEssential() {
-		FabricLoader loader = FabricLoader.getInstance();
-		return loader.isModLoaded("essential") || loader.isModLoaded("essential-container");
+		return Neighbours.hasEssential();
 	}
 
 	@Override

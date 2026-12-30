@@ -220,10 +220,20 @@ class QuietIcon extends StatelessWidget {
 
 /// Text with its headings, emphasis and links to other entries.
 class StoryTextView extends StatefulWidget {
-  const StoryTextView(this.text, {super.key, this.fontSize = 15});
+  const StoryTextView(
+    this.text, {
+    super.key,
+    this.fontSize = 15,
+    this.fontFamily,
+    this.fontFamilyFallback,
+    this.lineHeight = 1.6,
+  });
 
   final String text;
   final double fontSize;
+  final String? fontFamily;
+  final List<String>? fontFamilyFallback;
+  final double lineHeight;
 
   @override
   State<StoryTextView> createState() => _StoryTextViewState();
@@ -265,7 +275,9 @@ class _StoryTextViewState extends State<StoryTextView> {
     final base = TextStyle(
       color: luma.textPrimary,
       fontSize: size,
-      height: 1.6,
+      height: widget.lineHeight,
+      fontFamily: widget.fontFamily,
+      fontFamilyFallback: widget.fontFamilyFallback,
     );
 
     InlineSpan span(StorySpan s) {
@@ -491,6 +503,23 @@ Future<int?> createStoryEntry(
     name,
     groupId: groupId,
     placeId: placeId,
+  );
+}
+
+/// Asks for a title and starts a new book in this story. Returns its id.
+Future<int?> createStoryBook(BuildContext context) async {
+  final desk = StoryDesk.read(context);
+  final t = L.of(context);
+  final title = await askStoryName(
+    context,
+    title: t.storyNewBook,
+    initial: desk.data.books.isEmpty ? desk.data.story.title : '',
+  );
+  if (title == null) return null;
+  return desk.repository.createBook(
+    desk.data.story.id,
+    title,
+    firstChapterTitle: t.storyChapterDefault(1),
   );
 }
 

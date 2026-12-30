@@ -11,6 +11,7 @@ import 'benchmark_tasks.dart';
 import 'asset_models.dart';
 import 'document_benchmarks.dart';
 import 'free_models.dart';
+import 'airline_game.dart';
 import 'robot_battles.dart';
 import 'weapon_skin_scene.dart';
 
@@ -700,6 +701,14 @@ BenchmarkGenerationResult benchmarkGenerationResult({
       status: 'INVALID_OUTPUT',
       reason: 'The reply has no <script id="robot-battles-bundle"> JSON bundle',
       validation: 'Missing robot-battles-bundle'
+    );
+  }
+  if (kind == kAirlineAlgorithmKind && !isAirlineSubmission(page)) {
+    return (
+      status: 'INVALID_OUTPUT',
+      reason: 'The reply has no algorithm in a '
+          '<script type="text/plain" id="airline-strategy"> element',
+      validation: 'Missing airline-strategy'
     );
   }
   if (kWeaponSkinGuns[kind] case final gun?) {

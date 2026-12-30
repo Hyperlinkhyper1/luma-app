@@ -146,7 +146,22 @@ class SyncService extends ChangeNotifier
   @override
   bool get ready => _state != null;
   bool get signedIn => _state?.signedIn ?? false;
-  bool get requiresReauth => _requiresReauth;
+
+  /// True when this device still belongs to a cloud account but its session
+  /// has ended (expired, or dropped by the server), so nothing server-backed
+  /// works until the user signs in again. Read from the saved state too, so
+  /// it still holds after a restart.
+  bool get requiresReauth => _requiresReauth || _sessionEnded;
+
+  /// The encryption key outlives the session. Without a token it looks like a
+  /// local-only identity, but only those have a [SyncStateStore.localVerifier].
+  bool get _sessionEnded {
+    final s = _state;
+    return s != null &&
+        s.token == null &&
+        s.encryptionKey != null &&
+        s.localVerifier == null;
+  }
   @override
   String? get email => _state?.email;
   @override
@@ -229,7 +244,7 @@ class SyncService extends ChangeNotifier
 
   /// True when [p2pReady] but the key did NOT come from a cloud account â€”
   /// i.e. set up purely for device-to-device sync via [setLocalAccount].
-  bool get isLocalOnly => p2pReady && !signedIn;
+  bool get isLocalOnly => p2pReady && !signedIn && !_sessionEnded;
 
   /// Latest known storage usage / quota, refreshed on every sync.
   RemoteAccount? get account => _account;
@@ -264,7 +279,9 @@ class SyncService extends ChangeNotifier
   /// Called after every change to sign-in/approval so a single check
   /// ([serverReady]) and the transport-level gate can never disagree.
   void _applyServerAccess() {
-    ServerAccessGate.instance.setApproved(serverReady);
+    ServerAccessGate.instance
+      ..sessionEnded = requiresReauth
+      ..setApproved(serverReady);
   }
 
   // ---- Lifecycle -------------------------------------------------------------
@@ -438,6 +455,26 @@ class SyncService extends ChangeNotifier
 
   // ---- Account management ------------------------------------------------------
 
+  /// Whether a sign-in continues the session that ended on this device: same
+  /// server, account and key. What was last synced is then still true, and
+  /// forgetting it would let the server's copy replace everything the user
+  /// changed since the session ended.
+  bool _resumes(SyncApi api, String email, Uint8List encryptionKey) {
+    final s = _state;
+    return s != null &&
+        _sessionEnded &&
+        s.serverUrl == api.baseUrl &&
+        s.email == email &&
+        listEquals(s.encryptionKey, encryptionKey);
+  }
+
+  void _forgetSyncedVersions(SyncStateStore s) {
+    for (final st in s.collections.values) {
+      st.lastSyncedVersion = null;
+      st.lastSyncedHash = null;
+    }
+  }
+
   /// Signs in to an existing account and starts syncing.
   Future<void> signIn({
     required String serverUrl,
@@ -473,6 +510,7 @@ class SyncService extends ChangeNotifier
       }
       api.token = token;
 
+      final resumed = _resumes(api, normalizedEmail, keys.encryptionKey);
       _api?.close();
       _api = api;
       s
@@ -480,6 +518,7 @@ class SyncService extends ChangeNotifier
         ..email = normalizedEmail
         ..token = token
         ..encryptionKey = keys.encryptionKey
+        ..localVerifier = null
         ..kdfSalt = params.kdfSalt
         ..kdfIterations = params.kdfIterations
         // The server refuses to issue a token to an account that hasn't been
@@ -490,10 +529,7 @@ class SyncService extends ChangeNotifier
         ..pendingApprovalMode = null
         ..pendingEmailVerified = false;
       // Fresh account on this device: forget previous sync bookkeeping.
-      for (final st in s.collections.values) {
-        st.lastSyncedVersion = null;
-        st.lastSyncedHash = null;
-      }
+      if (!resumed) _forgetSyncedVersions(s);
       _requiresReauth = false;
       _lastError = null;
       await s.save();
@@ -573,16 +609,14 @@ class SyncService extends ChangeNotifier
         ..email = normalizedEmail
         ..token = token
         ..encryptionKey = keys.encryptionKey
+        ..localVerifier = null
         ..kdfSalt = kdfSalt
         ..kdfIterations = iterations
         ..accountApproved = true
         ..pendingApprovalEmail = null
         ..pendingApprovalMode = null
         ..pendingEmailVerified = false;
-      for (final st in s.collections.values) {
-        st.lastSyncedVersion = null;
-        st.lastSyncedHash = null;
-      }
+      _forgetSyncedVersions(s);
       _requiresReauth = false;
       _lastError = null;
       await s.save();
@@ -749,6 +783,7 @@ class SyncService extends ChangeNotifier
     final token = result.token!;
     api.token = token;
     handle._adopted = true;
+    final resumed = _resumes(api, email, keys.encryptionKey);
     _api?.close();
     _api = api;
     s
@@ -756,16 +791,14 @@ class SyncService extends ChangeNotifier
       ..email = email
       ..token = token
       ..encryptionKey = keys.encryptionKey
+      ..localVerifier = null
       ..kdfSalt = kdfSalt
       ..kdfIterations = iterations
       ..accountApproved = true
       ..pendingApprovalEmail = null
       ..pendingApprovalMode = null
       ..pendingEmailVerified = false;
-    for (final st in s.collections.values) {
-      st.lastSyncedVersion = null;
-      st.lastSyncedHash = null;
-    }
+    if (!resumed) _forgetSyncedVersions(s);
     _requiresReauth = false;
     _lastError = null;
     await s.save();
@@ -1139,7 +1172,9 @@ class SyncService extends ChangeNotifier
       ..kdfSalt = kdfSalt
       ..kdfIterations = iterations
       ..localVerifier = verifier;
+    _requiresReauth = false;
     await s.save();
+    _applyServerAccess();
     notifyListeners();
   }
 
@@ -1803,6 +1838,8 @@ class SyncService extends ChangeNotifier
     notifyListeners();
 
     final errors = <String>[];
+    var anyCollectionSynced = false;
+    var stateDirty = !silent;
     try {
       final remote = await api.account();
       _account = remote;
@@ -1816,7 +1853,7 @@ class SyncService extends ChangeNotifier
         _applyServerAccess();
         _status = SyncStatus.error;
         _lastError =
-            'This account is waiting for approval â€” sync is paused '
+            'This account is waiting for approval — sync is paused '
             'until it is approved.';
         notifyListeners();
         return;
@@ -1831,6 +1868,8 @@ class SyncService extends ChangeNotifier
         final meta = remote.collections[collection.id];
         try {
           if (silent && await _isSettled(collection, meta)) continue;
+          anyCollectionSynced = true;
+          stateDirty = true;
           final changes = _changesSeen[collection.id] ?? 0;
           _settled.remove(collection.id);
           await _syncCollection(collection, meta);
@@ -1843,15 +1882,18 @@ class SyncService extends ChangeNotifier
         }
       }
       s.lastSyncAt = DateTime.now();
-      await _refreshAccount();
+      if (anyCollectionSynced) {
+        await _refreshAccount();
+      }
     } on SyncApiException catch (e) {
+      stateDirty = true;
       if (e.isUnauthorized) {
         // Token expired or revoked: require a fresh sign-in, and shut the
         // gate until that sign-in succeeds.
         _requiresReauth = true;
         s.token = null;
         _applyServerAccess();
-        errors.add('Session expired â€” please sign in again.');
+        errors.add('Session expired — please sign in again.');
       } else if (e.isAccountBlocked) {
         // The server put this account back to "waiting for approval", or an
         // operator revoked its access outright. Either way: shut the gate and
@@ -1866,7 +1908,9 @@ class SyncService extends ChangeNotifier
       errors.add('$e');
     }
 
-    await s.save();
+    if (stateDirty) {
+      await s.save();
+    }
     _status = errors.isEmpty ? SyncStatus.idle : SyncStatus.error;
     _lastError = errors.isEmpty ? null : errors.join('\n');
     notifyListeners();
@@ -1905,8 +1949,7 @@ class SyncService extends ChangeNotifier
     final st = s.collection(collection.id);
 
     final exported = await collection.export();
-    final encoded = jsonEncode(exported);
-    final hash = sha256.convert(utf8.encode(encoded)).toString();
+    final hash = await compute(_hashSnapshot, exported);
 
     if (await _forgetLostCopy(collection)) {
       if (meta != null) {
@@ -1933,9 +1976,7 @@ class SyncService extends ChangeNotifier
       }
       await _pull(collection, meta);
       final merged = await collection.export();
-      final mergedHash = sha256
-          .convert(utf8.encode(jsonEncode(merged)))
-          .toString();
+      final mergedHash = await compute(_hashSnapshot, merged);
       if (mergedHash != st.lastSyncedHash) {
         await _push(
           collection,
@@ -2109,17 +2150,15 @@ class SyncService extends ChangeNotifier
 
     // Hash the state as imported so it doesn't read as a fresh local edit.
     final reExported = await collection.export();
-    st.lastSyncedHash = sha256
-        .convert(
-          utf8.encode(
-            jsonEncode(collection.mergeOnImport ? payload['data'] : reExported),
-          ),
-        )
-        .toString();
+    final hash = await compute(
+      _hashSnapshot,
+      collection.mergeOnImport ? payload['data'] : reExported,
+    );
+    st.lastSyncedHash = hash;
     st.lastSyncedVersion = blob.version;
     st.localChangedAt =
         collection.mergeOnImport &&
-            jsonEncode(reExported) != jsonEncode(payload['data'])
+            await compute(_hashSnapshot, reExported) != hash
         ? DateTime.now()
         : null;
   }
@@ -2626,3 +2665,8 @@ class _PendingReseal {
   final Uint8List oldKey;
   final Uint8List recoveryKey;
 }
+
+/// Top-level worker for [compute]: JSON-encodes and SHA-256 hashes a sync
+/// snapshot off the UI thread so large collections do not stall rendering.
+String _hashSnapshot(Object? data) =>
+    sha256.convert(utf8.encode(jsonEncode(data))).toString();

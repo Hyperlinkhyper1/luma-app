@@ -120,6 +120,7 @@ class _McContentTabState extends State<McContentTab> {
             child: PmcWebViewFetcher(
               member: repository.credentials.pmcUsername!,
               onReady: repository.attachPmcFetcher,
+              onHostChanged: repository.setPmcHostMounted,
             ),
           ),
       ],
@@ -493,7 +494,11 @@ class _PmcSection extends StatelessWidget {
                 ? Icons.error_outline_rounded
                 : Icons.info_outline_rounded,
             tone: result.state == McPlatformState.failed ? luma.danger : null,
-            message: result.message ?? t.mcPmcAddUsername,
+            message:
+                result.message ??
+                (repository.credentials.hasPmc && PmcWebViewFetcher.isSupported
+                    ? t.accountOverviewRefreshing
+                    : t.mcPmcAddUsername),
             action: AccountLinkButton(
               label: t.mcSetUp,
               onTap: () => showMcSetupDialog(context),

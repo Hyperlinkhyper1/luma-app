@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../l10n/current_l.dart';
 import '../security/network_policy.dart';
 
 /// Thrown when something tries to reach a luma server while this device has
@@ -78,6 +79,15 @@ class ServerAccessGate extends ChangeNotifier {
   /// Whether this device currently holds a signed-in, approved account.
   bool get approved => _approved;
 
+  /// Set by [SyncService] when the gate is shut only because the session
+  /// ended, so a refusal asks to sign in again, not to create an account.
+  bool sessionEnded = false;
+
+  /// What to throw while the gate is shut.
+  ServerAccessDeniedException get denial => sessionEnded
+      ? ServerAccessDeniedException(currentL.syncSettingsSessionExpired)
+      : const ServerAccessDeniedException();
+
   /// Set by [SyncService] whenever the account state changes.
   void setApproved(bool value) {
     if (_approved == value) return;
@@ -87,7 +97,7 @@ class ServerAccessGate extends ChangeNotifier {
 
   /// Throws [ServerAccessDeniedException] unless an approved account exists.
   void ensureApproved() {
-    if (!_approved) throw const ServerAccessDeniedException();
+    if (!_approved) throw denial;
   }
 }
 
@@ -115,7 +125,7 @@ class GatedServerClient extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     if (!ServerAccessGate.instance.approved && !_isAllowed(request.url)) {
-      throw const ServerAccessDeniedException();
+      throw ServerAccessGate.instance.denial;
     }
     requirePrivateTransport(request.url);
     request.headers.remove('X-Luma-Track-AI-Usage');

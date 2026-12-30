@@ -5,15 +5,17 @@ import 'package:http/http.dart' as http;
 
 import '../../../../../sync/server_access.dart';
 import '../../groceries/groceries_api.dart';
+import 'chef_recipes.dart';
 import 'meal_chef_models.dart';
 
 /// Why the chef could not plan a meal. [code] is the server's error code
 /// (`plan_required`, `weekly_usage_limit`, …) when there was one.
 class MealChefException implements Exception {
-  const MealChefException(this.message, {this.code});
+  const MealChefException(this.message, {this.code, this.status});
 
   final String message;
   final String? code;
+  final int? status;
 
   @override
   String toString() => message;
@@ -41,6 +43,8 @@ class MealChefApi {
     List<RemoteProduct> deals = const [],
     ChefMeal? previous,
     List<String> feedback = const [],
+    ChefDish? dish,
+    StoreRecipe? recipe,
   }) =>
       {
         'language': language,
@@ -49,10 +53,49 @@ class MealChefApi {
         if (answers.useDeals != null) 'useDeals': answers.useDeals,
         'stores': answers.stores,
         'notes': answers.notes,
+        if (answers.appliances case final a?) 'appliances': a.toList(),
         if (answers.useDeals == true)
           'deals': [for (final d in deals) _dealJson(d)],
         if (previous != null) 'previous': previous.toJson(),
         if (feedback.isNotEmpty) 'feedback': feedback,
+        if (dish != null)
+          'dish': {
+            'title': dish.title,
+            'description': dish.description,
+            'note': dish.note,
+          },
+        if (recipe != null) 'recipe': recipe.toRequest(withSteps: true),
+      };
+
+  /// The request for the dishes of [days] days, the first on [start].
+  /// [previous] is the menu on screen and [swapDays] (1 for the first day)
+  /// the days that need another dish.
+  static Map<String, Object?> menuRequestBody({
+    required MealChefAnswers answers,
+    required String language,
+    required int days,
+    required DateTime start,
+    List<RemoteProduct> deals = const [],
+    List<StoreRecipe> recipes = const [],
+    List<ChefDish> previous = const [],
+    Set<int> swapDays = const {},
+    List<String> feedback = const [],
+  }) =>
+      {
+        ...requestBody(
+            answers: answers,
+            language: language,
+            deals: deals,
+            feedback: feedback),
+        'days': days,
+        'startWeekday': start.weekday,
+        if (recipes.isNotEmpty)
+          'recipes': [for (final r in recipes) r.toRequest()],
+        if (previous.isNotEmpty)
+          'previous': [
+            for (final d in previous) {'title': d.title, 'recipeId': d.recipeId},
+          ],
+        if (swapDays.isNotEmpty) 'swapDays': swapDays.toList(),
       };
 
   static String _dealName(RemoteProduct p) {
@@ -79,11 +122,43 @@ class MealChefApi {
     required String signIn,
     required String unreachable,
   }) async {
+    final meal = ChefMeal.tryParse(await _post('/api/v1/ai/meal-chef', body,
+        signIn: signIn, unreachable: unreachable));
+    if (meal == null) throw MealChefException(unreachable);
+    return meal;
+  }
+
+  /// Chooses the dishes of a menu: the chef's message and one dish per day.
+  Future<(String, List<ChefDish>)> menu(
+    Map<String, Object?> body, {
+    required String signIn,
+    required String unreachable,
+  }) async {
+    final raw = await _post('/api/v1/ai/meal-chef/plan', body,
+        signIn: signIn, unreachable: unreachable);
+    final days = raw is Map ? raw['days'] : null;
+    final dishes = [
+      if (days is List)
+        for (final d in days)
+          if (ChefDish.tryParse(d) case final dish?) dish,
+    ];
+    if (raw is! Map || dishes.isEmpty || dishes.length != body['days']) {
+      throw MealChefException(unreachable);
+    }
+    return (raw['message'] as String? ?? '', dishes);
+  }
+
+  Future<Object?> _post(
+    String path,
+    Map<String, Object?> body, {
+    required String signIn,
+    required String unreachable,
+  }) async {
     final http.Response response;
     try {
       response = await _client
           .post(
-            Uri.parse('$baseUrl/api/v1/ai/meal-chef'),
+            Uri.parse('$baseUrl$path'),
             headers: {
               'Content-Type': 'application/json',
               if (token case final value?) 'Authorization': 'Bearer $value',
@@ -110,11 +185,10 @@ class MealChefApi {
             ? message
             : 'HTTP ${response.statusCode}',
         code: code is String ? code : null,
+        status: response.statusCode,
       );
     }
-    final meal = ChefMeal.tryParse(decoded);
-    if (meal == null) throw MealChefException(unreachable);
-    return meal;
+    return decoded;
   }
 
   void close() => _client.close();

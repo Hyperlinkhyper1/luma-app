@@ -86,13 +86,18 @@ class _SignedOutBody extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: LumaPrimaryButton(
             label: sync.pendingApprovalEmail == null
-                ? t.syncSettingsSetUpAccount
+                ? sync.requiresReauth
+                    ? t.commonSignIn
+                    : t.syncSettingsSetUpAccount
                 : sync.awaitingEmailCode
                     ? t.syncSettingsEnterCode
                     : t.commonSignIn,
             icon: Icons.person_add_rounded,
             onTap: () => showAccountSetupDialog(context, sync,
-                initialMode: sync.pendingApprovalEmail != null ? 0 : 1),
+                initialMode:
+                    sync.pendingApprovalEmail != null || sync.requiresReauth
+                        ? 0
+                        : 1),
           ),
         ),
       ],
@@ -203,13 +208,18 @@ class _SignedInBody extends StatelessWidget {
     final t = L.of(context);
     final account = sync.account;
     final cloud = sync.signedIn;
+    final expired = sync.requiresReauth;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             LumaIconBadge(
-                icon: cloud ? Icons.cloud_done_rounded : Icons.wifi_rounded,
+                icon: expired
+                    ? Icons.cloud_off_rounded
+                    : cloud
+                    ? Icons.cloud_done_rounded
+                    : Icons.wifi_rounded,
                 color: luma.accent),
             const SizedBox(width: 12),
             Expanded(
@@ -222,13 +232,15 @@ class _SignedInBody extends StatelessWidget {
                           fontSize: 14,
                           fontWeight: FontWeight.w600)),
                   Text(
-                    !cloud
+                    expired
+                        ? t.syncSettingsSessionExpired
+                        : !cloud
                         ? t.syncSettingsLocalOnly
                         : sync.waitingForReapproval
                         ? t.syncSettingsWaitingForReapproval
                         : _cloudSubtitle(t, account?.linkedProviders),
                     style: TextStyle(
-                        color: cloud && sync.waitingForReapproval
+                        color: expired || (cloud && sync.waitingForReapproval)
                             ? luma.warning
                             : luma.textMuted,
                         fontSize: 12),
@@ -256,7 +268,16 @@ class _SignedInBody extends StatelessWidget {
               ),
               const SizedBox(width: 8),
             ],
-            if (cloud)
+            if (expired) ...[
+              LumaPrimaryButton(
+                label: t.commonSignIn,
+                icon: Icons.login_rounded,
+                onTap: () =>
+                    showAccountSetupDialog(context, sync, initialMode: 0),
+              ),
+              const SizedBox(width: 8),
+            ],
+            if (cloud || expired)
               LumaGhostButton(
                 label: t.commonSignOut,
                 icon: Icons.logout_rounded,
@@ -316,7 +337,7 @@ class _SignedInBody extends StatelessWidget {
           ),
           _RecoveryKeyRow(sync: sync),
           _DeletionRequestStatus(sync: sync),
-        ] else ...[
+        ] else if (!expired) ...[
           const SizedBox(height: 4),
           Text(
             t.syncSettingsDataSyncsDirectly,

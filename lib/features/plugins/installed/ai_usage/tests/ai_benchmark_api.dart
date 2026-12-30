@@ -148,6 +148,39 @@ class AiBenchmarkApi {
     return decoded;
   }
 
+  /// The airline game's finished live matches, and every model over all of them.
+  Future<Map<String, dynamic>> fetchAirlineMatches() async {
+    final decoded = jsonDecode(await _airline('', currentL.airlineLiveTitle));
+    if (decoded is! Map<String, dynamic>) {
+      throw AiBenchmarkApiException(200, currentL.aiBenchmarkMalformed);
+    }
+    return decoded;
+  }
+
+  /// One match's report, a page of its own.
+  Future<String> fetchAirlineReport(String id) => _airline(
+    '/${Uri.encodeComponent(id)}/report',
+    currentL.airlineReportTitle,
+  );
+
+  Future<String> _airline(String path, String what) async {
+    final response = await _client
+        .get(
+          Uri.parse('$baseUrl/api/v1/ai-benchmarks/airline-matches$path'),
+          headers: {
+            if (token case final value?) 'Authorization': 'Bearer $value',
+          },
+        )
+        .timeout(_timeout);
+    if (response.statusCode != 200) {
+      throw AiBenchmarkApiException(
+        response.statusCode,
+        currentL.aiBenchmarkServerFailed(what, response.statusCode),
+      );
+    }
+    return utf8.decode(response.bodyBytes);
+  }
+
   /// The Text to Speech test's results: the scripts and each speech model's
   /// latest clips with what they cost and took.
   Future<Map<String, dynamic>> fetchTts() async {

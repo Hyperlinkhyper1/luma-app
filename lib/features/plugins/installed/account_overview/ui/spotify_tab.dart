@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
@@ -40,23 +41,30 @@ class _SpotifyTabState extends State<SpotifyTab> {
   DateTime? _rememberedOn;
   List<SpotifyMemory> _memories = const [];
 
-  Future<void> _importHistory(SpotifyRepository repository) async {
+  Future<void> _importHistory(
+    SpotifyRepository repository, {
+    bool replace = true,
+  }) async {
     final t = L.of(context);
     setState(() => _picking = true);
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['zip', 'json'],
+        allowMultiple: true,
       );
-      if (result == null || !mounted) return;
-      final file = result.files.single;
-      if (file.size > SpotifyHistory.maxFileBytes) {
-        throw const FormatException();
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final files = <({Uint8List bytes, bool zip})>[];
+      for (final file in result.files) {
+        if (file.size > SpotifyHistory.maxFileBytes) {
+          throw const FormatException();
+        }
+        files.add((
+          bytes: await file.xFile.readAsBytes(),
+          zip: file.extension?.toLowerCase() == 'zip',
+        ));
       }
-      await repository.importHistory(
-        await file.xFile.readAsBytes(),
-        zip: file.extension?.toLowerCase() == 'zip',
-      );
+      await repository.importHistoryFiles(files, replace: replace);
     } on FormatException {
       _showMessage(t.spotifyHistoryInvalid);
     } catch (_) {
@@ -171,6 +179,17 @@ class _SpotifyTabState extends State<SpotifyTab> {
     );
   }
 
+  Widget _addImportButton(SpotifyRepository repository) {
+    final t = L.of(context);
+    return OutlinedButton.icon(
+      onPressed: _busy(repository)
+          ? null
+          : () => _importHistory(repository, replace: false),
+      icon: const Icon(Icons.add_rounded),
+      label: Text(t.spotifyHistoryAdd),
+    );
+  }
+
   List<Widget> _sections(SpotifyRepository repository, double width) {
     final luma = context.luma;
     final t = L.of(context);
@@ -274,6 +293,9 @@ class _SpotifyTabState extends State<SpotifyTab> {
       _Hero(
         stats: stats,
         wide: wide,
+        addImportButton: repository.hasHistory
+            ? _addImportButton(repository)
+            : null,
         importButton: _importButton(repository),
         onRemove: !repository.hasHistory || _busy(repository)
             ? null
@@ -555,12 +577,14 @@ class _Hero extends StatelessWidget {
   const _Hero({
     required this.stats,
     required this.wide,
+    required this.addImportButton,
     required this.importButton,
     required this.onRemove,
   });
 
   final SpotifyStats? stats;
   final bool wide;
+  final Widget? addImportButton;
   final Widget importButton;
   final VoidCallback? onRemove;
 
@@ -775,6 +799,7 @@ class _Hero extends StatelessWidget {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    ?addImportButton,
                     importButton,
                     if (!repository.connected)
                       OutlinedButton.icon(

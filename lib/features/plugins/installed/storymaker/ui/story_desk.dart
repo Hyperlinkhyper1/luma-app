@@ -11,6 +11,7 @@ enum StorySection {
   connections,
   tech,
   stats,
+  book,
   entry,
 }
 
@@ -45,6 +46,8 @@ class StoryDesk extends InheritedWidget {
   final ValueChanged<StoryPlaceRef> go;
 
   void openEntry(int id) => go(StoryPlaceRef(StorySection.entry, id));
+
+  void openBook(int id) => go(StoryPlaceRef(StorySection.book, id));
 
   static StoryDesk of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<StoryDesk>()!;

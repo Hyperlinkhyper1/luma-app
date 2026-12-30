@@ -484,6 +484,16 @@ the trees on maps people already drew. Their drawings (`map_symbols.dart`) are l
 `MapGround` goes at the end of its enum and needs a string in every ARB file.
 `test/storymaker_test.dart` guards it.
 
+**Meal chef** (`recipe_book/chef/`, `server/lib/meal_chef.dart`). A menu of one to seven days is made in two steps:
+`/ai/meal-chef/plan` chooses the dishes, then `ChefPlanner` has every day cooked by `/ai/meal-chef`, three at a time, so no
+answer takes longer than the proxy allows. A swap only cooks the day that changed. Recipes come from the supermarkets' own
+websites (`chef_recipes.dart`), read by the user's device: the server never fetches or keeps one, and the chef writes the steps
+in its own words. Albert Heijn refuses programs on its recipe pages, so only the names in its public sitemap are used: never work
+around that. The chef writes such a dish's whole recipe itself, and it gets no link (`StoreRecipe.isComplete`). A supermarket's photo is saved with the recipe on the device but never published (`LocalRecipe.photoFromSource`).
+Deals are asked for per department (`chef_deals.dart`), because a store's plain list of deals starts with games and wine. The
+appliances (`kKitchenAppliances`, `kMealChefAppliances` on the server: change both) are saved with the recipes and sync along.
+`test/meal_chef_menu_test.dart` guards it, and saves pictures in the folder `MEAL_CHEF_PICTURES` names.
+
 **The Wiki plugin is an offline copy of wiki.luma-app.cc.** The built site
 lives in `assets/wiki_site/site.zip`, and `features/plugins/installed/wiki/`
 serves it from a loopback server (`WikiSiteServer`) into a WebView. Its
@@ -740,6 +750,18 @@ broke a build limit may fight there, held to the engine's caps, and nothing from
 benchmark. The AI comes from `aiSource` in the result page. Pages without it get a stand-in
 driver, and the server restores it at startup from `benchmark_runs/` where the reply is still kept
 (`restoreRobotFighters`). `test/robot_arena_test.dart` guards the app side.
+
+**Airline game** (`assets/airline_game/`, `server/lib/airline_game.dart`, `api_airline_game.dart`) has four contenders and
+fixed rules ("Maple") each run an airline for five years, deciding every quarter at the same moment. There are two variants. In a
+live match, started on the Tests tab's Airline game card, models decide themselves; its answers are kept per quarter, so it can go
+on after a stop. In `airline_algorithm`, an Add benchmark kind, a model writes `decide(state)` once, and the app lets any four
+play (`ai_usage/tests/airline_game/`). The engine is `assets/airline_game/engine/`; `server/tool/airline_game_engine/` is a copy
+of it. After a change copy the folder, run `node airline_game_prompt.mjs` in `server/tool` and
+`dart run tool/export_benchmark_prompts.dart` in `server`. The same ruleset, luck number and decisions must always give the same
+match, so nothing in the engine may use `Math.random` or the clock, and a changed rule makes earlier results incomparable.
+Algorithms are code a model wrote: on the server they only run in the isolated renderer, in the app in a Worker under a policy with
+`connect-src 'none'`. Nobody may see a rival's plans or exact figures: what a contender gets is only what `view.js` gives.
+`server/test/airline_game_test.mjs`, `server/test/airline_game_test.dart` and `test/airline_match_test.dart` guard it.
 
 **AI Lab** (`server/lib/ai_lab.dart`, the admin dashboard's AI Lab tab) trains
 the operator's own language models, up to 8B parameters, on Google Colab. The

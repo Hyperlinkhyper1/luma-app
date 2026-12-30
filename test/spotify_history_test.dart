@@ -32,9 +32,16 @@ void main() {
       await _pump(tester, repository);
 
       expect(find.text('4 min'), findsWidgets);
+      expect(find.text('Add import'), findsOneWidget);
       expect(find.text('Replace import'), findsOneWidget);
       expect(find.text('Connect Spotify'), findsOneWidget);
       expect(find.text('Top artists'), findsOneWidget);
+      expect(find.text('3 min'), findsWidgets);
+      expect(find.text('1 play'), findsWidgets);
+      expect(find.text('1 min'), findsWidgets);
+      expect(find.text('3 plays'), findsWidgets);
+      expect(find.text('3 min · 1 play'), findsOneWidget);
+      expect(find.text('1 min · 3 plays'), findsOneWidget);
       expect(find.text('Album B'), findsWidgets);
       expect(find.text('2026'), findsOneWidget);
       expect(find.text('2025'), findsOneWidget);
@@ -339,6 +346,68 @@ void main() {
       expect(stats.albums, isEmpty);
       expect(stats.tracks.single.trackId, isNull);
     });
+
+    test('parses multiple files and merges imports without duplicates', () {
+      final first = SpotifyHistory.parse(
+        _jsonBytes([
+          {
+            'endTime': '2025-01-01 00:00',
+            'artistName': 'Artist A',
+            'trackName': 'Short',
+            'msPlayed': 15000,
+          },
+          _play('2025-06-01', 'Artist C', 'Only First', 120000),
+        ]),
+        zip: false,
+      );
+      final second = SpotifyHistory.parseFiles([
+        (bytes: _export(), zip: true),
+        (
+          bytes: _jsonBytes([
+            _play('2026-12-10', 'Artist D', 'Extra', 180000),
+          ]),
+          zip: false,
+        ),
+      ]);
+      final withLive = first.withLive([
+        SpotifyPlay(
+          item: const SpotifyItem(
+            name: 'Covered Live',
+            subtitle: 'Artist A',
+            trackId: _shortId,
+          ),
+          artist: 'Artist A',
+          album: 'Album A',
+          playedAt: DateTime.utc(2026, 12, 5),
+          durationMs: 60000,
+        ),
+        SpotifyPlay(
+          item: const SpotifyItem(
+            name: 'Newest Live',
+            subtitle: 'Artist A',
+            trackId: _shortId,
+          ),
+          artist: 'Artist A',
+          album: 'Album A',
+          playedAt: DateTime.utc(2026, 12, 15),
+          durationMs: 60000,
+        ),
+      ]);
+
+      final merged = withLive.merge(second);
+      // 1 unique from first + 4 from _export() (1 overlaps first) + 1 Extra + 1 Newest Live.
+      expect(merged.length, 7);
+      expect(merged.hasLivePlays, isTrue);
+      expect(merged.lastImported, DateTime.utc(2026, 12, 10));
+      final stats = merged.stats(SpotifyPeriod.all);
+      expect(stats.plays, 7);
+      final shortTrack = stats.tracks.firstWhere((t) => t.name == 'Short');
+      expect(shortTrack.trackId, _shortId);
+      expect(stats.tracks.any((t) => t.name == 'Only First'), isTrue);
+      expect(stats.tracks.any((t) => t.name == 'Extra'), isTrue);
+      expect(stats.tracks.any((t) => t.name == 'Newest Live'), isTrue);
+      expect(stats.tracks.any((t) => t.name == 'Covered Live'), isFalse);
+    });
   });
 
   group('storage', () {
@@ -375,11 +444,17 @@ void main() {
         expect(await first.exportConnection(), isNull);
         await first.importHistory(_export(), zip: true);
         expect(first.history?.length, 4);
+        await first.importHistory(
+          _jsonBytes([_play('2026-12-10', 'Artist D', 'Added', 120000)]),
+          zip: false,
+          replace: false,
+        );
+        expect(first.history?.length, 5);
         await expectLater(
           first.importHistory(_jsonBytes([]), zip: false),
           throwsFormatException,
         );
-        expect(first.history?.length, 4);
+        expect(first.history?.length, 5);
 
         final saved = File('${directory.path}/spotify_history.dat');
         expect(await saved.exists(), isTrue);
@@ -392,7 +467,7 @@ void main() {
         await reopened.load();
         expect(
           reopened.statsFor(SpotifyPeriod.all, SpotifySort.time)?.milliseconds,
-          270000,
+          390000,
         );
         await reopened.clearHistory();
         expect(await saved.exists(), isFalse);

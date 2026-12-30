@@ -129,6 +129,7 @@ public final class SceneRenderer {
 			mesh.close();
 			mesh = null;
 		}
+		EssentialCosmetics.release();
 		closeTargets();
 	}
 
@@ -226,5 +227,6 @@ public final class SceneRenderer {
 		ScenePass.submitPlayer(submits, model, player, pose);
 		model.setupAnim(player);
 		Dressing.submit(model, model == slim, pose, submits, player.lightCoords, player);
+		EssentialCosmetics.submit(model, pose, submits, player);
 	}
 }

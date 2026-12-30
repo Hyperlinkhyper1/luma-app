@@ -405,6 +405,74 @@ export async function runRobotBattles(submission, signal, { timeoutMs = 3 * 60 *
   }
 }
 
+// One request of the airline game (see airline_game_eval.mjs). An algorithm in
+// it is a model's code, so it gets a process of its own like a robot's AI.
+export async function runAirlineGame(request, signal, { timeoutMs = 4 * 60 * 1000 } = {}) {
+  const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'luma_airline_'));
+  let child;
+  let timedOut = false;
+  const kill = () => { try { child?.kill('SIGKILL'); } catch { /* Already exited. */ } };
+  const timeout = setTimeout(() => { timedOut = true; kill(); }, timeoutMs);
+  try {
+    child = spawn(process.execPath, ['--max-old-space-size=512', path.join(toolDir, 'airline_game_eval.mjs')], {
+      cwd: scratch, env: isolatedEnv(scratch), stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const out = [];
+    let outLength = 0;
+    let err = '';
+    child.stdout.on('data', (chunk) => {
+      outLength += chunk.length;
+      if (outLength > maxBody) kill(); else out.push(chunk);
+    });
+    child.stderr.on('data', (chunk) => { err = (err + chunk.toString('utf8')).slice(-8000); });
+    child.stdin.on('error', () => { /* It ended before reading everything. */ });
+    const closed = new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', resolve);
+    });
+    signal.addEventListener('abort', kill, { once: true });
+    if (signal.aborted) kill();
+    child.stdin.end(JSON.stringify(request));
+    const code = await closed;
+    if (signal.aborted) throw new Error('Run cancelled.');
+    if (timedOut) return { error: 'The airline game did not finish in time.' };
+    if (code !== 0) return { error: err.trim().slice(0, 1000) || 'The airline game failed.' };
+    return { result: JSON.parse(Buffer.concat(out).toString('utf8')) };
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener('abort', kill);
+    kill();
+    await fs.rm(scratch, { recursive: true, force: true });
+  }
+}
+
+// A match report as a PDF on A4. The page is luma's own, but holds what models
+// wrote, so its scripts stay off.
+export async function printWithBrowser(html, signal, { pool = renderBrowserPool() } = {}) {
+  const warm = pool ? await pool.take() : await launchWarmBrowser();
+  let clean = false;
+  let context;
+  const stop = () => { void context?.close().catch(() => {}); };
+  signal.addEventListener('abort', stop, { once: true });
+  try {
+    context = await warm.browser.createBrowserContext();
+    const page = await context.newPage();
+    await page.setJavaScriptEnabled(false);
+    await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
+    const pdf = await page.pdf({
+      format: 'A4', printBackground: true, timeout: 60000, displayHeaderFooter: true, headerTemplate: '<span></span>',
+      footerTemplate: '<div style="width:100%;padding:0 15mm;font:8px sans-serif;color:#666;text-align:right"><span class="pageNumber"></span></div>',
+      margin: { top: '16mm', bottom: '16mm', left: '15mm', right: '15mm' },
+    });
+    clean = !signal.aborted;
+    return Buffer.from(pdf);
+  } finally {
+    signal.removeEventListener('abort', stop);
+    await context?.close().catch(() => {});
+    if (pool) pool.give(warm, clean); else await warm.close();
+  }
+}
+
 // Every render is a Chromium of its own, and on SwiftShader each one takes
 // most of a core for a minute or more; the server's workers and banner
 // repairs together can ask for many at once. Renders past `renderSlots` wait
@@ -441,7 +509,7 @@ export function createSlots(size) {
   };
 }
 
-export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, image = renderImageWithBrowser, robots = runRobotBattles, look = lookWithBrowser, maxJobs = 12,
+export function createRendererServer({ render = renderWithProcess, runLuau = runLuauWithProcess, film = renderFilmWithBrowser, image = renderImageWithBrowser, robots = runRobotBattles, airline = runAirlineGame, print = printWithBrowser, look = lookWithBrowser, maxJobs = 12,
   renderSlots = defaultRenderSlots() } = {}) {
   let active = 0;
   const slots = createSlots(renderSlots);
@@ -451,7 +519,7 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
       return;
     }
     const luau = request.url === '/luau';
-    if (request.method !== 'POST' || !['/render', '/film', '/image', '/look', '/luau', '/robot-battles'].includes(request.url)) {
+    if (request.method !== 'POST' || !['/render', '/film', '/image', '/look', '/luau', '/robot-battles', '/airline-game', '/airline-pdf'].includes(request.url)) {
       response.writeHead(404).end();
       return;
     }
@@ -494,6 +562,29 @@ export function createRendererServer({ render = renderWithProcess, runLuau = run
         let result;
         try { result = await robots(submission, controller.signal); } finally { slots.release(); }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
+        return;
+      }
+      if (request.url === '/airline-game') {
+        let asked;
+        try { asked = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* Checked below. */ }
+        if (!asked || typeof asked.op !== 'string') { response.writeHead(400).end('Invalid airline game request.'); return; }
+        // Reading a page takes a moment and a live match waits for it, so only
+        // the heavy requests wait for a slot.
+        const heavy = asked.op === 'report' || asked.op === 'algorithm';
+        if (heavy) await slots.acquire(controller.signal, { first: true });
+        let result;
+        try { result = await airline(asked, controller.signal); } finally { if (heavy) slots.release(); }
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
+        return;
+      }
+      if (request.url === '/airline-pdf') {
+        let html;
+        try { html = JSON.parse(Buffer.concat(chunks).toString('utf8')).html; } catch { /* Checked below. */ }
+        if (typeof html !== 'string' || !html.trim()) { response.writeHead(400).end('Invalid report.'); return; }
+        await slots.acquire(controller.signal, { first: true });
+        let pdf;
+        try { pdf = await print(html, controller.signal); } finally { slots.release(); }
+        response.writeHead(200, { 'Content-Type': 'application/pdf' }).end(pdf);
         return;
       }
       if (request.url === '/film') {

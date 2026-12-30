@@ -254,6 +254,13 @@ public enum SettingsPage {
 			List<SettingRow> rows = new ArrayList<>();
 			rows.add(new SettingRow.Link("vanilla", Icon.OPEN, SettingRow.own("options.vanilla"), SettingRow.own("options.vanilla.help"),
 				screen::openVanilla));
+			if (Neighbours.hasEssential()) {
+				rows.add(new SettingRow.Link("essential", Icon.FRIENDS, SettingRow.own("options.essential"), SettingRow.own("options.essential.help"), () -> {
+					if (!Neighbours.openEssentialSettings()) {
+						screen.openVanilla();
+					}
+				}));
+			}
 			if (ModList.hasModMenu()) {
 				rows.add(new SettingRow.Link("mod settings", Icon.MODS, SettingRow.own("mods.settings"), null, () -> {
 					Screen mods = ModList.modMenu(screen);

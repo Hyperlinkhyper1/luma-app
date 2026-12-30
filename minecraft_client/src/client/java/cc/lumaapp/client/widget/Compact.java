@@ -1,7 +1,9 @@
 package cc.lumaapp.client.widget;
 
 import cc.lumaapp.client.data.ClientConfig;
+import cc.lumaapp.client.menu.Neighbours;
 import cc.lumaapp.client.ui.Canvas;
+import com.mojang.blaze3d.platform.Window;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -53,7 +55,7 @@ public final class Compact {
 		"options.controls.ControlsScreen", "options.controls.KeyBindsScreen"
 	);
 
-	private record Panel(Screen screen, int x, int y, int width, int height) {
+	private record Panel(Screen screen, int x, int y, int width, int height, int scale, int windowWidth, int windowHeight) {
 	}
 
 	private static @Nullable Panel panel;
@@ -81,6 +83,9 @@ public final class Compact {
 			return usual;
 		}
 		String name = screen.getClass().getName().substring(SCREENS.length());
+		if (name.equals("options.OptionsScreen") && Neighbours.hasEssential()) {
+			return usual;
+		}
 		boolean large = LARGE.contains(name);
 		if (!large && !SMALL.contains(name)) {
 			return usual;
@@ -94,8 +99,24 @@ public final class Compact {
 		if (width < SMALL_WIDTH || height < SMALL_HEIGHT) {
 			return usual;
 		}
-		panel = new Panel(screen, (fullWidth - width) / 2, (fullHeight - height) / 2, width, height);
+		panel = new Panel(
+			screen, (fullWidth - width) / 2, (fullHeight - height) / 2, width, height, scale, window.getWidth(), window.getHeight());
 		return scale;
+	}
+
+	/**
+	 * Keeps a panel's GUI scale when another mod (such as Essential or FancyMenu)
+	 * resets the window scale back to the player's option while the panel is open.
+	 */
+	public static int keepScale(Window window, int scale) {
+		Panel own = panel;
+		if (own == null) {
+			return scale;
+		}
+		Minecraft minecraft = Minecraft.getInstance();
+		return minecraft.level == null && minecraft.gui != null && minecraft.gui.screen() == own.screen
+			&& window.getWidth() == own.windowWidth && window.getHeight() == own.windowHeight
+			? own.scale : scale;
 	}
 
 	private static @Nullable Panel of(Screen screen) {

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../../l10n/app_localizations.dart';
 import '../data/storymaker_database.dart';
+import '../model/book_model.dart';
 import '../model/map_mark.dart';
 import '../model/story_kind.dart';
 
@@ -110,6 +111,26 @@ String storyProgressLabel(L t, int progress) => switch (progress) {
   0 => t.storyProgressIdea,
   1 => t.storyProgressDraft,
   _ => t.commonDone,
+};
+
+String chapterStatusLabel(L t, ChapterStatus status) => switch (status) {
+  ChapterStatus.outline => t.storyChapterStatusOutline,
+  ChapterStatus.draft => t.storyChapterStatusDraft,
+  ChapterStatus.revised => t.storyChapterStatusRevised,
+  ChapterStatus.done => t.storyChapterStatusDone,
+};
+
+String bookFontLabel(L t, BookFont font) => switch (font) {
+  BookFont.serif => t.storyFontSerif,
+  BookFont.sans => t.storyFontSans,
+  BookFont.mono => t.storyFontMono,
+};
+
+String bookFormatLabel(L t, BookExportFormat format) => switch (format) {
+  BookExportFormat.docx => t.storyFormatDocx,
+  BookExportFormat.pdf => t.storyFormatPdf,
+  BookExportFormat.markdown => t.storyFormatMarkdown,
+  BookExportFormat.txt => t.storyFormatTxt,
 };
 
 String storyMonthName(L t, StoryCalendar calendar, int month) {

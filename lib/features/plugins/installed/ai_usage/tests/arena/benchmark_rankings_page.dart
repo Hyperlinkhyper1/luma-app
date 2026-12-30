@@ -22,7 +22,7 @@ List<String> allArenaTestKinds(L t) => [
   'server_rack',
   'cruise_ship',
   for (final test in sceneTestsOf(t))
-    if (!test.scored) test.kind,
+    if (!test.scored && test.voted) test.kind,
 ];
 
 /// Canonical key for unifying the same model across different benchmark tests.
