@@ -21,6 +21,9 @@ class LocalQwenClient implements AiClient {
   static final Map<String, LlamaCppChatRepository> _repositories = {};
   static Future<void>? _warmUp;
 
+  /// Replies being written right now.
+  static int _replying = 0;
+
   static String get _modelName => LocalModelStore.modelDisplayName;
 
   /// The tool schemas alone are ~2k tokens, so 4096 left little room for
@@ -233,6 +236,12 @@ class LocalQwenClient implements AiClient {
     await PersistentInferenceIsolate.instance.releaseCachedSession();
   }
 
+  /// Frees the loaded model unless a reply is being written with it. The next
+  /// message loads it again.
+  static Future<void> releaseWhenIdle() async {
+    if (_replying == 0) await release();
+  }
+
   @override
   Future<AiChatResult> chat({
     required String apiKey,
@@ -281,6 +290,7 @@ class LocalQwenClient implements AiClient {
     // preceding public text into the timeline. Keep the last token counts.
     var promptTokens = 0;
     var outputTokens = 0;
+    _replying++;
     try {
       await for (final chunk in repository.streamChat(
         _modelName,
@@ -316,6 +326,8 @@ class LocalQwenClient implements AiClient {
       rethrow;
     } catch (error) {
       throw AiApiError(currentL.aiLocalModelFailed('$error'));
+    } finally {
+      _replying--;
     }
   }
 }

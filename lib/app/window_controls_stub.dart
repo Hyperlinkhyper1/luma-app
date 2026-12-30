@@ -27,6 +27,8 @@ Future<void> windowSetFullScreen(bool fullScreen) async {}
 
 Future<void> windowClose() async {}
 
+Future<void> windowCloseForGood() async {}
+
 Future<void> windowShow() async {}
 
 Future<bool> windowOnScreen() async => true;

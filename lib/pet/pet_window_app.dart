@@ -50,6 +50,9 @@ Future<void> runPetWindow(
         );
       case petWindowMethodHide:
         shown.value = false;
+      case petWindowMethodDestroy:
+        // After this call is answered: closing takes the engine with it.
+        Timer.run(() => unawaited(windowCloseForGood()));
       default:
         throw MissingPluginException('Unknown pet window method ${call.method}');
     }

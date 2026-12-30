@@ -12,6 +12,7 @@ import 'sync/server_access.dart';
 import 'account/password_reset_page.dart';
 import 'account/plan.dart';
 import 'app/app_shell.dart';
+import 'app/background_memory.dart';
 import 'app/splash_screen.dart';
 import 'app/third_party_licenses.dart';
 import 'app/update/app_version.dart';
@@ -928,6 +929,7 @@ class _LumaAppState extends State<LumaApp> {
       .then((_) => _repository.recordDailyNetWorthSnapshot())
       .catchError((_) {});
 
+  final BackgroundMemory _backgroundMemory = BackgroundMemory();
   AppLifecycleListener? _lifecycleListener;
   StreamSubscription<void>? _windowCloseSubscription;
   bool _aiUsageSyncAvailable = false;
@@ -976,6 +978,7 @@ class _LumaAppState extends State<LumaApp> {
     _usageRepository.init();
     unawaited(_homescreenController.start());
     unawaited(_importSchoolMindMaps());
+    _backgroundMemory.start();
     _lifecycleListener = AppLifecycleListener(
       onDetach: _onAppDetach,
       onPause: _pushAiUsage,
@@ -1094,6 +1097,7 @@ class _LumaAppState extends State<LumaApp> {
   void dispose() {
     _backendUsageTimer?.cancel();
     GatedServerClient.trackBackendAiUsage = null;
+    _backgroundMemory.dispose();
     _homeRepository.dispose();
     _lifecycleListener?.dispose();
     _windowCloseSubscription?.cancel();

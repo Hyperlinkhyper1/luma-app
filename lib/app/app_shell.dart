@@ -169,6 +169,10 @@ class _AppShellState extends State<AppShell> {
   PetRepository? _petRepository;
   AutoClickerRepository? _autoClickerRepository;
   WindowController? _petWindow;
+
+  /// Runs while the pet's window is hidden. That window is a second engine
+  /// with all of luma's code in memory, so it only stays for a quick return.
+  Timer? _petWindowExpiry;
   String? _lastPetLocaleName;
   bool _petWindowVisible = false;
   List<PetTarget> _latestPetTargets = const [];
@@ -252,6 +256,7 @@ class _AppShellState extends State<AppShell> {
     unawaited(_shortcutLaunches?.cancel());
     _pluginsFocus.dispose();
     _accountSyncRequest.dispose();
+    _petWindowExpiry?.cancel();
     _petRepository?.removeListener(_onPetChanged);
     if (_channelRegistered) {
       unawaited(petMainChannel.setMethodCallHandler(null));
@@ -283,6 +288,7 @@ class _AppShellState extends State<AppShell> {
       return;
     }
     _openingPetWindow = true;
+    _petWindowExpiry?.cancel();
     try {
       final snapshot = _petWindowSnapshot(pet);
       final existing = _petWindow;
@@ -342,7 +348,26 @@ class _AppShellState extends State<AppShell> {
     await _closePetWindowController(window);
   }
 
+  void _expirePetWindow(WindowController window) {
+    _petWindowExpiry?.cancel();
+    if (!mounted) return;
+    _petWindowExpiry = Timer(petWindowKeptFor, () {
+      if (_petWindowVisible ||
+          _openingPetWindow ||
+          !identical(_petWindow, window)) {
+        return;
+      }
+      _petWindow = null;
+      unawaited(
+        window
+            .invokeMethod<void>(petWindowMethodDestroy)
+            .catchError((Object _) {}),
+      );
+    });
+  }
+
   Future<void> _closePetWindowController(WindowController window) async {
+    _expirePetWindow(window);
     try {
       await window.invokeMethod<void>(petWindowMethodHide);
     } catch (_) {

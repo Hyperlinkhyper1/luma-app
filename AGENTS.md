@@ -9,6 +9,7 @@ lib/
   main.dart                  App entry: initialises all DBs, repos, SyncService, PeerSyncController, nests all Scopes
   theme/luma_theme.dart      LumaPalette design tokens + ThemeData factory
   app/
+    background_memory.dart   Gives memory back while the window is in the tray or minimised
     app_shell.dart           Navigation shell (rail + IndexedStack); _pluginPageFor() maps plugin IDs → widgets
     nav_rail.dart            Desktop rail destinations; bottom_nav.dart is the phone equivalent
     server_account_gate.dart Placeholder page shown instead of a server-only plugin
@@ -708,6 +709,13 @@ Windows has no documented way to pin to the taskbar. The runner uses the interfa
 checks whether the pin is really there, and otherwise the user is told how to pin it. The uninstaller
 runs `luma.exe --remove-shortcuts`. `test/plugin_shortcuts_test.dart` guards the dialog.
 
+**Memory in the background** (`lib/app/background_memory.dart`). Closing the window only hides it, so
+`BackgroundMemory` asks every thirty seconds whether it can be seen (lifecycle events don't arrive when luma starts in
+the tray). Out of sight it drops the picture cache, hands unused pages back to Windows and, after five minutes, unloads
+the on-device model. Each extra window (pet, island, desktop) is an engine with its own copy of luma's code, so the
+pet's is closed five minutes after it was last used: `windowCloseForGood`, never `windowManager.destroy()`, which quits
+the app. `test/background_memory_test.dart` guards it.
+
 **Platform-specific code** uses the suffix convention: `feature_io.dart` (Windows/Android/native), `feature_stub.dart` (unsupported platforms), `feature_web.dart` (web). The main `feature.dart` file exports the right one via conditional imports.
 
 ## Build, Test, and Development Commands
@@ -718,14 +726,17 @@ flutter run -d android                                         # run on Android 
 flutter test                                                   # all unit + widget tests
 flutter test test/finance_logic_test.dart                      # single test file
 flutter analyze                                                # lint (flutter_lints)
-flutter build windows --release --no-tree-shake-icons          # Windows release (--no-tree-shake-icons is required)
-flutter build linux --release --no-tree-shake-icons            # Linux x64 bundle
+flutter build windows --release --no-tree-shake-icons --split-debug-info=build/symbols   # Windows release (--no-tree-shake-icons is required)
+flutter build linux --release --no-tree-shake-icons --split-debug-info=build/symbols     # Linux x64 bundle
 flutter build apk --release --no-tree-shake-icons              # Android APK
 dart run build_runner build                                    # regenerate drift .g.dart files after schema changes
 flutter gen-l10n                                               # regenerate localizations after editing lib/l10n/*.arb
 ```
 
 `--no-tree-shake-icons` is **always required** for release builds because icon codepoints are constructed dynamically at runtime.
+
+`--split-debug-info` keeps the names and lines of stack traces out of the desktop builds, which saves some 45 MB of
+memory in every engine. CI keeps them as `symbols-windows` and `symbols-linux`; `flutter symbolize` reads a trace with them.
 
 The version string is injected at build time: `--dart-define=APP_VERSION=<version>` (set by CI as `1.0.<run_number>`).
 

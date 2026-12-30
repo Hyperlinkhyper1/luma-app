@@ -114,6 +114,15 @@ Future<void> windowClose() async {
   await windowManager.hide();
 }
 
+/// Closes this engine's own window, and the engine with it. Only for a window
+/// luma opened next to the main one: closing that ends the app. Not
+/// `windowManager.destroy()`, which quits the whole process.
+Future<void> windowCloseForGood() async {
+  if (!hasCustomTitleBar) return;
+  await windowManager.setPreventClose(false);
+  await windowManager.close();
+}
+
 Future<void> windowShow() async {
   if (!hasCustomTitleBar) return;
   await windowManager.show();

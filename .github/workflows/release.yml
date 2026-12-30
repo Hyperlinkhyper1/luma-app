@@ -98,8 +98,10 @@ jobs:
             if (-not (Test-Path "$out/$f")) { throw "ONNX Runtime package missing $f" }
           }
 
+      # The names and line numbers of stack traces go to a file of their own.
+      # Inside the app they take some 45 MB of memory in every engine.
       - name: Build Windows release
-        run: flutter build windows --release --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$env:MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$env:MAIL_MICROSOFT_CLIENT_ID" "--dart-define=MICROSOFT_CLIENT_ID=$env:MICROSOFT_CLIENT_ID" "--dart-define=UPDATE_SIGNING_PUBLIC_KEY=$env:UPDATE_SIGNING_PUBLIC_KEY"
+        run: flutter build windows --release --no-tree-shake-icons --split-debug-info=build/symbols --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$env:MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$env:MAIL_MICROSOFT_CLIENT_ID" "--dart-define=MICROSOFT_CLIENT_ID=$env:MICROSOFT_CLIENT_ID" "--dart-define=UPDATE_SIGNING_PUBLIC_KEY=$env:UPDATE_SIGNING_PUBLIC_KEY"
 
       - name: Set up Minecraft version engine Java
         id: java
@@ -168,6 +170,17 @@ jobs:
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
             "/DMyAppVersion=${{ steps.ver.outputs.version }}" `
             windows/installer/luma.iss
+
+      # What turns a stack trace of this build back into names and lines:
+      # flutter symbolize -i <trace> -d <the .symbols file>
+      - name: Upload Windows symbols
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: symbols-windows
+          path: build/symbols
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
 
       - name: Upload installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -291,7 +304,7 @@ jobs:
           objdump -p "$out/lib/libonnxruntime.so" | grep -q 'SONAME *libonnxruntime\.so\.1$'
 
       - name: Build Linux release
-        run: flutter build linux --release --no-tree-shake-icons --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$MAIL_MICROSOFT_CLIENT_ID" "--dart-define=MICROSOFT_CLIENT_ID=$MICROSOFT_CLIENT_ID" "--dart-define=UPDATE_SIGNING_PUBLIC_KEY=$UPDATE_SIGNING_PUBLIC_KEY"
+        run: flutter build linux --release --no-tree-shake-icons --split-debug-info=build/symbols --dart-define=APP_VERSION=${{ steps.ver.outputs.version }} "--dart-define=MODEL_VIEWER_GITHUB_CLIENT_ID=$MODEL_VIEWER_GITHUB_CLIENT_ID" "--dart-define=MAIL_MICROSOFT_CLIENT_ID=$MAIL_MICROSOFT_CLIENT_ID" "--dart-define=MICROSOFT_CLIENT_ID=$MICROSOFT_CLIENT_ID" "--dart-define=UPDATE_SIGNING_PUBLIC_KEY=$UPDATE_SIGNING_PUBLIC_KEY"
 
       # A bundled library the loader can't find only shows up when someone
       # starts the app; catch it here instead. ldd on the executable walks
@@ -349,6 +362,17 @@ jobs:
         run: |
           cd build/linux/x64/release/bundle
           tar -czf "../luma-${{ steps.ver.outputs.version }}-linux-x64.tar.gz" .
+
+      # What turns a stack trace of this build back into names and lines:
+      # flutter symbolize -i <trace> -d <the .symbols file>
+      - name: Upload Linux symbols
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: symbols-linux
+          path: build/symbols
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
 
       - name: Upload Linux archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

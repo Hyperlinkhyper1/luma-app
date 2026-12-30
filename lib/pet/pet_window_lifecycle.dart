@@ -1,3 +1,7 @@
+/// How long the pet's hidden window waits for the next summon before it is
+/// closed and its memory freed.
+const petWindowKeptFor = Duration(minutes: 5);
+
 Future<void> dismissPetWindowFromChild({
   required void Function() markHidden,
   required Future<void> Function() dismissPet,
