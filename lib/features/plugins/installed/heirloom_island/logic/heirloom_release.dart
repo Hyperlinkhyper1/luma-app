@@ -21,6 +21,6 @@ const heirloomRelease = HeirloomRelease(
   version: '1.0.0',
   url:
       'https://github.com/Hyperlinkhyper1/luma-app/releases/download/heirloom-island-v1.0.0/heirloom-island-1.0.0-windows-x64.zip',
-  bytes: 60725056,
-  sha256: 'f9fc8fb2d4df20c4a41e569e55e2d537acb633fac40ffc907bee55498be00d7a',
+  bytes: 60731233,
+  sha256: '0592ac524e3302dbb2df8a6cc534e995a707e86f1c8ad60bdb6081e8e749e0e7',
 );

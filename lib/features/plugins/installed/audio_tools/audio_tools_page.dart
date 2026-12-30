@@ -11,6 +11,7 @@ import 'audio_tools_repository.dart';
 import 'audio_tools_scope.dart';
 import 'audio_types.dart';
 import 'eq.dart';
+import 'soundboard_card.dart';
 import 'system_eq.dart';
 
 const _vbCableUrl = 'https://vb-audio.com/Cable/';
@@ -49,9 +50,23 @@ class AudioToolsPage extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final routing = _RoutingCard(repo: repo);
-            final Widget discord = repo.systemEqAvailable
-                ? _SystemEqCard(repo: repo)
-                : _DiscordCard(repo: repo);
+            final Widget discord;
+            if (repo.virtualMicrophone == null) {
+              discord = repo.systemEqAvailable
+                  ? _SystemEqCard(repo: repo)
+                  : _DiscordCard(repo: repo);
+            } else if (repo.systemEqAvailable && repo.systemEqOnInput) {
+              discord = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _MicrophoneCard(repo: repo),
+                  const SizedBox(height: 16),
+                  _SystemEqCard(repo: repo),
+                ],
+              );
+            } else {
+              discord = _MicrophoneCard(repo: repo);
+            }
             if (constraints.maxWidth < 860) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,6 +85,8 @@ class AudioToolsPage extends StatelessWidget {
             );
           },
         ),
+        const SizedBox(height: 16),
+        SoundboardCard(repo: repo),
         const SizedBox(height: 16),
         _EqualizerCard(repo: repo),
       ],
@@ -276,7 +293,7 @@ class _RoutingCard extends StatelessWidget {
             icon: Icons.mic_rounded,
             label: t.audioToolsMicrophone,
             devices: devices.inputs,
-            defaultId: devices.defaultInputId,
+            defaultId: repo.defaultInputId,
             value: repo.inputId,
             onChanged: repo.setInput,
           ),
@@ -528,6 +545,62 @@ class _ToggleRow extends StatelessWidget {
             Switch(value: value, onChanged: onChanged),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The easiest route: this PC has a microphone luma can feed, so one button
+/// is all it takes. Shown instead of [_SystemEqCard] and [_DiscordCard].
+class _MicrophoneCard extends StatelessWidget {
+  const _MicrophoneCard({required this.repo});
+  final AudioToolsRepository repo;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    final t = L.of(context);
+    final on = repo.microphoneOn;
+    final mic = (repo.activeMicrophone ?? repo.virtualMicrophone)!.input;
+    final bodyStyle = TextStyle(color: luma.textSecondary, fontSize: 13);
+    return LumaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(
+            t.audioToolsMicTitle,
+            trailing: on ? const _StatusPill(live: true) : null,
+          ),
+          const SizedBox(height: 8),
+          Text(t.audioToolsMicBody, style: bodyStyle),
+          const SizedBox(height: 14),
+          if (on)
+            LumaGhostButton(
+              label: t.audioToolsMicTurnOff,
+              icon: Icons.mic_off_rounded,
+              onTap: repo.stop,
+            )
+          else
+            LumaPrimaryButton(
+              label: t.audioToolsMicTurnOn,
+              icon: Icons.mic_rounded,
+              loading: repo.starting,
+              onTap: repo.starting ? null : repo.turnOnMicrophone,
+            ),
+          const SizedBox(height: 10),
+          _ToggleRow(
+            title: t.audioToolsMicDefault,
+            subtitle: t.audioToolsMicDefaultBody,
+            value: repo.beDefault,
+            onChanged: repo.setBeDefault,
+          ),
+          const SizedBox(height: 8),
+          Text(t.audioToolsMicHint(mic.name), style: bodyStyle),
+          if (mic.isSteamMicrophone) ...[
+            const SizedBox(height: 8),
+            Text(t.audioToolsMicSteam, style: bodyStyle),
+          ],
+        ],
       ),
     );
   }

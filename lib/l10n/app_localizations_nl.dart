@@ -4070,6 +4070,89 @@ class LNl extends L {
   String get audioToolsPresetCustom => 'Eigen';
 
   @override
+  String get audioToolsMicTitle => 'Gebruik het in Discord en games';
+
+  @override
+  String get audioToolsMicBody =>
+      'Zet dit aan en Discord, OBS en games horen je via luma, ook je soundboard.';
+
+  @override
+  String get audioToolsMicTurnOn => 'Aanzetten';
+
+  @override
+  String get audioToolsMicTurnOff => 'Uitzetten';
+
+  @override
+  String get audioToolsMicDefault => 'Automatisch kiezen';
+
+  @override
+  String get audioToolsMicDefaultBody =>
+      'Maakt dit de standaardmicrofoon van Windows zolang het aanstaat. Je eigen microfoon komt terug als je het uitzet of luma afsluit.';
+
+  @override
+  String audioToolsMicHint(String mic) {
+    return 'Schakelt een app niet over? Zet het invoerapparaat op \"Default\" of op $mic. Kapt Discord je geluiden af, zet dan de ruisonderdrukking uit.';
+  }
+
+  @override
+  String get audioToolsMicSteam =>
+      'De naam komt van Steam, want dit is de microfoon die Steam voor Remote Play heeft geïnstalleerd. luma speelt daarin af.';
+
+  @override
+  String get audioToolsSoundboard => 'Soundboard';
+
+  @override
+  String get audioToolsAddSounds => 'Geluiden toevoegen';
+
+  @override
+  String get audioToolsStopSounds => 'Alles stoppen';
+
+  @override
+  String get audioToolsSoundsEmpty =>
+      'Voeg mp3-bestanden toe of sleep ze hierheen en speel ze af via je microfoon.';
+
+  @override
+  String get audioToolsSoundsOnlyYou =>
+      'De microfoon staat uit, dus alleen jij hoort deze geluiden.';
+
+  @override
+  String get audioToolsHearSounds => 'De geluiden zelf horen';
+
+  @override
+  String get audioToolsSoundVolume => 'Volume';
+
+  @override
+  String audioToolsSoundSettings(String name) {
+    return 'Instellingen voor $name';
+  }
+
+  @override
+  String get audioToolsShortcut => 'Sneltoets';
+
+  @override
+  String get audioToolsShortcutSet => 'Sneltoets instellen';
+
+  @override
+  String get audioToolsShortcutRemove => 'Sneltoets verwijderen';
+
+  @override
+  String get audioToolsShortcutNeedsModifier =>
+      'Gebruik Ctrl, Alt of de Windows-toets erbij, of kies een F-toets of een toets van het numerieke blok.';
+
+  @override
+  String get audioToolsShortcutTaken =>
+      'Windows accepteerde die sneltoets niet. Probeer een andere.';
+
+  @override
+  String audioToolsSoundsRefused(String files) {
+    return 'Windows kan $files niet afspelen.';
+  }
+
+  @override
+  String get audioToolsSoundMissing =>
+      'luma kan dat geluid niet meer afspelen. Verwijder het en voeg het opnieuw toe.';
+
+  @override
   String get audioToolsSystemTitle => 'Gebruik het in Discord';
 
   @override
@@ -11229,6 +11312,217 @@ class LNl extends L {
   @override
   String get passwordsBreachedWarning =>
       'Dit wachtwoord is gevonden in een bekend datalek. Wijzig het overal waar je het gebruikt.';
+
+  @override
+  String get breachTabPasswords => 'Wachtwoorden';
+
+  @override
+  String get breachTab => 'Datalekcheck';
+
+  @override
+  String get breachCheck => 'Controleren';
+
+  @override
+  String get breachEmailTitle => 'Je e-mailadres';
+
+  @override
+  String get breachEmailDetail =>
+      'Bekijk in welke bekende datalekken een adres voorkomt. Het adres wordt naar XposedOrNot gestuurd, een gratis lijst van datalekken. Met je eigen sleutel van Have I Been Pwned vraagt luma het daar.';
+
+  @override
+  String get breachEmailDetailKey =>
+      'Bekijk in welke bekende datalekken een adres voorkomt. Het adres wordt met jouw sleutel naar Have I Been Pwned gestuurd.';
+
+  @override
+  String get breachEmailInvalid => 'Vul een volledig e-mailadres in.';
+
+  @override
+  String breachEmailNone(String email) {
+    return '$email komt in geen enkel datalek op deze lijst voor.';
+  }
+
+  @override
+  String breachEmailFound(int count, String email) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$email zit in $count datalekken.',
+      one: '$email zit in 1 datalek.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachAccounts(String count) {
+    return '$count accounts';
+  }
+
+  @override
+  String breachLeaked(String data) {
+    return 'Gelekt: $data';
+  }
+
+  @override
+  String get breachSourceHibp =>
+      'Bron: Have I Been Pwned (haveibeenpwned.com), CC BY 4.0';
+
+  @override
+  String get breachSourceXon => 'Bron: XposedOrNot (xposedornot.com)';
+
+  @override
+  String get breachKeyAdd => 'Eigen sleutel gebruiken';
+
+  @override
+  String get breachKeyRemove => 'Sleutel verwijderen';
+
+  @override
+  String get breachKeyHint => 'API-sleutel van Have I Been Pwned';
+
+  @override
+  String get breachKeyNotSaved =>
+      'De sleutel kon niet worden gewijzigd in de beveiligde opslag van dit apparaat.';
+
+  @override
+  String get breachOpenHibp => 'haveibeenpwned.com openen';
+
+  @override
+  String get breachErrorKey => 'Have I Been Pwned accepteert je sleutel niet.';
+
+  @override
+  String get breachErrorLimit =>
+      'Dat waren even te veel controles. Probeer het later opnieuw.';
+
+  @override
+  String get breachErrorUnavailable =>
+      'Geen antwoord van de lijst met datalekken, dus er is niets gecontroleerd. Probeer het later opnieuw.';
+
+  @override
+  String get breachPasswordsTitle => 'Je opgeslagen wachtwoorden';
+
+  @override
+  String get breachPasswordsDetail =>
+      'Vergelijkt je kluis met de wachtwoorden die Have I Been Pwned in datalekken heeft gevonden. Je wachtwoorden blijven op dit apparaat: alleen de eerste 5 tekens van een onleesbare versie (een hash) worden verstuurd.';
+
+  @override
+  String breachPasswordsCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wachtwoorden controleren',
+      one: '1 wachtwoord controleren',
+      zero: 'Geen wachtwoorden om te controleren',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Geen van de $count gecontroleerde wachtwoorden staat op de lijst.',
+      one: 'Het gecontroleerde wachtwoord staat niet op de lijst.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count logins gebruiken een gelekt wachtwoord. Wijzig ze op die sites.',
+      one: '1 login gebruikt een gelekt wachtwoord. Wijzig het op die site.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordSeen(String count) {
+    return 'Aantal keer gezien in datalekken: $count';
+  }
+
+  @override
+  String get breachInboxTitle => 'Waarschuwingen in je inbox';
+
+  @override
+  String get breachInboxDetail =>
+      'Bedrijven moeten het je laten weten als je gegevens zijn gelekt, maar zulke mails zie je snel over het hoofd. Koppel je e-mail en luma zoekt ze op. Je mail wordt op dit apparaat gelezen, rechtstreeks bij je provider, en blijft ongelezen. Een gekoppeld adres staat ook in de Mail-plugin.';
+
+  @override
+  String get breachInboxConnect => 'E-mailadres koppelen';
+
+  @override
+  String get breachInboxScan => 'Inbox scannen';
+
+  @override
+  String get breachInboxSignIn => 'Inloggen';
+
+  @override
+  String get breachInboxNone =>
+      'Geen waarschuwingen voor datalekken gevonden in deze inbox.';
+
+  @override
+  String breachInboxFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mails melden dat je gegevens mogelijk zijn gelekt.',
+      one: '1 mail meldt dat je gegevens mogelijk zijn gelekt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get breachInboxPartial =>
+      'Niet elke gevonden mail kon worden gelezen, dus oudere waarschuwingen kunnen ontbreken.';
+
+  @override
+  String get breachInboxFakeHint =>
+      'Waarschuwingen voor datalekken worden vaak nagemaakt. Gebruik de links in de mail niet: open zelf de site of app van het bedrijf en wijzig daar je wachtwoord.';
+
+  @override
+  String breachInboxLogin(String service) {
+    return 'In je kluis: $service';
+  }
+
+  @override
+  String get breachDisconnect => 'Ontkoppelen';
+
+  @override
+  String breachDisconnectTitle(String email) {
+    return '$email ontkoppelen?';
+  }
+
+  @override
+  String get breachDisconnectBody =>
+      'Het adres, het wachtwoord en de opgeslagen mail worden op dit apparaat uit luma verwijderd, ook uit de Mail-plugin. Je mailbox zelf verandert niet.';
+
+  @override
+  String get breachDataName => 'naam';
+
+  @override
+  String get breachDataEmail => 'e-mailadres';
+
+  @override
+  String get breachDataBirthDate => 'geboortedatum';
+
+  @override
+  String get breachDataPhone => 'telefoonnummer';
+
+  @override
+  String get breachDataAddress => 'adres';
+
+  @override
+  String get breachDataPassword => 'wachtwoord';
+
+  @override
+  String get breachDataPayment => 'betaalgegevens';
+
+  @override
+  String get breachDataIdentity => 'identiteitsgegevens';
 
   @override
   String get nativeWebviewNoHost =>

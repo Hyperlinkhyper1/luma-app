@@ -23,6 +23,7 @@ namespace Heirloom.EditorTools
         {
             Setup.Ensure();
             Library.Forget();
+            QualitySettings.skinWeights = SkinWeights.FourBones;
             foreach (var set in Argument("-sets").Split(';'))
             {
                 var name = set.Split('=')[0];
@@ -33,10 +34,11 @@ namespace Heirloom.EditorTools
                 if (name == "people") People();
                 else if (name == "talk") Talks();
                 else if (name == "gait") Gaits();
+                else if (name.StartsWith("strip")) Strip(name.EndsWith("run"));
                 else if (name.StartsWith("face")) Close(name.EndsWith("2"));
                 else if (name == "textures") Swatches(set.Split('=')[1].Split(','));
                 else Line(set.Split('=')[1].Split(','));
-                Shoot("Shots/" + name + ".png", name == "people" ? 14 : name == "gait" ? 6 : name.StartsWith("face") ? 6 : name == "talk" ? 26 : 33);
+                Shoot("Shots/" + name + ".png", name == "people" ? 14 : name == "gait" ? 6 : name.StartsWith("strip") ? 24 : name.StartsWith("face") ? 6 : name == "talk" ? 26 : 33);
             }
         }
 
@@ -146,12 +148,38 @@ namespace Heirloom.EditorTools
                 var p = Puppet.Make(new Look { skin = 1, hair = 1, hairColor = 2, top = 1, topColor = 2, bottomColor = 4, shoes = 1 });
                 p.transform.position = new Vector3(i % 8 * .95f, run ? 0 : 1.25f, 0);
                 p.transform.rotation = Quaternion.Euler(0, i % 8 == 6 ? 180 : 100, 0);
-                p.Speed = run ? 4.7f : 2.7f;
+                p.Speed = run ? Puppet.Running : Puppet.Walking;
                 if (i % 8 == 7) { p.Carrying = true; Library.Spawn("axe", p.Hand).transform.localRotation = Quaternion.Euler(100, 0, 0); }
-                var cycle = 2 / (run ? 6.5f : 5.1f);
+                var cycle = 2 / (run ? 5.6f : 4.6f);
                 var time = cycle * 6 + cycle * (i % 8) / 8;
                 for (var s = 0; s < 240; s++) p.Step(time / 240);
             }
+        }
+
+        /// <summary>A film of somebody who starts, goes on, turns a corner and stops, a fifteenth of a second between the pictures.</summary>
+        static void Strip(bool run)
+        {
+            var fast = run ? Puppet.Running : Puppet.Walking;
+            float low = 9, high = 0;
+            for (var i = 0; i < 24; i++)
+            {
+                var p = Puppet.Make(new Look { skin = 1, hair = 1, hairColor = 2, top = 0, topColor = 2, bottomColor = 4, shoes = 1 });
+                p.transform.position = new Vector3(i % 12 * .72f, 0, -(i / 12) * 1.5f);
+                var speed = 0f;
+                var yaw = 125f;
+                for (var s = 0; s < 60 + i * 4; s++)
+                {
+                    var t = (s - 60) / 60f;
+                    if (s < 60) { p.transform.rotation = Quaternion.Euler(0, yaw, 0); p.Step(1 / 60f); continue; }
+                    speed = Mathf.MoveTowards(speed, t < 1.2f ? fast : 0, t < 1.2f ? 17 / 60f : 24 / 60f);
+                    if (t > .75f) yaw = Mathf.LerpAngle(yaw, 215, 1 - Mathf.Exp(-14 / 60f));
+                    p.transform.rotation = Quaternion.Euler(0, yaw, 0);
+                    p.Speed = speed;
+                    p.Step(1 / 60f);
+                }
+                if (i is > 5 and < 11) { low = Mathf.Min(low, p.Hat.position.y); high = Mathf.Max(high, p.Hat.position.y); }
+            }
+            Debug.Log($"SHOT the head goes up and down {(high - low) * 100:0.0} cm");
         }
 
         static void People()

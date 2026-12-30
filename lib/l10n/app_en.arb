@@ -2094,6 +2094,50 @@
   "audioToolsPresetMuffled": "Through a wall",
   "audioToolsPresetTiny": "Tiny",
   "audioToolsPresetCustom": "Custom",
+  "audioToolsMicTitle": "Use it in Discord and games",
+  "audioToolsMicBody": "Turn this on and Discord, OBS and games hear you through luma, soundboard included.",
+  "audioToolsMicTurnOn": "Turn on",
+  "audioToolsMicTurnOff": "Turn off",
+  "audioToolsMicDefault": "Pick it automatically",
+  "audioToolsMicDefaultBody": "Makes it the Windows default microphone while it's on. Your own microphone comes back when you turn it off or quit luma.",
+  "audioToolsMicHint": "If an app doesn't switch, set its input device to \"Default\" or to {mic}. If Discord cuts off your sounds, turn off its noise suppression.",
+  "@audioToolsMicHint": {
+    "placeholders": {
+      "mic": {
+        "type": "String"
+      }
+    }
+  },
+  "audioToolsMicSteam": "It carries Steam's name because it's the microphone Steam installed for Remote Play. luma plays into it.",
+  "audioToolsSoundboard": "Soundboard",
+  "audioToolsAddSounds": "Add sounds",
+  "audioToolsStopSounds": "Stop all",
+  "audioToolsSoundsEmpty": "Add MP3 files or drop them here, then play them into your microphone.",
+  "audioToolsSoundsOnlyYou": "The microphone is off, so only you hear these.",
+  "audioToolsHearSounds": "Hear the sounds myself",
+  "audioToolsSoundVolume": "Volume",
+  "audioToolsSoundSettings": "Settings for {name}",
+  "@audioToolsSoundSettings": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "audioToolsShortcut": "Shortcut",
+  "audioToolsShortcutSet": "Set shortcut",
+  "audioToolsShortcutRemove": "Remove shortcut",
+  "audioToolsShortcutNeedsModifier": "Use Ctrl, Alt or the Windows key with it, or pick an F key or a number pad key.",
+  "audioToolsShortcutTaken": "Windows didn't accept that shortcut. Try another one.",
+  "audioToolsSoundsRefused": "Windows can't play {files}.",
+  "@audioToolsSoundsRefused": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "audioToolsSoundMissing": "luma can't play that sound any more. Remove it and add it again.",
   "audioToolsSystemTitle": "Use it in Discord",
   "audioToolsSystemBody": "luma can put the EQ on {mic} itself, so Discord, OBS and games hear it with no extra software. Windows asks for admin permission once. Sound drops out for a few seconds while luma switches over and checks the mic still works, and if it doesn't, luma puts it straight back.",
   "@audioToolsSystemBody": {
@@ -6551,6 +6595,134 @@
   "passwordsPhone": "Phone",
   "passwordsInfo": "Info",
   "passwordsBreachedWarning": "This password showed up in a known breach. Change it wherever you use it.",
+  "breachTabPasswords": "Passwords",
+  "breachTab": "Breach check",
+  "breachCheck": "Check",
+  "breachEmailTitle": "Your email address",
+  "breachEmailDetail": "See which known data breaches an address is in. The address is sent to XposedOrNot, a free breach list. With your own Have I Been Pwned key, luma asks that service instead.",
+  "breachEmailDetailKey": "See which known data breaches an address is in. The address is sent to Have I Been Pwned with your key.",
+  "breachEmailInvalid": "Enter a full email address.",
+  "breachEmailNone": "{email} is not in any breach on this list.",
+  "@breachEmailNone": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "breachEmailFound": "{count, plural, =1{{email} is in 1 breach.} other{{email} is in {count} breaches.}}",
+  "@breachEmailFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "breachAccounts": "{count} accounts",
+  "@breachAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "breachLeaked": "Leaked: {data}",
+  "@breachLeaked": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "breachSourceHibp": "Source: Have I Been Pwned (haveibeenpwned.com), CC BY 4.0",
+  "breachSourceXon": "Source: XposedOrNot (xposedornot.com)",
+  "breachKeyAdd": "Use your own key",
+  "breachKeyRemove": "Remove your key",
+  "breachKeyHint": "Have I Been Pwned API key",
+  "breachKeyNotSaved": "The key couldn't be changed in this device's secure storage.",
+  "breachOpenHibp": "Open haveibeenpwned.com",
+  "breachErrorKey": "Have I Been Pwned didn't accept your key.",
+  "breachErrorLimit": "That was too many checks for now. Try again later.",
+  "breachErrorUnavailable": "No answer from the breach list, so nothing was checked. Try again later.",
+  "breachPasswordsTitle": "Your saved passwords",
+  "breachPasswordsDetail": "Compares your vault with the passwords Have I Been Pwned has found in breaches. Your passwords stay on this device: only the first 5 characters of a scrambled version (a hash) are sent.",
+  "breachPasswordsCheck": "{count, plural, =0{No passwords to check} =1{Check 1 password} other{Check {count} passwords}}",
+  "@breachPasswordsCheck": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breachPasswordsNone": "{count, plural, =1{The password you checked is not on the list.} other{None of the {count} checked passwords are on the list.}}",
+  "@breachPasswordsNone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breachPasswordsFound": "{count, plural, =1{1 login uses a leaked password. Change it on that site.} other{{count} logins use a leaked password. Change them on those sites.}}",
+  "@breachPasswordsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breachPasswordSeen": "Times seen in breaches: {count}",
+  "@breachPasswordSeen": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "breachInboxTitle": "Warnings in your inbox",
+  "breachInboxDetail": "Companies have to tell you when your data leaks, but those mails are easy to miss. Connect your email and luma looks for them. Your mail is read on this device, straight from your provider, and stays unread. A connected address also appears in the Mail plugin.",
+  "breachInboxConnect": "Connect an email address",
+  "breachInboxScan": "Scan inbox",
+  "breachInboxSignIn": "Sign in",
+  "breachInboxNone": "No breach warnings found in this inbox.",
+  "breachInboxFound": "{count, plural, =1{1 mail says your data may have leaked.} other{{count} mails say your data may have leaked.}}",
+  "@breachInboxFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breachInboxPartial": "Not every matching mail could be read, so older warnings may be missing.",
+  "breachInboxFakeHint": "Breach warnings are often faked. Don't use the links in the mail: open the company's site or app yourself, and change your password there.",
+  "breachInboxLogin": "In your vault: {service}",
+  "@breachInboxLogin": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "breachDisconnect": "Disconnect",
+  "breachDisconnectTitle": "Disconnect {email}?",
+  "@breachDisconnectTitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "breachDisconnectBody": "The address, its password and its stored mail are removed from luma on this device, also from the Mail plugin. Your mailbox itself doesn't change.",
+  "breachDataName": "name",
+  "breachDataEmail": "email address",
+  "breachDataBirthDate": "date of birth",
+  "breachDataPhone": "phone number",
+  "breachDataAddress": "home address",
+  "breachDataPassword": "password",
+  "breachDataPayment": "payment details",
+  "breachDataIdentity": "ID details",
   "nativeWebviewNoHost": "This build has no native webview host.",
   "accountOverviewPasteTokenFirst": "Paste a personal access token first.",
   "accountOverviewStageIdle": "Idle",

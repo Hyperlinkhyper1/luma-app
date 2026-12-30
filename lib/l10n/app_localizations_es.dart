@@ -4068,6 +4068,89 @@ class LEs extends L {
   String get audioToolsPresetCustom => 'Personalizado';
 
   @override
+  String get audioToolsMicTitle => 'Usar en Discord y juegos';
+
+  @override
+  String get audioToolsMicBody =>
+      'Activa esto y Discord, OBS y los juegos te oirán a través de luma, incluidos tus sonidos.';
+
+  @override
+  String get audioToolsMicTurnOn => 'Activar';
+
+  @override
+  String get audioToolsMicTurnOff => 'Desactivar';
+
+  @override
+  String get audioToolsMicDefault => 'Elegirlo automáticamente';
+
+  @override
+  String get audioToolsMicDefaultBody =>
+      'Lo convierte en el micrófono predeterminado de Windows mientras está activado. Tu propio micrófono vuelve al desactivarlo o al cerrar luma.';
+
+  @override
+  String audioToolsMicHint(String mic) {
+    return 'Si una app no cambia, pon su dispositivo de entrada en \"Default\" o en $mic. Si Discord corta tus sonidos, desactiva su supresión de ruido.';
+  }
+
+  @override
+  String get audioToolsMicSteam =>
+      'Lleva el nombre de Steam porque es el micrófono que Steam instaló para Remote Play. luma reproduce el sonido en él.';
+
+  @override
+  String get audioToolsSoundboard => 'Panel de sonidos';
+
+  @override
+  String get audioToolsAddSounds => 'Añadir sonidos';
+
+  @override
+  String get audioToolsStopSounds => 'Detener todo';
+
+  @override
+  String get audioToolsSoundsEmpty =>
+      'Añade archivos MP3 o suéltalos aquí y reprodúcelos por tu micrófono.';
+
+  @override
+  String get audioToolsSoundsOnlyYou =>
+      'El micrófono está desactivado, así que solo tú oyes estos sonidos.';
+
+  @override
+  String get audioToolsHearSounds => 'Oír los sonidos yo también';
+
+  @override
+  String get audioToolsSoundVolume => 'Volumen';
+
+  @override
+  String audioToolsSoundSettings(String name) {
+    return 'Ajustes de $name';
+  }
+
+  @override
+  String get audioToolsShortcut => 'Atajo';
+
+  @override
+  String get audioToolsShortcutSet => 'Definir atajo';
+
+  @override
+  String get audioToolsShortcutRemove => 'Quitar atajo';
+
+  @override
+  String get audioToolsShortcutNeedsModifier =>
+      'Añade Ctrl, Alt o la tecla de Windows, o elige una tecla F o del teclado numérico.';
+
+  @override
+  String get audioToolsShortcutTaken =>
+      'Windows no aceptó ese atajo. Prueba con otro.';
+
+  @override
+  String audioToolsSoundsRefused(String files) {
+    return 'Windows no puede reproducir $files.';
+  }
+
+  @override
+  String get audioToolsSoundMissing =>
+      'luma ya no puede reproducir ese sonido. Quítalo y vuelve a añadirlo.';
+
+  @override
   String get audioToolsSystemTitle => 'Usar en Discord';
 
   @override
@@ -11222,6 +11305,216 @@ class LEs extends L {
   @override
   String get passwordsBreachedWarning =>
       'Esta contraseña apareció en una filtración conocida; cámbiala donde la uses.';
+
+  @override
+  String get breachTabPasswords => 'Contraseñas';
+
+  @override
+  String get breachTab => 'Filtraciones';
+
+  @override
+  String get breachCheck => 'Comprobar';
+
+  @override
+  String get breachEmailTitle => 'Tu correo electrónico';
+
+  @override
+  String get breachEmailDetail =>
+      'Mira en qué filtraciones conocidas aparece una dirección. La dirección se envía a XposedOrNot, una lista gratuita de filtraciones. Con tu propia clave de Have I Been Pwned, luma consulta ese servicio.';
+
+  @override
+  String get breachEmailDetailKey =>
+      'Mira en qué filtraciones conocidas aparece una dirección. La dirección se envía a Have I Been Pwned con tu clave.';
+
+  @override
+  String get breachEmailInvalid => 'Escribe una dirección de correo completa.';
+
+  @override
+  String breachEmailNone(String email) {
+    return '$email no está en ninguna filtración de esta lista.';
+  }
+
+  @override
+  String breachEmailFound(int count, String email) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$email está en $count filtraciones.',
+      one: '$email está en 1 filtración.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachAccounts(String count) {
+    return '$count cuentas';
+  }
+
+  @override
+  String breachLeaked(String data) {
+    return 'Filtrado: $data';
+  }
+
+  @override
+  String get breachSourceHibp =>
+      'Fuente: Have I Been Pwned (haveibeenpwned.com), CC BY 4.0';
+
+  @override
+  String get breachSourceXon => 'Fuente: XposedOrNot (xposedornot.com)';
+
+  @override
+  String get breachKeyAdd => 'Usar tu propia clave';
+
+  @override
+  String get breachKeyRemove => 'Quitar tu clave';
+
+  @override
+  String get breachKeyHint => 'Clave API de Have I Been Pwned';
+
+  @override
+  String get breachKeyNotSaved =>
+      'No se pudo cambiar la clave en el almacenamiento seguro de este dispositivo.';
+
+  @override
+  String get breachOpenHibp => 'Abrir haveibeenpwned.com';
+
+  @override
+  String get breachErrorKey => 'Have I Been Pwned no aceptó tu clave.';
+
+  @override
+  String get breachErrorLimit =>
+      'Demasiadas comprobaciones por ahora. Inténtalo más tarde.';
+
+  @override
+  String get breachErrorUnavailable =>
+      'La lista de filtraciones no respondió, así que no se comprobó nada. Inténtalo más tarde.';
+
+  @override
+  String get breachPasswordsTitle => 'Tus contraseñas guardadas';
+
+  @override
+  String get breachPasswordsDetail =>
+      'Compara tu bóveda con las contraseñas que Have I Been Pwned ha encontrado en filtraciones. Tus contraseñas se quedan en este dispositivo: solo se envían los 5 primeros caracteres de una versión cifrada (un hash).';
+
+  @override
+  String breachPasswordsCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Comprobar $count contraseñas',
+      one: 'Comprobar 1 contraseña',
+      zero: 'No hay contraseñas que comprobar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ninguna de las $count contraseñas comprobadas está en la lista.',
+      one: 'La contraseña comprobada no está en la lista.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count cuentas usan una contraseña filtrada. Cámbialas en esos sitios.',
+      one: '1 cuenta usa una contraseña filtrada. Cámbiala en ese sitio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordSeen(String count) {
+    return 'Veces vista en filtraciones: $count';
+  }
+
+  @override
+  String get breachInboxTitle => 'Avisos en tu bandeja de entrada';
+
+  @override
+  String get breachInboxDetail =>
+      'Las empresas deben avisarte cuando se filtran tus datos, pero esos correos se pasan por alto fácilmente. Conecta tu correo y luma los busca. Tus correos se leen en este dispositivo, directamente de tu proveedor, y siguen sin leer. Una dirección conectada también aparece en el plugin Mail.';
+
+  @override
+  String get breachInboxConnect => 'Conectar un correo';
+
+  @override
+  String get breachInboxScan => 'Analizar bandeja';
+
+  @override
+  String get breachInboxSignIn => 'Iniciar sesión';
+
+  @override
+  String get breachInboxNone =>
+      'No se encontraron avisos de filtraciones en esta bandeja.';
+
+  @override
+  String breachInboxFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count correos dicen que tus datos pueden haberse filtrado.',
+      one: '1 correo dice que tus datos pueden haberse filtrado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get breachInboxPartial =>
+      'No se pudieron leer todos los correos encontrados, así que pueden faltar avisos antiguos.';
+
+  @override
+  String get breachInboxFakeHint =>
+      'Los avisos de filtraciones se falsifican a menudo. No uses los enlaces del correo: abre tú mismo el sitio o la app de la empresa y cambia allí tu contraseña.';
+
+  @override
+  String breachInboxLogin(String service) {
+    return 'En tu bóveda: $service';
+  }
+
+  @override
+  String get breachDisconnect => 'Desconectar';
+
+  @override
+  String breachDisconnectTitle(String email) {
+    return '¿Desconectar $email?';
+  }
+
+  @override
+  String get breachDisconnectBody =>
+      'La dirección, su contraseña y el correo guardado se quitan de luma en este dispositivo, también del plugin Mail. Tu buzón no cambia.';
+
+  @override
+  String get breachDataName => 'nombre';
+
+  @override
+  String get breachDataEmail => 'correo electrónico';
+
+  @override
+  String get breachDataBirthDate => 'fecha de nacimiento';
+
+  @override
+  String get breachDataPhone => 'número de teléfono';
+
+  @override
+  String get breachDataAddress => 'dirección postal';
+
+  @override
+  String get breachDataPassword => 'contraseña';
+
+  @override
+  String get breachDataPayment => 'datos de pago';
+
+  @override
+  String get breachDataIdentity => 'datos de identidad';
 
   @override
   String get nativeWebviewNoHost =>

@@ -544,6 +544,24 @@ repository. Its window is see-through and cut to the island's size with a Win32
 region. Nothing in it may have focus until it is opened, because Flutter
 activates its window the moment something does.
 
+**Audio Tools' microphone** (`features/plugins/installed/audio_tools/`, Windows only). luma adds no audio driver. It plays the
+voice and the soundboard into a device that comes out as a microphone again: a virtual cable, else the "Steam Streaming
+Microphone" that Steam installs (`AudioDevices.virtualMicrophone`). Steam's driver passes samples on without converting them, so
+its output is opened exclusively, 16-bit stereo at the rate of its microphone side: any other format changes the pitch. While it
+is on it is the Windows default microphone (`windows/runner/default_microphone.cpp`). Without luma it is silent, so the user's own
+has to come back on every way out: `HeldMicrophone` is saved before the switch, and code that stops luma with `exit` calls
+`giveDefaultMicrophoneBack` first. The engine never listens to the microphone it feeds, and trouble with the speakers the user
+hears themself on never stops it. `Soundboard` keeps its own copies of the sounds and does not sync.
+`test/audio_tools_microphone_test.dart` guards it.
+
+**Breach check** (`features/passwords/breach/`, the second tab of Passwords). Nothing is looked up until the user presses a
+button, and a fault is never shown as "nothing found". An address goes to Have I Been Pwned with the user's own key, else to
+XposedOrNot; of a password only the first five characters of its SHA-1 hash are sent. The inbox scan goes through
+`MailRepository`, so its per-device lock holds: results stay in memory, show only while the account is unlocked, and nothing is
+marked read. `BreachMailClassifier` finds companies' own warnings by points, on the device. A new phrase in its patterns also
+needs one in `searches`, because the provider only returns mails that hold one of those. Never offer a warning's links: such
+mails are often faked. `test/breach_check_test.dart` and `test/breach_page_widget_test.dart` guard it.
+
 **Homescreen Editor** (`features/plugins/installed/homescreen_editor/`, Windows only). The page
 edits a `HomeLayout`; `HomescreenController` shows it on the real desktop in a see-through
 desktop_multi_window engine that covers the main screen and is cut to its items with a region

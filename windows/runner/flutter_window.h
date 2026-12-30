@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "default_microphone.h"
 #include "homescreen_native.h"
 #include "native_webview.h"
 #include "plugin_shortcuts.h"
@@ -44,6 +45,9 @@ class FlutterWindow : public Win32Window {
 
   // Desktop and taskbar shortcuts that open luma on one plugin.
   std::unique_ptr<PluginShortcuts> shortcuts_;
+
+  // The Windows default microphone, while Audio Tools has taken its place.
+  std::unique_ptr<DefaultMicrophone> microphone_;
 
   // Posted by a second luma.exe that found this one already running.
   UINT show_window_message_ = 0;

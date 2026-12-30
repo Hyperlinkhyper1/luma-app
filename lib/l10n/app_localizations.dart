@@ -6977,6 +6977,144 @@ abstract class L {
   /// **'Custom'**
   String get audioToolsPresetCustom;
 
+  /// No description provided for @audioToolsMicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it in Discord and games'**
+  String get audioToolsMicTitle;
+
+  /// No description provided for @audioToolsMicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this on and Discord, OBS and games hear you through luma, soundboard included.'**
+  String get audioToolsMicBody;
+
+  /// No description provided for @audioToolsMicTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get audioToolsMicTurnOn;
+
+  /// No description provided for @audioToolsMicTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get audioToolsMicTurnOff;
+
+  /// No description provided for @audioToolsMicDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick it automatically'**
+  String get audioToolsMicDefault;
+
+  /// No description provided for @audioToolsMicDefaultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes it the Windows default microphone while it\'s on. Your own microphone comes back when you turn it off or quit luma.'**
+  String get audioToolsMicDefaultBody;
+
+  /// No description provided for @audioToolsMicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If an app doesn\'t switch, set its input device to \"Default\" or to {mic}. If Discord cuts off your sounds, turn off its noise suppression.'**
+  String audioToolsMicHint(String mic);
+
+  /// No description provided for @audioToolsMicSteam.
+  ///
+  /// In en, this message translates to:
+  /// **'It carries Steam\'s name because it\'s the microphone Steam installed for Remote Play. luma plays into it.'**
+  String get audioToolsMicSteam;
+
+  /// No description provided for @audioToolsSoundboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Soundboard'**
+  String get audioToolsSoundboard;
+
+  /// No description provided for @audioToolsAddSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sounds'**
+  String get audioToolsAddSounds;
+
+  /// No description provided for @audioToolsStopSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop all'**
+  String get audioToolsStopSounds;
+
+  /// No description provided for @audioToolsSoundsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add MP3 files or drop them here, then play them into your microphone.'**
+  String get audioToolsSoundsEmpty;
+
+  /// No description provided for @audioToolsSoundsOnlyYou.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is off, so only you hear these.'**
+  String get audioToolsSoundsOnlyYou;
+
+  /// No description provided for @audioToolsHearSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear the sounds myself'**
+  String get audioToolsHearSounds;
+
+  /// No description provided for @audioToolsSoundVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get audioToolsSoundVolume;
+
+  /// No description provided for @audioToolsSoundSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings for {name}'**
+  String audioToolsSoundSettings(String name);
+
+  /// No description provided for @audioToolsShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut'**
+  String get audioToolsShortcut;
+
+  /// No description provided for @audioToolsShortcutSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set shortcut'**
+  String get audioToolsShortcutSet;
+
+  /// No description provided for @audioToolsShortcutRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove shortcut'**
+  String get audioToolsShortcutRemove;
+
+  /// No description provided for @audioToolsShortcutNeedsModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Ctrl, Alt or the Windows key with it, or pick an F key or a number pad key.'**
+  String get audioToolsShortcutNeedsModifier;
+
+  /// No description provided for @audioToolsShortcutTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows didn\'t accept that shortcut. Try another one.'**
+  String get audioToolsShortcutTaken;
+
+  /// No description provided for @audioToolsSoundsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows can\'t play {files}.'**
+  String audioToolsSoundsRefused(String files);
+
+  /// No description provided for @audioToolsSoundMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'luma can\'t play that sound any more. Remove it and add it again.'**
+  String get audioToolsSoundMissing;
+
   /// No description provided for @audioToolsSystemTitle.
   ///
   /// In en, this message translates to:
@@ -18337,6 +18475,294 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This password showed up in a known breach. Change it wherever you use it.'**
   String get passwordsBreachedWarning;
+
+  /// No description provided for @breachTabPasswords.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords'**
+  String get breachTabPasswords;
+
+  /// No description provided for @breachTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Breach check'**
+  String get breachTab;
+
+  /// No description provided for @breachCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get breachCheck;
+
+  /// No description provided for @breachEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email address'**
+  String get breachEmailTitle;
+
+  /// No description provided for @breachEmailDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'See which known data breaches an address is in. The address is sent to XposedOrNot, a free breach list. With your own Have I Been Pwned key, luma asks that service instead.'**
+  String get breachEmailDetail;
+
+  /// No description provided for @breachEmailDetailKey.
+  ///
+  /// In en, this message translates to:
+  /// **'See which known data breaches an address is in. The address is sent to Have I Been Pwned with your key.'**
+  String get breachEmailDetailKey;
+
+  /// No description provided for @breachEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a full email address.'**
+  String get breachEmailInvalid;
+
+  /// No description provided for @breachEmailNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} is not in any breach on this list.'**
+  String breachEmailNone(String email);
+
+  /// No description provided for @breachEmailFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{email} is in 1 breach.} other{{email} is in {count} breaches.}}'**
+  String breachEmailFound(int count, String email);
+
+  /// No description provided for @breachAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} accounts'**
+  String breachAccounts(String count);
+
+  /// No description provided for @breachLeaked.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaked: {data}'**
+  String breachLeaked(String data);
+
+  /// No description provided for @breachSourceHibp.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: Have I Been Pwned (haveibeenpwned.com), CC BY 4.0'**
+  String get breachSourceHibp;
+
+  /// No description provided for @breachSourceXon.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: XposedOrNot (xposedornot.com)'**
+  String get breachSourceXon;
+
+  /// No description provided for @breachKeyAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own key'**
+  String get breachKeyAdd;
+
+  /// No description provided for @breachKeyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove your key'**
+  String get breachKeyRemove;
+
+  /// No description provided for @breachKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Have I Been Pwned API key'**
+  String get breachKeyHint;
+
+  /// No description provided for @breachKeyNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The key couldn\'t be changed in this device\'s secure storage.'**
+  String get breachKeyNotSaved;
+
+  /// No description provided for @breachOpenHibp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open haveibeenpwned.com'**
+  String get breachOpenHibp;
+
+  /// No description provided for @breachErrorKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Have I Been Pwned didn\'t accept your key.'**
+  String get breachErrorKey;
+
+  /// No description provided for @breachErrorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'That was too many checks for now. Try again later.'**
+  String get breachErrorLimit;
+
+  /// No description provided for @breachErrorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer from the breach list, so nothing was checked. Try again later.'**
+  String get breachErrorUnavailable;
+
+  /// No description provided for @breachPasswordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved passwords'**
+  String get breachPasswordsTitle;
+
+  /// No description provided for @breachPasswordsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Compares your vault with the passwords Have I Been Pwned has found in breaches. Your passwords stay on this device: only the first 5 characters of a scrambled version (a hash) are sent.'**
+  String get breachPasswordsDetail;
+
+  /// No description provided for @breachPasswordsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No passwords to check} =1{Check 1 password} other{Check {count} passwords}}'**
+  String breachPasswordsCheck(int count);
+
+  /// No description provided for @breachPasswordsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The password you checked is not on the list.} other{None of the {count} checked passwords are on the list.}}'**
+  String breachPasswordsNone(int count);
+
+  /// No description provided for @breachPasswordsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 login uses a leaked password. Change it on that site.} other{{count} logins use a leaked password. Change them on those sites.}}'**
+  String breachPasswordsFound(int count);
+
+  /// No description provided for @breachPasswordSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Times seen in breaches: {count}'**
+  String breachPasswordSeen(String count);
+
+  /// No description provided for @breachInboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings in your inbox'**
+  String get breachInboxTitle;
+
+  /// No description provided for @breachInboxDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Companies have to tell you when your data leaks, but those mails are easy to miss. Connect your email and luma looks for them. Your mail is read on this device, straight from your provider, and stays unread. A connected address also appears in the Mail plugin.'**
+  String get breachInboxDetail;
+
+  /// No description provided for @breachInboxConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect an email address'**
+  String get breachInboxConnect;
+
+  /// No description provided for @breachInboxScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan inbox'**
+  String get breachInboxScan;
+
+  /// No description provided for @breachInboxSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get breachInboxSignIn;
+
+  /// No description provided for @breachInboxNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No breach warnings found in this inbox.'**
+  String get breachInboxNone;
+
+  /// No description provided for @breachInboxFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mail says your data may have leaked.} other{{count} mails say your data may have leaked.}}'**
+  String breachInboxFound(int count);
+
+  /// No description provided for @breachInboxPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Not every matching mail could be read, so older warnings may be missing.'**
+  String get breachInboxPartial;
+
+  /// No description provided for @breachInboxFakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Breach warnings are often faked. Don\'t use the links in the mail: open the company\'s site or app yourself, and change your password there.'**
+  String get breachInboxFakeHint;
+
+  /// No description provided for @breachInboxLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'In your vault: {service}'**
+  String breachInboxLogin(String service);
+
+  /// No description provided for @breachDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get breachDisconnect;
+
+  /// No description provided for @breachDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect {email}?'**
+  String breachDisconnectTitle(String email);
+
+  /// No description provided for @breachDisconnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The address, its password and its stored mail are removed from luma on this device, also from the Mail plugin. Your mailbox itself doesn\'t change.'**
+  String get breachDisconnectBody;
+
+  /// No description provided for @breachDataName.
+  ///
+  /// In en, this message translates to:
+  /// **'name'**
+  String get breachDataName;
+
+  /// No description provided for @breachDataEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'email address'**
+  String get breachDataEmail;
+
+  /// No description provided for @breachDataBirthDate.
+  ///
+  /// In en, this message translates to:
+  /// **'date of birth'**
+  String get breachDataBirthDate;
+
+  /// No description provided for @breachDataPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'phone number'**
+  String get breachDataPhone;
+
+  /// No description provided for @breachDataAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'home address'**
+  String get breachDataAddress;
+
+  /// No description provided for @breachDataPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'password'**
+  String get breachDataPassword;
+
+  /// No description provided for @breachDataPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'payment details'**
+  String get breachDataPayment;
+
+  /// No description provided for @breachDataIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'ID details'**
+  String get breachDataIdentity;
 
   /// No description provided for @nativeWebviewNoHost.
   ///

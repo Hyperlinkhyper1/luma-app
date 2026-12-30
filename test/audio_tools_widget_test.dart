@@ -15,9 +15,13 @@ const _cableIn = AudioDevice(
   id: 'cable-in',
   name: 'CABLE Input (VB-Audio Virtual Cable)',
 );
-const _cableOut = AudioDevice(
-  id: 'cable-out',
-  name: 'CABLE Output (VB-Audio Virtual Cable)',
+const _voicemeeterIn = AudioDevice(
+  id: 'vm-in',
+  name: 'Voicemeeter Input (VB-Audio Voicemeeter VAIO)',
+);
+const _voicemeeterOut = AudioDevice(
+  id: 'vm-out',
+  name: 'Voicemeeter Out B1 (VB-Audio Voicemeeter VAIO)',
 );
 
 Widget _wrap(AudioToolsRepository repo) => MaterialApp(
@@ -59,28 +63,29 @@ void main() {
     expect(repo.activePreset, EqPreset.deep);
   });
 
-  testWidgets('with a cable installed it walks through the Discord steps', (
-    tester,
-  ) async {
-    _size(tester, const Size(1400, 1100));
-    final repo = AudioToolsRepository(
-      devices: const AudioDevices(
-        inputs: [_mic, _cableOut],
-        outputs: [_speakers, _cableIn],
-        defaultInputId: 'mic',
-        defaultOutputId: 'spk',
-      ),
-    );
-    await tester.pumpWidget(_wrap(repo));
-    expect(find.text('Use it in Discord'), findsOneWidget);
-    expect(find.textContaining(_cableOut.name), findsOneWidget);
+  testWidgets(
+    'with a cable whose microphone is unknown it walks through the steps',
+    (tester) async {
+      _size(tester, const Size(1400, 1100));
+      final repo = AudioToolsRepository(
+        devices: const AudioDevices(
+          inputs: [_mic, _voicemeeterOut],
+          outputs: [_speakers, _voicemeeterIn],
+          defaultInputId: 'mic',
+          defaultOutputId: 'spk',
+        ),
+      );
+      await tester.pumpWidget(_wrap(repo));
+      expect(find.text('Use it in Discord'), findsOneWidget);
+      expect(find.textContaining(_voicemeeterOut.name), findsOneWidget);
 
-    await tester.tap(find.text('Use it'));
-    await tester.pump(const Duration(seconds: 1));
-    expect(repo.outputId, 'cable-in');
-    expect(find.text('Use it'), findsNothing);
-    expect(find.textContaining('not a virtual cable'), findsNothing);
-  });
+      await tester.tap(find.text('Use it'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(repo.outputId, 'vm-in');
+      expect(find.text('Use it'), findsNothing);
+      expect(find.textContaining('not a virtual cable'), findsNothing);
+    },
+  );
 
   testWidgets('the page fits a phone-width window', (tester) async {
     _size(tester, const Size(360, 780));

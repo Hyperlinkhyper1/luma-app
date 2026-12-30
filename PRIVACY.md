@@ -391,6 +391,9 @@ only the minimum needed to do their job:
 | AI Assistant (on-device model) | Hugging Face | A one-time model download — not your data |
 | Wi-Fi Speed Test plugin | Cloudflare | A bandwidth test, like any speed-test site |
 | Minecraft Launcher plugin | Microsoft/Xbox login, Mojang, Modrinth, and mod-loader metadata services | Your own Microsoft account sign-in (handled entirely by Microsoft) plus public version/mod metadata lookups |
+| Passwords → Breach check (email address) | XposedOrNot, or Have I Been Pwned with your own key | The email address you choose to check |
+| Passwords → Breach check (saved passwords) | Have I Been Pwned | The first 5 characters of each password's SHA-1 hash, never the password |
+| Passwords → Breach check (inbox) | Your own mail provider | Your sign-in and the words searched for; your mail is read on your device |
 | Groceries plugin | groceries.luma-app.cc | Product search terms, to look up prices |
 | Converter / launcher tools | GitHub | One-time downloads of tools like ffmpeg — not your data |
 

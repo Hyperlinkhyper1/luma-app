@@ -4090,6 +4090,89 @@ class LFr extends L {
   String get audioToolsPresetCustom => 'Personnalisé';
 
   @override
+  String get audioToolsMicTitle => 'Utiliser dans Discord et les jeux';
+
+  @override
+  String get audioToolsMicBody =>
+      'Activez ceci et Discord, OBS et les jeux vous entendent à travers luma, table de sons comprise.';
+
+  @override
+  String get audioToolsMicTurnOn => 'Activer';
+
+  @override
+  String get audioToolsMicTurnOff => 'Désactiver';
+
+  @override
+  String get audioToolsMicDefault => 'Le choisir automatiquement';
+
+  @override
+  String get audioToolsMicDefaultBody =>
+      'En fait le micro par défaut de Windows tant qu\'il est activé. Votre propre micro revient quand vous le désactivez ou quittez luma.';
+
+  @override
+  String audioToolsMicHint(String mic) {
+    return 'Si une application ne change pas, réglez son périphérique d\'entrée sur « Default » ou sur $mic. Si Discord coupe vos sons, désactivez sa suppression du bruit.';
+  }
+
+  @override
+  String get audioToolsMicSteam =>
+      'Il porte le nom de Steam, car c\'est le micro que Steam a installé pour Remote Play. luma y envoie le son.';
+
+  @override
+  String get audioToolsSoundboard => 'Table de sons';
+
+  @override
+  String get audioToolsAddSounds => 'Ajouter des sons';
+
+  @override
+  String get audioToolsStopSounds => 'Tout arrêter';
+
+  @override
+  String get audioToolsSoundsEmpty =>
+      'Ajoutez des fichiers MP3 ou déposez-les ici, puis jouez-les dans votre micro.';
+
+  @override
+  String get audioToolsSoundsOnlyYou =>
+      'Le micro est désactivé : vous seul entendez ces sons.';
+
+  @override
+  String get audioToolsHearSounds => 'Entendre les sons moi-même';
+
+  @override
+  String get audioToolsSoundVolume => 'Volume';
+
+  @override
+  String audioToolsSoundSettings(String name) {
+    return 'Réglages de $name';
+  }
+
+  @override
+  String get audioToolsShortcut => 'Raccourci';
+
+  @override
+  String get audioToolsShortcutSet => 'Définir un raccourci';
+
+  @override
+  String get audioToolsShortcutRemove => 'Supprimer le raccourci';
+
+  @override
+  String get audioToolsShortcutNeedsModifier =>
+      'Ajoutez Ctrl, Alt ou la touche Windows, ou choisissez une touche F ou du pavé numérique.';
+
+  @override
+  String get audioToolsShortcutTaken =>
+      'Windows n\'a pas accepté ce raccourci. Essayez-en un autre.';
+
+  @override
+  String audioToolsSoundsRefused(String files) {
+    return 'Windows ne peut pas lire $files.';
+  }
+
+  @override
+  String get audioToolsSoundMissing =>
+      'luma ne peut plus lire ce son. Retirez-le et ajoutez-le à nouveau.';
+
+  @override
   String get audioToolsSystemTitle => 'Utiliser dans Discord';
 
   @override
@@ -11262,6 +11345,217 @@ class LFr extends L {
   @override
   String get passwordsBreachedWarning =>
       'Ce mot de passe a été trouvé dans une fuite de données connue — changez-le partout où vous l\'utilisez.';
+
+  @override
+  String get breachTabPasswords => 'Mots de passe';
+
+  @override
+  String get breachTab => 'Fuites de données';
+
+  @override
+  String get breachCheck => 'Vérifier';
+
+  @override
+  String get breachEmailTitle => 'Votre adresse e-mail';
+
+  @override
+  String get breachEmailDetail =>
+      'Voyez dans quelles fuites connues une adresse apparaît. L\'adresse est envoyée à XposedOrNot, une liste gratuite de fuites. Avec votre propre clé Have I Been Pwned, luma interroge plutôt ce service.';
+
+  @override
+  String get breachEmailDetailKey =>
+      'Voyez dans quelles fuites connues une adresse apparaît. L\'adresse est envoyée à Have I Been Pwned avec votre clé.';
+
+  @override
+  String get breachEmailInvalid => 'Saisissez une adresse e-mail complète.';
+
+  @override
+  String breachEmailNone(String email) {
+    return '$email ne figure dans aucune fuite de cette liste.';
+  }
+
+  @override
+  String breachEmailFound(int count, String email) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$email figure dans $count fuites.',
+      one: '$email figure dans 1 fuite.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachAccounts(String count) {
+    return '$count comptes';
+  }
+
+  @override
+  String breachLeaked(String data) {
+    return 'Divulgué : $data';
+  }
+
+  @override
+  String get breachSourceHibp =>
+      'Source : Have I Been Pwned (haveibeenpwned.com), CC BY 4.0';
+
+  @override
+  String get breachSourceXon => 'Source : XposedOrNot (xposedornot.com)';
+
+  @override
+  String get breachKeyAdd => 'Utiliser votre clé';
+
+  @override
+  String get breachKeyRemove => 'Retirer votre clé';
+
+  @override
+  String get breachKeyHint => 'Clé API Have I Been Pwned';
+
+  @override
+  String get breachKeyNotSaved =>
+      'La clé n\'a pas pu être modifiée dans le stockage sécurisé de cet appareil.';
+
+  @override
+  String get breachOpenHibp => 'Ouvrir haveibeenpwned.com';
+
+  @override
+  String get breachErrorKey => 'Have I Been Pwned n\'a pas accepté votre clé.';
+
+  @override
+  String get breachErrorLimit =>
+      'Trop de vérifications pour le moment. Réessayez plus tard.';
+
+  @override
+  String get breachErrorUnavailable =>
+      'La liste des fuites n\'a pas répondu, rien n\'a donc été vérifié. Réessayez plus tard.';
+
+  @override
+  String get breachPasswordsTitle => 'Vos mots de passe enregistrés';
+
+  @override
+  String get breachPasswordsDetail =>
+      'Compare votre coffre aux mots de passe que Have I Been Pwned a trouvés dans des fuites. Vos mots de passe restent sur cet appareil : seuls les 5 premiers caractères d\'une version brouillée (un hachage) sont envoyés.';
+
+  @override
+  String breachPasswordsCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vérifier $count mots de passe',
+      one: 'Vérifier 1 mot de passe',
+      zero: 'Aucun mot de passe à vérifier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aucun des $count mots de passe vérifiés n\'est dans la liste.',
+      one: 'Le mot de passe vérifié n\'est pas dans la liste.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count identifiants utilisent un mot de passe divulgué. Changez-les sur ces sites.',
+      one:
+          '1 identifiant utilise un mot de passe divulgué. Changez-le sur ce site.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordSeen(String count) {
+    return 'Nombre de fois vu dans des fuites : $count';
+  }
+
+  @override
+  String get breachInboxTitle => 'Avertissements dans votre boîte de réception';
+
+  @override
+  String get breachInboxDetail =>
+      'Les entreprises doivent vous prévenir quand vos données fuitent, mais ces e-mails passent vite inaperçus. Connectez votre messagerie et luma les cherche. Vos e-mails sont lus sur cet appareil, directement chez votre fournisseur, et restent non lus. Une adresse connectée apparaît aussi dans le plugin Mail.';
+
+  @override
+  String get breachInboxConnect => 'Connecter une adresse e-mail';
+
+  @override
+  String get breachInboxScan => 'Analyser la boîte';
+
+  @override
+  String get breachInboxSignIn => 'Se connecter';
+
+  @override
+  String get breachInboxNone =>
+      'Aucun avertissement de fuite trouvé dans cette boîte.';
+
+  @override
+  String breachInboxFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count e-mails indiquent que vos données ont peut-être fuité.',
+      one: '1 e-mail indique que vos données ont peut-être fuité.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get breachInboxPartial =>
+      'Tous les e-mails correspondants n\'ont pas pu être lus ; des avertissements plus anciens peuvent manquer.';
+
+  @override
+  String get breachInboxFakeHint =>
+      'Les avertissements de fuite sont souvent falsifiés. N\'utilisez pas les liens de l\'e-mail : ouvrez vous-même le site ou l\'application de l\'entreprise et changez-y votre mot de passe.';
+
+  @override
+  String breachInboxLogin(String service) {
+    return 'Dans votre coffre : $service';
+  }
+
+  @override
+  String get breachDisconnect => 'Déconnecter';
+
+  @override
+  String breachDisconnectTitle(String email) {
+    return 'Déconnecter $email ?';
+  }
+
+  @override
+  String get breachDisconnectBody =>
+      'L\'adresse, son mot de passe et ses e-mails enregistrés sont retirés de luma sur cet appareil, y compris du plugin Mail. Votre boîte elle-même ne change pas.';
+
+  @override
+  String get breachDataName => 'nom';
+
+  @override
+  String get breachDataEmail => 'adresse e-mail';
+
+  @override
+  String get breachDataBirthDate => 'date de naissance';
+
+  @override
+  String get breachDataPhone => 'numéro de téléphone';
+
+  @override
+  String get breachDataAddress => 'adresse postale';
+
+  @override
+  String get breachDataPassword => 'mot de passe';
+
+  @override
+  String get breachDataPayment => 'données de paiement';
+
+  @override
+  String get breachDataIdentity => 'pièce d\'identité';
 
   @override
   String get nativeWebviewNoHost =>

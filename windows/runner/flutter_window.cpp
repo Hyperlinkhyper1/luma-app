@@ -68,6 +68,8 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), GetHandle());
   homescreen_ = std::make_unique<HomescreenNative>(
       flutter_controller_->engine()->messenger(), GetHandle());
+  microphone_ = std::make_unique<DefaultMicrophone>(
+      flutter_controller_->engine()->messenger());
   shortcuts_ = std::make_unique<PluginShortcuts>(
       flutter_controller_->engine()->messenger(),
       PluginFromArguments(project_.dart_entrypoint_arguments()));
@@ -93,6 +95,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  microphone_ = nullptr;
   shortcuts_ = nullptr;
   homescreen_ = nullptr;
   tray_icon_ = nullptr;
@@ -115,6 +118,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == kQuitAppMessage) {
     Destroy();
     return 0;
+  }
+  // Windows is shutting down or signing out, and won't wait for a tidy end.
+  if (message == WM_ENDSESSION && wparam && microphone_) {
+    microphone_->GiveBack();
   }
   if (tray_icon_ && tray_icon_->HandleMessage(message, wparam, lparam)) {
     return 0;

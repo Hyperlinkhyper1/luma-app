@@ -10,8 +10,9 @@ import 'package:win32/win32.dart';
 
 import 'audio_types.dart';
 import 'eq.dart';
+import 'resampler.dart';
 
-const _sampleRate = 48000;
+const _sampleRate = kAudioSampleRate;
 
 /// Lets the shared-mode engine resample and remix to the format we ask for,
 /// so every device is opened as 48 kHz float regardless of its mix format.
@@ -23,18 +24,23 @@ const _eventCallback = 0x00040000;
 const _bufferDuration = 1000000;
 
 /// Silence queued on the output before the first block, to absorb jitter.
-const _prefillFrames = _sampleRate * 20 ~/ 1000;
+const _prefillMs = 20;
 
-/// Beyond this much queued audio, incoming blocks are dropped so drift
-/// between the mic's clock and the output's can't grow the delay forever.
-const _maxQueuedFrames = _sampleRate * 60 ~/ 1000;
+/// No two devices keep exactly the same time, and over a long call that adds
+/// up. So the output speeds up or slows down by at most this share,
+/// inaudibly, to keep [_prefillMs] queued.
+const _maxSpeedChange = 0.01;
+
+/// Beyond this much queued audio, incoming blocks are dropped, so that the
+/// delay after a hiccup doesn't stay.
+const _maxQueuedMs = 60;
 
 const _levelInterval = Duration(milliseconds: 50);
 
 /// Routes a microphone through the EQ into an output device in real time,
 /// using WASAPI shared mode. All audio work happens on a background isolate;
 /// this object is the main isolate's handle to it.
-class AudioEngine {
+class AudioEngine implements SoundOutput {
   AudioEngine._(this._isolate, this._commands, this._exited);
 
   static bool get supported => Platform.isWindows;
@@ -51,14 +57,21 @@ class AudioEngine {
   /// Opens the devices and starts routing. Throws [AudioEngineException]
   /// when a device can't be opened. After a successful start, [onError]
   /// reports the engine stopping on its own (e.g. the mic was unplugged).
+  ///
+  /// [steamMicrophoneId] is the microphone side when the output is Steam's:
+  /// its driver hands samples over as they are, so luma has to play at the
+  /// rate that side runs at.
   static Future<AudioEngine> start({
     required String? inputId,
     required String? outputId,
-    required bool monitor,
+    required String? steamMicrophoneId,
+    required bool hearVoice,
+    required bool hearSounds,
     required EqSettings eq,
     required bool bypass,
     required void Function(AudioLevels levels) onLevels,
     required void Function(AudioEngineError error) onError,
+    required void Function(String id) onSoundEnded,
   }) async {
     if (!supported) {
       throw const AudioEngineException(AudioEngineError.failed);
@@ -96,6 +109,8 @@ class AudioEngine {
                 (msg['out'] as num).toDouble(),
               ),
             );
+          case 'soundEnded':
+            onSoundEnded(msg['id'] as String);
           case 'error':
             fail(
               AudioEngineError.values.byName(msg['code'] as String),
@@ -111,7 +126,9 @@ class AudioEngine {
         reply: port.sendPort,
         inputId: inputId,
         outputId: outputId,
-        monitor: monitor,
+        steamMicrophoneId: steamMicrophoneId,
+        hearVoice: hearVoice,
+        hearSounds: hearSounds,
         eq: eq.toJson(),
         bypass: bypass,
       ),
@@ -128,6 +145,27 @@ class AudioEngine {
 
   void setBypass(bool bypass) => _commands.send({'t': 'bypass', 'v': bypass});
 
+  /// What also plays on the default speakers.
+  void setHearing({required bool voice, required bool sounds}) =>
+      _commands.send({'t': 'hearing', 'voice': voice, 'sounds': sounds});
+
+  /// Mixes a clip (mono, 48 kHz) into the voice, after the EQ.
+  @override
+  void playSound(String id, Float32List samples, double volume) =>
+      _commands.send({
+        't': 'play',
+        'id': id,
+        'pcm': TransferableTypedData.fromList([samples]),
+        'v': volume,
+      });
+
+  @override
+  void setSoundVolume(String id, double volume) =>
+      _commands.send({'t': 'volume', 'id': id, 'v': volume});
+
+  @override
+  void stopSound(String id) => _commands.send({'t': 'stopSound', 'id': id});
+
   Future<void> stop() async {
     _commands.send({'t': 'stop'});
     try {
@@ -143,7 +181,9 @@ class _StartArgs {
     required this.reply,
     required this.inputId,
     required this.outputId,
-    required this.monitor,
+    required this.steamMicrophoneId,
+    required this.hearVoice,
+    required this.hearSounds,
     required this.eq,
     required this.bypass,
   });
@@ -151,7 +191,9 @@ class _StartArgs {
   final SendPort reply;
   final String? inputId;
   final String? outputId;
-  final bool monitor;
+  final String? steamMicrophoneId;
+  final bool hearVoice;
+  final bool hearSounds;
   final Map<String, dynamic> eq;
   final bool bypass;
 }
@@ -315,14 +357,51 @@ IMMDevice _openDevice(IMMDeviceEnumerator enumerator, String? id, int flow) {
   return IMMDevice(ppDevice);
 }
 
+IAudioClient _activate(IMMDevice device) {
+  final iid = convertToIID(IID_IAudioClient);
+  final ppClient = calloc<COMObject>();
+  final hr = device.activate(iid, CLSCTX_ALL, nullptr, ppClient.cast());
+  free(iid);
+  if (FAILED(hr)) {
+    free(ppClient);
+    throw _HResultFailure(hr, opening: true);
+  }
+  return IAudioClient(ppClient);
+}
+
+/// The rate the device runs at inside Windows.
+int _deviceRate(IMMDevice device) {
+  IAudioClient? client;
+  final ppFormat = calloc<Pointer<WAVEFORMATEX>>();
+  try {
+    client = _activate(device);
+    _check(client.getMixFormat(ppFormat), opening: true);
+    final rate = ppFormat.value.ref.nSamplesPerSec;
+    CoTaskMemFree(ppFormat.value);
+    return rate;
+  } finally {
+    free(ppFormat);
+    _dispose(client);
+    _dispose(device);
+  }
+}
+
 /// One opened WASAPI stream: the device, its IAudioClient and the capture or
-/// render service, in 48 kHz float at [channels].
+/// render service. Shared streams are 48 kHz float at [channels]; an
+/// exclusive one is 16-bit at [rate].
 class _Stream {
-  _Stream._(this.device, this.client, this.channels);
+  _Stream._(this.device, this.client, this.channels, int? exclusiveRate)
+    : exclusive = exclusiveRate != null,
+      rate = exclusiveRate ?? _sampleRate,
+      _resampler = Resampler(_sampleRate, exclusiveRate ?? _sampleRate);
 
   final IMMDevice device;
   final IAudioClient client;
   final int channels;
+  final int rate;
+  final bool exclusive;
+  final Resampler _resampler;
+  double _usualQueue = 0;
   IAudioCaptureClient? capture;
   IAudioRenderClient? render;
   int event = 0;
@@ -332,18 +411,20 @@ class _Stream {
   final _pFrames = calloc<Uint32>();
   final _pFlags = calloc<Uint32>();
 
-  static _Stream open(IMMDevice device, {required bool isCapture}) {
+  static _Stream open(
+    IMMDevice device, {
+    required bool isCapture,
+    int? exclusiveRate,
+  }) {
     final channels = isCapture ? 1 : 2;
-    final iid = convertToIID(IID_IAudioClient);
-    final ppClient = calloc<COMObject>();
-    final hr = device.activate(iid, CLSCTX_ALL, nullptr, ppClient.cast());
-    free(iid);
-    if (FAILED(hr)) {
-      free(ppClient);
+    final IAudioClient client;
+    try {
+      client = _activate(device);
+    } catch (_) {
       _dispose(device);
-      throw _HResultFailure(hr, opening: true);
+      rethrow;
     }
-    final stream = _Stream._(device, IAudioClient(ppClient), channels);
+    final stream = _Stream._(device, client, channels, exclusiveRate);
     try {
       stream._initialize(isCapture);
     } catch (_) {
@@ -355,21 +436,24 @@ class _Stream {
 
   void _initialize(bool isCapture) {
     final format = calloc<WAVEFORMATEX>();
+    final sampleBytes = exclusive ? 2 : 4;
     format.ref
-      ..wFormatTag = WAVE_FORMAT_IEEE_FLOAT
+      ..wFormatTag = exclusive ? WAVE_FORMAT_PCM : WAVE_FORMAT_IEEE_FLOAT
       ..nChannels = channels
-      ..nSamplesPerSec = _sampleRate
-      ..wBitsPerSample = 32
-      ..nBlockAlign = 4 * channels
-      ..nAvgBytesPerSec = _sampleRate * 4 * channels
+      ..nSamplesPerSec = rate
+      ..wBitsPerSample = sampleBytes * 8
+      ..nBlockAlign = sampleBytes * channels
+      ..nAvgBytesPerSec = rate * sampleBytes * channels
       ..cbSize = 0;
     try {
       _check(
         client.initialize(
-          AUDCLNT_SHAREMODE_SHARED,
-          _autoConvertPcm |
-              _srcDefaultQuality |
-              (isCapture ? _eventCallback : 0),
+          exclusive ? AUDCLNT_SHAREMODE_EXCLUSIVE : AUDCLNT_SHAREMODE_SHARED,
+          exclusive
+              ? 0
+              : _autoConvertPcm |
+                    _srcDefaultQuality |
+                    (isCapture ? _eventCallback : 0),
           _bufferDuration,
           0,
           format,
@@ -402,7 +486,7 @@ class _Stream {
       capture = IAudioCaptureClient(ppService);
     } else {
       render = IAudioRenderClient(ppService);
-      _writeSilence(_prefillFrames);
+      _writeSilence(rate * _prefillMs ~/ 1000);
     }
   }
 
@@ -424,18 +508,42 @@ class _Stream {
   }
 
   /// Queues a mono block on every output channel.
-  void write(Float32List mono) {
+  void write(Float32List block) {
     _check(client.getCurrentPadding(_pFrames));
-    final queued = _pFrames.value;
-    if (queued > _maxQueuedFrames) return;
+    var queued = _pFrames.value;
+    if (queued > rate * _maxQueuedMs ~/ 1000) return;
+    final wanted = rate * _prefillMs ~/ 1000;
+    if (queued == 0) {
+      _writeSilence(wanted);
+      queued = wanted;
+      _usualQueue = wanted.toDouble();
+    }
+    _usualQueue += (queued - _usualQueue) * 0.02;
+    _resampler.speed =
+        1 +
+        ((_usualQueue - wanted) / rate * 0.5).clamp(
+          -_maxSpeedChange,
+          _maxSpeedChange,
+        );
+    final mono = _resampler.process(block);
     final frames = math.min(bufferFrames - queued, mono.length);
     if (frames <= 0) return;
     _check(render!.getBuffer(frames, _ppData));
-    final out = _ppData.value.cast<Float>().asTypedList(frames * channels);
-    for (var i = 0; i < frames; i++) {
-      final s = mono[i];
-      for (var ch = 0; ch < channels; ch++) {
-        out[i * channels + ch] = s;
+    if (exclusive) {
+      final out = _ppData.value.cast<Int16>().asTypedList(frames * channels);
+      for (var i = 0; i < frames; i++) {
+        final s = (mono[i] * 32767).round().clamp(-32768, 32767);
+        for (var ch = 0; ch < channels; ch++) {
+          out[i * channels + ch] = s;
+        }
+      }
+    } else {
+      final out = _ppData.value.cast<Float>().asTypedList(frames * channels);
+      for (var i = 0; i < frames; i++) {
+        final s = mono[i];
+        for (var ch = 0; ch < channels; ch++) {
+          out[i * channels + ch] = s;
+        }
       }
     }
     _check(render!.releaseBuffer(frames, 0));
@@ -460,16 +568,31 @@ class _Stream {
   }
 }
 
+/// A soundboard clip on its way out.
+class _Playing {
+  _Playing(this.samples, this.volume);
+
+  final Float32List samples;
+  double volume;
+  int position = 0;
+}
+
 /// Everything the audio isolate owns while it runs.
 class _Session {
-  _Session._(this.enumerator, this.input, this.output, this.monitor, this.eq);
+  _Session._(this.enumerator, this.input, this.output, this.eq, this._outputId);
 
   final IMMDeviceEnumerator enumerator;
   final _Stream input;
   final _Stream output;
-  final _Stream? monitor;
   final EqProcessor eq;
+  final String? _outputId;
   bool bypass = false;
+
+  /// The default speakers, open while there is something to hear on them.
+  _Stream? _speakers;
+  bool _hearVoice = false;
+  bool _hearSounds = false;
+  final _sounds = <String, _Playing>{};
 
   double _inPeak = 0;
   double _outPeak = 0;
@@ -484,39 +607,30 @@ class _Session {
         isCapture: true,
       );
       opened.add(input);
+      final steamId = args.steamMicrophoneId;
       final output = _Stream.open(
         _openDevice(enumerator, args.outputId, eRender),
         isCapture: false,
+        exclusiveRate: steamId == null
+            ? null
+            : _deviceRate(_openDevice(enumerator, steamId, eCapture)),
       );
       opened.add(output);
-
-      _Stream? monitor;
-      if (args.monitor) {
-        final speakersId = _defaultId(enumerator, eRender);
-        final outputId = args.outputId ?? speakersId;
-        if (speakersId != null && speakersId != outputId) {
-          monitor = _Stream.open(
-            _openDevice(enumerator, speakersId, eRender),
-            isCapture: false,
-          );
-          opened.add(monitor);
-        }
-      }
 
       final session = _Session._(
         enumerator,
         input,
         output,
-        monitor,
         EqProcessor(
           sampleRate: _sampleRate.toDouble(),
           channels: 1,
           settings: EqSettings.fromJson(args.eq),
         ),
+        args.outputId ?? _defaultId(enumerator, eRender),
       )..bypass = args.bypass;
       output.start();
-      monitor?.start();
       input.start();
+      session.setHearing(args.hearVoice, args.hearSounds);
       return session;
     } catch (_) {
       for (final s in opened) {
@@ -527,6 +641,84 @@ class _Session {
     }
   }
 
+  void setHearing(bool voice, bool sounds) {
+    _hearVoice = voice;
+    _hearSounds = sounds;
+    if (voice || sounds) {
+      _openSpeakers();
+    } else {
+      _closeSpeakers();
+    }
+  }
+
+  /// Hearing yourself is an extra: speakers that can't be opened, or that go
+  /// away during a call, never take the microphone down with them.
+  void _openSpeakers() {
+    if (_speakers != null) return;
+    final id = _defaultId(enumerator, eRender);
+    if (id == null || id == _outputId) return;
+    try {
+      _speakers = _Stream.open(
+        _openDevice(enumerator, id, eRender),
+        isCapture: false,
+      )..start();
+    } on _HResultFailure {
+      _closeSpeakers();
+    }
+  }
+
+  void _closeSpeakers() {
+    _speakers?.close();
+    _speakers = null;
+  }
+
+  void play(String id, Float32List samples, double volume) {
+    _sounds[id] = _Playing(samples, volume);
+    if (_hearSounds) _openSpeakers();
+  }
+
+  void setVolume(String id, double volume) => _sounds[id]?.volume = volume;
+
+  void stopSound(String id) => _sounds.remove(id);
+
+  /// The next [frames] of everything the soundboard is playing, or null when
+  /// that is nothing.
+  Float32List? _mixSounds(int frames, SendPort reply) {
+    if (_sounds.isEmpty) return null;
+    final mix = Float32List(frames);
+    final ended = <String>[];
+    _sounds.forEach((id, sound) {
+      final samples = sound.samples;
+      final count = math.min(frames, samples.length - sound.position);
+      for (var i = 0; i < count; i++) {
+        mix[i] += samples[sound.position + i] * sound.volume;
+      }
+      sound.position += count;
+      if (sound.position >= samples.length) ended.add(id);
+    });
+    for (final id in ended) {
+      _sounds.remove(id);
+      reply.send({'t': 'soundEnded', 'id': id});
+    }
+    return mix;
+  }
+
+  void _writeToSpeakers(Float32List voice, Float32List? sounds) {
+    final speakers = _speakers;
+    if (speakers == null) return;
+    final heard = Float32List(voice.length);
+    for (var i = 0; i < heard.length; i++) {
+      var s = _hearVoice ? voice[i] : 0.0;
+      if (_hearSounds && sounds != null) s += sounds[i];
+      heard[i] = EqProcessor.softClip(s);
+    }
+    try {
+      speakers.write(heard);
+    } on _HResultFailure {
+      _closeSpeakers();
+    }
+  }
+
   /// Waits for the mic (at most 20 ms), then moves every waiting packet
   /// through the EQ to the outputs.
   void pump(SendPort reply) {
@@ -534,9 +726,15 @@ class _Session {
     for (var block = input.read(); block != null; block = input.read()) {
       _inPeak = math.max(_inPeak, EqProcessor.peak(block));
       if (!bypass) eq.process(block);
+      final sounds = _mixSounds(block.length, reply);
+      _writeToSpeakers(block, sounds);
+      if (sounds != null) {
+        for (var i = 0; i < block.length; i++) {
+          block[i] = EqProcessor.softClip(block[i] + sounds[i]);
+        }
+      }
       _outPeak = math.max(_outPeak, EqProcessor.peak(block));
       output.write(block);
-      monitor?.write(block);
     }
     if (_levelClock.elapsed >= _levelInterval) {
       reply.send({'t': 'levels', 'in': _inPeak, 'out': _outPeak});
@@ -549,7 +747,7 @@ class _Session {
   void close() {
     input.close();
     output.close();
-    monitor?.close();
+    _closeSpeakers();
     _dispose(enumerator);
   }
 }
@@ -578,6 +776,18 @@ Future<void> _audioMain(_StartArgs args) async {
         );
       case 'bypass':
         session.bypass = msg['v'] as bool;
+      case 'hearing':
+        session.setHearing(msg['voice'] as bool, msg['sounds'] as bool);
+      case 'play':
+        session.play(
+          msg['id'] as String,
+          (msg['pcm'] as TransferableTypedData).materialize().asFloat32List(),
+          (msg['v'] as num).toDouble(),
+        );
+      case 'volume':
+        session.setVolume(msg['id'] as String, (msg['v'] as num).toDouble());
+      case 'stopSound':
+        session.stopSound(msg['id'] as String);
       case 'stop':
         running = false;
     }

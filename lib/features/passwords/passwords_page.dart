@@ -10,6 +10,7 @@ import '../../app/pin_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../settings/settings_scope.dart';
 import '../../theme/luma_theme.dart';
+import 'breach/breach_page.dart';
 import 'breach_check.dart';
 import 'password_entry_sheet.dart';
 import 'password_repository.dart';
@@ -27,6 +28,8 @@ class PasswordsPage extends StatefulWidget {
 
 class _PasswordsPageState extends State<PasswordsPage> {
   String _query = '';
+  int _tab = 0;
+  bool _breachOpened = false;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +37,43 @@ class _PasswordsPageState extends State<PasswordsPage> {
     final t = L.of(context);
     final repo = PasswordScope.of(context);
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: LumaSegmentedTabs(
+              tabs: [t.breachTabPasswords, t.breachTab],
+              selectedIndex: _tab,
+              onSelect: (i) => setState(() {
+                _tab = i;
+                if (i == 1) _breachOpened = true;
+              }),
+            ),
+          ),
+        ),
+        Expanded(
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              _vault(luma, t, repo),
+              if (_breachOpened)
+                StreamData<List<PasswordRecord>>(
+                  stream: repo.watchAll(),
+                  builder: (context, all) => BreachPage(records: all),
+                )
+              else
+                const SizedBox.shrink(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _vault(LumaPalette luma, L t, PasswordRepository repo) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -6,6 +6,8 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 import '../../features/plugins/installed/homescreen_editor/native/windows_desktop.dart'
     show giveWindowsTaskbarBack;
+import '../../features/plugins/installed/audio_tools/default_microphone.dart'
+    show giveDefaultMicrophoneBack;
 import 'app_version.dart';
 import 'update_service.dart';
 import 'updating_screen.dart';
@@ -221,6 +223,7 @@ Future<void> _runInstall(
     // this process must keep running until the user taps "Install" there.
     if (Platform.isWindows) {
       giveWindowsTaskbarBack();
+      await giveDefaultMicrophoneBack();
       exit(0);
     }
     return;

@@ -34,6 +34,7 @@ namespace Heirloom.Game
             It = this;
             DontDestroyOnLoad(gameObject);
             Application.targetFrameRate = -1;
+            QualitySettings.skinWeights = SkinWeights.FourBones;
             Loc.Start();
             Sound.Start(gameObject);
             Sun = new GameObject("Sun").AddComponent<Light>();

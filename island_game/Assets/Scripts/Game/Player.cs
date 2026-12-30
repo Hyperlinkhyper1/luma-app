@@ -11,7 +11,7 @@ namespace Heirloom.Game
     public sealed class Player : MonoBehaviour
     {
         public const float Size = .26f;
-        const float Walk = 2.7f, Run = 4.7f;
+        const float Walk = Heirloom.Game.Puppet.Walking, Run = Heirloom.Game.Puppet.Running;
 
         public Puppet Puppet { get; private set; }
         public bool Control { get; set; }

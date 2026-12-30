@@ -3858,6 +3858,85 @@ class LZh extends L {
   String get audioToolsPresetCustom => '自定义';
 
   @override
+  String get audioToolsMicTitle => '在 Discord 和游戏中使用';
+
+  @override
+  String get audioToolsMicBody =>
+      '开启后，Discord、OBS 和游戏都会通过 luma 听到你的声音，音效板也包括在内。';
+
+  @override
+  String get audioToolsMicTurnOn => '开启';
+
+  @override
+  String get audioToolsMicTurnOff => '关闭';
+
+  @override
+  String get audioToolsMicDefault => '自动选用';
+
+  @override
+  String get audioToolsMicDefaultBody =>
+      '开启期间将它设为 Windows 默认麦克风。关闭它或退出 luma 后，会恢复你自己的麦克风。';
+
+  @override
+  String audioToolsMicHint(String mic) {
+    return '如果某个应用没有切换，请将其输入设备设为“Default”或 $mic。如果 Discord 截断了你的音效，请关闭其噪音抑制。';
+  }
+
+  @override
+  String get audioToolsMicSteam =>
+      '它使用 Steam 的名称，因为这是 Steam 为远程畅玩安装的麦克风，luma 会把声音播放到其中。';
+
+  @override
+  String get audioToolsSoundboard => '音效板';
+
+  @override
+  String get audioToolsAddSounds => '添加音效';
+
+  @override
+  String get audioToolsStopSounds => '全部停止';
+
+  @override
+  String get audioToolsSoundsEmpty => '添加 MP3 文件或将其拖到此处，然后通过麦克风播放。';
+
+  @override
+  String get audioToolsSoundsOnlyYou => '麦克风已关闭，因此只有你能听到这些音效。';
+
+  @override
+  String get audioToolsHearSounds => '自己也能听到音效';
+
+  @override
+  String get audioToolsSoundVolume => '音量';
+
+  @override
+  String audioToolsSoundSettings(String name) {
+    return '$name 的设置';
+  }
+
+  @override
+  String get audioToolsShortcut => '快捷键';
+
+  @override
+  String get audioToolsShortcutSet => '设置快捷键';
+
+  @override
+  String get audioToolsShortcutRemove => '移除快捷键';
+
+  @override
+  String get audioToolsShortcutNeedsModifier =>
+      '请搭配 Ctrl、Alt 或 Windows 键，或选择 F 键或数字小键盘按键。';
+
+  @override
+  String get audioToolsShortcutTaken => 'Windows 未接受该快捷键，请换一个。';
+
+  @override
+  String audioToolsSoundsRefused(String files) {
+    return 'Windows 无法播放 $files。';
+  }
+
+  @override
+  String get audioToolsSoundMissing => 'luma 无法再播放该音效。请将其移除后重新添加。';
+
+  @override
   String get audioToolsSystemTitle => '在 Discord 中使用';
 
   @override
@@ -10524,6 +10603,205 @@ class LZh extends L {
 
   @override
   String get passwordsBreachedWarning => '此密码曾出现在已知的泄露事件中，请在使用它的所有地方更改。';
+
+  @override
+  String get breachTabPasswords => '密码';
+
+  @override
+  String get breachTab => '泄露检查';
+
+  @override
+  String get breachCheck => '检查';
+
+  @override
+  String get breachEmailTitle => '你的邮箱地址';
+
+  @override
+  String get breachEmailDetail =>
+      '查看某个地址出现在哪些已知的数据泄露中。该地址会发送给免费的泄露数据库 XposedOrNot。如果填写你自己的 Have I Been Pwned 密钥，luma 会改为查询该服务。';
+
+  @override
+  String get breachEmailDetailKey =>
+      '查看某个地址出现在哪些已知的数据泄露中。该地址会使用你的密钥发送给 Have I Been Pwned。';
+
+  @override
+  String get breachEmailInvalid => '请输入完整的邮箱地址。';
+
+  @override
+  String breachEmailNone(String email) {
+    return '$email 未出现在此列表的任何泄露中。';
+  }
+
+  @override
+  String breachEmailFound(int count, String email) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$email 出现在 $count 次泄露中。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachAccounts(String count) {
+    return '$count 个账户';
+  }
+
+  @override
+  String breachLeaked(String data) {
+    return '泄露内容：$data';
+  }
+
+  @override
+  String get breachSourceHibp =>
+      '来源：Have I Been Pwned (haveibeenpwned.com)，CC BY 4.0';
+
+  @override
+  String get breachSourceXon => '来源：XposedOrNot (xposedornot.com)';
+
+  @override
+  String get breachKeyAdd => '使用自己的密钥';
+
+  @override
+  String get breachKeyRemove => '移除你的密钥';
+
+  @override
+  String get breachKeyHint => 'Have I Been Pwned API 密钥';
+
+  @override
+  String get breachKeyNotSaved => '无法在此设备的安全存储中更改密钥。';
+
+  @override
+  String get breachOpenHibp => '打开 haveibeenpwned.com';
+
+  @override
+  String get breachErrorKey => 'Have I Been Pwned 不接受你的密钥。';
+
+  @override
+  String get breachErrorLimit => '目前检查次数过多，请稍后再试。';
+
+  @override
+  String get breachErrorUnavailable => '泄露数据库没有响应，因此未完成检查。请稍后再试。';
+
+  @override
+  String get breachPasswordsTitle => '你保存的密码';
+
+  @override
+  String get breachPasswordsDetail =>
+      '将你的保险库与 Have I Been Pwned 在泄露中发现的密码进行比对。密码不会离开此设备：只会发送其哈希值的前 5 个字符。';
+
+  @override
+  String breachPasswordsCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '检查 $count 个密码',
+      zero: '没有可检查的密码',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已检查的 $count 个密码均不在列表中。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个登录使用了已泄露的密码。请到相应网站更改。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordSeen(String count) {
+    return '在泄露中出现的次数：$count';
+  }
+
+  @override
+  String get breachInboxTitle => '收件箱中的警告';
+
+  @override
+  String get breachInboxDetail =>
+      '数据泄露时公司必须通知你，但这类邮件很容易被忽略。连接你的邮箱，luma 会帮你查找。邮件直接从你的邮箱服务商获取并在此设备上读取，且保持未读状态。已连接的地址也会出现在 Mail 插件中。';
+
+  @override
+  String get breachInboxConnect => '连接邮箱地址';
+
+  @override
+  String get breachInboxScan => '扫描收件箱';
+
+  @override
+  String get breachInboxSignIn => '登录';
+
+  @override
+  String get breachInboxNone => '此收件箱中未发现泄露警告。';
+
+  @override
+  String breachInboxFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 封邮件称你的数据可能已泄露。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get breachInboxPartial => '未能读取所有匹配的邮件，较早的警告可能未列出。';
+
+  @override
+  String get breachInboxFakeHint =>
+      '泄露警告经常被伪造。请不要使用邮件中的链接：自行打开该公司的网站或应用，并在那里更改密码。';
+
+  @override
+  String breachInboxLogin(String service) {
+    return '在你的保险库中：$service';
+  }
+
+  @override
+  String get breachDisconnect => '断开连接';
+
+  @override
+  String breachDisconnectTitle(String email) {
+    return '断开 $email？';
+  }
+
+  @override
+  String get breachDisconnectBody =>
+      '该地址、其密码和已存储的邮件将从此设备的 luma 中移除，包括 Mail 插件。你的邮箱本身不会改变。';
+
+  @override
+  String get breachDataName => '姓名';
+
+  @override
+  String get breachDataEmail => '邮箱地址';
+
+  @override
+  String get breachDataBirthDate => '出生日期';
+
+  @override
+  String get breachDataPhone => '电话号码';
+
+  @override
+  String get breachDataAddress => '住址';
+
+  @override
+  String get breachDataPassword => '密码';
+
+  @override
+  String get breachDataPayment => '支付信息';
+
+  @override
+  String get breachDataIdentity => '证件信息';
 
   @override
   String get nativeWebviewNoHost => '此版本没有原生 WebView 宿主。';

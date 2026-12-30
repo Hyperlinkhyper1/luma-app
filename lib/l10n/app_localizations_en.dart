@@ -4043,6 +4043,89 @@ class LEn extends L {
   String get audioToolsPresetCustom => 'Custom';
 
   @override
+  String get audioToolsMicTitle => 'Use it in Discord and games';
+
+  @override
+  String get audioToolsMicBody =>
+      'Turn this on and Discord, OBS and games hear you through luma, soundboard included.';
+
+  @override
+  String get audioToolsMicTurnOn => 'Turn on';
+
+  @override
+  String get audioToolsMicTurnOff => 'Turn off';
+
+  @override
+  String get audioToolsMicDefault => 'Pick it automatically';
+
+  @override
+  String get audioToolsMicDefaultBody =>
+      'Makes it the Windows default microphone while it\'s on. Your own microphone comes back when you turn it off or quit luma.';
+
+  @override
+  String audioToolsMicHint(String mic) {
+    return 'If an app doesn\'t switch, set its input device to \"Default\" or to $mic. If Discord cuts off your sounds, turn off its noise suppression.';
+  }
+
+  @override
+  String get audioToolsMicSteam =>
+      'It carries Steam\'s name because it\'s the microphone Steam installed for Remote Play. luma plays into it.';
+
+  @override
+  String get audioToolsSoundboard => 'Soundboard';
+
+  @override
+  String get audioToolsAddSounds => 'Add sounds';
+
+  @override
+  String get audioToolsStopSounds => 'Stop all';
+
+  @override
+  String get audioToolsSoundsEmpty =>
+      'Add MP3 files or drop them here, then play them into your microphone.';
+
+  @override
+  String get audioToolsSoundsOnlyYou =>
+      'The microphone is off, so only you hear these.';
+
+  @override
+  String get audioToolsHearSounds => 'Hear the sounds myself';
+
+  @override
+  String get audioToolsSoundVolume => 'Volume';
+
+  @override
+  String audioToolsSoundSettings(String name) {
+    return 'Settings for $name';
+  }
+
+  @override
+  String get audioToolsShortcut => 'Shortcut';
+
+  @override
+  String get audioToolsShortcutSet => 'Set shortcut';
+
+  @override
+  String get audioToolsShortcutRemove => 'Remove shortcut';
+
+  @override
+  String get audioToolsShortcutNeedsModifier =>
+      'Use Ctrl, Alt or the Windows key with it, or pick an F key or a number pad key.';
+
+  @override
+  String get audioToolsShortcutTaken =>
+      'Windows didn\'t accept that shortcut. Try another one.';
+
+  @override
+  String audioToolsSoundsRefused(String files) {
+    return 'Windows can\'t play $files.';
+  }
+
+  @override
+  String get audioToolsSoundMissing =>
+      'luma can\'t play that sound any more. Remove it and add it again.';
+
+  @override
   String get audioToolsSystemTitle => 'Use it in Discord';
 
   @override
@@ -11150,6 +11233,214 @@ class LEn extends L {
   @override
   String get passwordsBreachedWarning =>
       'This password showed up in a known breach. Change it wherever you use it.';
+
+  @override
+  String get breachTabPasswords => 'Passwords';
+
+  @override
+  String get breachTab => 'Breach check';
+
+  @override
+  String get breachCheck => 'Check';
+
+  @override
+  String get breachEmailTitle => 'Your email address';
+
+  @override
+  String get breachEmailDetail =>
+      'See which known data breaches an address is in. The address is sent to XposedOrNot, a free breach list. With your own Have I Been Pwned key, luma asks that service instead.';
+
+  @override
+  String get breachEmailDetailKey =>
+      'See which known data breaches an address is in. The address is sent to Have I Been Pwned with your key.';
+
+  @override
+  String get breachEmailInvalid => 'Enter a full email address.';
+
+  @override
+  String breachEmailNone(String email) {
+    return '$email is not in any breach on this list.';
+  }
+
+  @override
+  String breachEmailFound(int count, String email) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$email is in $count breaches.',
+      one: '$email is in 1 breach.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachAccounts(String count) {
+    return '$count accounts';
+  }
+
+  @override
+  String breachLeaked(String data) {
+    return 'Leaked: $data';
+  }
+
+  @override
+  String get breachSourceHibp =>
+      'Source: Have I Been Pwned (haveibeenpwned.com), CC BY 4.0';
+
+  @override
+  String get breachSourceXon => 'Source: XposedOrNot (xposedornot.com)';
+
+  @override
+  String get breachKeyAdd => 'Use your own key';
+
+  @override
+  String get breachKeyRemove => 'Remove your key';
+
+  @override
+  String get breachKeyHint => 'Have I Been Pwned API key';
+
+  @override
+  String get breachKeyNotSaved =>
+      'The key couldn\'t be changed in this device\'s secure storage.';
+
+  @override
+  String get breachOpenHibp => 'Open haveibeenpwned.com';
+
+  @override
+  String get breachErrorKey => 'Have I Been Pwned didn\'t accept your key.';
+
+  @override
+  String get breachErrorLimit =>
+      'That was too many checks for now. Try again later.';
+
+  @override
+  String get breachErrorUnavailable =>
+      'No answer from the breach list, so nothing was checked. Try again later.';
+
+  @override
+  String get breachPasswordsTitle => 'Your saved passwords';
+
+  @override
+  String get breachPasswordsDetail =>
+      'Compares your vault with the passwords Have I Been Pwned has found in breaches. Your passwords stay on this device: only the first 5 characters of a scrambled version (a hash) are sent.';
+
+  @override
+  String breachPasswordsCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Check $count passwords',
+      one: 'Check 1 password',
+      zero: 'No passwords to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'None of the $count checked passwords are on the list.',
+      one: 'The password you checked is not on the list.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count logins use a leaked password. Change them on those sites.',
+      one: '1 login uses a leaked password. Change it on that site.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String breachPasswordSeen(String count) {
+    return 'Times seen in breaches: $count';
+  }
+
+  @override
+  String get breachInboxTitle => 'Warnings in your inbox';
+
+  @override
+  String get breachInboxDetail =>
+      'Companies have to tell you when your data leaks, but those mails are easy to miss. Connect your email and luma looks for them. Your mail is read on this device, straight from your provider, and stays unread. A connected address also appears in the Mail plugin.';
+
+  @override
+  String get breachInboxConnect => 'Connect an email address';
+
+  @override
+  String get breachInboxScan => 'Scan inbox';
+
+  @override
+  String get breachInboxSignIn => 'Sign in';
+
+  @override
+  String get breachInboxNone => 'No breach warnings found in this inbox.';
+
+  @override
+  String breachInboxFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mails say your data may have leaked.',
+      one: '1 mail says your data may have leaked.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get breachInboxPartial =>
+      'Not every matching mail could be read, so older warnings may be missing.';
+
+  @override
+  String get breachInboxFakeHint =>
+      'Breach warnings are often faked. Don\'t use the links in the mail: open the company\'s site or app yourself, and change your password there.';
+
+  @override
+  String breachInboxLogin(String service) {
+    return 'In your vault: $service';
+  }
+
+  @override
+  String get breachDisconnect => 'Disconnect';
+
+  @override
+  String breachDisconnectTitle(String email) {
+    return 'Disconnect $email?';
+  }
+
+  @override
+  String get breachDisconnectBody =>
+      'The address, its password and its stored mail are removed from luma on this device, also from the Mail plugin. Your mailbox itself doesn\'t change.';
+
+  @override
+  String get breachDataName => 'name';
+
+  @override
+  String get breachDataEmail => 'email address';
+
+  @override
+  String get breachDataBirthDate => 'date of birth';
+
+  @override
+  String get breachDataPhone => 'phone number';
+
+  @override
+  String get breachDataAddress => 'home address';
+
+  @override
+  String get breachDataPassword => 'password';
+
+  @override
+  String get breachDataPayment => 'payment details';
+
+  @override
+  String get breachDataIdentity => 'ID details';
 
   @override
   String get nativeWebviewNoHost => 'This build has no native webview host.';

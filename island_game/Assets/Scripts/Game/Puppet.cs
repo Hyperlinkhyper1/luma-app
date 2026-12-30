@@ -16,16 +16,22 @@ namespace Heirloom.Game
             public float lift, lean, twist, roll, headX, headY, headZ;
             public Vector3 armL, armR, legL, legR;
             public float elbowL, elbowR, kneeL, kneeR;
+            /// <summary>The hips apart from the chest: turned, tipped and moved over the foot that stands.</summary>
+            public float pelvis, tip, sway;
+            /// <summary>Hands, and feet from flat on the ground: more is toes down.</summary>
+            public float wristL, wristR, toeL, toeR;
+            /// <summary>How much longer the legs are than usual.</summary>
+            public float longL, longR;
         }
 
-        Transform hips, neck, shoulderL, shoulderR, elbowL, elbowR, hipL, hipR, kneeL, kneeR;
+        Transform hips, chest, wristL, wristR, ankleL, ankleR, neck, shoulderL, shoulderR, elbowL, elbowR, hipL, hipR, kneeL, kneeR;
         public Transform Hand { get; private set; }
         public Transform Hat { get; private set; }
         readonly List<GameObject> built = new();
         Material headSkin;
         Look look;
         Pose pose;
-        float cycle, pace, moving, push, bank, facing, blinkAt, blinkFor, actTime;
+        float cycle, pace, moving, facing, blinkAt, blinkFor, actTime;
         bool started;
         Act act;
 
@@ -77,21 +83,31 @@ namespace Heirloom.Game
             return t;
         }
 
+        const float Waist = .1f, UpperArm = .125f, LowerArm = .105f, Thigh = .135f, Shin = .095f, Sole = .1f;
+        static readonly Limb Trunk = new(true, new Vector3(.088f, 0, 0), new Limb.Bend(Waist, .11f));
+        static readonly Limb Arm = new(false, null, new Limb.Bend(-UpperArm, .055f), new Limb.Bend(-UpperArm - LowerArm, .016f));
+        static readonly Limb LegShape = new(false, null, new Limb.Bend(-Thigh, .05f), new Limb.Bend(-Thigh - Shin, .014f));
+
         void Build()
         {
             hips = Joint("Hips", transform, 0, .33f, 0);
-            neck = Joint("Neck", hips, 0, .312f, 0);
+            chest = Joint("Chest", hips, 0, Waist, 0);
+            neck = Joint("Neck", chest, 0, .312f - Waist, 0);
             neck.localScale = new Vector3(.82f, .92f, .86f);
             Hat = Joint("Hat", neck, 0, .47f, -.02f);
-            shoulderL = Joint("ShoulderL", hips, -.146f, .268f, 0);
-            shoulderR = Joint("ShoulderR", hips, .146f, .268f, 0);
-            elbowL = Joint("ElbowL", shoulderL, 0, -.125f, 0);
-            elbowR = Joint("ElbowR", shoulderR, 0, -.125f, 0);
-            Hand = Joint("Hand", elbowR, 0, -.14f, .02f);
+            shoulderL = Joint("ShoulderL", chest, -.146f, .268f - Waist, 0);
+            shoulderR = Joint("ShoulderR", chest, .146f, .268f - Waist, 0);
+            elbowL = Joint("ElbowL", shoulderL, 0, -UpperArm, 0);
+            elbowR = Joint("ElbowR", shoulderR, 0, -UpperArm, 0);
+            wristL = Joint("WristL", elbowL, 0, -LowerArm, 0);
+            wristR = Joint("WristR", elbowR, 0, -LowerArm, 0);
+            Hand = Joint("Hand", wristR, 0, LowerArm - .14f, .02f);
             hipL = Joint("HipL", hips, -.088f, 0, 0);
             hipR = Joint("HipR", hips, .088f, 0, 0);
-            kneeL = Joint("KneeL", hipL, 0, -.135f, 0);
-            kneeR = Joint("KneeR", hipR, 0, -.135f, 0);
+            kneeL = Joint("KneeL", hipL, 0, -Thigh, 0);
+            kneeR = Joint("KneeR", hipR, 0, -Thigh, 0);
+            ankleL = Joint("AnkleL", kneeL, 0, -Shin, 0);
+            ankleR = Joint("AnkleR", kneeR, 0, -Shin, 0);
             blinkAt = 1 + UnityEngine.Random.value * 3;
         }
 
@@ -124,18 +140,20 @@ namespace Heirloom.Game
             Put("head", neck, part => part == "skin" ? headSkin : Dress(part), true);
             Put("hair_" + look.hair + (covered || (look.extras ?? Array.Empty<string>()).Any(e => e is "bowler" || e.EndsWith("_cap")) ? "_hat" : ""), neck, Dress, true);
             var torso = suit ? "suit" : Look.Tops[look.top];
-            Put("torso_" + torso, hips, Dress, true);
+            built.Add(Trunk.Spawn("torso_" + torso, 0, new[] { hips, chest, hipL, hipR }, Dress));
             var sleeve = torso is "sweater" or "suit" ? "arm_lower_long" : "arm_lower_bare";
-            Put("arm_upper", shoulderL, Dress);
-            Put("arm_upper", shoulderR, Dress);
-            Put(sleeve, elbowL, Dress);
-            Put(sleeve, elbowR, Dress);
+            foreach (var arm in new[] { new[] { shoulderL, elbowL, wristL }, new[] { shoulderR, elbowR, wristR } })
+            {
+                built.Add(Arm.Spawn("arm_upper", 0, arm, Dress));
+                built.Add(Arm.Spawn(sleeve, -UpperArm, arm, Dress));
+            }
             var shin = torso == "dress" || Look.Bottoms[look.bottom] == "short" && torso != "overalls" ? "leg_lower_bare" : "leg_lower_long";
-            Put("leg_upper", hipL, torso == "dress" ? p => p == "bottom" ? skin : Dress(p) : Dress);
-            Put("leg_upper", hipR, torso == "dress" ? p => p == "bottom" ? skin : Dress(p) : Dress);
-            Put(shin, kneeL, Dress);
-            Put(shin, kneeR, Dress);
-            foreach (var extra in look.extras ?? Array.Empty<string>()) Put(extra, extra == "scarf" ? hips : neck, Dress);
+            foreach (var leg in new[] { new[] { hipL, kneeL, ankleL }, new[] { hipR, kneeR, ankleR } })
+            {
+                built.Add(LegShape.Spawn("leg_upper", 0, leg, torso == "dress" ? part => part == "bottom" ? skin : Dress(part) : Dress));
+                built.Add(LegShape.Spawn(shin, -Thigh, leg, Dress));
+            }
+            foreach (var extra in look.extras ?? Array.Empty<string>()) Put(extra, extra == "scarf" ? chest : neck, Dress);
             Paint(Eyes.Open, Rest);
         }
 
@@ -192,6 +210,12 @@ namespace Heirloom.Game
             p.elbowL = -9;
             p.elbowR = Carrying ? -62 : -9;
             p.headX = breath * 1.1f;
+            // Standing, the weight goes slowly from one leg to the other.
+            var rest = Mathf.Sin(t * .8f + GetHashCode() % 5);
+            p.sway = rest * .009f;
+            p.tip = -rest * 1.6f;
+            p.roll = rest * 1.1f;
+            p.headZ = -rest * 1.2f;
             var look = Talk.Look(transform);
             p.headX += look.x;
             p.headY += HeadTurn + look.y;
@@ -311,12 +335,29 @@ namespace Heirloom.Game
             return p;
         }
 
-        const float Thigh = .135f, Shin = .195f, Hip = Thigh + Shin;
+        /// <summary>Something loose that is pulled along, shoots past where it should be and swings back.</summary>
+        struct Spring
+        {
+            public float at, speed;
+
+            public void Step(float to, float quick, float damp, float dt)
+            {
+                for (var left = dt; left > 0; left -= .012f)
+                {
+                    var d = Mathf.Min(left, .012f);
+                    speed += ((to - at) * quick * quick - 2 * damp * quick * speed) * d;
+                    at += speed * d;
+                }
+            }
+        }
+
+        Spring push, bank, trail;
 
         /// <summary>
-        /// Walking and running. The feet are placed first: one stands still on the ground while the body goes over it, the
-        /// other swings forward, and the legs bend to reach them. The rest of the body follows the feet. This goes over the
-        /// pose without smoothing, because that would flatten quick steps and leave them behind the ground.
+        /// Walking and running. The feet are placed first: a heel comes down, the foot stands while the body goes over it and
+        /// then rolls off its toes. The rest follows like a chain, each part a little later than the one before it: hips,
+        /// chest, upper arms, lower arms, hands. This goes over the pose without smoothing, because that would flatten quick
+        /// steps and leave them behind the ground.
         /// </summary>
         void Gait(float dt, ref Pose p)
         {
@@ -324,89 +365,130 @@ namespace Heirloom.Game
             if (!started) { started = true; facing = yaw; }
             var spin = dt > 0 ? Mathf.Clamp(Mathf.DeltaAngle(facing, yaw) / dt, -500, 500) : 0;
             facing = yaw;
-            var soon = 1 - Mathf.Exp(-9 * dt);
-            push = Mathf.Lerp(push, Mathf.Clamp((Speed - pace) * 6, -9, 11), 1 - Mathf.Exp(-14 * dt));
-            pace = Mathf.Lerp(pace, Speed, soon);
-            moving = Mathf.MoveTowards(moving, Speed > .15f ? 1 : 0, dt * (Speed > .15f ? 9 : 6));
-            var run = Mathf.SmoothStep(0, 1, (pace - 2.9f) / 1.5f);
-            bank = Mathf.Lerp(bank, Mathf.Clamp(-spin * .035f, -11, 11) * (.35f + .65f * run), soon);
-            if (moving <= 0)
-            {
-                // The next walk starts with a foot that is about to land.
-                cycle = .42f;
-                p.lean += push * .5f;
-                return;
-            }
+            var before = pace;
+            pace = Mathf.Lerp(pace, Speed, 1 - Mathf.Exp(-9 * dt));
+            var gain = dt > 0 ? (pace - before) / dt : 0;
+            moving = Mathf.MoveTowards(moving, Speed > .15f ? 1 : 0, dt * (Speed > .15f ? 8 : 4.5f));
+            var run = Mathf.SmoothStep(0, 1, (pace - 2.8f) / 1.4f);
+            push.Step(Mathf.Clamp(gain * .55f, -11, 11), 15, .5f, dt);
+            bank.Step(Mathf.Clamp(-spin * .04f, -13, 13) * (.4f + .6f * run), 13, .55f, dt);
+            trail.Step(Mathf.Clamp(-spin * .06f, -20, 20), 10, .4f, dt);
+            if (moving <= 0) cycle = .42f;
 
-            var steps = pace < 2.7f ? Mathf.Lerp(3.1f, 5.1f, pace / 2.7f) : Mathf.Lerp(5.1f, 6.5f, (pace - 2.7f) / 2);
-            var before = cycle;
+            var steps = pace < Walking ? Mathf.Lerp(2.8f, 4.6f, pace / Walking) : Mathf.Lerp(4.6f, 5.6f, (pace - Walking) / (Running - Walking));
+            var last = cycle;
             cycle += dt * steps * .5f;
-            if (Mathf.Floor(cycle * 2) > Mathf.Floor(before * 2) && Speed > .15f) Stepped?.Invoke(run);
+            if (Mathf.Floor(cycle * 2) > Mathf.Floor(last * 2) && Speed > .15f) Stepped?.Invoke(run);
             cycle %= 1;
 
-            var stand = Mathf.Lerp(.56f, .36f, run);
-            var reach = Mathf.Min(pace * stand / steps, Mathf.Lerp(.2f, .225f, run));
-            var small = Mathf.Clamp01(pace / 2.2f);
-            const float turn = Mathf.PI * 2;
-            var over = Mathf.Cos(2 * turn * (cycle - stand * .5f));
+            var small = Mathf.Clamp01(pace / 2.1f);
+            float Wave(float late) => Mathf.Cos(Mathf.PI * 2 * (cycle - late)) * small;
+            var stand = Mathf.Lerp(.58f, .38f, run);
+            var reach = Mathf.Min(pace * stand / steps, Mathf.Lerp(.15f, .165f, run));
+            var over = Mathf.Cos(Mathf.PI * 4 * (cycle - stand * .5f));
+            var side = Wave(stand * .5f);
             var g = p;
-            // Walking is highest over the standing foot. Running sinks in there and flies in between.
-            g.lift = Mathf.Lerp(-.02f + .013f * over, .012f - .036f * over, run) * small;
-            Leg(cycle, stand, reach, run, small, g.lift, out g.legL.x, out g.kneeL);
-            Leg((cycle + .5f) % 1, stand, reach, run, small, g.lift, out g.legR.x, out g.kneeR);
-            g.legL.z = Mathf.Lerp(1, 3, run);
-            g.legR.z = -g.legL.z;
-            g.legL.y = g.legR.y = 0;
+            g.lift = Mathf.Lerp(-.022f + .004f * over, -.014f - .01f * over, run) * small;
+            g.sway = -side * Mathf.Lerp(.017f, .01f, run);
+            Leg(cycle, stand, reach, run, small, g.lift, out g.legL.x, out g.kneeL, out g.toeL, out g.longL);
+            Leg((cycle + .5f) % 1, stand, reach, run, small, g.lift, out g.legR.x, out g.kneeR, out g.toeR, out g.longR);
+            // The feet stay on their own line while the hips go from side to side.
+            var line = Mathf.Atan2(g.sway, Thigh + Shin) * Mathf.Rad2Deg;
+            g.legL = new Vector3(g.legL.x, 0, -line + Mathf.Lerp(1, 3.5f, run));
+            g.legR = new Vector3(g.legR.x, 0, -line - Mathf.Lerp(1, 3.5f, run));
 
-            // 1 when the left foot is in front, -1 when the right one is.
-            var swing = Mathf.Cos(turn * (cycle - .03f)) * small;
-            var side = Mathf.Cos(turn * (cycle - stand * .5f)) * small;
-            var bounce = Mathf.Cos(2 * turn * (cycle - stand * .5f - .07f)) * small;
-            g.twist = -swing * Mathf.Lerp(8, 13, run);
-            g.roll = side * Mathf.Lerp(4.2f, 2.6f, run) + bank;
-            g.lean = Mathf.Lerp(3, 14, run) * small + push + bounce * Mathf.Lerp(.6f, 2.2f, run);
-            g.headY = p.headY + swing * Mathf.Lerp(1.5f, 3, run);
-            g.headX = p.headX - g.lean * .72f + bounce * Mathf.Lerp(1.4f, 3.4f, run);
-            g.headZ = p.headZ - (g.roll - bank) * .55f - bank * .3f + side * 1.6f;
+            // Wave is 1 when the left foot is in front and -1 when the right one is.
+            g.pelvis = Wave(.02f) * Mathf.Lerp(9, 12, run);
+            g.tip = -side * Mathf.Lerp(5, 3.5f, run) + bank.at * .5f;
+            g.twist = -Wave(.06f) * Mathf.Lerp(11, 17, run);
+            g.roll = Wave(stand * .5f + .05f) * Mathf.Lerp(3.2f, 2, run) + bank.at;
+            g.lean = Mathf.Lerp(2.5f, 15, run) * small + push.at;
+            g.headX = p.headX - g.lean * .7f + push.at * .5f;
+            g.headY = p.headY - Wave(.12f) * Mathf.Lerp(2, 3.5f, run) - trail.at * .35f;
+            g.headZ = p.headZ - (g.roll - bank.at) * .5f + Wave(stand * .5f + .14f) * 1.4f + trail.at * .25f;
             if (act is Act.None or Act.Think or Act.Listen)
             {
-                var arm = Mathf.Lerp(31, 50, run);
-                var back = Mathf.Lerp(3, 12, run);
-                var open = Mathf.Lerp(13, 19, run) + (bounce + 1) * Mathf.Lerp(1.2f, 3, run);
-                g.armL = new Vector3(back + swing * arm, 0, -open);
-                g.armR = new Vector3(back - swing * arm, 0, open);
-                g.elbowL = -Mathf.Lerp(17, 78, run) + swing * Mathf.Lerp(9, 16, run);
-                g.elbowR = -Mathf.Lerp(17, 78, run) - swing * Mathf.Lerp(9, 16, run);
+                Swing(1, Wave(.05f), Wave(.13f), Wave(.22f), run, small, ref g.armL, ref g.elbowL, ref g.wristL);
+                Swing(-1, -Wave(.05f), -Wave(.13f), -Wave(.22f), run, small, ref g.armR, ref g.elbowR, ref g.wristR);
                 if (Carrying)
                 {
-                    g.armR = new Vector3(-14 - swing * arm * .3f, 0, open);
-                    g.elbowR = -Mathf.Lerp(64, 78, run) - bounce * 3;
+                    var arm = g.armR;
+                    g.armR = new Vector3(Mathf.Lerp(arm.x, -14, .72f), 0, arm.z);
+                    g.elbowR = -Mathf.Lerp(62, 76, run) + Wave(.13f) * 5;
+                    g.wristR = Wave(.22f) * 4;
                 }
             }
             Blend(ref p, g, Mathf.SmoothStep(0, 1, moving));
+            // What is left of a stop or a turn also moves somebody who stands still already.
+            if (moving < 1)
+            {
+                var still = 1 - Mathf.SmoothStep(0, 1, moving);
+                p.lean += push.at * .8f * still;
+                p.headX -= push.at * .5f * still;
+                p.headY -= trail.at * .3f * still;
+                p.armL.x += push.at * 1.6f * still;
+                p.armR.x += Carrying ? 0 : push.at * 1.6f * still;
+            }
         }
 
-        static void Leg(float at, float stand, float reach, float run, float small, float lift, out float thigh, out float knee)
+        /// <summary>
+        /// One arm. It swings further back than forward and comes inward in front. The lower arm and the hand are later, so
+        /// that they trail behind and whip after. The leg on this side is in front when leg is 1, so the arm is then behind.
+        /// </summary>
+        void Swing(int left, float leg, float lower, float hand, float run, float small, ref Vector3 arm, ref float elbow, ref float wrist)
         {
-            float z, up;
+            var front = -leg;
+            var x = Mathf.Lerp(6, 14, run) * small - front * (front > 0 ? Mathf.Lerp(30, 44, run) : Mathf.Lerp(36, 52, run)) + push.at * 1.8f;
+            var inward = Mathf.Max(0, front) * Mathf.Lerp(12, 26, run);
+            var open = Mathf.Lerp(15, 20, run) + Mathf.Max(0, -front) * Mathf.Lerp(2, 7, run) + Mathf.Abs(trail.at) * .7f;
+            arm = new Vector3(x, left * inward, -left * open);
+            elbow = -(Mathf.Lerp(20, 66, run) - lower * Mathf.Lerp(15, 24, run)) * Mathf.Lerp(.5f, 1, small);
+            wrist = hand * Mathf.Lerp(16, 22, run);
+        }
+
+        /// <summary>
+        /// One leg. The ankle hangs on the part of the foot that touches the ground: the heel when it lands, the ball of the
+        /// foot when it leaves. The legs are so short that they may stretch a little.
+        /// </summary>
+        static void Leg(float at, float stand, float reach, float run, float small, float lift, out float thigh, out float knee, out float toe, out float longer)
+        {
+            var land = Mathf.Lerp(24, 9, run) * small;
+            var off = Mathf.Lerp(40, 58, run) * small;
+            float z, up, heel;
             if (at < stand)
             {
-                z = Mathf.Lerp(reach, -reach, at / stand);
+                var s = at / stand;
+                z = Mathf.Lerp(reach, -reach, s);
                 up = 0;
+                toe = s < .22f ? -land * (1 - Mathf.SmoothStep(0, 1, s / .22f)) : off * Mathf.SmoothStep(0, 1, (s - .45f) / .55f);
+                heel = toe < 0 ? 1 : 0;
             }
             else
             {
                 var s = (at - stand) / (1 - stand);
-                z = Mathf.Lerp(-reach, reach, Mathf.SmoothStep(0, 1, s)) - Mathf.Sin(s * Mathf.PI) * .035f * run;
-                // The heel comes up early and the foot is nearly flat again when it lands.
-                up = Mathf.Sin(Mathf.PI * Mathf.Pow(s, .72f)) * Mathf.Lerp(.062f, .15f, run) * small;
+                z = Mathf.Lerp(-reach, reach, Mathf.SmoothStep(0, 1, s)) - Mathf.Sin(s * Mathf.PI) * .04f * run;
+                up = Mathf.Sin(Mathf.PI * Mathf.Pow(s, .7f)) * Mathf.Lerp(.05f, .115f, run) * small;
+                toe = Mathf.Lerp(off, -land, Mathf.SmoothStep(0, 1, s * 1.08f)) + Mathf.Sin(Mathf.PI * Mathf.Sqrt(s)) * 16 * small;
+                heel = Mathf.SmoothStep(0, 1, s);
             }
-            var down = Hip + lift - up;
-            var far = Mathf.Clamp(Mathf.Sqrt(z * z + down * down), .1f, Hip * .996f);
-            var bend = Mathf.Acos(Mathf.Clamp((far * far - Thigh * Thigh - Shin * Shin) / (2 * Thigh * Shin), -1, 1));
-            thigh = -(Mathf.Atan2(z, down) + Mathf.Atan2(Shin * Mathf.Sin(bend), Thigh + Shin * Mathf.Cos(bend))) * Mathf.Rad2Deg;
+            var c = Mathf.Cos(toe * Mathf.Deg2Rad);
+            var n = Mathf.Sin(toe * Mathf.Deg2Rad);
+            const float ball = .06f, back = .05f;
+            z += Mathf.Lerp(ball - ball * c + Sole * n, -back + back * c + Sole * n, heel);
+            up += Mathf.Lerp(Sole * c + ball * n, Sole * c - back * n, heel);
+            var down = Thigh + Shin + Sole + lift - up;
+            var far = Mathf.Sqrt(z * z + down * down);
+            const float full = Thigh + Shin;
+            longer = Mathf.Clamp(far / (full * .985f) - 1, 0, .16f);
+            var one = Thigh * (1 + longer);
+            var two = Shin * (1 + longer);
+            far = Mathf.Clamp(far, Mathf.Abs(one - two) + .02f, (one + two) * .995f);
+            var bend = Mathf.Acos(Mathf.Clamp((far * far - one * one - two * two) / (2 * one * two), -1, 1));
+            thigh = -(Mathf.Atan2(z, down) + Mathf.Atan2(two * Mathf.Sin(bend), one + two * Mathf.Cos(bend))) * Mathf.Rad2Deg;
             knee = bend * Mathf.Rad2Deg;
         }
+
+        public const float Walking = 2.5f, Running = 4.5f;
 
         static void Blend(ref Pose a, in Pose b, float k)
         {
@@ -425,22 +507,45 @@ namespace Heirloom.Game
             a.elbowR = Mathf.Lerp(a.elbowR, b.elbowR, k);
             a.kneeL = Mathf.Lerp(a.kneeL, b.kneeL, k);
             a.kneeR = Mathf.Lerp(a.kneeR, b.kneeR, k);
+            a.pelvis = Mathf.Lerp(a.pelvis, b.pelvis, k);
+            a.tip = Mathf.Lerp(a.tip, b.tip, k);
+            a.sway = Mathf.Lerp(a.sway, b.sway, k);
+            a.wristL = Mathf.Lerp(a.wristL, b.wristL, k);
+            a.wristR = Mathf.Lerp(a.wristR, b.wristR, k);
+            a.toeL = Mathf.Lerp(a.toeL, b.toeL, k);
+            a.toeR = Mathf.Lerp(a.toeR, b.toeR, k);
+            a.longL = Mathf.Lerp(a.longL, b.longL, k);
+            a.longR = Mathf.Lerp(a.longR, b.longR, k);
         }
 
         void Show(in Pose pose)
         {
-            hips.localPosition = new Vector3(0, .33f + pose.lift, 0);
-            hips.localRotation = Quaternion.Euler(pose.lean, pose.twist, pose.roll);
+            hips.localPosition = new Vector3(pose.sway, .33f + pose.lift, 0);
+            // The hips take a part of every bend and the chest the rest, so that the back curves.
+            var low = Quaternion.Euler(pose.lean * .4f, pose.twist * .25f + pose.pelvis, pose.roll * .3f + pose.tip);
+            hips.localRotation = low;
+            chest.localRotation = Quaternion.Inverse(low) * Quaternion.Euler(pose.lean, pose.twist, pose.roll);
             neck.localRotation = Quaternion.Euler(pose.headX, pose.headY - pose.twist * .7f, pose.headZ);
             shoulderL.localRotation = Quaternion.Euler(pose.armL);
             shoulderR.localRotation = Quaternion.Euler(pose.armR);
             elbowL.localRotation = Quaternion.Euler(pose.elbowL, 0, 0);
             elbowR.localRotation = Quaternion.Euler(pose.elbowR, 0, 0);
-            var level = Quaternion.Inverse(hips.localRotation) * Quaternion.Euler(0, pose.twist * .3f, 0);
+            wristL.localRotation = Quaternion.Euler(pose.wristL, 0, 0);
+            wristR.localRotation = Quaternion.Euler(pose.wristR, 0, 0);
+            var level = Quaternion.Inverse(low) * Quaternion.Euler(0, pose.twist * .2f, 0);
             hipL.localRotation = level * Quaternion.Euler(pose.legL);
             hipR.localRotation = level * Quaternion.Euler(pose.legR);
-            kneeL.localRotation = Quaternion.Euler(pose.kneeL, 0, 0);
-            kneeR.localRotation = Quaternion.Euler(pose.kneeR, 0, 0);
+            Below(kneeL, ankleL, pose.legL.x, pose.kneeL, pose.toeL, pose.longL);
+            Below(kneeR, ankleR, pose.legR.x, pose.kneeR, pose.toeR, pose.longR);
+        }
+
+        static void Below(Transform knee, Transform ankle, float leg, float bend, float toe, float longer)
+        {
+            knee.localPosition = new Vector3(0, -Thigh * (1 + longer), 0);
+            knee.localRotation = Quaternion.Euler(bend, 0, 0);
+            ankle.localPosition = new Vector3(0, -Shin * (1 + longer), 0);
+            // Feet are flat on the ground unless they roll.
+            ankle.localRotation = Quaternion.Euler(toe - leg - bend, 0, 0);
         }
 
         void Face(float dt)

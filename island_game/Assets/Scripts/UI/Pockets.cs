@@ -52,7 +52,7 @@ namespace Heirloom.UI
             {
                 var item = data.bar[i];
                 var slot = barSlots[i];
-                slot.EnableInClassList("bar-on", i == data.hand);
+                slot.EnableInClassList("bar-held", i == data.hand);
                 slot[0].style.backgroundImage = item == "" ? null : Icons.Get(item);
                 var count = data.Count(item);
                 ((Label)slot[1]).text = count.ToString();

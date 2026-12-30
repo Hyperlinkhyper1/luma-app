@@ -13,6 +13,8 @@ import 'package:path_provider/path_provider.dart';
 import '../../l10n/current_l.dart';
 import '../../features/plugins/installed/homescreen_editor/native/windows_desktop.dart'
     show giveWindowsTaskbarBack;
+import '../../features/plugins/installed/audio_tools/default_microphone.dart'
+    show giveDefaultMicrophoneBack;
 import 'app_version.dart';
 
 /// A newer release found on GitHub, ready to be applied.
@@ -403,6 +405,7 @@ class UpdateService {
     if (!await launchInstaller(installerPath)) return false;
     if (Platform.isWindows) {
       giveWindowsTaskbarBack();
+      await giveDefaultMicrophoneBack();
       exit(0);
     }
     return true;
