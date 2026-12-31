@@ -178,11 +178,13 @@ void main() {
       };
 
   Future<Map<String, dynamic>> ended() async {
-    for (var i = 0; i < 2400; i++) {
+    // The admin routes take 240 requests a minute, so stay under that however
+    // long a slow machine needs.
+    for (var i = 0; i < 400; i++) {
       final (_, state) = await ask('GET', '/admin/airline-matches');
       final m = (state['matches'] as List).first as Map<String, dynamic>;
       if (m['status'] != 'running') return m;
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
     }
     fail('The match never ended.');
   }
