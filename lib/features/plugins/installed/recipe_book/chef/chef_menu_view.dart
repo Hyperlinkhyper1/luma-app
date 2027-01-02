@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../../app/web_link.dart';
+import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../recipe_models.dart';
@@ -475,34 +476,43 @@ class ChefMealCard extends StatelessWidget {
                   color: luma.textSecondary, fontSize: 14, height: 1.45)),
           const SizedBox(height: 16),
         ],
-        Row(
-          children: [
-            if (failed)
-              Icon(Icons.error_outline_rounded, size: 18, color: luma.danger)
-            else
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: luma.accent),
-              ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                  failed
-                      ? day.error ?? t.mealChefDayFailed
-                      : t.mealChefWritingRecipe,
-                  style: TextStyle(
-                      color: failed ? luma.danger : luma.textSecondary,
-                      fontSize: 13.5)),
-            ),
-            if (failed)
-              TextButton.icon(
+        Builder(
+          builder: (context) {
+            final status = Row(
+              children: [
+                if (failed)
+                  Icon(Icons.error_outline_rounded,
+                      size: 18, color: luma.danger)
+                else
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: luma.accent),
+                  ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                      failed
+                          ? day.error ?? t.mealChefDayFailed
+                          : t.mealChefWritingRecipe,
+                      style: TextStyle(
+                          color: failed ? luma.danger : luma.textSecondary,
+                          fontSize: 13.5)),
+                ),
+              ],
+            );
+            if (!failed) return status;
+            return LumaResponsiveRow(
+              breakpoint: 380,
+              primary: status,
+              trailing: TextButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded, size: 16),
                 label: Text(t.mealChefRetry),
               ),
-          ],
+            );
+          },
         ),
       ],
     );
@@ -619,36 +629,84 @@ class ChefMealCard extends StatelessWidget {
       i.amount,
       if (i.unit != 'piece') unit,
     ].where((s) => s.isNotEmpty).join(' ');
+    final badge = i.fromDeal
+        ? _tag(luma, t.mealChefOnSale, luma.success)
+        : (i.pantry ? _tag(luma, t.mealChefPantry, luma.textMuted) : null);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(i.name,
-                style: TextStyle(
-                    color: i.pantry ? luma.textSecondary : luma.textPrimary,
-                    fontSize: 14)),
-          ),
-          if (i.fromDeal)
-            _tag(luma, t.mealChefOnSale, luma.success)
-          else if (i.pantry)
-            _tag(luma, t.mealChefPantry, luma.textMuted),
-          if (quantity.isNotEmpty) ...[
-            const SizedBox(width: 10),
-            Text(quantity,
-                style: TextStyle(
-                    color: i.pantry ? luma.textSecondary : luma.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700)),
-          ],
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = constraints.maxWidth < 360;
+          if (narrow && badge != null) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        i.name,
+                        style: TextStyle(
+                          color:
+                              i.pantry ? luma.textSecondary : luma.textPrimary,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    if (quantity.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      Text(
+                        quantity,
+                        style: TextStyle(
+                          color:
+                              i.pantry ? luma.textSecondary : luma.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 4),
+                _tag(
+                  luma,
+                  i.fromDeal ? t.mealChefOnSale : t.mealChefPantry,
+                  i.fromDeal ? luma.success : luma.textMuted,
+                  leftMargin: 0,
+                ),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(i.name,
+                    style: TextStyle(
+                        color: i.pantry ? luma.textSecondary : luma.textPrimary,
+                        fontSize: 14)),
+              ),
+              if (badge != null) badge,
+              if (quantity.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Text(quantity,
+                    style: TextStyle(
+                        color: i.pantry ? luma.textSecondary : luma.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700)),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _tag(LumaPalette luma, String text, Color color) => Container(
-        margin: const EdgeInsets.only(left: 6),
+  Widget _tag(LumaPalette luma, String text, Color color,
+          {double leftMargin = 6}) =>
+      Container(
+        margin: EdgeInsets.only(left: leftMargin),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),

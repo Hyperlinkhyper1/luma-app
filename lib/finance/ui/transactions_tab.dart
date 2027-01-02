@@ -141,39 +141,55 @@ class _TransactionsBodyState extends State<_TransactionsBody> {
       if (t.kind == TxnKind.expense) expenseTotal += t.amountCents;
     }
 
+    final importBtn = LumaGhostButton(
+      label: t.financeTxnImportData,
+      icon: Icons.upload_file_rounded,
+      onTap: () => showImportFlow(
+        context,
+        repo: repo,
+        merchants: widget.merchants,
+        categories: widget.categories,
+        pots: widget.pots,
+      ),
+    );
+    final addBtn = LumaPrimaryButton(
+      label: t.financeTxnAddEntry,
+      icon: Icons.add_rounded,
+      onTap: () => showAddTransaction(
+        context,
+        repo: repo,
+        merchants: widget.merchants,
+        categories: widget.categories,
+        pots: widget.pots,
+      ),
+    );
+    final phone = context.isPhoneWidth;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+      padding: EdgeInsets.fromLTRB(phone ? 16 : 24, 8, phone ? 16 : 24, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(child: _buildSearchField(luma)),
-              const SizedBox(width: 10),
-              LumaGhostButton(
-                label: t.financeTxnImportData,
-                icon: Icons.upload_file_rounded,
-                onTap: () => showImportFlow(
-                  context,
-                  repo: repo,
-                  merchants: widget.merchants,
-                  categories: widget.categories,
-                  pots: widget.pots,
-                ),
-              ),
-              const SizedBox(width: 10),
-              LumaPrimaryButton(
-                label: t.financeTxnAddEntry,
-                icon: Icons.add_rounded,
-                onTap: () => showAddTransaction(
-                  context,
-                  repo: repo,
-                  merchants: widget.merchants,
-                  categories: widget.categories,
-                  pots: widget.pots,
-                ),
-              ),
-            ],
+          LumaResponsiveRow(
+            breakpoint: 560,
+            spacing: 10,
+            runSpacing: 10,
+            primary: _buildSearchField(luma),
+            trailing: LayoutBuilder(
+              builder: (context, c) => c.maxWidth < 340
+                  ? Row(
+                      children: [
+                        Expanded(child: importBtn),
+                        const SizedBox(width: 8),
+                        Expanded(child: addBtn),
+                      ],
+                    )
+                  : Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [importBtn, addBtn],
+                    ),
+            ),
           ),
           const SizedBox(height: 12),
           _buildFilterRow(luma),
@@ -591,12 +607,16 @@ class _ChipBody extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: active ? luma.accent : luma.textMuted),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: active ? luma.accent : luma.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: active ? luma.accent : luma.textSecondary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(width: 4),

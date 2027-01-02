@@ -11,6 +11,7 @@ import 'account/assistant_panels.dart';
 import 'local_model_store.dart';
 import 'providers/ai_providers.dart';
 import 'providers/ai_usage.dart';
+import 'widgets/ai_provider_logo.dart';
 
 /// The "AI Assistant" settings block: choose a hosted provider or manage the
 /// optional on-device model. Collapsed by default in [LumaCollapsibleSection].
@@ -447,18 +448,18 @@ class _ProviderChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                provider.icon,
-                size: 16,
-                color: selected ? luma.accent : luma.textSecondary,
-              ),
+              AiProviderLogo(provider: provider, size: 16),
               const SizedBox(width: 8),
-              Text(
-                provider.displayName,
-                style: TextStyle(
-                  color: selected ? luma.accent : luma.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  provider.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: selected ? luma.accent : luma.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

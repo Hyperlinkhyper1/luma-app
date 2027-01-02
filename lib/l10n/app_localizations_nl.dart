@@ -4019,6 +4019,15 @@ class LNl extends L {
   String get audioToolsPreamp => 'Voorversterking';
 
   @override
+  String get audioToolsPitch => 'Toonhoogte';
+
+  @override
+  String get audioToolsFormant => 'Formant';
+
+  @override
+  String get audioToolsVoicesLabel => 'Stemmen';
+
+  @override
   String get audioToolsFrequency => 'Frequentie';
 
   @override
@@ -4070,6 +4079,30 @@ class LNl extends L {
   String get audioToolsPresetTiny => 'Piepklein';
 
   @override
+  String get audioToolsPresetYoungBoy => 'Jongetje';
+
+  @override
+  String get audioToolsPresetBoy => 'Jongen';
+
+  @override
+  String get audioToolsPresetMan => 'Man';
+
+  @override
+  String get audioToolsPresetDeepMan => 'Diepe man';
+
+  @override
+  String get audioToolsPresetWoman => 'Vrouw';
+
+  @override
+  String get audioToolsPresetGirl => 'Meisje';
+
+  @override
+  String get audioToolsPresetSoftGirl => 'Zacht meisje';
+
+  @override
+  String get audioToolsPresetHighGirl => 'Hoog meisje';
+
+  @override
   String get audioToolsPresetCustom => 'Eigen';
 
   @override
@@ -4095,6 +4128,16 @@ class LNl extends L {
   @override
   String audioToolsMicHint(String mic) {
     return 'Schakelt een app niet over? Zet het invoerapparaat op \"Default\" of op $mic. Kapt Discord je geluiden af, zet dan de ruisonderdrukking uit.';
+  }
+
+  @override
+  String audioToolsMicMissed(String apps) {
+    return 'Luistert naar een andere microfoon: $apps. Mensen daar horen je stem, maar niet je equalizer of soundboard. Zet het invoerapparaat van die app één keer op \"Default\". Daarna schakelt die vanzelf over als je dit aanzet.';
+  }
+
+  @override
+  String audioToolsMicMissedByName(String apps, String mic) {
+    return 'Luistert naar een andere microfoon: $apps. Mensen daar horen je stem, maar niet je equalizer of soundboard. Zet in de instellingen van die app het invoerapparaat op $mic.';
   }
 
   @override
@@ -6522,16 +6565,8 @@ class LNl extends L {
   String get luminaUnavailable => 'Je Lumina kon niet worden geladen.';
 
   @override
-  String get luminaPacksHeader => 'LUMINA';
-
-  @override
   String get luminaPacksBody =>
-      'De maanmunt waarmee je kleding en emotes koopt in de LumaMC Launcher. Verloopt nooit.';
-
-  @override
-  String luminaPacksBodyWithBalance(String balance) {
-    return 'De maanmunt waarmee je kleding en emotes koopt in de LumaMC Launcher. Je hebt er $balance. Verloopt nooit.';
-  }
+      'De maanmunt waarmee je kleding en emotes koopt in de LumaMC Launcher.';
 
   @override
   String luminaPacksNotOpen(String amount, String price) {
@@ -6612,16 +6647,28 @@ class LNl extends L {
   String get luminaRarityLegendary => 'Legendarisch';
 
   @override
-  String get planCreditsHeader => 'EENMALIGE AI-CREDITS';
+  String get planOneTimeTitle => 'Eenmalige aankopen';
+
+  @override
+  String get planOneTimeSubtitle =>
+      'Je koopt ze één keer, naast je abonnement. Ze verlopen nooit.';
+
+  @override
+  String planBalance(String balance) {
+    return 'Je hebt $balance';
+  }
+
+  @override
+  String planPackSave(int percent) {
+    return 'Bespaar $percent%';
+  }
+
+  @override
+  String get planCreditsHeader => 'AI-credits';
 
   @override
   String get planCreditsBody =>
-      'Extra tokens voor als de AI-limiet van je abonnement op is. Ze verlopen nooit.';
-
-  @override
-  String planCreditsBodyWithBalance(String balance) {
-    return 'Extra tokens voor als de AI-limiet van je abonnement op is. Je hebt er nog $balance over. Ze verlopen nooit.';
-  }
+      'Extra tokens voor als de AI-limiet van je abonnement op is.';
 
   @override
   String planCreditsPackTokens(String tokens) {
@@ -35674,6 +35721,17 @@ class LNl extends L {
       'Verzoek verzonden naar de serverbeheerder.';
 
   @override
+  String get profileSignOutTitle => 'Uitloggen?';
+
+  @override
+  String get profileSignOutBody =>
+      'luma start opnieuw op zonder jouw gegevens. Ze blijven op dit apparaat en gaan weer open als je bij dit account inlogt. Niemand anders kan ze in luma openen.';
+
+  @override
+  String get profileReopenLuma =>
+      'Sluit luma helemaal af en open het opnieuw om van account te wisselen.';
+
+  @override
   String get syncSettingsDeleteAccountTitle => 'Account verwijderen?';
 
   @override
@@ -55318,4 +55376,310 @@ class LNl extends L {
   String airlineNoAlgorithm(Object model) {
     return '$model heeft geen algoritme dat kan spelen. Kies een ander model.';
   }
+
+  @override
+  String get pluginNameLightningMaps => 'Bliksemkaarten';
+
+  @override
+  String get lightningMapsSourceBlitzortung => 'Blitzortung';
+
+  @override
+  String get lightningMapsSourceLightningMaps => 'LightningMaps';
+
+  @override
+  String get lightningMapsRegions => 'Regio\'s';
+
+  @override
+  String get lightningMapsRegionWorld => 'Wereld';
+
+  @override
+  String get lightningMapsRegionEurope => 'Europa';
+
+  @override
+  String get lightningMapsRegionNetherlands => 'Nederland';
+
+  @override
+  String get lightningMapsRegionAmericas => 'Amerika';
+
+  @override
+  String get lightningMapsRegionAsia => 'Azië';
+
+  @override
+  String get lightningMapsRegionOceania => 'Oceanië';
+
+  @override
+  String get lightningMapsOptions => 'Kaartopties';
+
+  @override
+  String get lightningMapsOpenBrowser => 'Openen in browser';
+
+  @override
+  String get lightningMapsShowPanel => 'Stormmeter tonen';
+
+  @override
+  String get lightningMapsHidePanel => 'Stormmeter verbergen';
+
+  @override
+  String get lightningMapsExpandMap => 'Kaart vergroten';
+
+  @override
+  String get lightningMapsCollapseMap => 'Paneel tonen';
+
+  @override
+  String get lightningMapsStyleLabel => 'Kaartstijl';
+
+  @override
+  String get lightningMapsStyleAuto => 'Thema volgen';
+
+  @override
+  String get lightningMapsStyleDark => 'Donker';
+
+  @override
+  String get lightningMapsStyleLight => 'Licht';
+
+  @override
+  String get lightningMapsStyleSatellite => 'Satelliet';
+
+  @override
+  String get lightningMapsOptionThunderRings => 'Donderringen en cirkels';
+
+  @override
+  String get lightningMapsOptionThunderRingsHint =>
+      'Uitdijende geluidsgolven op LightningMaps (ingezoomd) en inslagcirkels op Blitzortung';
+
+  @override
+  String get lightningMapsOptionCounters => 'Inslagtellers';
+
+  @override
+  String get lightningMapsOptionCountersHint =>
+      'Toont aantallen inslagen en gebiedstellers op de live kaart';
+
+  @override
+  String get lightningMapsOptionDetectorLinks => 'Detector-triangulatielijnen';
+
+  @override
+  String get lightningMapsOptionDetectors => 'Detectorstations';
+
+  @override
+  String get lightningMapsOptionDayNight => 'Dag/nachtgrens';
+
+  @override
+  String get lightningMapsOptionSound => 'Geluidstik bij inslag';
+
+  @override
+  String get lightningMapsHistoryWindow => 'Tijdvenster inslagen';
+
+  @override
+  String get lightningMapsHistory20m => '20 min';
+
+  @override
+  String get lightningMapsHistory60m => '1 uur';
+
+  @override
+  String get lightningMapsHistory120m => '2 uur';
+
+  @override
+  String get lightningMapsHistory24h => '24 uur';
+
+  @override
+  String get lightningMapsTabTracker => 'Afstand en cijfers';
+
+  @override
+  String get lightningMapsTabPlaces => 'Plaatsen';
+
+  @override
+  String get lightningMapsSavedPlaces => 'Opgeslagen plaatsen';
+
+  @override
+  String get lightningMapsAddPlace => 'Plaats toevoegen';
+
+  @override
+  String get lightningMapsSearchPlaceTitle => 'Volgplaats toevoegen';
+
+  @override
+  String get lightningMapsSearchPlaceHint => 'Zoek een stad of dorp…';
+
+  @override
+  String get lightningMapsSearchPlaceEmpty =>
+      'Geen overeenkomende plaatsen gevonden.';
+
+  @override
+  String get lightningMapsSearchPlaceFailed => 'Kan plaatsen nu niet opzoeken.';
+
+  @override
+  String get lightningMapsNoPlacesHint =>
+      'Sla je thuisadres of een stad op om er direct heen te springen, de onweerskans te volgen en een waarschuwingsstraal in te stellen.';
+
+  @override
+  String get lightningMapsSetHome => 'Instellen als thuis';
+
+  @override
+  String get lightningMapsHomeBadge => 'Thuis';
+
+  @override
+  String get lightningMapsRemovePlace => 'Plaats verwijderen';
+
+  @override
+  String get lightningMapsAlertRadius => 'Waarschuwingsstraal';
+
+  @override
+  String lightningMapsRadiusKm(Object km) {
+    return '$km km';
+  }
+
+  @override
+  String get lightningMapsProximityTitle => 'Stormafstand en dondergolf';
+
+  @override
+  String get lightningMapsSawFlash => 'Flits gezien';
+
+  @override
+  String get lightningMapsHeardThunder => 'Donder gehoord';
+
+  @override
+  String get lightningMapsCancelTimer => 'Annuleren';
+
+  @override
+  String get lightningMapsLogStrike => 'Inslag noteren';
+
+  @override
+  String get lightningMapsClearLog => 'Wissen';
+
+  @override
+  String lightningMapsSoundSpeed(Object speed) {
+    return '$speed m/s';
+  }
+
+  @override
+  String lightningMapsSoundSpeedAtTemp(Object speed, Object temp) {
+    return '$speed m/s bij $temp°C';
+  }
+
+  @override
+  String lightningMapsAlertInsideRadius(Object radius, Object distance) {
+    return 'Inslag binnen straal van $radius km ($distance km)';
+  }
+
+  @override
+  String lightningMapsAlertClear(Object radius) {
+    return 'Geen inslagen gemeten binnen $radius km';
+  }
+
+  @override
+  String lightningMapsActiveStormBanner(Object place) {
+    return 'Actief onweer gemeld bij $place';
+  }
+
+  @override
+  String get lightningMapsTimerHint =>
+      'Tik op Flits gezien zodra je bliksem ziet en op Donder gehoord om de afstand te meten en de geluidsgolf te tekenen.';
+
+  @override
+  String lightningMapsTimingLive(Object seconds, Object distance) {
+    return '$seconds s · $distance km';
+  }
+
+  @override
+  String get lightningMapsStatsTitle => 'Sessiestatistieken';
+
+  @override
+  String get lightningMapsStatRate => 'Inslagen / min';
+
+  @override
+  String get lightningMapsStatTotal => 'Totaal';
+
+  @override
+  String get lightningMapsStatClosest => 'Dichtstbij';
+
+  @override
+  String get lightningMapsStatTrend => 'Richting';
+
+  @override
+  String get lightningMapsTrendApproaching => 'Nadert';
+
+  @override
+  String get lightningMapsTrendReceding => 'Trekt weg';
+
+  @override
+  String get lightningMapsTrendSteady => 'Blijft gelijk';
+
+  @override
+  String get lightningMapsTrendUnknown => '—';
+
+  @override
+  String lightningMapsEtaLabel(Object minutes) {
+    return '~$minutes min tot waarschuwingszone';
+  }
+
+  @override
+  String get lightningMapsRecentStrikes => 'Recente metingen';
+
+  @override
+  String get lightningMapsNoStrikesYet =>
+      'Nog geen inslagen genoteerd in deze sessie.';
+
+  @override
+  String lightningMapsStrikeDistance(Object distance, Object seconds) {
+    return '$distance km ($seconds s)';
+  }
+
+  @override
+  String get lightningMapsStrikeQuickLabel => 'Inslag genoteerd';
+
+  @override
+  String get lightningMapsInRadiusTag => 'In straal';
+
+  @override
+  String get lightningMapsConditionsTitle => 'Lokale onweerskans';
+
+  @override
+  String get lightningMapsConditionsLoading => 'Onweersomstandigheden ophalen…';
+
+  @override
+  String get lightningMapsConditionsUnavailable =>
+      'Weergegevens niet beschikbaar';
+
+  @override
+  String lightningMapsCapeLabel(Object cape) {
+    return 'CAPE $cape J/kg';
+  }
+
+  @override
+  String lightningMapsWindGusts(Object speed) {
+    return 'Windstoten $speed km/u';
+  }
+
+  @override
+  String get lightningMapsRiskCalm => 'Rustig';
+
+  @override
+  String get lightningMapsRiskMarginal => 'Licht';
+
+  @override
+  String get lightningMapsRiskModerate => 'Matig';
+
+  @override
+  String get lightningMapsRiskHigh => 'Hoog';
+
+  @override
+  String get lightningMapsRiskExtreme => 'Extreem';
+
+  @override
+  String get lightningMapsNext12Hours => 'Convectieve energie komende 12 uur';
+
+  @override
+  String get lightningMapsSourceAttribution =>
+      'Live kaart: Blitzortung.org & bijdragers · Weer: Open-Meteo · Alleen ter informatie en vermaak, geen veiligheidswaarschuwing.';
+
+  @override
+  String get lightningMapsLinuxTitle =>
+      'De live kaart opent op Linux in je browser';
+
+  @override
+  String get lightningMapsLinuxSubtitle =>
+      'Linux heeft nog geen ingebouwde webview. Open de live Blitzortung- of LightningMaps-kaart in je browser terwijl je hier de stormmeter en plaatsen gebruikt.';
+
+  @override
+  String get lightningMapsMapLoadFailed =>
+      'De live kaart kon niet worden geladen. Controleer je verbinding of open de kaart in je browser.';
 }

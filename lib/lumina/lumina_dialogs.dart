@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../app/widgets.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/luma_theme.dart';
 import 'lumina_bundles.dart';
@@ -232,139 +233,133 @@ class _BundlePurchaseDialogState extends State<_BundlePurchaseDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 128,
-                    height: 156,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: luma.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: accent.withValues(alpha: 0.45)),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
+              _PictureAndText(
+                picture: Container(
+                  width: 128,
+                  height: 156,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: luma.background,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: accent.withValues(alpha: 0.45)),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        luma.background,
+                        Color.alphaBlend(
+                          accent.withValues(alpha: 0.22),
                           luma.background,
-                          Color.alphaBlend(
-                            accent.withValues(alpha: 0.22),
-                            luma.background,
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    child: widget.picture,
                   ),
-                  const SizedBox(width: 18),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  child: widget.picture,
+                ),
+                text: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            LuminaAmount(price, size: 22),
-                            if (pricing.savings > 0) ...[
-                              Text(
-                                luminaNumber(
-                                  context,
-                                  pricing.remainingOriginalPrice,
-                                ),
-                                style: TextStyle(
-                                  color: luma.textMuted,
-                                  fontSize: 15,
-                                  decoration: TextDecoration.lineThrough,
-                                  decorationColor: luma.textMuted,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: accent.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: accent.withValues(alpha: 0.5),
-                                  ),
-                                ),
-                                child: Text(
-                                  t.mcBundleSave(
-                                    luminaNumber(context, pricing.savings),
-                                  ),
-                                  style: TextStyle(
-                                    color: accent,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          t.mcBundleBuyWhat,
-                          style: TextStyle(
-                            color: luma.textSecondary,
-                            fontSize: 13.5,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            for (final itemName in widget.itemNames)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: luma.surfaceHover,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  itemName,
-                                  style: TextStyle(
-                                    color: luma.textSecondary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        if (wallet == null)
-                          const LuminaStatusText()
-                        else
+                        LuminaAmount(price, size: 22),
+                        if (pricing.savings > 0) ...[
                           Text(
-                            short > 0
-                                ? t.luminaHave(
-                                    luminaNumber(context, wallet.balance),
-                                  )
-                                : t.luminaAfter(
-                                    luminaNumber(context, wallet.balance),
-                                    luminaNumber(context, -short),
-                                  ),
+                            luminaNumber(
+                              context,
+                              pricing.remainingOriginalPrice,
+                            ),
                             style: TextStyle(
                               color: luma.textMuted,
-                              fontSize: 13,
-                              height: 1.4,
+                              fontSize: 15,
+                              decoration: TextDecoration.lineThrough,
+                              decorationColor: luma.textMuted,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: accent.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: Text(
+                              t.mcBundleSave(
+                                luminaNumber(context, pricing.savings),
+                              ),
+                              style: TextStyle(
+                                color: accent,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      t.mcBundleBuyWhat,
+                      style: TextStyle(
+                        color: luma.textSecondary,
+                        fontSize: 13.5,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        for (final itemName in widget.itemNames)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: luma.surfaceHover,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              itemName,
+                              style: TextStyle(
+                                color: luma.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    if (wallet == null)
+                      const LuminaStatusText()
+                    else
+                      Text(
+                        short > 0
+                            ? t.luminaHave(
+                                luminaNumber(context, wallet.balance),
+                              )
+                            : t.luminaAfter(
+                                luminaNumber(context, wallet.balance),
+                                luminaNumber(context, -short),
+                              ),
+                        style: TextStyle(
+                          color: luma.textMuted,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                  ],
+                ),
               ),
               if (note != null) ...[
                 const SizedBox(height: 16),
@@ -473,84 +468,79 @@ class _PurchaseDialogState extends State<_PurchaseDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 120,
-                    height: 130,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: luma.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: rarityColor == null
-                          ? null
-                          : Border.all(
-                              color: rarityColor.withValues(alpha: 0.35),
-                            ),
-                      gradient: rarityColor == null || rarity == null
-                          ? null
-                          : LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                luma.background,
-                                Color.alphaBlend(
-                                  rarityColor.withValues(
-                                    alpha: luminaRarityGlowAlpha(rarity),
-                                  ),
-                                  luma.background,
+              _PictureAndText(
+                picture: Container(
+                  width: 120,
+                  height: 130,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: luma.background,
+                    borderRadius: BorderRadius.circular(12),
+                    border: rarityColor == null
+                        ? null
+                        : Border.all(
+                            color: rarityColor.withValues(alpha: 0.35),
+                          ),
+                    gradient: rarityColor == null || rarity == null
+                        ? null
+                        : LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              luma.background,
+                              Color.alphaBlend(
+                                rarityColor.withValues(
+                                  alpha: luminaRarityGlowAlpha(rarity),
                                 ),
-                              ],
-                            ),
-                    ),
-                    child: widget.picture,
+                                luma.background,
+                              ),
+                            ],
+                          ),
                   ),
-                  const SizedBox(width: 18),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  child: widget.picture,
+                ),
+                text: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (price != null) LuminaAmount(price, size: 22),
-                            if (rarity != null) LuminaRarityBadge(rarity),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          widget.what,
-                          style: TextStyle(
-                            color: luma.textSecondary,
-                            fontSize: 13.5,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (wallet == null)
-                          const LuminaStatusText()
-                        else
-                          Text(
-                            short > 0
-                                ? t.luminaHave(
-                                    luminaNumber(context, wallet.balance),
-                                  )
-                                : t.luminaAfter(
-                                    luminaNumber(context, wallet.balance),
-                                    luminaNumber(context, -short),
-                                  ),
-                            style: TextStyle(
-                              color: luma.textMuted,
-                              fontSize: 13,
-                              height: 1.4,
-                            ),
-                          ),
+                        if (price != null) LuminaAmount(price, size: 22),
+                        if (rarity != null) LuminaRarityBadge(rarity),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.what,
+                      style: TextStyle(
+                        color: luma.textSecondary,
+                        fontSize: 13.5,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (wallet == null)
+                      const LuminaStatusText()
+                    else
+                      Text(
+                        short > 0
+                            ? t.luminaHave(
+                                luminaNumber(context, wallet.balance),
+                              )
+                            : t.luminaAfter(
+                                luminaNumber(context, wallet.balance),
+                                luminaNumber(context, -short),
+                              ),
+                        style: TextStyle(
+                          color: luma.textMuted,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                  ],
+                ),
               ),
               if (note != null) ...[
                 const SizedBox(height: 16),
@@ -580,4 +570,31 @@ class _PurchaseDialogState extends State<_PurchaseDialog> {
       ],
     );
   }
+}
+
+/// What is for sale next to its price, or above it on a phone, where a dialog
+/// has no room for both beside each other.
+class _PictureAndText extends StatelessWidget {
+  const _PictureAndText({required this.picture, required this.text});
+
+  final Widget picture;
+  final Widget text;
+
+  @override
+  Widget build(BuildContext context) => context.isPhoneWidth
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: picture),
+            const SizedBox(height: 14),
+            text,
+          ],
+        )
+      : Row(
+          children: [
+            picture,
+            const SizedBox(width: 18),
+            Expanded(child: text),
+          ],
+        );
 }

@@ -97,8 +97,8 @@ namespace Heirloom.Game
                 var far = isle.Put(i % 2 == 0 ? "cloud_a" : "cloud_b", c.x - 44 + i * 15, 13 + i % 3 * 4, c.y + 62 + i % 2 * 12, i * 50, 2.2f + i % 3 * .5f);
                 far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            Mood.Set(It.Sun, new Vector3(23, -57, 0), "#ffbd7c", .95f, "#a5a3d6", "#a98b86", "#ffd9b4", 26, 120);
-            It.Rig.Sky("#ffd9b4");
+            Mood.Set(It.Sun, new Vector3(25, 50, 0), "#ffc480", 1.32f, "#9ca2cf", "#7e6e60", "#f6cfa6", 28, 130, .88f, "#544d66");
+            It.Rig.Sky("#f6cfa6");
             // Nothing may stand between the camera and the camp.
             foreach (Transform x in isle.root)
             {
@@ -351,7 +351,7 @@ namespace Heirloom.Game
 
         void Indoors(string back)
         {
-            Mood.Set(It.Sun, new Vector3(56, 24, 0), "#ffe6c0", .5f, "#a99fb4", "#8f7f86", back, 60, 90, 0);
+            Mood.Set(It.Sun, new Vector3(54, 26, 0), "#ffe7be", .84f, "#a89fb6", "#8c7b72", back, 60, 90, 0, "#5c5064");
             It.Rig.Sky(back);
         }
 
@@ -363,9 +363,9 @@ namespace Heirloom.Game
             It.Enter(stage);
             stage.Put("rug", -1, 0, -1);
             stage.Put("pot_plant", -1.75f, 0, .7f, scale: 1.5f);
-            stage.Floor(-.03f, "#8fc7bd");
-            Mood.Set(It.Sun, new Vector3(42, 28, 0), "#fff0d8", .72f, "#a9b6d2", "#a3979f", "#8fc7bd", 8, 26);
-            It.Rig.Sky("#8fc7bd");
+            stage.Floor(-.03f, "#78ae9a");
+            Mood.Set(It.Sun, new Vector3(40, 28, 0), "#ffedd0", 1.12f, "#8ea4c2", "#7c7378", "#78ae9a", 8, 26, 1, "#443d52");
+            It.Rig.Sky("#78ae9a");
             var puppet = Puppet.Make(Data.look, stage.root);
             puppet.transform.rotation = Quaternion.Euler(0, 180, 0);
             It.Rig.Shot(() => (new Vector3(.95f, 1.35f, -4.6f), new Vector3(.95f, .68f, 0), 30));
@@ -516,9 +516,9 @@ namespace Heirloom.Game
             yield return Ui.Fade(true);
         }
 
-        void Outside(string sky = "#bfe6f2")
+        void Outside(string sky = "#b5e0ec")
         {
-            Mood.Set(It.Sun, new Vector3(50, -32, 0), "#ffeccb", .7f, "#9db4d8", "#94898c", sky);
+            Mood.Set(It.Sun, new Vector3(47, 34, 0), "#ffebc4", 1.12f, "#95b2c8", "#747664", sky, 60, 165, .82f, "#525c6b");
             It.Rig.Sky(sky);
         }
 
@@ -662,8 +662,8 @@ namespace Heirloom.Game
             It.Player.Control = false;
             It.Player.gameObject.SetActive(false);
             It.Enter(Places.Sky(out var plane, out var clouds));
-            Mood.Set(It.Sun, new Vector3(40, -32, 0), "#fff0d0", .74f, "#a7bfe4", "#94a6b8", "#9fdcf2", 70, 240);
-            It.Rig.Sky("#9fdcf2");
+            Mood.Set(It.Sun, new Vector3(40, 32, 0), "#ffebd0", 1.18f, "#89a8d0", "#6e869c", "#95d4ec", 70, 240, 1, "#3b4860");
+            It.Rig.Sky("#95d4ec");
             Sound.Song("travel");
             Sound.Around("propeller", .4f);
             var t = 0f;

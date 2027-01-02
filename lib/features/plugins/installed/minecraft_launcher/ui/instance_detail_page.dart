@@ -345,95 +345,95 @@ class _HeaderMoreMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return PopupMenuButton<String>(
-      tooltip: t.commonMore,
+    return Material(
       color: luma.surface,
-      position: PopupMenuPosition.under,
-      onSelected: (value) async {
-        switch (value) {
-          case 'pin':
-            await repository.setPinned(instance.id, !instance.pinned);
-          case 'edit':
-            await editInstanceDetails(context, repository, instance);
-          case 'version':
-            await showChangeVersionDialog(
-              context,
-              repository: repository,
-              instance: instance,
-            );
-          case 'duplicate':
-            await duplicateInstance(context, repository, instance);
-          case 'export':
-            await exportInstance(context, repository, instance);
-          case 'settings':
-            onSettings();
-          case 'delete':
-            final navigator = Navigator.of(context);
-            if (await confirmDeleteInstance(context, repository, instance) &&
-                navigator.mounted) {
-              navigator.pop();
-            }
-        }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: 'pin',
-          child: LauncherMenuRow(
-            icon: instance.pinned
-                ? Icons.push_pin_rounded
-                : Icons.push_pin_outlined,
-            label: instance.pinned ? t.mcLauncherUnpin : t.mcLauncherPin,
+      shape: context.lumaDecor.pillShape(side: mcHairline(context)),
+      clipBehavior: Clip.antiAlias,
+      child: PopupMenuButton<String>(
+        tooltip: t.commonMore,
+        color: luma.surface,
+        position: PopupMenuPosition.under,
+        onSelected: (value) async {
+          switch (value) {
+            case 'pin':
+              await repository.setPinned(instance.id, !instance.pinned);
+            case 'edit':
+              await editInstanceDetails(context, repository, instance);
+            case 'version':
+              await showChangeVersionDialog(
+                context,
+                repository: repository,
+                instance: instance,
+              );
+            case 'duplicate':
+              await duplicateInstance(context, repository, instance);
+            case 'export':
+              await exportInstance(context, repository, instance);
+            case 'settings':
+              onSettings();
+            case 'delete':
+              final navigator = Navigator.of(context);
+              if (await confirmDeleteInstance(context, repository, instance) &&
+                  navigator.mounted) {
+                navigator.pop();
+              }
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 'pin',
+            child: LauncherMenuRow(
+              icon: instance.pinned
+                  ? Icons.push_pin_rounded
+                  : Icons.push_pin_outlined,
+              label: instance.pinned ? t.mcLauncherUnpin : t.mcLauncherPin,
+            ),
           ),
-        ),
-        PopupMenuItem(
-          value: 'edit',
-          child: LauncherMenuRow(
-            icon: Icons.edit_outlined,
-            label: t.mcLauncherEditInstance,
+          PopupMenuItem(
+            value: 'edit',
+            child: LauncherMenuRow(
+              icon: Icons.edit_outlined,
+              label: t.mcLauncherEditInstance,
+            ),
           ),
-        ),
-        PopupMenuItem(
-          value: 'version',
-          child: LauncherMenuRow(
-            icon: Icons.swap_horiz_rounded,
-            label: t.mcVersionChange,
+          PopupMenuItem(
+            value: 'version',
+            child: LauncherMenuRow(
+              icon: Icons.swap_horiz_rounded,
+              label: t.mcVersionChange,
+            ),
           ),
-        ),
-        PopupMenuItem(
-          value: 'duplicate',
-          child: LauncherMenuRow(
-            icon: Icons.copy_all_rounded,
-            label: t.mcLauncherDuplicate,
+          PopupMenuItem(
+            value: 'duplicate',
+            child: LauncherMenuRow(
+              icon: Icons.copy_all_rounded,
+              label: t.mcLauncherDuplicate,
+            ),
           ),
-        ),
-        PopupMenuItem(
-          value: 'export',
-          child: LauncherMenuRow(
-            icon: Icons.ios_share_rounded,
-            label: t.mcLauncherExportModpack,
+          PopupMenuItem(
+            value: 'export',
+            child: LauncherMenuRow(
+              icon: Icons.ios_share_rounded,
+              label: t.mcLauncherExportModpack,
+            ),
           ),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'delete',
-          child: LauncherMenuRow(
-            icon: Icons.delete_outline_rounded,
-            label: t.mcLauncherDeleteInstance,
-            color: luma.danger,
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: 'delete',
+            child: LauncherMenuRow(
+              icon: Icons.delete_outline_rounded,
+              label: t.mcLauncherDeleteInstance,
+              color: luma.danger,
+            ),
           ),
-        ),
-      ],
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: ShapeDecoration(
-          color: luma.surface,
-          shape: context.lumaDecor.pillShape(side: mcHairline(context)),
-        ),
-        child: Icon(
-          Icons.more_horiz_rounded,
-          size: 18,
-          color: luma.textSecondary,
+        ],
+        child: SizedBox.square(
+          dimension: 40,
+          child: Icon(
+            Icons.more_horiz_rounded,
+            size: 18,
+            color: luma.textSecondary,
+          ),
         ),
       ),
     );

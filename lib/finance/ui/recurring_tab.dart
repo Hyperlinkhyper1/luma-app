@@ -1571,28 +1571,35 @@ class _BreakdownCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(Icons.donut_large_rounded, size: 18, color: luma.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  t.financeRecurringWhereCostsGo,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+          LumaResponsiveRow(
+            breakpoint: 360,
+            spacing: 8,
+            runSpacing: 4,
+            stackedCrossAxisAlignment: CrossAxisAlignment.start,
+            primary: Row(
+              children: [
+                Icon(Icons.donut_large_rounded, size: 18, color: luma.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    t.financeRecurringWhereCostsGo,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              if (total > 0)
-                Text(
-                  t.financeRecurringPerMonth(
-                    context.financeMoney.formatCents(total),
-                  ),
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-            ],
+              ],
+            ),
+            trailing: total > 0
+                ? Text(
+                    t.financeRecurringPerMonth(
+                      context.financeMoney.formatCents(total),
+                    ),
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  )
+                : const SizedBox.shrink(),
           ),
           const SizedBox(height: 12),
           if (total <= 0)

@@ -97,7 +97,8 @@ struct TestBand {
 };
 
 std::vector<uint8_t> Encode(bool enabled, float preamp,
-                            const std::vector<TestBand>& bands) {
+                            const std::vector<TestBand>& bands,
+                            float pitch = 0.0f, float formant = 0.0f) {
   std::vector<uint8_t> b(luma_apo::kConfigBytes, 0);
   PutU32(b, 0, luma_apo::kConfigMagic);
   PutU32(b, 4, luma_apo::kConfigVersion);
@@ -112,7 +113,33 @@ std::vector<uint8_t> Encode(bool enabled, float preamp,
     PutF32(b, o + 12, bands[i].gain);
     PutF32(b, o + 16, bands[i].q);
   }
+  PutF32(b, luma_apo::kConfigBytesV1, pitch);
+  PutF32(b, luma_apo::kConfigBytesV1 + 4, formant);
   return b;
+}
+
+double DominantHz(const float* s, size_t frames, size_t stride, size_t ch,
+                  double min_hz, double max_hz) {
+  const size_t start = frames / 2;
+  const size_t n = std::min<size_t>(8192, frames - start);
+  double best_hz = min_hz;
+  double best_mag = -1.0;
+  for (double hz = min_hz; hz <= max_hz; hz += 1.0) {
+    const double w = 2.0 * 3.14159265358979 * hz / 48000.0;
+    double re = 0.0, im = 0.0;
+    for (size_t i = 0; i < n; i++) {
+      const double win = 0.5 - 0.5 * std::cos(2.0 * 3.14159265358979 * double(i) / double(n));
+      const double v = double(s[(start + i) * stride + ch]) * win;
+      re += v * std::cos(w * double(i));
+      im -= v * std::sin(w * double(i));
+    }
+    const double mag = re * re + im * im;
+    if (mag > best_mag) {
+      best_mag = mag;
+      best_hz = hz;
+    }
+  }
+  return best_hz;
 }
 
 // Written the way luma does it: a temp file renamed over the real one.
@@ -147,20 +174,30 @@ double Db(double ratio) { return 20 * std::log10(ratio); }
 
 void TestParser() {
   using namespace luma_apo;
-  auto good = Encode(true, -3, {{2, true, 1000, 6, 1}, {0, false, 80, 0, 0.707f}});
+  auto good = Encode(true, -3, {{2, true, 1000, 6, 1}, {0, false, 80, 0, 0.707f}},
+                     6.5f, 3.0f);
   Config c;
-  Check(ParseConfig(good.data(), good.size(), &c), "parser accepts a valid file");
+  Check(ParseConfig(good.data(), good.size(), &c), "parser accepts a valid v2 file");
   Check(c.enabled && c.band_count == 2 && c.bands[0].type == BandType::kPeak &&
             std::fabs(c.bands[0].gain_db - 6) < 1e-6 && !c.bands[1].enabled &&
-            std::fabs(c.preamp_db + 3) < 1e-6,
-        "parser reads every field");
+            std::fabs(c.preamp_db + 3) < 1e-6 &&
+            std::fabs(c.pitch_semitones - 6.5) < 1e-5 &&
+            std::fabs(c.formant_semitones - 3.0) < 1e-5,
+        "parser reads every v2 field including pitch and formant");
+
+  // Version-1 backwards compatibility (340 bytes, pitch/formant default to 0).
+  std::vector<uint8_t> v1(good.begin(), good.begin() + kConfigBytesV1);
+  PutU32(v1, 4, 1);
+  Check(ParseConfig(v1.data(), v1.size(), &c) && c.pitch_semitones == 0 &&
+            c.formant_semitones == 0,
+        "parser still accepts version-1 files");
 
   Check(!ParseConfig(good.data(), good.size() - 1, &c), "rejects a short file");
   auto bad = good;
   bad[0] ^= 1;
   Check(!ParseConfig(bad.data(), bad.size(), &c), "rejects a bad magic");
   bad = good;
-  PutU32(bad, 4, 2);
+  PutU32(bad, 4, 3);
   Check(!ParseConfig(bad.data(), bad.size(), &c), "rejects a future version");
   bad = good;
   PutU32(bad, 16, 17);
@@ -169,10 +206,11 @@ void TestParser() {
   PutU32(bad, kHeaderBytes, 9);
   Check(!ParseConfig(bad.data(), bad.size(), &c), "rejects an unknown band type");
 
-  auto wild = Encode(true, 1e9f, {{2, true, NAN, 1e9f, 0}});
+  auto wild = Encode(true, 1e9f, {{2, true, NAN, 1e9f, 0}}, 99.0f, NAN);
   Check(ParseConfig(wild.data(), wild.size(), &c) && c.preamp_db == 12 &&
             c.bands[0].frequency == 20 && c.bands[0].gain_db == 24 &&
-            std::fabs(c.bands[0].q - 0.3) < 1e-6,
+            std::fabs(c.bands[0].q - 0.3) < 1e-6 &&
+            c.pitch_semitones == 12 && c.formant_semitones == -12,
         "clamps out-of-range and NaN numbers");
 }
 
@@ -214,6 +252,28 @@ void TestDsp() {
   Check(SoftClip(0.5) == 0.5 && SoftClip(0.9) < 0.9 && SoftClip(10) <= 1 &&
             SoftClip(-10) >= -1,
         "soft clip stays linear below 0.8 and never passes 1");
+
+  // Pitch shifting in real-time 10 ms blocks.
+  {
+    Config shift_cfg;
+    shift_cfg.enabled = true;
+    shift_cfg.pitch_semitones = 7.0;
+    shift_cfg.formant_semitones = 7.0;
+    p.Configure(48000, 2);
+    p.Apply(shift_cfg);
+    auto tone = Sine(frames, 2, 200, 0.25);
+    for (size_t off = 0; off < frames; off += 480) {
+      p.Process(tone.data() + off * 2, 480, 2);
+    }
+    const double expected = 200.0 * std::pow(2.0, 7.0 / 12.0);
+    const double measured_l = DominantHz(tone.data(), frames, 2, 0, 150, 500);
+    const double measured_r = DominantHz(tone.data(), frames, 2, 1, 150, 500);
+    std::printf("      pitch +7 st on 200 Hz measured %.1f Hz (expected %.1f Hz)\n",
+                measured_l, expected);
+    Check(std::fabs(measured_l - expected) < expected * 0.02 &&
+              std::fabs(measured_r - expected) < expected * 0.02,
+          "pitch shifter shifts both channels cleanly by +7 semitones");
+  }
 }
 
 void TestComObject(const wchar_t* config_path) {

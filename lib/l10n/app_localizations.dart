@@ -6875,6 +6875,24 @@ abstract class L {
   /// **'Preamp'**
   String get audioToolsPreamp;
 
+  /// No description provided for @audioToolsPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch'**
+  String get audioToolsPitch;
+
+  /// No description provided for @audioToolsFormant.
+  ///
+  /// In en, this message translates to:
+  /// **'Formant'**
+  String get audioToolsFormant;
+
+  /// No description provided for @audioToolsVoicesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voices'**
+  String get audioToolsVoicesLabel;
+
   /// No description provided for @audioToolsFrequency.
   ///
   /// In en, this message translates to:
@@ -6977,6 +6995,54 @@ abstract class L {
   /// **'Tiny'**
   String get audioToolsPresetTiny;
 
+  /// No description provided for @audioToolsPresetYoungBoy.
+  ///
+  /// In en, this message translates to:
+  /// **'Young boy'**
+  String get audioToolsPresetYoungBoy;
+
+  /// No description provided for @audioToolsPresetBoy.
+  ///
+  /// In en, this message translates to:
+  /// **'Boy'**
+  String get audioToolsPresetBoy;
+
+  /// No description provided for @audioToolsPresetMan.
+  ///
+  /// In en, this message translates to:
+  /// **'Man'**
+  String get audioToolsPresetMan;
+
+  /// No description provided for @audioToolsPresetDeepMan.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep man'**
+  String get audioToolsPresetDeepMan;
+
+  /// No description provided for @audioToolsPresetWoman.
+  ///
+  /// In en, this message translates to:
+  /// **'Woman'**
+  String get audioToolsPresetWoman;
+
+  /// No description provided for @audioToolsPresetGirl.
+  ///
+  /// In en, this message translates to:
+  /// **'Girl'**
+  String get audioToolsPresetGirl;
+
+  /// No description provided for @audioToolsPresetSoftGirl.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft girl'**
+  String get audioToolsPresetSoftGirl;
+
+  /// No description provided for @audioToolsPresetHighGirl.
+  ///
+  /// In en, this message translates to:
+  /// **'High girl'**
+  String get audioToolsPresetHighGirl;
+
   /// No description provided for @audioToolsPresetCustom.
   ///
   /// In en, this message translates to:
@@ -7024,6 +7090,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'If an app doesn\'t switch, set its input device to \"Default\" or to {mic}. If Discord cuts off your sounds, turn off its noise suppression.'**
   String audioToolsMicHint(String mic);
+
+  /// No description provided for @audioToolsMicMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to another microphone: {apps}. People there hear your voice, but not your equalizer or soundboard. Set that app\'s input device to \"Default\" once. After that it switches by itself whenever you turn this on.'**
+  String audioToolsMicMissed(String apps);
+
+  /// No description provided for @audioToolsMicMissedByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to another microphone: {apps}. People there hear your voice, but not your equalizer or soundboard. In that app\'s settings, set the input device to {mic}.'**
+  String audioToolsMicMissedByName(String apps, String mic);
 
   /// No description provided for @audioToolsMicSteam.
   ///
@@ -11105,23 +11183,11 @@ abstract class L {
   /// **'Your Lumina could not be loaded.'**
   String get luminaUnavailable;
 
-  /// No description provided for @luminaPacksHeader.
-  ///
-  /// In en, this message translates to:
-  /// **'LUMINA'**
-  String get luminaPacksHeader;
-
   /// No description provided for @luminaPacksBody.
   ///
   /// In en, this message translates to:
-  /// **'The moon coin that buys cosmetics and emotes in the LumaMC Launcher. It never expires.'**
+  /// **'The moon coin that buys cosmetics and emotes in the LumaMC Launcher.'**
   String get luminaPacksBody;
-
-  /// No description provided for @luminaPacksBodyWithBalance.
-  ///
-  /// In en, this message translates to:
-  /// **'The moon coin that buys cosmetics and emotes in the LumaMC Launcher. You have {balance}. It never expires.'**
-  String luminaPacksBodyWithBalance(String balance);
 
   /// No description provided for @luminaPacksNotOpen.
   ///
@@ -11243,23 +11309,41 @@ abstract class L {
   /// **'Legendary'**
   String get luminaRarityLegendary;
 
+  /// No description provided for @planOneTimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time purchases'**
+  String get planOneTimeTitle;
+
+  /// No description provided for @planOneTimeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought once, on top of your plan. They never expire.'**
+  String get planOneTimeSubtitle;
+
+  /// No description provided for @planBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {balance}'**
+  String planBalance(String balance);
+
+  /// No description provided for @planPackSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String planPackSave(int percent);
+
   /// No description provided for @planCreditsHeader.
   ///
   /// In en, this message translates to:
-  /// **'ONE-TIME AI CREDITS'**
+  /// **'AI credits'**
   String get planCreditsHeader;
 
   /// No description provided for @planCreditsBody.
   ///
   /// In en, this message translates to:
-  /// **'Extra tokens for when your plan\'s AI limit runs out. They never expire.'**
+  /// **'Extra tokens for when your plan\'s AI limit runs out.'**
   String get planCreditsBody;
-
-  /// No description provided for @planCreditsBodyWithBalance.
-  ///
-  /// In en, this message translates to:
-  /// **'Extra tokens for when your plan\'s AI limit runs out. You have {balance} left. They never expire.'**
-  String planCreditsBodyWithBalance(String balance);
 
   /// No description provided for @planCreditsPackTokens.
   ///
@@ -57070,6 +57154,24 @@ abstract class L {
   /// **'Request sent to the server operator.'**
   String get syncSettingsRequestSent;
 
+  /// No description provided for @profileSignOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get profileSignOutTitle;
+
+  /// No description provided for @profileSignOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'luma restarts without your data. It stays on this device, and opens again when you sign in to this account. Nobody else can open it in luma.'**
+  String get profileSignOutBody;
+
+  /// No description provided for @profileReopenLuma.
+  ///
+  /// In en, this message translates to:
+  /// **'Close luma completely and open it again to change accounts.'**
+  String get profileReopenLuma;
+
   /// No description provided for @syncSettingsDeleteAccountTitle.
   ///
   /// In en, this message translates to:
@@ -90552,6 +90654,552 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{model} has no algorithm that can play. Choose another model.'**
   String airlineNoAlgorithm(Object model);
+
+  /// No description provided for @pluginNameLightningMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Lightning Maps'**
+  String get pluginNameLightningMaps;
+
+  /// No description provided for @lightningMapsSourceBlitzortung.
+  ///
+  /// In en, this message translates to:
+  /// **'Blitzortung'**
+  String get lightningMapsSourceBlitzortung;
+
+  /// No description provided for @lightningMapsSourceLightningMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'LightningMaps'**
+  String get lightningMapsSourceLightningMaps;
+
+  /// No description provided for @lightningMapsRegions.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions'**
+  String get lightningMapsRegions;
+
+  /// No description provided for @lightningMapsRegionWorld.
+  ///
+  /// In en, this message translates to:
+  /// **'World'**
+  String get lightningMapsRegionWorld;
+
+  /// No description provided for @lightningMapsRegionEurope.
+  ///
+  /// In en, this message translates to:
+  /// **'Europe'**
+  String get lightningMapsRegionEurope;
+
+  /// No description provided for @lightningMapsRegionNetherlands.
+  ///
+  /// In en, this message translates to:
+  /// **'Netherlands'**
+  String get lightningMapsRegionNetherlands;
+
+  /// No description provided for @lightningMapsRegionAmericas.
+  ///
+  /// In en, this message translates to:
+  /// **'Americas'**
+  String get lightningMapsRegionAmericas;
+
+  /// No description provided for @lightningMapsRegionAsia.
+  ///
+  /// In en, this message translates to:
+  /// **'Asia'**
+  String get lightningMapsRegionAsia;
+
+  /// No description provided for @lightningMapsRegionOceania.
+  ///
+  /// In en, this message translates to:
+  /// **'Oceania'**
+  String get lightningMapsRegionOceania;
+
+  /// No description provided for @lightningMapsOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Map options'**
+  String get lightningMapsOptions;
+
+  /// No description provided for @lightningMapsOpenBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get lightningMapsOpenBrowser;
+
+  /// No description provided for @lightningMapsShowPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show storm tracker'**
+  String get lightningMapsShowPanel;
+
+  /// No description provided for @lightningMapsHidePanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide storm tracker'**
+  String get lightningMapsHidePanel;
+
+  /// No description provided for @lightningMapsExpandMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand map'**
+  String get lightningMapsExpandMap;
+
+  /// No description provided for @lightningMapsCollapseMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show panel'**
+  String get lightningMapsCollapseMap;
+
+  /// No description provided for @lightningMapsStyleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Map style'**
+  String get lightningMapsStyleLabel;
+
+  /// No description provided for @lightningMapsStyleAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Match theme'**
+  String get lightningMapsStyleAuto;
+
+  /// No description provided for @lightningMapsStyleDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get lightningMapsStyleDark;
+
+  /// No description provided for @lightningMapsStyleLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get lightningMapsStyleLight;
+
+  /// No description provided for @lightningMapsStyleSatellite.
+  ///
+  /// In en, this message translates to:
+  /// **'Satellite'**
+  String get lightningMapsStyleSatellite;
+
+  /// No description provided for @lightningMapsOptionThunderRings.
+  ///
+  /// In en, this message translates to:
+  /// **'Thunder rings & circles'**
+  String get lightningMapsOptionThunderRings;
+
+  /// No description provided for @lightningMapsOptionThunderRingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Expanding sound wavefronts on LightningMaps (zoomed in) and impact circles on Blitzortung'**
+  String get lightningMapsOptionThunderRingsHint;
+
+  /// No description provided for @lightningMapsOptionCounters.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike counters'**
+  String get lightningMapsOptionCounters;
+
+  /// No description provided for @lightningMapsOptionCountersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows strike totals and area counts on the live map'**
+  String get lightningMapsOptionCountersHint;
+
+  /// No description provided for @lightningMapsOptionDetectorLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Detector triangulation lines'**
+  String get lightningMapsOptionDetectorLinks;
+
+  /// No description provided for @lightningMapsOptionDetectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Detector stations'**
+  String get lightningMapsOptionDetectors;
+
+  /// No description provided for @lightningMapsOptionDayNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Day / night terminator'**
+  String get lightningMapsOptionDayNight;
+
+  /// No description provided for @lightningMapsOptionSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike audio tick'**
+  String get lightningMapsOptionSound;
+
+  /// No description provided for @lightningMapsHistoryWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike age window'**
+  String get lightningMapsHistoryWindow;
+
+  /// No description provided for @lightningMapsHistory20m.
+  ///
+  /// In en, this message translates to:
+  /// **'20 min'**
+  String get lightningMapsHistory20m;
+
+  /// No description provided for @lightningMapsHistory60m.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get lightningMapsHistory60m;
+
+  /// No description provided for @lightningMapsHistory120m.
+  ///
+  /// In en, this message translates to:
+  /// **'2 hours'**
+  String get lightningMapsHistory120m;
+
+  /// No description provided for @lightningMapsHistory24h.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours'**
+  String get lightningMapsHistory24h;
+
+  /// No description provided for @lightningMapsTabTracker.
+  ///
+  /// In en, this message translates to:
+  /// **'Proximity & stats'**
+  String get lightningMapsTabTracker;
+
+  /// No description provided for @lightningMapsTabPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get lightningMapsTabPlaces;
+
+  /// No description provided for @lightningMapsSavedPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved places'**
+  String get lightningMapsSavedPlaces;
+
+  /// No description provided for @lightningMapsAddPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Add place'**
+  String get lightningMapsAddPlace;
+
+  /// No description provided for @lightningMapsSearchPlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a watched place'**
+  String get lightningMapsSearchPlaceTitle;
+
+  /// No description provided for @lightningMapsSearchPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a city or town…'**
+  String get lightningMapsSearchPlaceHint;
+
+  /// No description provided for @lightningMapsSearchPlaceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching places found.'**
+  String get lightningMapsSearchPlaceEmpty;
+
+  /// No description provided for @lightningMapsSearchPlaceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not search places right now.'**
+  String get lightningMapsSearchPlaceFailed;
+
+  /// No description provided for @lightningMapsNoPlacesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your home or any city to jump straight to it, monitor storm risk and set a proximity alert radius.'**
+  String get lightningMapsNoPlacesHint;
+
+  /// No description provided for @lightningMapsSetHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as home'**
+  String get lightningMapsSetHome;
+
+  /// No description provided for @lightningMapsHomeBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get lightningMapsHomeBadge;
+
+  /// No description provided for @lightningMapsRemovePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove place'**
+  String get lightningMapsRemovePlace;
+
+  /// No description provided for @lightningMapsAlertRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert radius'**
+  String get lightningMapsAlertRadius;
+
+  /// No description provided for @lightningMapsRadiusKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String lightningMapsRadiusKm(Object km);
+
+  /// No description provided for @lightningMapsProximityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Storm proximity & soundwave'**
+  String get lightningMapsProximityTitle;
+
+  /// No description provided for @lightningMapsSawFlash.
+  ///
+  /// In en, this message translates to:
+  /// **'Saw flash'**
+  String get lightningMapsSawFlash;
+
+  /// No description provided for @lightningMapsHeardThunder.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard thunder'**
+  String get lightningMapsHeardThunder;
+
+  /// No description provided for @lightningMapsCancelTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get lightningMapsCancelTimer;
+
+  /// No description provided for @lightningMapsLogStrike.
+  ///
+  /// In en, this message translates to:
+  /// **'Log strike'**
+  String get lightningMapsLogStrike;
+
+  /// No description provided for @lightningMapsClearLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get lightningMapsClearLog;
+
+  /// No description provided for @lightningMapsSoundSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} m/s'**
+  String lightningMapsSoundSpeed(Object speed);
+
+  /// No description provided for @lightningMapsSoundSpeedAtTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} m/s at {temp}°C'**
+  String lightningMapsSoundSpeedAtTemp(Object speed, Object temp);
+
+  /// No description provided for @lightningMapsAlertInsideRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike inside {radius} km alert radius ({distance} km)'**
+  String lightningMapsAlertInsideRadius(Object radius, Object distance);
+
+  /// No description provided for @lightningMapsAlertClear.
+  ///
+  /// In en, this message translates to:
+  /// **'No strikes logged inside {radius} km'**
+  String lightningMapsAlertClear(Object radius);
+
+  /// No description provided for @lightningMapsActiveStormBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Active thunderstorm reported at {place}'**
+  String lightningMapsActiveStormBanner(Object place);
+
+  /// No description provided for @lightningMapsTimerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Saw flash when you see lightning, then Heard thunder to measure exact distance and plot the wavefront.'**
+  String get lightningMapsTimerHint;
+
+  /// No description provided for @lightningMapsTimingLive.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s · {distance} km'**
+  String lightningMapsTimingLive(Object seconds, Object distance);
+
+  /// No description provided for @lightningMapsStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session strike statistics'**
+  String get lightningMapsStatsTitle;
+
+  /// No description provided for @lightningMapsStatRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikes / min'**
+  String get lightningMapsStatRate;
+
+  /// No description provided for @lightningMapsStatTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get lightningMapsStatTotal;
+
+  /// No description provided for @lightningMapsStatClosest.
+  ///
+  /// In en, this message translates to:
+  /// **'Closest'**
+  String get lightningMapsStatClosest;
+
+  /// No description provided for @lightningMapsStatTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend'**
+  String get lightningMapsStatTrend;
+
+  /// No description provided for @lightningMapsTrendApproaching.
+  ///
+  /// In en, this message translates to:
+  /// **'Approaching'**
+  String get lightningMapsTrendApproaching;
+
+  /// No description provided for @lightningMapsTrendReceding.
+  ///
+  /// In en, this message translates to:
+  /// **'Receding'**
+  String get lightningMapsTrendReceding;
+
+  /// No description provided for @lightningMapsTrendSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get lightningMapsTrendSteady;
+
+  /// No description provided for @lightningMapsTrendUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get lightningMapsTrendUnknown;
+
+  /// No description provided for @lightningMapsEtaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min to alert zone'**
+  String lightningMapsEtaLabel(Object minutes);
+
+  /// No description provided for @lightningMapsRecentStrikes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent observations'**
+  String get lightningMapsRecentStrikes;
+
+  /// No description provided for @lightningMapsNoStrikesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No strikes logged in this session yet.'**
+  String get lightningMapsNoStrikesYet;
+
+  /// No description provided for @lightningMapsStrikeDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} km ({seconds} s)'**
+  String lightningMapsStrikeDistance(Object distance, Object seconds);
+
+  /// No description provided for @lightningMapsStrikeQuickLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike logged'**
+  String get lightningMapsStrikeQuickLabel;
+
+  /// No description provided for @lightningMapsInRadiusTag.
+  ///
+  /// In en, this message translates to:
+  /// **'In radius'**
+  String get lightningMapsInRadiusTag;
+
+  /// No description provided for @lightningMapsConditionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local storm potential'**
+  String get lightningMapsConditionsTitle;
+
+  /// No description provided for @lightningMapsConditionsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking storm conditions…'**
+  String get lightningMapsConditionsLoading;
+
+  /// No description provided for @lightningMapsConditionsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Storm conditions unavailable'**
+  String get lightningMapsConditionsUnavailable;
+
+  /// No description provided for @lightningMapsCapeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'CAPE {cape} J/kg'**
+  String lightningMapsCapeLabel(Object cape);
+
+  /// No description provided for @lightningMapsWindGusts.
+  ///
+  /// In en, this message translates to:
+  /// **'Gusts {speed} km/h'**
+  String lightningMapsWindGusts(Object speed);
+
+  /// No description provided for @lightningMapsRiskCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get lightningMapsRiskCalm;
+
+  /// No description provided for @lightningMapsRiskMarginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Marginal'**
+  String get lightningMapsRiskMarginal;
+
+  /// No description provided for @lightningMapsRiskModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get lightningMapsRiskModerate;
+
+  /// No description provided for @lightningMapsRiskHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get lightningMapsRiskHigh;
+
+  /// No description provided for @lightningMapsRiskExtreme.
+  ///
+  /// In en, this message translates to:
+  /// **'Extreme'**
+  String get lightningMapsRiskExtreme;
+
+  /// No description provided for @lightningMapsNext12Hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 12 hours convective energy'**
+  String get lightningMapsNext12Hours;
+
+  /// No description provided for @lightningMapsSourceAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Live map: Blitzortung.org & contributors · Weather: Open-Meteo · For information & entertainment only, not a safety warning service.'**
+  String get lightningMapsSourceAttribution;
+
+  /// No description provided for @lightningMapsLinuxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live map opens in your browser on Linux'**
+  String get lightningMapsLinuxTitle;
+
+  /// No description provided for @lightningMapsLinuxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Linux does not include an embedded webview yet. Open the live Blitzortung or LightningMaps view in your browser while using the proximity tracker and storm monitor here.'**
+  String get lightningMapsLinuxSubtitle;
+
+  /// No description provided for @lightningMapsMapLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The live map could not be loaded. Check your connection or open it in your browser.'**
+  String get lightningMapsMapLoadFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

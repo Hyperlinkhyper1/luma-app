@@ -11,6 +11,9 @@
 #include <algorithm>
 #include <filesystem>
 #include <system_error>
+#include <thread>
+
+#include "taskbar_pin.h"
 
 namespace {
 
@@ -20,12 +23,16 @@ using flutter::EncodableValue;
 using Microsoft::WRL::ComPtr;
 
 constexpr char kOpenPluginArgument[] = "--open-plugin=";
+constexpr char kPinPluginArgument[] = "--pin-plugin=";
+constexpr UINT kAnswerMessage = WM_APP + 4;
+constexpr DWORD kPinHelperMs = 150000;
 constexpr ULONG_PTR kOpenPluginData = 0x6C756D61;
 constexpr size_t kMaxIdLength = 64;
 
 // The list of pinned items behind the taskbar. Windows has no documented way
-// for an unpackaged program to pin a shortcut; this is the interface Chromium
-// and Firefox use. It may be missing or refuse, so whoever calls it looks
+// for an unpackaged program to pin a shortcut before 2026; this is the interface
+// Chromium and Firefox used. Newer versions answer that it worked and do
+// nothing, so it only comes after RequestTaskbarPin, and whoever calls it looks
 // whether the pin is really there afterwards.
 constexpr GUID kTaskbandPin = {
     0x90aa3a4e,
@@ -53,6 +60,11 @@ IPinnedList3 : public IUnknown {
   virtual HRESULT STDMETHODCALLTYPE Modify(PCIDLIST_ABSOLUTE unpin,
                                            PCIDLIST_ABSOLUTE pin,
                                            int caller) = 0;
+};
+
+struct PendingAnswer {
+  std::unique_ptr<flutter::MethodResult<EncodableValue>> result;
+  EncodableValue value;
 };
 
 struct PluginLink {
@@ -103,6 +115,31 @@ std::filesystem::path TaskbarFolder() {
   if (roaming.empty()) return roaming;
   return roaming / L"Microsoft" / L"Internet Explorer" / L"Quick Launch" /
          L"User Pinned" / L"TaskBar";
+}
+
+// Next to luma's own entry. Windows only pins what is in the Start menu, and
+// takes the pin away once its entry there is gone.
+std::filesystem::path StartMenuFolder() {
+  const auto programs = KnownFolder(FOLDERID_Programs);
+  return programs.empty() ? programs : programs / L"luma";
+}
+
+// All plugin shortcuts start the same program. Without an id of its own
+// Windows takes a second one on the taskbar for the first.
+std::wstring AppId(const std::string& id) {
+  std::string app_id = "Luma.Plugin." + id;
+  std::replace(app_id.begin(), app_id.end(), ':', '.');
+  return Utf16(app_id);
+}
+
+std::string PluginAfter(const std::string& prefix,
+                        const std::vector<std::string>& arguments) {
+  for (const auto& argument : arguments) {
+    if (argument.rfind(prefix, 0) != 0) continue;
+    const std::string id = argument.substr(prefix.size());
+    if (IsPluginId(id)) return id;
+  }
+  return std::string();
 }
 
 std::wstring ProgramPath() {
@@ -185,12 +222,8 @@ bool SaveLink(const std::filesystem::path& path, const std::string& id,
   link->SetDescription(name.c_str());
   if (!icon.empty()) link->SetIconLocation(icon.c_str(), 0);
 
-  // All of these start the same program. Without an id of its own Windows
-  // takes a second one on the taskbar for the first.
-  std::string app_id = "Luma.Plugin." + id;
-  std::replace(app_id.begin(), app_id.end(), ':', '.');
   PROPVARIANT value;
-  if (SUCCEEDED(::InitPropVariantFromString(Utf16(app_id).c_str(), &value))) {
+  if (SUCCEEDED(::InitPropVariantFromString(AppId(id).c_str(), &value))) {
     properties->SetValue(PKEY_AppUserModel_ID, value);
     properties->Commit();
     ::PropVariantClear(&value);
@@ -231,9 +264,9 @@ bool AddToDesktop(const std::string& id, const std::string& name,
   return true;
 }
 
-bool RemoveFromDesktop(const std::string& id) {
+bool RemoveLinks(const std::filesystem::path& folder, const std::string& id) {
   bool removed = true;
-  for (const auto& link : LinksIn(DesktopFolder())) {
+  for (const auto& link : LinksIn(folder)) {
     if (link.id != id) continue;
     std::error_code error;
     if (std::filesystem::remove(link.path, error)) {
@@ -267,16 +300,73 @@ std::filesystem::path KeptLink(const std::string& folder,
   return std::filesystem::path(Utf16(folder)) / (FileName(name) + L".lnk");
 }
 
-bool PinToTaskbar(const std::string& id, const std::string& name,
-                  const std::string& icon, const std::string& folder) {
-  if (HasLink(TaskbarFolder(), id)) return true;
-  const auto path = KeptLink(folder, name);
-  if (!SaveLink(path, id, Utf16(name), Utf16(icon))) return false;
-  ModifyPins(path, true);
-  return HasLink(TaskbarFolder(), id);
+// Explorer changes the taskbar's folder a moment later.
+bool WaitForPin(const std::string& id, bool pinned) {
+  for (int i = 0; i < 25; ++i) {
+    if (HasLink(TaskbarFolder(), id) == pinned) return true;
+    ::Sleep(200);
+  }
+  return false;
+}
+
+TaskbarPin AskInHelper(const std::string& id) {
+  const std::wstring program = ProgramPath();
+  std::wstring command =
+      L"\"" + program + L"\" " + Utf16(kPinPluginArgument + id);
+  STARTUPINFOW startup = {sizeof(STARTUPINFOW)};
+  PROCESS_INFORMATION process = {};
+  if (!::CreateProcessW(program.c_str(), command.data(), nullptr, nullptr,
+                        FALSE, 0, nullptr, nullptr, &startup, &process)) {
+    return TaskbarPin::kUnavailable;
+  }
+  ::AllowSetForegroundWindow(process.dwProcessId);
+  DWORD code = static_cast<DWORD>(TaskbarPin::kUnavailable);
+  if (::WaitForSingleObject(process.hProcess, kPinHelperMs) == WAIT_OBJECT_0) {
+    ::GetExitCodeProcess(process.hProcess, &code);
+  } else {
+    ::TerminateProcess(process.hProcess, code);
+  }
+  ::CloseHandle(process.hThread);
+  ::CloseHandle(process.hProcess);
+  if (code == static_cast<DWORD>(TaskbarPin::kPinned)) {
+    return TaskbarPin::kPinned;
+  }
+  return code == static_cast<DWORD>(TaskbarPin::kDeclined)
+             ? TaskbarPin::kDeclined
+             : TaskbarPin::kUnavailable;
+}
+
+// "done", "declined" when the user said no to Windows, or "failed".
+std::string PinToTaskbar(const std::string& id, const std::string& name,
+                         const std::string& icon, const std::string& folder) {
+  if (HasLink(TaskbarFolder(), id)) return "done";
+  const auto kept = KeptLink(folder, name);
+  if (!SaveLink(kept, id, Utf16(name), Utf16(icon))) return "failed";
+
+  const auto menu = StartMenuFolder();
+  if (!menu.empty()) {
+    std::error_code error;
+    std::filesystem::create_directories(menu, error);
+    RemoveLinks(menu, id);
+    const auto entry = FreePath(menu, FileName(name));
+    if (SaveLink(entry, id, Utf16(name), Utf16(icon))) {
+      ::SHChangeNotify(SHCNE_CREATE, SHCNF_PATHW, entry.c_str(), nullptr);
+      const TaskbarPin answer = AskInHelper(id);
+      if (answer == TaskbarPin::kPinned) {
+        return WaitForPin(id, true) ? "done" : "failed";
+      }
+      RemoveLinks(menu, id);
+      if (answer == TaskbarPin::kDeclined) return "declined";
+    }
+  }
+  ModifyPins(kept, true);
+  return HasLink(TaskbarFolder(), id) ? "done" : "failed";
 }
 
 bool UnpinFromTaskbar(const std::string& id) {
+  const bool had_entry = HasLink(StartMenuFolder(), id);
+  RemoveLinks(StartMenuFolder(), id);
+  if (had_entry && WaitForPin(id, false)) return true;
   for (const auto& link : LinksIn(TaskbarFolder())) {
     if (link.id == id) ModifyPins(link.path, false);
   }
@@ -296,13 +386,15 @@ bool ShowInExplorer(const std::filesystem::path& path) {
 }  // namespace
 
 std::string PluginFromArguments(const std::vector<std::string>& arguments) {
-  const std::string prefix = kOpenPluginArgument;
-  for (const auto& argument : arguments) {
-    if (argument.rfind(prefix, 0) != 0) continue;
-    const std::string id = argument.substr(prefix.size());
-    if (IsPluginId(id)) return id;
-  }
-  return std::string();
+  return PluginAfter(kOpenPluginArgument, arguments);
+}
+
+std::string PinFromArguments(const std::vector<std::string>& arguments) {
+  return PluginAfter(kPinPluginArgument, arguments);
+}
+
+int AskToPin(const std::string& plugin_id) {
+  return static_cast<int>(RequestTaskbarPin(AppId(plugin_id)));
 }
 
 void SendPluginToWindow(HWND window, const std::string& plugin_id) {
@@ -318,12 +410,15 @@ void SendPluginToWindow(HWND window, const std::string& plugin_id) {
 
 void RemoveAllPluginShortcuts() {
   for (const auto& link : LinksIn(TaskbarFolder())) UnpinFromTaskbar(link.id);
-  for (const auto& link : LinksIn(DesktopFolder())) RemoveFromDesktop(link.id);
+  for (const auto& folder : {StartMenuFolder(), DesktopFolder()}) {
+    for (const auto& link : LinksIn(folder)) RemoveLinks(folder, link.id);
+  }
 }
 
 PluginShortcuts::PluginShortcuts(flutter::BinaryMessenger* messenger,
+                                 HWND window,
                                  std::string launch_plugin)
-    : launch_plugin_(std::move(launch_plugin)) {
+    : window_(window), launch_plugin_(std::move(launch_plugin)) {
   channel_ = std::make_unique<flutter::MethodChannel<EncodableValue>>(
       messenger, "luma/shortcuts",
       &flutter::StandardMethodCodec::GetInstance());
@@ -352,11 +447,14 @@ PluginShortcuts::PluginShortcuts(flutter::BinaryMessenger* messenger,
     } else if (method == "addDesktop") {
       result->Success(EncodableValue(AddToDesktop(id, name, icon)));
     } else if (method == "removeDesktop") {
-      result->Success(EncodableValue(RemoveFromDesktop(id)));
+      result->Success(EncodableValue(RemoveLinks(DesktopFolder(), id)));
     } else if (method == "addTaskbar") {
-      result->Success(EncodableValue(PinToTaskbar(id, name, icon, folder)));
+      Answer(std::move(result), [id, name, icon, folder] {
+        return EncodableValue(PinToTaskbar(id, name, icon, folder));
+      });
     } else if (method == "removeTaskbar") {
-      result->Success(EncodableValue(UnpinFromTaskbar(id)));
+      Answer(std::move(result),
+             [id] { return EncodableValue(UnpinFromTaskbar(id)); });
     } else if (method == "showForTaskbar") {
       result->Success(EncodableValue(ShowInExplorer(KeptLink(folder, name))));
     } else {
@@ -367,8 +465,32 @@ PluginShortcuts::PluginShortcuts(flutter::BinaryMessenger* messenger,
 
 PluginShortcuts::~PluginShortcuts() { channel_->SetMethodCallHandler(nullptr); }
 
+void PluginShortcuts::Answer(Result result,
+                             std::function<EncodableValue()> job) {
+  std::thread([window = window_, job = std::move(job),
+               result = std::move(result)]() mutable {
+    auto answer = std::make_unique<PendingAnswer>();
+    answer->result = std::move(result);
+    if (SUCCEEDED(::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) {
+      answer->value = job();
+      ::CoUninitialize();
+    }
+    // Channels may only be answered on the window's own thread.
+    if (::PostMessageW(window, kAnswerMessage, 0,
+                       reinterpret_cast<LPARAM>(answer.get()))) {
+      answer.release();
+    }
+  }).detach();
+}
+
 bool PluginShortcuts::HandleMessage(UINT message, WPARAM wparam,
                                     LPARAM lparam) {
+  if (message == kAnswerMessage) {
+    const std::unique_ptr<PendingAnswer> answer(
+        reinterpret_cast<PendingAnswer*>(lparam));
+    answer->result->Success(answer->value);
+    return true;
+  }
   if (message != WM_COPYDATA) return false;
   const auto* data = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
   if (data == nullptr || data->dwData != kOpenPluginData ||

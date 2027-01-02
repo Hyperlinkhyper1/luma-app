@@ -23,16 +23,17 @@ class SkinProfileProblem extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     return LumaCard(
-      child: Row(
-        children: [
-          Icon(Icons.cloud_off_rounded, color: luma.warning),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(message, style: TextStyle(color: luma.textSecondary)),
-          ),
-          const SizedBox(width: 12),
-          action,
-        ],
+      child: LumaResponsiveRow(
+        primary: Row(
+          children: [
+            Icon(Icons.cloud_off_rounded, color: luma.warning),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(message, style: TextStyle(color: luma.textSecondary)),
+            ),
+          ],
+        ),
+        trailing: action,
       ),
     );
   }

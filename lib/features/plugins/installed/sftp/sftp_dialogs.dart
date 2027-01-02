@@ -22,6 +22,10 @@ Future<T?> _showLumaDialog<T>(
   return showDialog<T>(
     context: context,
     builder: (context) => Dialog(
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: context.isPhoneWidth ? 16 : 40,
+        vertical: 24,
+      ),
       backgroundColor: luma.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -30,7 +34,7 @@ Future<T?> _showLumaDialog<T>(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(context.isPhoneWidth ? 18 : 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,19 +111,23 @@ Future<bool> showHostKeyDialog(
             ),
           ],
           const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              LumaGhostButton(label: t.commonCancel, onTap: () => close(false)),
-              const SizedBox(width: 10),
-              LumaPrimaryButton(
-                label: prompt.changed
-                    ? t.sftpTrustNewKey
-                    : t.sftpTrustAndConnect,
-                icon: Icons.verified_user_rounded,
-                onTap: () => close(true),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                LumaGhostButton(label: t.commonCancel, onTap: () => close(false)),
+                LumaPrimaryButton(
+                  label: prompt.changed
+                      ? t.sftpTrustNewKey
+                      : t.sftpTrustAndConnect,
+                  icon: Icons.verified_user_rounded,
+                  onTap: () => close(true),
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -233,17 +241,21 @@ Future<SecretAnswer?> promptSecret(
               ),
             ],
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                LumaGhostButton(label: t.commonCancel, onTap: () => close(null)),
-                const SizedBox(width: 10),
-                LumaPrimaryButton(
-                  label: t.sftpConnect,
-                  icon: Icons.link_rounded,
-                  onTap: submit,
-                ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  LumaGhostButton(label: t.commonCancel, onTap: () => close(null)),
+                  LumaPrimaryButton(
+                    label: t.sftpConnect,
+                    icon: Icons.link_rounded,
+                    onTap: submit,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -411,17 +423,21 @@ Future<String?> promptText(
             decoration: InputDecoration(labelText: label),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              LumaGhostButton(label: t.commonCancel, onTap: () => close(null)),
-              const SizedBox(width: 10),
-              LumaPrimaryButton(
-                label: confirmLabel ?? t.commonSave,
-                icon: Icons.check_rounded,
-                onTap: submit,
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                LumaGhostButton(label: t.commonCancel, onTap: () => close(null)),
+                LumaPrimaryButton(
+                  label: confirmLabel ?? t.commonSave,
+                  icon: Icons.check_rounded,
+                  onTap: submit,
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -485,17 +501,21 @@ Future<bool> confirmDelete(
             ),
           ],
           const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              LumaGhostButton(label: t.commonCancel, onTap: () => close(false)),
-              const SizedBox(width: 10),
-              LumaPrimaryButton(
-                label: t.commonDelete,
-                icon: Icons.delete_outline_rounded,
-                onTap: () => close(true),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                LumaGhostButton(label: t.commonCancel, onTap: () => close(false)),
+                LumaPrimaryButton(
+                  label: t.commonDelete,
+                  icon: Icons.delete_outline_rounded,
+                  onTap: () => close(true),
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -557,17 +577,21 @@ Future<int?> promptPermissions(
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  LumaGhostButton(label: t.commonCancel, onTap: () => close(null)),
-                  const SizedBox(width: 10),
-                  LumaPrimaryButton(
-                    label: t.commonApply,
-                    icon: Icons.check_rounded,
-                    onTap: parsed == null ? null : submit,
-                  ),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    LumaGhostButton(label: t.commonCancel, onTap: () => close(null)),
+                    LumaPrimaryButton(
+                      label: t.commonApply,
+                      icon: Icons.check_rounded,
+                      onTap: parsed == null ? null : submit,
+                    ),
+                  ],
+                ),
               ),
             ],
           );

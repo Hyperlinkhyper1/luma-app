@@ -20,6 +20,7 @@ class _FakeShortcuts extends PluginShortcuts {
 
   final existing = <ShortcutPlace, Set<String>>{};
   bool allowed = true;
+  bool declined = false;
   final shown = <String>[];
 
   @override
@@ -28,9 +29,10 @@ class _FakeShortcuts extends PluginShortcuts {
   };
 
   @override
-  Future<bool> add(ShortcutPlace place, ShortcutPlugin plugin) async {
+  Future<ShortcutResult> add(ShortcutPlace place, ShortcutPlugin plugin) async {
+    if (declined) return ShortcutResult.declined;
     if (allowed) existing.putIfAbsent(place, () => {}).add(plugin.id);
-    return allowed;
+    return allowed ? ShortcutResult.done : ShortcutResult.failed;
   }
 
   @override
@@ -136,6 +138,16 @@ void main() {
     await tester.tap(find.text('Show shortcut'));
     await tester.pumpAndSettle();
     expect(shortcuts.shown, ['builtin:notes']);
+    expect(_on(tester, ShortcutPlace.taskbar, 'builtin:notes'), isFalse);
+  });
+
+  testWidgets('saying no to Windows is left at that', (tester) async {
+    final shortcuts = _FakeShortcuts(windows)..declined = true;
+    await _pump(tester, shortcuts);
+
+    await tester.tap(_chip(ShortcutPlace.taskbar, 'builtin:notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pin it yourself'), findsNothing);
     expect(_on(tester, ShortcutPlace.taskbar, 'builtin:notes'), isFalse);
   });
 

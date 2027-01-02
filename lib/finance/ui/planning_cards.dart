@@ -320,50 +320,48 @@ class _CashFlowForecastCardState extends State<CashFlowForecastCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          LumaResponsiveRow(
+            breakpoint: 400,
+            spacing: 12,
+            runSpacing: 10,
+            stackedCrossAxisAlignment: CrossAxisAlignment.start,
+            primary: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.financeForecastAvailableIn(_days),
+                  style: TextStyle(color: luma.textSecondary, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 8,
                   children: [
                     Text(
-                      t.financeForecastAvailableIn(_days),
-                      style: TextStyle(color: luma.textSecondary, fontSize: 13),
+                      context.financeMoney.formatCents(f.endCents),
+                      style: TextStyle(
+                        color: f.endCents < 0 ? luma.danger : luma.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.end,
-                      spacing: 8,
-                      children: [
-                        Text(
-                          context.financeMoney.formatCents(f.endCents),
-                          style: TextStyle(
-                            color: f.endCents < 0
-                                ? luma.danger
-                                : luma.textPrimary,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          context.financeMoney.formatSignedCents(change),
-                          style: TextStyle(
-                            color: change >= 0 ? luma.success : luma.danger,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      context.financeMoney.formatSignedCents(change),
+                      style: TextStyle(
+                        color: change >= 0 ? luma.success : luma.danger,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
-              ),
-              LumaSegmentedTabs(
-                tabs: [t.financeForecast30Days, t.financeForecast90Days],
-                selectedIndex: _days == 30 ? 0 : 1,
-                onSelect: (i) => setState(() => _days = i == 0 ? 30 : 90),
-              ),
-            ],
+              ],
+            ),
+            trailing: LumaSegmentedTabs(
+              tabs: [t.financeForecast30Days, t.financeForecast90Days],
+              selectedIndex: _days == 30 ? 0 : 1,
+              onSelect: (i) => setState(() => _days = i == 0 ? 30 : 90),
+            ),
           ),
           const SizedBox(height: 16),
           SizedBox(height: 110, child: _ForecastChart(forecast: f)),

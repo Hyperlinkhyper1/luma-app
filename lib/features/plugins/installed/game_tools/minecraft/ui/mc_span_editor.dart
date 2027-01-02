@@ -172,39 +172,50 @@ class _SpanRow extends StatelessWidget {
           ),
           if (events) ...[
             const SizedBox(height: 8),
-            Row(
-              children: [
-                SizedBox(
-                  width: 170,
-                  child: McDropdown<McClickAction>(
-                    values: McClickAction.values,
-                    value: span.click,
-                    label: (a) => a == McClickAction.none ? t.mcOnClickNothing : a.label(t),
-                    onChanged: (a) {
-                      span.click = a;
-                      onChanged();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (span.click != McClickAction.none)
-                  Expanded(
-                    child: McTextField(
-                      initialValue: span.clickValue,
-                      monospace: true,
-                      hint: switch (span.click) {
-                        McClickAction.openUrl => 'https://…',
-                        McClickAction.changePage => t.mcHintPageNumber,
-                        McClickAction.copyToClipboard => t.mcHintTextToCopy,
-                        _ => '/command',
-                      },
-                      onChanged: (v) {
-                        span.clickValue = v;
-                        onChanged();
-                      },
-                    ),
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final dropdown = McDropdown<McClickAction>(
+                  values: McClickAction.values,
+                  value: span.click,
+                  label: (a) =>
+                      a == McClickAction.none ? t.mcOnClickNothing : a.label(t),
+                  onChanged: (a) {
+                    span.click = a;
+                    onChanged();
+                  },
+                );
+                final valueField = span.click == McClickAction.none
+                    ? null
+                    : McTextField(
+                        initialValue: span.clickValue,
+                        monospace: true,
+                        hint: switch (span.click) {
+                          McClickAction.openUrl => 'https://…',
+                          McClickAction.changePage => t.mcHintPageNumber,
+                          McClickAction.copyToClipboard => t.mcHintTextToCopy,
+                          _ => '/command',
+                        },
+                        onChanged: (v) {
+                          span.clickValue = v;
+                          onChanged();
+                        },
+                      );
+                if (constraints.maxWidth < 400 && valueField != null) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [dropdown, const SizedBox(height: 8), valueField],
+                  );
+                }
+                return Row(
+                  children: [
+                    SizedBox(width: 170, child: dropdown),
+                    if (valueField != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(child: valueField),
+                    ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 8),
             McTextField(

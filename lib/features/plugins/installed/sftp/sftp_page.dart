@@ -1362,78 +1362,123 @@ class _ConnectionBar extends StatelessWidget {
     final devices = mode == 1;
     final host = mode == 2;
     final live = host ? hosting : (devices || session != null);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
-      child: Row(
-        children: [
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(
-              color: live
-                  ? luma.success
-                  : (connecting ? luma.accent : luma.textMuted),
-              shape: BoxShape.circle,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 760;
+        final titleRow = Row(
+          children: [
+            Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: live
+                    ? luma.success
+                    : (connecting ? luma.accent : luma.textMuted),
+                shape: BoxShape.circle,
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  host
-                      ? t.sftpHostThisDevice
-                      : devices
-                          ? t.sftpMyDevices
-                          : (site == null ? t.sftpTitle : site.displayName),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    host
+                        ? t.sftpHostThisDevice
+                        : devices
+                            ? t.sftpMyDevices
+                            : (site == null ? t.sftpTitle : site.displayName),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                Text(
-                  host
-                      ? (hosting
-                          ? t.sftpSharingFolderNote
-                          : t.sftpHostIdleNote)
-                      : devices
-                          ? t.sftpDevicesNote
-                          : (site == null
-                              ? t.sftpServersNote
-                              : t.sftpConnectedTo(site.endpointLabel)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: luma.textSecondary, fontSize: 12),
-                ),
-              ],
+                  Text(
+                    host
+                        ? (hosting
+                            ? t.sftpSharingFolderNote
+                            : t.sftpHostIdleNote)
+                        : devices
+                            ? t.sftpDevicesNote
+                            : (site == null
+                                ? t.sftpServersNote
+                                : t.sftpConnectedTo(site.endpointLabel)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: luma.textSecondary, fontSize: 12),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          LumaSegmentedTabs(
+          ],
+        );
+        final tabs = SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: LumaSegmentedTabs(
             tabs: [t.sftpServers, t.sftpMyDevices, t.sftpHost],
             selectedIndex: mode,
             onSelect: onModeChanged,
           ),
-          const SizedBox(width: 8),
-          if (!devices && !host && session != null) ...[
-            LumaGhostButton(
-              label: t.sftpSiteManager,
-              icon: Icons.storage_rounded,
-              onTap: onManageSites,
+        );
+        final actions = (!devices && !host && session != null)
+            ? [
+                LumaGhostButton(
+                  label: t.sftpSiteManager,
+                  icon: Icons.storage_rounded,
+                  onTap: onManageSites,
+                ),
+                LumaGhostButton(
+                  label: t.sftpDisconnect,
+                  icon: Icons.link_off_rounded,
+                  onTap: onDisconnect,
+                ),
+              ]
+            : const <Widget>[];
+        if (narrow) {
+          return Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                titleRow,
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    tabs,
+                    ...actions,
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            LumaGhostButton(
-              label: t.sftpDisconnect,
-              icon: Icons.link_off_rounded,
-              onTap: onDisconnect,
-            ),
-          ],
-        ],
-      ),
+          );
+        }
+        return Container(
+          padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+          child: Row(
+            children: [
+              Expanded(child: titleRow),
+              const SizedBox(width: 12),
+              LumaSegmentedTabs(
+                tabs: [t.sftpServers, t.sftpMyDevices, t.sftpHost],
+                selectedIndex: mode,
+                onSelect: onModeChanged,
+              ),
+              const SizedBox(width: 8),
+              if (actions.isNotEmpty) ...[
+                actions[0],
+                const SizedBox(width: 8),
+                actions[1],
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:luma_sync_server/ai_model_catalog.dart';
 import 'package:luma_sync_server/ai_usage_store.dart';
 import 'package:luma_sync_server/api.dart';
 import 'package:luma_sync_server/chat_store.dart';
+import 'package:luma_sync_server/cs2_offline_store.dart';
 import 'package:luma_sync_server/family_store.dart';
 import 'package:luma_sync_server/mail.dart';
 import 'package:luma_sync_server/recipe_store.dart';
@@ -70,6 +71,7 @@ void main() {
       await RecipeStore.open(dir.path),
       await AiModelCatalogStore.open(dir.path),
       await AiBenchmarkStore.open(dir.path),
+      cs2OfflineStore: await Cs2OfflineStore.open(dir.path),
     ).handler;
   }
 
@@ -236,6 +238,86 @@ void main() {
 
       final info = await call('GET', '/account', token: b);
       expect(info['usedBytes'], 0);
+    });
+
+    test('assistant routines are closed to other accounts', () async {
+      final a = await register('a@example.com');
+      final b = await register('b@example.com');
+      final routine = {
+        'title': 'Morning',
+        'prompt': 'private prompt',
+        'hour': 8,
+        'minute': 0,
+        'timeZone': 'Europe/Amsterdam',
+        'enabled': false,
+      };
+      final created =
+          await call('POST', '/ai/routines', json: routine, token: a);
+      expect(created['httpStatus'], 201, reason: '$created');
+      final path = '/ai/routines/${created['id']}';
+
+      expect(
+          (await call('GET', '/ai/routines', token: b))['routines'], isEmpty);
+      final edit = await call('PUT', path,
+          json: {...routine, 'prompt': 'changed'}, token: b);
+      expect(edit['httpStatus'], 404);
+      expect((await call('DELETE', path, token: b))['httpStatus'], 404);
+
+      final mine =
+          (await call('GET', '/ai/routines', token: a))['routines'] as List;
+      expect((mine.single as Map)['prompt'], 'private prompt');
+    });
+
+    test('CS2 offline data is per account', () async {
+      final a = await register('a@example.com');
+      final b = await register('b@example.com');
+      for (final user in store.usersById.values) {
+        user.planId = 'nova';
+      }
+      Future<void> track(String name, String token) async {
+        final saved = await call('PUT', '/steam/cs2/offline',
+            json: {
+              'enabled': true,
+              'items': [
+                {'marketHashName': name}
+              ],
+              'entries': <Object>[],
+              'points': <Object>[],
+            },
+            token: token);
+        expect(saved['httpStatus'], 200, reason: '$saved');
+      }
+
+      Future<String> tracked(String token) async =>
+          jsonEncode(await call('GET', '/steam/cs2/offline', token: token));
+
+      await track('Item of A', a);
+      expect(await tracked(b), isNot(contains('Item of A')));
+      await track('Item of B', b);
+      expect(await tracked(a), contains('Item of A'));
+      expect(await tracked(a), isNot(contains('Item of B')));
+    });
+
+    test('a message to one account is invisible to another', () async {
+      final a = await register('a@example.com');
+      final b = await register('b@example.com');
+      final message = AdminMessage(
+        id: 'message-for-a',
+        title: 'For A',
+        body: 'private',
+        audience: AdminMessage.audienceSelected,
+        createdAtMs: 1,
+        recipientUserIds: [store.userIdByEmail['a@example.com']!],
+      );
+      store.adminMessagesById[message.id] = message;
+
+      expect((await call('GET', '/messages', token: a))['messages'],
+          hasLength(1));
+      expect((await call('GET', '/messages', token: b))['messages'], isEmpty);
+      final read =
+          await call('POST', '/messages/${message.id}/read', token: b);
+      expect(read['httpStatus'], 404);
+      expect(message.readByUserIds, isEmpty);
     });
 
     test('sessions can only be listed and revoked by their owner', () async {

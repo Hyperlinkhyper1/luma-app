@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart' show sha256, Hmac;
 import 'package:flutter/foundation.dart';
 
+import '../profiles/luma_profiles.dart';
 import '../account/plan.dart';
 import '../features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics_pass.dart';
 import '../l10n/current_l.dart';
@@ -56,9 +57,13 @@ class SyncService extends ChangeNotifier
     this.currentPlanId,
     this.onServerPlan,
     this.onSyncCompleted,
+    this.profiles,
   });
 
   final List<SyncCollection> collections;
+
+  /// Keeps the local data of accounts apart. Null in tests without profiles.
+  final LumaProfiles? profiles;
 
   /// Returns the current plan's cap on how many collections (besides the
   /// automatic preferences and home layouts) may be enabled at once, or null for
@@ -327,6 +332,7 @@ class SyncService extends ChangeNotifier
       // call is [_recheckApproval], and the gated transport enforces that.
       _api = SyncApi(s.serverUrl!, token: s.token);
     }
+    await _matchProfile(s);
     for (final collection in collections) {
       _subscriptions.add(
         collection.changes.listen((_) => _onLocalChange(collection.id)),
@@ -350,6 +356,90 @@ class SyncService extends ChangeNotifier
       unawaited(_recheckApproval());
     }
   }
+
+  /// Makes sure the open profile belongs to the account in it, and isn't shown
+  /// when its owner signed out but luma stopped before it could close it.
+  Future<void> _matchProfile(SyncStateStore s) async {
+    final profiles = this.profiles;
+    if (profiles == null) return;
+    try {
+      if (s.email != null && s.serverUrl != null && !isLocalOnly) {
+        await profiles.adopt(LumaProfiles.ownerKey(s.serverUrl!, s.email!));
+      } else if (s.email == null) {
+        await profiles.leave();
+      }
+      if (s.signedIn) await _resumeReseal();
+    } catch (e) {
+      debugPrint('Could not match the profile to its account: $e');
+    }
+  }
+
+  static const _resealSecret = 'sync.pending-reseal';
+
+  Future<void> _resumeReseal() async {
+    final saved = await SecureSecretStore.instance.read(_resealSecret);
+    if (saved == null) return;
+    final json = jsonDecode(saved) as Map;
+    await _finishRecoveryReset(
+      _PendingReseal(
+        serverUrl: _state!.serverUrl!,
+        email: _state!.email!,
+        oldKey: base64Decode(json['oldKey'] as String),
+        recoveryKey: base64Decode(json['recoveryKey'] as String),
+      ),
+    );
+    await SecureSecretStore.instance.delete(_resealSecret);
+  }
+
+  /// Every account has its own data on this device. When the open profile is
+  /// someone else's, luma restarts in the one of the account that just signed
+  /// in and this returns true: nothing of it may touch the data that is open.
+  Future<bool> _openOwnProfile(
+    SyncApi api, {
+    required String email,
+    required String token,
+    required Uint8List encryptionKey,
+    required Uint8List kdfSalt,
+    required int kdfIterations,
+  }) async {
+    final profiles = this.profiles;
+    if (profiles == null) return false;
+    final key = LumaProfiles.ownerKey(api.baseUrl, email);
+    if (await profiles.claim(key)) return false;
+    final reseal = _pendingReseal;
+    final rotation = _rotationName(api.baseUrl, email);
+    final history = await SecureSecretStore.instance.read(rotation);
+    final session = ProfileSession(
+      serverUrl: api.baseUrl,
+      email: email,
+      token: token,
+      encryptionKey: encryptionKey,
+      kdfSalt: kdfSalt,
+      kdfIterations: kdfIterations,
+      secrets: {
+        rotation: ?history,
+        if (reseal != null &&
+            reseal.serverUrl == api.baseUrl &&
+            reseal.email == email)
+          _resealSecret: jsonEncode({
+            'oldKey': base64Encode(reseal.oldKey),
+            'recoveryKey': base64Encode(reseal.recoveryKey),
+          }),
+      },
+    );
+    final s = _state!;
+    s
+      ..pendingApprovalEmail = null
+      ..pendingApprovalMode = null
+      ..pendingEmailVerified = false;
+    await s.save();
+    await profiles.switchTo(key, session);
+    api.close();
+    return true;
+  }
+
+  static String _rotationName(String? serverUrl, String? email) =>
+      'sync.rotation.${sha256.convert(utf8.encode('$serverUrl|$email'))}';
 
   /// Drops the sync markers of a collection whose data here became
   /// unreadable, so its fresh start is replaced by the server's or a peer's
@@ -509,6 +599,16 @@ class SyncService extends ChangeNotifier
         rethrow;
       }
       api.token = token;
+      if (await _openOwnProfile(
+        api,
+        email: normalizedEmail,
+        token: token,
+        encryptionKey: keys.encryptionKey,
+        kdfSalt: params.kdfSalt,
+        kdfIterations: params.kdfIterations,
+      )) {
+        return;
+      }
 
       final resumed = _resumes(api, normalizedEmail, keys.encryptionKey);
       _api?.close();
@@ -601,6 +701,16 @@ class SyncService extends ChangeNotifier
       }
       final token = result.token!;
       api.token = token;
+      if (await _openOwnProfile(
+        api,
+        email: normalizedEmail,
+        token: token,
+        encryptionKey: keys.encryptionKey,
+        kdfSalt: kdfSalt,
+        kdfIterations: iterations,
+      )) {
+        return null;
+      }
 
       _api?.close();
       _api = api;
@@ -783,6 +893,16 @@ class SyncService extends ChangeNotifier
     final token = result.token!;
     api.token = token;
     handle._adopted = true;
+    if (await _openOwnProfile(
+      api,
+      email: email,
+      token: token,
+      encryptionKey: keys.encryptionKey,
+      kdfSalt: kdfSalt,
+      kdfIterations: iterations,
+    )) {
+      return null;
+    }
     final resumed = _resumes(api, email, keys.encryptionKey);
     _api?.close();
     _api = api;
@@ -808,7 +928,9 @@ class SyncService extends ChangeNotifier
     return null;
   }
 
-  /// Signs out of this device. Data already on the server stays there.
+  /// Signs out of this device. Data already on the server stays there, and so
+  /// does what is on this device: luma restarts without it, and signing in to
+  /// the same account opens it again.
   Future<void> signOut() async {
     final s = _state;
     if (s == null) return;
@@ -829,6 +951,7 @@ class SyncService extends ChangeNotifier
     await s.save();
     _applyServerAccess();
     notifyListeners();
+    await profiles?.leave();
   }
 
   /// Asks the server to send the approval mail again for an account created
@@ -1388,10 +1511,7 @@ class SyncService extends ChangeNotifier
     Uint8List? key,
   }) async {
     final s = _state!;
-    final account = sha256.convert(
-      utf8.encode('${serverUrl ?? s.serverUrl}|${email ?? s.email}'),
-    );
-    final name = 'sync.rotation.$account';
+    final name = _rotationName(serverUrl ?? s.serverUrl, email ?? s.email);
     final saved = await SecureSecretStore.instance.read(name);
     final history = saved == null
         ? <String, dynamic>{}
@@ -1406,9 +1526,8 @@ class SyncService extends ChangeNotifier
     try {
       return await open(s.encryptionKey!);
     } on SyncCryptoException {
-      final account = sha256.convert(utf8.encode('${s.serverUrl}|${s.email}'));
       final saved = await SecureSecretStore.instance.read(
-        'sync.rotation.$account',
+        _rotationName(s.serverUrl, s.email),
       );
       if (saved != null) {
         final history = jsonDecode(saved) as Map<String, dynamic>;
@@ -1491,6 +1610,7 @@ class SyncService extends ChangeNotifier
     await s.save();
     _applyServerAccess();
     notifyListeners();
+    await profiles?.release();
   }
 
   // ---- Account-data deletion requests --------------------------------------

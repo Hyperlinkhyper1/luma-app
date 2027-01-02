@@ -167,6 +167,7 @@ class _AlertMapState extends State<AlertMap> {
             windowsAssetPath(_page),
           ).replace(query: _query).toString(),
           onController: _onWindowsController,
+          onError: widget.onError,
         ),
       );
     }

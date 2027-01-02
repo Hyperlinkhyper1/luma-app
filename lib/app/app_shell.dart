@@ -15,6 +15,7 @@ import '../features/home/home_page.dart';
 import '../features/notes/notes_page.dart';
 import '../features/passwords/passwords_page.dart';
 import '../features/plugins/installed/alerts_112/alerts_112_page.dart';
+import '../features/plugins/installed/lightning_maps/lightning_maps_page.dart';
 import '../features/plugins/installed/data_management/data_management_page.dart';
 import '../features/plugins/installed/audio_tools/audio_tools_page.dart';
 import '../features/plugins/installed/auto_clicker/auto_clicker_page.dart';
@@ -141,6 +142,9 @@ class _AppShellState extends State<AppShell> {
   /// Keeps every open page alive when the bars around the content come or go
   /// and it moves to another place in the tree.
   final _contentKey = GlobalKey();
+
+  /// Carries the rail's scroll position into and out of [FullScreenChrome].
+  final _railKey = GlobalKey();
 
   void _openAccountSync() {
     _closeFamily();
@@ -852,6 +856,7 @@ class _AppShellState extends State<AppShell> {
         final rail = isPhone
             ? null
             : NavRail(
+                key: _railKey,
                 selectedIndex: showingPlugin ? -1 : index,
                 selectedPluginId: showingPlugin ? activePlugin.pluginId : null,
                 installedPlugins: installed,
@@ -1134,6 +1139,7 @@ class _AppShellState extends State<AppShell> {
     'map-maker' => const MapMakerPage(),
     'transport-tracker' => const TransportTrackerPage(),
     'alerts-112' => const Alerts112Page(),
+    'lightning-maps' => const LightningMapsPage(),
     'chess-analysis' => const ChessAnalysisPage(),
     'city-planner' => const CityPlannerPage(),
     'mood-journal' => const MoodJournalPage(),

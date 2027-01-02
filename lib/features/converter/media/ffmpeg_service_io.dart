@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
 
+import '../../../profiles/luma_profiles.dart';
 import '../../../l10n/current_l.dart';
 
 /// Raised when ffmpeg is missing or a transcode fails.
@@ -62,7 +62,7 @@ class Ffmpeg {
 
     // 0. A binary installed via the in-app installer (writable app support dir).
     try {
-      final support = await getApplicationSupportDirectory();
+      final support = await getSharedSupportDirectory();
       final installed =
           '${support.path}${Platform.pathSeparator}ffmpeg${Platform.pathSeparator}$_exeName';
       if (File(installed).existsSync()) {

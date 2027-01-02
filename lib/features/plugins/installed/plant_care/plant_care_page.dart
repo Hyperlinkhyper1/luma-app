@@ -253,18 +253,39 @@ class _PlantDashboardState extends State<_PlantDashboard>
             children: [
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               for (final (:plant, :schedule) in entries)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
                   onTap: () => _openPlant(plant.plant.id),
-                  title: Text(plant.plant.nickname),
-                  subtitle: Text(plantDueLabel(context, plant, schedule.dueOn)),
-                  trailing: IntrinsicWidth(
-                    child: LumaPrimaryButton(
-                      label: t.plantCareWater,
-                      icon: Icons.water_drop_outlined,
-                      onTap: _watering.contains(plant.plant.id)
-                          ? null
-                          : () => _water(plant.plant.id),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: LumaResponsiveRow(
+                      breakpoint: 360,
+                      primary: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            plant.plant.nickname,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            plantDueLabel(context, plant, schedule.dueOn),
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.color,
+                                ),
+                          ),
+                        ],
+                      ),
+                      trailing: LumaPrimaryButton(
+                        label: t.plantCareWater,
+                        icon: Icons.water_drop_outlined,
+                        onTap: _watering.contains(plant.plant.id)
+                            ? null
+                            : () => _water(plant.plant.id),
+                      ),
                     ),
                   ),
                 ),

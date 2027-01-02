@@ -270,36 +270,40 @@ class _LibraryHeader extends StatelessWidget {
   final VoidCallback onImport;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              L.of(context).aiLibraryHeader,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              L.of(context).aiLibraryHeaderCount(count),
-              style: TextStyle(color: context.luma.textSecondary),
-            ),
-          ],
+  Widget build(BuildContext context) => LumaResponsiveRow(
+    breakpoint: 540,
+    spacing: 12,
+    runSpacing: 12,
+    primary: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          L.of(context).aiLibraryHeader,
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
-      ),
-      LumaGhostButton(
-        label: L.of(context).commonImport,
-        icon: Icons.file_open_rounded,
-        onTap: onImport,
-      ),
-      const SizedBox(width: 10),
-      LumaPrimaryButton(
-        label: L.of(context).aiLibraryNewNote,
-        icon: Icons.add_rounded,
-        onTap: onNew,
-      ),
-    ],
+        const SizedBox(height: 4),
+        Text(
+          L.of(context).aiLibraryHeaderCount(count),
+          style: TextStyle(color: context.luma.textSecondary),
+        ),
+      ],
+    ),
+    trailing: Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      children: [
+        LumaGhostButton(
+          label: L.of(context).commonImport,
+          icon: Icons.file_open_rounded,
+          onTap: onImport,
+        ),
+        LumaPrimaryButton(
+          label: L.of(context).aiLibraryNewNote,
+          icon: Icons.add_rounded,
+          onTap: onNew,
+        ),
+      ],
+    ),
   );
 }
 

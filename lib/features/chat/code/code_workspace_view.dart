@@ -465,80 +465,90 @@ class _CodeWorkspaceViewState extends State<CodeWorkspaceView> {
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: luma.border)),
           ),
-          child: Row(
-            children: [
-              Icon(Icons.folder_open_rounded, size: 17, color: luma.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      project.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
+          child: LumaResponsiveRow(
+            breakpoint: 520,
+            primary: Row(
+              children: [
+                Icon(Icons.folder_open_rounded, size: 17, color: luma.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        project.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    Text(
-                      project.path,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: luma.textMuted, fontSize: 11.5),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: _openSetup,
-                icon: Icon(
-                  Icons.terminal_rounded,
-                  size: 14,
-                  color: luma.accent,
-                ),
-                label: Text(
-                  settings.backend == CodeBackendKind.apiKey
-                      ? 'API Key · ${settings.apiProvider.displayName}'
-                      : settings.backend.label,
-                  style: TextStyle(color: luma.textPrimary, fontSize: 12),
-                ),
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  side: BorderSide(color: luma.border),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
+                      Text(
+                        project.path,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              IconButton(
-                tooltip: 'New session in ${project.name}',
-                visualDensity: VisualDensity.compact,
-                onPressed: _running
-                    ? null
-                    : () => widget.store.createSession(project.id),
-                icon: Icon(
-                  Icons.add_comment_outlined,
-                  size: 18,
-                  color: luma.textSecondary,
+              ],
+            ),
+            trailing: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _openSetup,
+                  icon: Icon(
+                    Icons.terminal_rounded,
+                    size: 14,
+                    color: luma.accent,
+                  ),
+                  label: Text(
+                    settings.backend == CodeBackendKind.apiKey
+                        ? 'API Key · ${settings.apiProvider.displayName}'
+                        : settings.backend.label,
+                    style: TextStyle(color: luma.textPrimary, fontSize: 12),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    side: BorderSide(color: luma.border),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: _filesOpen ? 'Hide project files' : 'Browse project files',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => setState(() => _filesOpen = !_filesOpen),
-                icon: Icon(
-                  Icons.account_tree_outlined,
-                  size: 18,
-                  color: _filesOpen ? luma.accent : luma.textSecondary,
+                IconButton(
+                  tooltip: 'New session in ${project.name}',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _running
+                      ? null
+                      : () => widget.store.createSession(project.id),
+                  icon: Icon(
+                    Icons.add_comment_outlined,
+                    size: 18,
+                    color: luma.textSecondary,
+                  ),
                 ),
-              ),
-            ],
+                IconButton(
+                  tooltip: _filesOpen
+                      ? 'Hide project files'
+                      : 'Browse project files',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => setState(() => _filesOpen = !_filesOpen),
+                  icon: Icon(
+                    Icons.account_tree_outlined,
+                    size: 18,
+                    color: _filesOpen ? luma.accent : luma.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         Expanded(

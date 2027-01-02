@@ -30,6 +30,7 @@ class WindowsWebview extends StatefulWidget {
     this.html,
     this.onLoaded,
     this.onController,
+    this.onError,
   });
 
   /// A `file:///...` URL to load.
@@ -48,6 +49,9 @@ class WindowsWebview extends StatefulWidget {
   /// Awaited before the page loads, so a script added here with
   /// `addScriptToExecuteOnDocumentCreated` runs ahead of the page's own.
   final FutureOr<void> Function(WebviewController controller)? onController;
+
+  /// The webview could not be started, so the page will never load.
+  final VoidCallback? onError;
 
   static bool _envConfigured = false;
 
@@ -116,7 +120,13 @@ class _WindowsWebviewState extends State<WindowsWebview>
   }
 
   Future<void> _init() async {
-    await WindowsWebview.initializeController(_controller);
+    try {
+      await WindowsWebview.initializeController(_controller);
+    } catch (error) {
+      debugPrint('Starting the webview failed: $error');
+      if (mounted) widget.onError?.call();
+      return;
+    }
     await _controller.setBackgroundColor(Colors.transparent);
     await _controller.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
     await widget.onController?.call(_controller);

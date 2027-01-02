@@ -201,8 +201,9 @@ class _AccountSwitcherState extends State<AccountSwitcher> {
         }
         final current = active;
         final needsSignIn = MinecraftLauncherRepository.requiresSignIn(current);
-        return PopupMenuButton<int>(
+        final menu = PopupMenuButton<int>(
           tooltip: t.mcLauncherSwitchAccount,
+          borderRadius: BorderRadius.circular(compactColor != null ? 8 : 16),
           color: luma.surface,
           position: PopupMenuPosition.under,
           onSelected: (id) {
@@ -253,9 +254,8 @@ class _AccountSwitcherState extends State<AccountSwitcher> {
                     child: _AccountAvatar(account: current, size: 28),
                   ),
                 )
-              : Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: _panelCard(luma),
+              : Padding(
+                  padding: const EdgeInsets.all(11),
                   child: Row(
                     children: [
                       _AccountAvatar(account: current),
@@ -297,6 +297,16 @@ class _AccountSwitcherState extends State<AccountSwitcher> {
                     ],
                   ),
                 ),
+        );
+        if (compactColor != null) return menu;
+        return Material(
+          color: luma.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: luma.border.withValues(alpha: 0.6)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: menu,
         );
       },
     );

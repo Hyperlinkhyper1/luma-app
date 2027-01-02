@@ -2,17 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../app/widgets.dart';
 import '../l10n/app_localizations.dart';
-import '../lumina/lumina_packs.dart';
 import '../settings/settings_controller.dart';
 import '../settings/settings_scope.dart';
 import '../theme/luma_theme.dart';
-import 'ai_credits_section.dart';
 import 'loyalty.dart';
 import 'plan.dart';
 import 'plan_code_dialog.dart';
+import 'purchase_packs.dart';
 
 /// Per-plan tier icon to give each card its own identity.
-const _planIcons = <String, IconData>{
+const kPlanIcons = <String, IconData>{
   'core': Icons.hexagon_outlined,
   'orbit': Icons.rocket_launch_rounded,
   'nova': Icons.auto_awesome_rounded,
@@ -122,9 +121,7 @@ class PlanSelectionPage extends StatelessWidget {
                           children: [
                             _PlanGrid(),
                             SizedBox(height: 32),
-                            AiCreditsSection(),
-                            SizedBox(height: 32),
-                            LuminaSection(),
+                            OneTimePurchases(),
                           ],
                         ),
                       ),
@@ -164,6 +161,7 @@ class _PlanGrid extends StatelessWidget {
                   selected: plan.id == selectedId,
                   expiresAt: plan.id == selectedId ? expiresAt : null,
                   loyal: loyal,
+                  stretch: wide,
                   onTap: () => _selectPlan(context, settings, plan),
                 ),
             ];
@@ -224,6 +222,7 @@ class _PlanCard extends StatefulWidget {
     required this.onTap,
     this.expiresAt,
     this.loyal = false,
+    this.stretch = true,
   });
 
   final Plan plan;
@@ -233,6 +232,10 @@ class _PlanCard extends StatefulWidget {
   /// Whether the account has earned the loyalty discount, which takes $1
   /// off every paid plan's monthly price.
   final bool loyal;
+
+  /// True when laid out side-by-side inside a height-matched [Row]; false when
+  /// stacked inside a scroll view where the card has unbounded vertical height.
+  final bool stretch;
 
   /// When this (selected) plan reverts to Core, if it was code-redeemed.
   final DateTime? expiresAt;
@@ -250,7 +253,7 @@ class _PlanCardState extends State<_PlanCard> {
     final t = L.of(context);
     final plan = widget.plan;
     final selected = widget.selected;
-    final icon = _planIcons[plan.id] ?? Icons.star_rounded;
+    final icon = kPlanIcons[plan.id] ?? Icons.star_rounded;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -429,56 +432,10 @@ class _PlanCardState extends State<_PlanCard> {
               ),
 
               // ---- Feature list -----------------------------------------------
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 24, 28, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        t.planWhatYouGet,
-                        style: TextStyle(
-                          color: luma.textMuted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      for (final feature in plan.features)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                margin: const EdgeInsets.only(top: 1),
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: luma.accentSubtle,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(Icons.check_rounded,
-                                    size: 14, color: luma.accent),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  feature,
-                                  style: TextStyle(
-                                    color: luma.textSecondary,
-                                    fontSize: 14,
-                                    height: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              if (widget.stretch)
+                Expanded(child: _buildFeatureList(luma, t, plan))
+              else
+                _buildFeatureList(luma, t, plan),
 
               // ---- Action button -----------------------------------------------
               Padding(
@@ -520,6 +477,57 @@ class _PlanCardState extends State<_PlanCard> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildFeatureList(LumaPalette luma, L t, Plan plan) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.planWhatYouGet,
+            style: TextStyle(
+              color: luma.textMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 18),
+          for (final feature in plan.features)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 1),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: luma.accentSubtle,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(Icons.check_rounded,
+                        size: 14, color: luma.accent),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      feature,
+                      style: TextStyle(
+                        color: luma.textSecondary,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

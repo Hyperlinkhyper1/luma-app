@@ -330,7 +330,7 @@ final wildGear = [
               waves: [wave(MotionAxis.rx, 6, 3.2)],
               cubes: [
                 s.box(
-                  -5.5,
+                  -5.38,
                   25,
                   -1,
                   0.7,

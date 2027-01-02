@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 import '../app/native_overlay_decoration.dart';
 import 'theme_style.dart';
 
+/// The room every dialog leaves around itself. Flutter's own 40 pixels on the
+/// left and right take a quarter of a phone's width away from the text.
+const EdgeInsets kLumaDialogInsets = EdgeInsets.symmetric(
+  horizontal: 20,
+  vertical: 24,
+);
+
 /// Semantic color tokens for luma. Both the dark ("dark gray lavender") and
 /// light ("white lavender") variants are expressed through the same fields so
 /// widgets can read tokens without caring which theme is active.
@@ -739,6 +746,7 @@ class LumaTheme {
           : base.cardTheme,
       dialogTheme: styled
           ? DialogThemeData(
+              insetPadding: kLumaDialogInsets,
               backgroundColor: p.surface,
               surfaceTintColor: Colors.transparent,
               shape: decor.notched
@@ -766,6 +774,7 @@ class LumaTheme {
                   : null,
             )
           : DialogThemeData(
+              insetPadding: kLumaDialogInsets,
               backgroundColor: p.surface,
               surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(

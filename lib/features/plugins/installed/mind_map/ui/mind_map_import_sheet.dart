@@ -179,28 +179,34 @@ class _MindMapImportSheetState extends State<MindMapImportSheet> {
             ),
           ],
           const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              if (_parsed.isNotEmpty)
-                Expanded(
-                  child: Text(
+          LumaResponsiveRow(
+            breakpoint: 420,
+            spacing: 10,
+            runSpacing: 10,
+            stackedCrossAxisAlignment: CrossAxisAlignment.end,
+            primary: _parsed.isNotEmpty
+                ? Text(
                     t.mindMapNodesWillBeAdded(_total),
                     style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
-                  ),
+                  )
+                : const SizedBox.shrink(),
+            trailing: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                LumaGhostButton(
+                  label: t.commonCancel,
+                  onTap: () => Navigator.pop(context),
                 ),
-              LumaGhostButton(
-                label: t.commonCancel,
-                onTap: () => Navigator.pop(context),
-              ),
-              const SizedBox(width: 10),
-              LumaPrimaryButton(
-                label: t.mindMapAddToMap,
-                icon: Icons.add_rounded,
-                loading: _importing,
-                onTap: _parsed.isEmpty || _importing ? null : _import,
-              ),
-            ],
+                LumaPrimaryButton(
+                  label: t.mindMapAddToMap,
+                  icon: Icons.add_rounded,
+                  loading: _importing,
+                  onTap: _parsed.isEmpty || _importing ? null : _import,
+                ),
+              ],
+            ),
           ),
         ],
       ),

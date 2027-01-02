@@ -588,32 +588,39 @@ class _InboxCheckState extends State<_InboxCheck> {
     final result = unlocked ? _results[a.id] : null;
     final error = _errors[a.id];
     return [
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              a.email,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
+      LumaResponsiveRow(
+        breakpoint: 420,
+        spacing: 12,
+        runSpacing: 8,
+        primary: Text(
+          a.email,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: luma.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LumaPrimaryButton(
+              label: unlocked ? t.breachInboxScan : t.breachInboxSignIn,
+              loading: busy,
+              onTap: busy || _scanning != null
+                  ? null
+                  : () => unlocked ? _scan(a.id) : _unlock(a),
             ),
-          ),
-          const SizedBox(width: 12),
-          LumaPrimaryButton(
-            label: unlocked ? t.breachInboxScan : t.breachInboxSignIn,
-            loading: busy,
-            onTap: busy || _scanning != null
-                ? null
-                : () => unlocked ? _scan(a.id) : _unlock(a),
-          ),
-          IconButton(
-            tooltip: t.breachDisconnect,
-            icon: Icon(Icons.link_off_rounded, size: 18, color: luma.textMuted),
-            onPressed: busy ? null : () => _disconnect(a),
-          ),
-        ],
+            IconButton(
+              tooltip: t.breachDisconnect,
+              icon: Icon(
+                Icons.link_off_rounded,
+                size: 18,
+                color: luma.textMuted,
+              ),
+              onPressed: busy ? null : () => _disconnect(a),
+            ),
+          ],
+        ),
       ),
       if (_scanning == a.id) _Progress(value: _progress),
       if (error != null) _Note.bad(mailErrorText(t, error)),

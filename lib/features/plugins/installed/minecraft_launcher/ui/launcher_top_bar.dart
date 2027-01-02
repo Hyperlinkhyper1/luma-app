@@ -402,58 +402,61 @@ class _RunningPill extends StatelessWidget {
           final only = running.length == 1 ? byId[running.first] : null;
           return Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: PopupMenuButton<String>(
-              tooltip: t.mcLauncherInstancesRunning(running.length),
+            child: Material(
               color: luma.surface,
-              position: PopupMenuPosition.under,
-              onSelected: stopInstance,
-              itemBuilder: (context) => [
-                for (final id in running)
-                  PopupMenuItem(
-                    value: id,
-                    child: LauncherMenuRow(
-                      icon: Icons.stop_rounded,
-                      label: t.mcLauncherStopInstance(byId[id]?.name ?? id),
-                      color: luma.danger,
-                    ),
-                  ),
-              ],
-              child: Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: luma.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: luma.border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: brand.fill,
-                        shape: BoxShape.circle,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(color: luma.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: PopupMenuButton<String>(
+                tooltip: t.mcLauncherInstancesRunning(running.length),
+                color: luma.surface,
+                position: PopupMenuPosition.under,
+                onSelected: stopInstance,
+                itemBuilder: (context) => [
+                  for (final id in running)
+                    PopupMenuItem(
+                      value: id,
+                      child: LauncherMenuRow(
+                        icon: Icons.stop_rounded,
+                        label: t.mcLauncherStopInstance(byId[id]?.name ?? id),
+                        color: luma.danger,
                       ),
                     ),
-                    const SizedBox(width: 7),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 150),
-                      child: Text(
-                        showName && only != null
-                            ? only.name
-                            : '${running.length}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: luma.textPrimary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                ],
+                child: Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 11),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: brand.fill,
+                          shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 7),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: Text(
+                          showName && only != null
+                              ? only.name
+                              : '${running.length}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

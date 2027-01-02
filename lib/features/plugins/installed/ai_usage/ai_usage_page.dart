@@ -2629,47 +2629,70 @@ class _ProviderBarRow extends StatelessWidget {
         total.turnCount,
         models,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 400;
+          final tokensText = Text(
+            formatTokens(total.totalTokens),
+            style: TextStyle(
+              color: luma.textSecondary,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+          );
+          final costText = Text(
+            total.billable ? formatCost(total.cost) : t.aiUsageNotApplicable,
+            style: TextStyle(
+              color: total.billable ? luma.success : luma.textMuted,
+              fontSize: 11.5,
+              fontWeight: total.billable ? FontWeight.w700 : FontWeight.w400,
+            ),
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  total.provider,
-                  style: TextStyle(color: luma.textPrimary, fontSize: 12.5),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      total.provider,
+                      style: TextStyle(color: luma.textPrimary, fontSize: 12.5),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      models,
+                      style: TextStyle(color: luma.textMuted, fontSize: 11),
+                    ),
+                    const SizedBox(width: 8),
+                    tokensText,
+                  ],
+                  const SizedBox(width: 8),
+                  costText,
+                ],
+              ),
+              if (compact) ...[
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        models,
+                        style: TextStyle(color: luma.textMuted, fontSize: 11),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    tokensText,
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                models,
-                style: TextStyle(color: luma.textMuted, fontSize: 11),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                formatTokens(total.totalTokens),
-                style: TextStyle(
-                    color: luma.textSecondary,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                total.billable ? formatCost(total.cost) : t.aiUsageNotApplicable,
-                style: TextStyle(
-                  color: total.billable ? luma.success : luma.textMuted,
-                  fontSize: 11.5,
-                  fontWeight: total.billable ? FontWeight.w700 : FontWeight.w400,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return ClipRRect(
+              ],
+              const SizedBox(height: 4),
+              ClipRRect(
                 borderRadius: BorderRadius.circular(5),
                 child: Stack(
                   children: [
@@ -2681,10 +2704,10 @@ class _ProviderBarRow extends StatelessWidget {
                     ),
                   ],
                 ),
-              );
-            },
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -2714,36 +2737,60 @@ class _ModelTableHeader extends StatelessWidget {
       return width != null ? SizedBox(width: width, child: tipped) : Expanded(flex: flex!, child: tipped);
     }
 
-    return Row(
-      children: [
-        const SizedBox(width: 20), // lines up with the color-dot + gap in each row below
-        header(
-          grouped ? t.aiUsageCompany : t.aiUsageModel,
-          grouped ? t.aiUsageCompanyHeaderTip : t.aiUsageModelHeaderTip,
-          flex: 2,
-        ),
-        const SizedBox(width: 12),
-        header(
-          t.aiUsageTurns,
-          t.aiUsageTurnsHeaderTip,
-          width: 48,
-          align: TextAlign.right,
-        ),
-        const SizedBox(width: 12),
-        header(
-          t.aiUsageTokens,
-          t.aiUsageTokensHeaderTip,
-          width: 72,
-          align: TextAlign.right,
-        ),
-        const SizedBox(width: 12),
-        header(
-          t.aiUsageCost,
-          t.aiUsageCostHeaderTip,
-          width: 72,
-          align: TextAlign.right,
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 420;
+        if (compact) {
+          return Row(
+            children: [
+              const SizedBox(width: 20),
+              header(
+                grouped ? t.aiUsageCompany : t.aiUsageModel,
+                grouped ? t.aiUsageCompanyHeaderTip : t.aiUsageModelHeaderTip,
+                flex: 2,
+              ),
+              const SizedBox(width: 12),
+              header(
+                t.aiUsageCost,
+                t.aiUsageCostHeaderTip,
+                width: 72,
+                align: TextAlign.right,
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            const SizedBox(width: 20), // lines up with the color-dot + gap in each row below
+            header(
+              grouped ? t.aiUsageCompany : t.aiUsageModel,
+              grouped ? t.aiUsageCompanyHeaderTip : t.aiUsageModelHeaderTip,
+              flex: 2,
+            ),
+            const SizedBox(width: 12),
+            header(
+              t.aiUsageTurns,
+              t.aiUsageTurnsHeaderTip,
+              width: 48,
+              align: TextAlign.right,
+            ),
+            const SizedBox(width: 12),
+            header(
+              t.aiUsageTokens,
+              t.aiUsageTokensHeaderTip,
+              width: 72,
+              align: TextAlign.right,
+            ),
+            const SizedBox(width: 12),
+            header(
+              t.aiUsageCost,
+              t.aiUsageCostHeaderTip,
+              width: 72,
+              align: TextAlign.right,
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -2760,61 +2807,109 @@ class _ModelListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          flex: 2,
-          child: Text(
-            displayName(total.source, total.model),
-            style: TextStyle(color: luma.textPrimary, fontSize: 13),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 48,
-          child: Text(
-            '${total.turnCount}',
-            textAlign: TextAlign.right,
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 72,
-          child: Text(
-            total.source == AiUsageSource.antigravity
-                ? '~${formatTokens(total.totalTokens)}'
-                : formatTokens(total.totalTokens),
-            textAlign: TextAlign.right,
-            style: TextStyle(color: luma.textSecondary, fontSize: 12),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 72,
-          child: Text(
-            total.billable
-                ? (total.source == AiUsageSource.antigravity
-                    ? '~${formatCost(total.cost)}'
-                    : formatCost(total.cost))
-                : t.aiUsageNotApplicable,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              color: total.billable ? luma.success : luma.textMuted,
-              fontSize: 12,
-              fontWeight: total.billable ? FontWeight.w700 : FontWeight.w400,
+    final tokensStr = total.source == AiUsageSource.antigravity
+        ? '~${formatTokens(total.totalTokens)}'
+        : formatTokens(total.totalTokens);
+    final costStr = total.billable
+        ? (total.source == AiUsageSource.antigravity
+              ? '~${formatCost(total.cost)}'
+              : formatCost(total.cost))
+        : t.aiUsageNotApplicable;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 420) {
+          return Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      displayName(total.source, total.model),
+                      style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '${total.turnCount} ${t.aiUsageTurns.toLowerCase()} · $tokensStr',
+                      style: TextStyle(color: luma.textMuted, fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                costStr,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: total.billable ? luma.success : luma.textMuted,
+                  fontSize: 12,
+                  fontWeight: total.billable ? FontWeight.w700 : FontWeight.w400,
+                ),
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-          ),
-        ),
-      ],
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: Text(
+                displayName(total.source, total.model),
+                style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 48,
+              child: Text(
+                '${total.turnCount}',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: luma.textMuted, fontSize: 12),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 72,
+              child: Text(
+                tokensStr,
+                textAlign: TextAlign.right,
+                style: TextStyle(color: luma.textSecondary, fontSize: 12),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 72,
+              child: Text(
+                costStr,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: total.billable ? luma.success : luma.textMuted,
+                  fontSize: 12,
+                  fontWeight: total.billable ? FontWeight.w700 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -2830,73 +2925,121 @@ class _CompanyListRow extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final modelsLabel = t.aiUsageModelCount(total.modelCount);
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          flex: 2,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+    final tokensStr = total.estimated
+        ? '~${formatTokens(total.totalTokens)}'
+        : formatTokens(total.totalTokens);
+    final costStr = total.billable
+        ? (total.estimated
+              ? '~${formatCost(total.cost)}'
+              : formatCost(total.cost))
+        : t.aiUsageNotApplicable;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 420) {
+          return Row(
             children: [
-              Text(
-                total.company,
-                style: TextStyle(color: luma.textPrimary, fontSize: 13),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      total.company,
+                      style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '$modelsLabel · ${total.turnCount} · $tokensStr',
+                      style: TextStyle(color: luma.textMuted, fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
               Text(
-                modelsLabel,
-                style: TextStyle(color: luma.textMuted, fontSize: 11),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                costStr,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: total.billable ? luma.success : luma.textMuted,
+                  fontSize: 12,
+                  fontWeight: total.billable ? FontWeight.w700 : FontWeight.w400,
+                ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 48,
-          child: Text(
-            '${total.turnCount}',
-            textAlign: TextAlign.right,
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 72,
-          child: Text(
-            total.estimated
-                ? '~${formatTokens(total.totalTokens)}'
-                : formatTokens(total.totalTokens),
-            textAlign: TextAlign.right,
-            style: TextStyle(color: luma.textSecondary, fontSize: 12),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 72,
-          child: Text(
-            total.billable
-                ? (total.estimated
-                    ? '~${formatCost(total.cost)}'
-                    : formatCost(total.cost))
-                : t.aiUsageNotApplicable,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              color: total.billable ? luma.success : luma.textMuted,
-              fontSize: 12,
-              fontWeight: total.billable ? FontWeight.w700 : FontWeight.w400,
+          );
+        }
+        return Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-          ),
-        ),
-      ],
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    total.company,
+                    style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    modelsLabel,
+                    style: TextStyle(color: luma.textMuted, fontSize: 11),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 48,
+              child: Text(
+                '${total.turnCount}',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: luma.textMuted, fontSize: 12),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 72,
+              child: Text(
+                tokensStr,
+                textAlign: TextAlign.right,
+                style: TextStyle(color: luma.textSecondary, fontSize: 12),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 72,
+              child: Text(
+                costStr,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: total.billable ? luma.success : luma.textMuted,
+                  fontSize: 12,
+                  fontWeight: total.billable ? FontWeight.w700 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

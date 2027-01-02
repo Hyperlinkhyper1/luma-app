@@ -9,15 +9,20 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
+import android.util.Log
+import android.webkit.WebView
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import org.json.JSONObject
 
 class MainActivity : FlutterActivity() {
 
@@ -35,8 +40,39 @@ class MainActivity : FlutterActivity() {
     /** A plugin to open once Dart asks, from a widget tap that started luma. */
     private var launchPlugin: String? = null
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        keepWebSignInsApart()
+        super.onCreate(savedInstanceState)
+    }
+
+    /** Every luma account on this device has a profile of its own (see
+     *  luma_profiles.dart), and web pages must not keep the sign-ins of
+     *  another one. Android only takes this before the first web view of the
+     *  process, which is why luma restarts to change profile. */
+    private fun keepWebSignInsApart() {
+        if (webProfileSet || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        webProfileSet = true
+        try {
+            val file = File(filesDir, "luma_profiles.json")
+            if (!file.exists()) return
+            val json = JSONObject(file.readText())
+            val profile = json.optString("next").ifEmpty { json.optString("active") }
+            if (profile.isNotEmpty()) WebView.setDataDirectorySuffix(profile)
+        } catch (e: Exception) {
+            Log.w("luma", "Could not give the web views a folder of their own", e)
+        }
+    }
+
+    private fun restart() {
+        val start = packageManager.getLaunchIntentForPackage(packageName)?.component
+        if (start != null) startActivity(Intent.makeRestartActivityTask(start))
+        Runtime.getRuntime().exit(0)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "luma/restart")
+            .setMethodCallHandler { _, _ -> restart() }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler(::handleCall)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, STORAGE_CHANNEL)
@@ -354,6 +390,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private companion object {
+        private var webProfileSet = false
+
         const val CHANNEL = "luma/network_details"
         const val PERMISSION_REQUEST_CODE = 4711
         const val STORAGE_REQUEST_CODE = 4712

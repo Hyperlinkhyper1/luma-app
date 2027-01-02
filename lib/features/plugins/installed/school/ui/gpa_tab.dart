@@ -26,8 +26,9 @@ class _GpaTabState extends State<GpaTab> {
   @override
   Widget build(BuildContext context) {
     final t = L.of(context);
+    final hPad = context.isPhoneWidth ? 14.0 : 24.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+      padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -67,136 +68,173 @@ class _GpaSection extends StatelessWidget {
               for (final r in records)
                 GpaWeighting(creditHours: r.creditHours, gradePoints: r.gradePoints),
             ]);
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            final summaryAndTrend = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  flex: 4,
+                LumaCard(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      LumaCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(useAmerican ? t.schoolGpaOverallGpa : t.schoolGpaOverallGrade,
-                                style: TextStyle(color: luma.textMuted, fontSize: 12)),
-                            Text(gpa?.toStringAsFixed(useAmerican ? 2 : 1) ?? '--',
-                                style: TextStyle(
-                                    color: luma.textPrimary, fontSize: 32, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 12),
-                            LumaPrimaryButton(
-                              label: t.schoolGpaAddRecord,
-                              icon: Icons.add_rounded,
-                              expand: true,
-                              onTap: () => subjects.isEmpty
-                                  ? showSubjectDialog(context, repo)
-                                  : _openEditor(context, repo, subjects),
+                      Text(
+                          useAmerican
+                              ? t.schoolGpaOverallGpa
+                              : t.schoolGpaOverallGrade,
+                          style: TextStyle(color: luma.textMuted, fontSize: 12)),
+                      Text(gpa?.toStringAsFixed(useAmerican ? 2 : 1) ?? '--',
+                          style: TextStyle(
+                              color: luma.textPrimary,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 12),
+                      LumaPrimaryButton(
+                        label: t.schoolGpaAddRecord,
+                        icon: Icons.add_rounded,
+                        expand: true,
+                        onTap: () => subjects.isEmpty
+                            ? showSubjectDialog(context, repo)
+                            : _openEditor(context, repo, subjects),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (records.length >= 2) ...[
+                  Text(t.schoolGpaTrend,
+                      style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  LumaCard(
+                    child: SizedBox(
+                      height: 180,
+                      child: LineChart(
+                        LineChartData(
+                          minY: 0,
+                          maxY: maxScale,
+                          gridData: const FlGridData(show: false),
+                          borderData: FlBorderData(show: false),
+                          titlesData: const FlTitlesData(
+                            topTitles: AxisTitles(
+                                sideTitles: SideTitles(showTitles: false)),
+                            rightTitles: AxisTitles(
+                                sideTitles: SideTitles(showTitles: false)),
+                            bottomTitles: AxisTitles(
+                                sideTitles: SideTitles(showTitles: false)),
+                          ),
+                          lineBarsData: [
+                            LineChartBarData(
+                              isCurved: true,
+                              color: luma.accent,
+                              barWidth: 3,
+                              dotData: const FlDotData(show: false),
+                              spots: [
+                                for (var i = 0; i < records.length; i++)
+                                  FlSpot(
+                                    i.toDouble(),
+                                    computeGpa([
+                                          for (var j = 0; j <= i; j++)
+                                            GpaWeighting(
+                                                creditHours:
+                                                    records[j].creditHours,
+                                                gradePoints:
+                                                    records[j].gradePoints),
+                                        ]) ??
+                                        0,
+                                  ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      if (records.length >= 2) ...[
-                        Text(t.schoolGpaTrend,
-                            style: TextStyle(
-                                color: luma.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 8),
-                        LumaCard(
-                          child: SizedBox(
-                            height: 180,
-                            child: LineChart(
-                              LineChartData(
-                                minY: 0,
-                                maxY: maxScale,
-                                gridData: const FlGridData(show: false),
-                                borderData: FlBorderData(show: false),
-                                titlesData: const FlTitlesData(
-                                  topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                                  rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                                  bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                                ),
-                                lineBarsData: [
-                                  LineChartBarData(
-                                    isCurved: true,
-                                    color: luma.accent,
-                                    barWidth: 3,
-                                    dotData: const FlDotData(show: false),
-                                    spots: [
-                                      for (var i = 0; i < records.length; i++)
-                                        FlSpot(
-                                          i.toDouble(),
-                                          computeGpa([
-                                                for (var j = 0; j <= i; j++)
-                                                  GpaWeighting(
-                                                      creditHours: records[j].creditHours,
-                                                      gradePoints: records[j].gradePoints),
-                                              ]) ??
-                                              0,
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ],
+            );
+
+            Widget buildRecordCard(GpaRecord r) => LumaCard(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(subjectById[r.subjectId]?.name ?? t.schoolSubject,
+                                style: TextStyle(
+                                    color: luma.textPrimary,
+                                    fontWeight: FontWeight.w600)),
+                            Text(
+                              useAmerican
+                                  ? t.schoolGpaRecordAmerican(
+                                      r.termName,
+                                      r.creditHours.toStringAsFixed(1),
+                                      r.gradePoints.toStringAsFixed(2))
+                                  : t.schoolGpaRecordDutch(
+                                      r.termName,
+                                      r.creditHours.toStringAsFixed(1),
+                                      r.gradePoints.toStringAsFixed(1)),
+                              style:
+                                  TextStyle(color: luma.textMuted, fontSize: 12),
                             ),
-                          ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
-                      ],
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.delete_outline_rounded,
+                            color: luma.textMuted, size: 20),
+                        onPressed: () => repo.deleteGpaRecord(r.id),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  flex: 5,
-                  child: records.isEmpty
-                      ? LumaEmptyState(
+                );
+
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 700) {
+                  return ListView(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    children: [
+                      summaryAndTrend,
+                      if (records.isEmpty)
+                        LumaEmptyState(
                           icon: Icons.school_rounded,
                           title: t.schoolGpaNoRecords,
                           subtitle: t.schoolGpaNoRecordsSub,
                         )
-                      : ListView.separated(
-                          itemCount: records.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 10),
-                          itemBuilder: (context, i) {
-                            final r = records[records.length - 1 - i];
-                            return LumaCard(
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(subjectById[r.subjectId]?.name ?? t.schoolSubject,
-                                            style: TextStyle(
-                                                color: luma.textPrimary, fontWeight: FontWeight.w600)),
-                                        Text(
-                                          useAmerican
-                                              ? t.schoolGpaRecordAmerican(
-                                                  r.termName,
-                                                  r.creditHours.toStringAsFixed(1),
-                                                  r.gradePoints.toStringAsFixed(2))
-                                              : t.schoolGpaRecordDutch(
-                                                  r.termName,
-                                                  r.creditHours.toStringAsFixed(1),
-                                                  r.gradePoints.toStringAsFixed(1)),
-                                          style: TextStyle(color: luma.textMuted, fontSize: 12),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(Icons.delete_outline_rounded,
-                                        color: luma.textMuted, size: 20),
-                                    onPressed: () => repo.deleteGpaRecord(r.id),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
+                      else
+                        for (var i = 0; i < records.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 10),
+                          buildRecordCard(records[records.length - 1 - i]),
+                        ],
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 4, child: summaryAndTrend),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      flex: 5,
+                      child: records.isEmpty
+                          ? LumaEmptyState(
+                              icon: Icons.school_rounded,
+                              title: t.schoolGpaNoRecords,
+                              subtitle: t.schoolGpaNoRecordsSub,
+                            )
+                          : ListView.separated(
+                              itemCount: records.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, i) => buildRecordCard(
+                                  records[records.length - 1 - i]),
+                            ),
+                    ),
+                  ],
+                );
+              },
             );
           },
         );
@@ -364,28 +402,27 @@ class _GradeCalculatorSectionState extends State<_GradeCalculatorSection> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: subjectId,
-                        decoration: InputDecoration(labelText: t.schoolSubject),
-                        items: [
-                          for (final s in subjects) DropdownMenuItem(value: s.id, child: Text(s.name)),
-                        ],
-                        onChanged: (v) => setState(() => _subjectId = v),
-                      ),
+                LumaResponsiveRow(
+                  breakpoint: 460,
+                  primary: DropdownButtonFormField<int>(
+                    initialValue: subjectId,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: t.schoolSubject),
+                    items: [
+                      for (final s in subjects)
+                        DropdownMenuItem(value: s.id, child: Text(s.name)),
+                    ],
+                    onChanged: (v) => setState(() => _subjectId = v),
+                  ),
+                  trailing: LumaPrimaryButton(
+                    label: t.schoolGradeAddComponent,
+                    icon: Icons.add_rounded,
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) =>
+                          _GradeComponentDialog(repo: repo, subjectId: subjectId),
                     ),
-                    const SizedBox(width: 12),
-                    LumaPrimaryButton(
-                      label: t.schoolGradeAddComponent,
-                      icon: Icons.add_rounded,
-                      onTap: () => showDialog(
-                        context: context,
-                        builder: (_) => _GradeComponentDialog(repo: repo, subjectId: subjectId),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Row(

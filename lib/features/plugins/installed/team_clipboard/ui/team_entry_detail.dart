@@ -548,22 +548,25 @@ class _DiscordBanner extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(Icons.forum_rounded, size: 18, color: luma.accent),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  t.teamClipboardFromDiscord(teamPerson(t, discord.author)),
-                  style: TextStyle(color: luma.textSecondary),
+          LumaResponsiveRow(
+            breakpoint: 440,
+            primary: Row(
+              children: [
+                Icon(Icons.forum_rounded, size: 18, color: luma.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    t.teamClipboardFromDiscord(teamPerson(t, discord.author)),
+                    style: TextStyle(color: luma.textSecondary),
+                  ),
                 ),
-              ),
-              TextButton.icon(
-                onPressed: () => _openDiscord(discord.url),
-                icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                label: Text(t.teamClipboardOpenInDiscord),
-              ),
-            ],
+              ],
+            ),
+            trailing: TextButton.icon(
+              onPressed: () => _openDiscord(discord.url),
+              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              label: Text(t.teamClipboardOpenInDiscord),
+            ),
           ),
           if (missing != null)
             Padding(
@@ -720,53 +723,61 @@ class _StageTrackState extends State<_StageTrack> {
         ),
         if (entry.claimedBy != null || next != null) ...[
           const SizedBox(height: 12),
-          Row(
-            children: [
-              if (entry.claimedBy != null)
-                Expanded(
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.person_rounded,
-                        size: 16,
-                        color: luma.textMuted,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          t.teamClipboardClaimedBy(
-                            entry.claimedByMe
-                                ? t.teamClipboardYou
-                                : teamPerson(t, entry.claimedBy!),
-                          ),
-                          style: TextStyle(
-                            color: luma.textSecondary,
-                            fontSize: 13,
-                          ),
+          Builder(
+            builder: (context) {
+              final actions = Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.end,
+                children: [
+                  if (entry.stage == TeamEntryStage.claimed &&
+                      entry.claimedByMe &&
+                      !entry.closed)
+                    TextButton(
+                      onPressed: _busy ? null : () => _move(TeamEntryStage.idea),
+                      child: Text(t.teamClipboardUnclaim),
+                    ),
+                  if (next != null)
+                    LumaPrimaryButton(
+                      label: next.$1,
+                      icon: next.$2,
+                      loading: _busy,
+                      onTap: _busy ? null : next.$3,
+                    ),
+                ],
+              );
+              if (entry.claimedBy == null) {
+                return Align(alignment: Alignment.centerRight, child: actions);
+              }
+              return LumaResponsiveRow(
+                breakpoint: 480,
+                primary: Row(
+                  children: [
+                    Icon(
+                      Icons.person_rounded,
+                      size: 16,
+                      color: luma.textMuted,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        t.teamClipboardClaimedBy(
+                          entry.claimedByMe
+                              ? t.teamClipboardYou
+                              : teamPerson(t, entry.claimedBy!),
+                        ),
+                        style: TextStyle(
+                          color: luma.textSecondary,
+                          fontSize: 13,
                         ),
                       ),
-                    ],
-                  ),
-                )
-              else
-                const Spacer(),
-              if (entry.stage == TeamEntryStage.claimed &&
-                  entry.claimedByMe &&
-                  !entry.closed) ...[
-                TextButton(
-                  onPressed: _busy ? null : () => _move(TeamEntryStage.idea),
-                  child: Text(t.teamClipboardUnclaim),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 6),
-              ],
-              if (next != null)
-                LumaPrimaryButton(
-                  label: next.$1,
-                  icon: next.$2,
-                  loading: _busy,
-                  onTap: _busy ? null : next.$3,
-                ),
-            ],
+                trailing: actions,
+              );
+            },
           ),
         ],
       ],
@@ -818,7 +829,10 @@ class _StageStep extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: EdgeInsets.symmetric(
+              horizontal: context.isPhoneWidth ? 4 : 8,
+              vertical: context.isPhoneWidth ? 6 : 8,
+            ),
             decoration: BoxDecoration(
               color: current && !dim
                   ? color.withValues(alpha: 0.16)
@@ -831,25 +845,54 @@ class _StageStep extends StatelessWidget {
                 ),
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(passed ? Icons.check_rounded : icon, size: 16, color: fg),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: current && !dim ? luma.textPrimary : fg,
-                      fontSize: 13,
-                      fontWeight: current ? FontWeight.w700 : FontWeight.w500,
-                    ),
+            child: context.isPhoneWidth
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        passed ? Icons.check_rounded : icon,
+                        size: 16,
+                        color: fg,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: current && !dim ? luma.textPrimary : fg,
+                          fontSize: 11,
+                          fontWeight:
+                              current ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        passed ? Icons.check_rounded : icon,
+                        size: 16,
+                        color: fg,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: current && !dim ? luma.textPrimary : fg,
+                            fontSize: 13,
+                            fontWeight:
+                                current ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

@@ -68,51 +68,69 @@ class _CardGamesPageState extends State<CardGamesPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: _game == null
-                          ? t.cardGamesAllGames
-                          : t.cardGamesBackToTable,
-                      onPressed: _game == null
-                          ? widget.onBack
-                          : () => setState(() => _game = null),
-                      color: _cream,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            t.cardGamesHeader,
-                            style: TextStyle(
-                              color: _gold.withValues(alpha: .9),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 2.2,
-                            ),
+                Builder(
+                  builder: (context) {
+                    final phone = MediaQuery.sizeOf(context).width < 600;
+                    return Row(
+                      children: [
+                        IconButton(
+                          tooltip: _game == null
+                              ? t.cardGamesAllGames
+                              : t.cardGamesBackToTable,
+                          onPressed: _game == null
+                              ? widget.onBack
+                              : () => setState(() => _game = null),
+                          color: _cream,
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.cardGamesHeader,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: _gold.withValues(alpha: .9),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 2.2,
+                                ),
+                              ),
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: _cream,
+                                  fontSize: phone ? 20 : 25,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              color: _cream,
-                              fontSize: 25,
-                              fontWeight: FontWeight.w700,
+                        ),
+                        if (_game != null)
+                          if (phone)
+                            IconButton(
+                              tooltip: t.cardGamesNewGame,
+                              onPressed: _newGame,
+                              color: _gold,
+                              icon: const Icon(Icons.refresh_rounded, size: 20),
+                            )
+                          else
+                            TextButton.icon(
+                              onPressed: _newGame,
+                              style:
+                                  TextButton.styleFrom(foregroundColor: _gold),
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: Text(t.cardGamesNewGame),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_game != null)
-                      TextButton.icon(
-                        onPressed: _newGame,
-                        style: TextButton.styleFrom(foregroundColor: _gold),
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: Text(t.cardGamesNewGame),
-                      ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 18),
                 Container(

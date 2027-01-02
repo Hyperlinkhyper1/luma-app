@@ -71,7 +71,7 @@ class _PluginShortcutsDialogState extends State<PluginShortcutsDialog> {
     setState(() => _message = null);
     final adding = !_has(place, plugin.id);
     final done = adding
-        ? await _shortcuts.add(place, plugin)
+        ? await _shortcuts.add(place, plugin) != ShortcutResult.failed
         : await _shortcuts.remove(place, plugin.id);
     await _read();
     if (!mounted) return;

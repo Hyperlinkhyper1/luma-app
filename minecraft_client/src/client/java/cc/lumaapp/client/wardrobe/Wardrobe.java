@@ -15,6 +15,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -70,6 +71,25 @@ public final class Wardrobe {
 			Worn worn = wornOn(cosmetic.slot);
 			return ids.contains(cosmetic.id) || worn != null && worn.cosmetic() == cosmetic;
 		}).toList();
+	}
+
+	public static boolean owns(Cosmetic cosmetic) {
+		return owned.contains(cosmetic.id);
+	}
+
+	/** What the player has on, with other things in their places to try. */
+	public static List<Worn> wornWith(Collection<Worn> tried) {
+		List<Worn> outfit = new ArrayList<>(worn());
+		outfit.removeIf(worn -> tried.stream().anyMatch(other -> other.cosmetic().slot == worn.cosmetic().slot));
+		outfit.addAll(tried);
+		return outfit;
+	}
+
+	/** Something was just bought. The launcher's list says so as well in a moment. */
+	static void bought(String id) {
+		Set<String> ids = new HashSet<>(owned);
+		ids.add(id);
+		owned = Set.copyOf(ids);
 	}
 
 	/** Puts something on, in place of what was there. Gloves keep their hand and simple face items keep their height. */

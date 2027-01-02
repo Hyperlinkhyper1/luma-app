@@ -6,19 +6,6 @@ import 'studio.dart';
 
 const _head = AvatarBone.head;
 
-const _heart = [
-  '.###...###.',
-  '#####.#####',
-  '###########',
-  '###########',
-  '###########',
-  '.#########.',
-  '..#######..',
-  '...#####...',
-  '....###....',
-  '.....#.....',
-];
-
 bool _filled(List<String> rows, int x, int y) =>
     y >= 0 &&
     y < rows.length &&
@@ -54,41 +41,31 @@ final faces = [
       'violet': [0xFF7B52D6, 0xFF9FE4FF],
     },
     build: (s, c) {
-      Paint front({required bool glass}) => (side, x, y, w, h) {
-        final left = x < w / 2 ? x : w - 1 - x;
-        if (left >= 11) return y == 3 || y == 4 ? shade(c[0], 1.02) : clear;
-        if (!_filled(_heart, left, y)) return clear;
-        if (_onRim(_heart, left, y)) return shade(c[0], 1.22 - y * 0.05);
-        if (!glass) return clear;
-        final at = x < w / 2 ? x : x - 13;
-        final glint = at + y == 5 || at + y == 6;
-        return glint ? faded(0xFFFFFFFF, 190) : faded(c[1], 150);
-      };
+      int pixel(int x, int y) {
+        // The left heart, and the same one again on the right.
+        const heart = ['##.##', '#oO##', '.#O#.', '..#..'];
+        return drawing(
+              heart,
+              {
+                '#': shade(c[0], 1.16 - y * 0.07),
+                'o': faded(0xFFFFFFFF, 190),
+                'O': faded(c[1], 150),
+              },
+              x % 5,
+              y,
+            ) ??
+            clear;
+      }
+
       return [
         CosmeticPart(
           bone: _head,
-          cubes: [
-            // Three layers give the frame its thickness.
-            for (final (i, z) in const [4.55, 4.7, 4.85].indexed)
-              s.box(
-                -4.8,
-                25.3,
-                z,
-                9.6,
-                4,
-                0,
-                front(glass: i == 1),
-                detail: 2.5,
-              ),
-          ],
+          cubes: s.relief(10, 4, -5, 25, 4.1, 0.7, pixel),
         ),
         ...s.pair(
           CosmeticPart(
             bone: _head,
-            cubes: [
-              s.box(4.45, 27.6, -1.6, 0.4, 0.7, 6.2, metal(c[0]), detail: 2),
-              s.box(4.46, 26.8, -2.1, 0.38, 1.4, 0.7, metal(c[0]), detail: 2),
-            ],
+            cubes: [s.box(4.02, 27, -1, 0.5, 1, 5.6, cloth(c[0]))],
           ),
         ),
       ];
@@ -251,36 +228,26 @@ final faces = [
           bone: _head,
           cubes: [
             // Along the jaw, up to the ears.
-            s.box(-4.35, 23.6, -0.4, 8.7, 4.6, 4.95, (side, x, y, w, h) {
+            s.box(-4, 24, 0, 8, 4, 4, (side, x, y, w, h) {
               if (side == Side.back || side == Side.top) return clear;
               if (side == Side.front) {
-                final from = x < w / 2 ? x : w - 1 - x;
-                if (y < (from < 1 ? 1 : (from < 2 ? 3 : 4))) return clear;
-                final mouth = (x + 0.5 - w / 2).abs() < 2.6;
-                if (mouth && y < 6) return clear;
+                const rows = ['#......#', '#......#', '###..###', '########'];
+                if (rows[y][x] == '.') return clear;
               }
               if (side == Side.left || side == Side.right) {
+                // It runs up towards the ears.
                 final back = side == Side.right ? x : w - 1 - x;
-                if (y > 5 + back * 0.7 || y < 3 && back > 4) return clear;
+                if (y > 1 + back) return clear;
               }
               return fur(c[0], seed: 1)(side, x, y, w, h);
-            }, detail: 2),
+            }, grow: 0.45),
             // The full part below the mouth.
+            s.box(-4, 22, 3.1, 8, 2.6, 2.1, fur(c[0], seed: 4), detail: 2),
             s.box(
-              -3.6,
-              22.4,
-              3.1,
-              7.2,
-              2.6,
-              2.1,
-              fur(c[0], seed: 4),
-              detail: 2,
-            ),
-            s.box(
-              -2.7,
+              -3,
               20.9,
               3.25,
-              5.4,
+              6,
               1.7,
               1.75,
               fur(shade(c[0], 0.94), seed: 6),
@@ -343,60 +310,22 @@ final faces = [
       'ivory': [0xFFF2EADD, 0xFFD9A441, 0xFFFFFFFF, 0xFFFF6F9C],
     },
     build: (s, c) {
-      const rows = [
-        '##................##',
-        '####............####',
-        '######...##...######',
-        '####################',
-        '####___######___####',
-        '###____######____###',
-        '.#######.##.#######.',
-        '..#####......#####..',
-      ];
-      Paint plate({required bool velvet}) => (side, x, y, w, h) {
-        if (!_filled(rows, x, y)) return clear;
-        bool open(int x, int y) =>
-            y < 0 || y >= rows.length || x < 0 || x >= w || rows[y][x] == '.';
-        if (open(x - 1, y) ||
-            open(x + 1, y) ||
-            open(x, y - 1) ||
-            open(x, y + 1)) {
-          return shade(c[1], 1.16 - y * 0.05);
-        }
-        if (!velvet) return clear;
-        if (_onRim(rows, x, y)) return shade(c[0], 0.72);
-        return shade(c[0], 1.12 - y * 0.04 + (noise(x, y, 5) - 0.5) * 0.12);
-      };
-
-      /// A feather standing up, with its quill in the middle.
-      Paint feather(int color) => (side, x, y, w, h) {
-        final middle = (x + 0.5 - w / 2).abs();
-        final t = (y + 0.5) / h;
-        final wide = w / 2 * math.sin(math.pi * math.pow(t, 0.62) * 0.94);
-        if (middle < 0.6 && y > 0) return shade(c[1], 1.05);
-        if (middle > wide || (y + middle.floor()) % 5 == 4 && middle > 1) {
-          return clear;
-        }
-        return shade(color, 1.2 - t * 0.4 + (y.isEven ? 0.05 : -0.05));
-      };
+      const rows = ['gg..vv..gg', 'gvvvvvvvvg', 'gv__vv__vg', '.ggg..ggg.'];
+      const plume = ['.f.', 'fqf', 'Fqf', 'fqF', 'Fqf', '.q.'];
       return [
         CosmeticPart(
           bone: _head,
           cubes: [
-            s.box(-5, 25.6, 4.4, 10, 4, 0, plate(velvet: false), detail: 2),
-            s.box(-5, 25.6, 4.55, 10, 4, 0, plate(velvet: true), detail: 2),
-            s.box(-5, 25.6, 4.7, 10, 4, 0, plate(velvet: false), detail: 2),
-            s.box(
-              -0.6,
-              28,
-              4.5,
-              1.2,
-              1.2,
+            ...s.relief(
+              10,
+              4,
+              -5,
+              26,
+              4.1,
               0.7,
-              light(c[3]),
-              detail: 2.5,
-              glow: true,
+              letters(rows, {'g': c[1], 'v': c[0]}),
             ),
+            s.box(-1, 28, 4.5, 2, 1.2, 0.7, light(c[3]), glow: true),
             // The ribbon it is tied with.
             s.box(
               -4.3,
@@ -419,18 +348,19 @@ final faces = [
                 pivot: const [3.6, 29, 4.6],
                 turn: [5, 0, turn],
                 waves: [wave(MotionAxis.rz, 2, 2.6, i * 0.2)],
-                cubes: [
-                  s.box(
-                    2.5,
-                    28.8,
-                    4.95 - i * 0.12,
-                    2.2,
-                    long,
-                    0,
-                    feather(shade(c[2], tint)),
-                    detail: 3,
-                  ),
-                ],
+                cubes: s.relief(
+                  3,
+                  6,
+                  2.1,
+                  28.6 + long - 6,
+                  4.6 - i * 0.22,
+                  0.5,
+                  letters(plume, {
+                    'f': shade(c[2], tint),
+                    'F': shade(c[2], tint * 0.82),
+                    'q': c[1],
+                  }),
+                ),
               ),
             CosmeticPart(
               cubes: [
@@ -486,15 +416,7 @@ final faces = [
       'charcoal': [0xFF37323D, 0xFFD8473C, 0xFFE9DCC2, 0xFFD8473C],
     },
     build: (s, c) {
-      const grin = [
-        'oooo..........oooo',
-        '..................',
-        '..ttkttkttkttktt..',
-        '..kkkkkkkkkkkkkk..',
-        '..kttkttkkttkttk..',
-        '..................',
-        'oo....oooooo....oo',
-      ];
+      const grin = ['o......o', '.tktktt.', '.ttktkt.', 'o.oooo.o'];
       Paint lacquer(double tone, {int seed = 0}) => (side, x, y, w, h) {
         final lit = side == Side.top
             ? 1.18
@@ -509,7 +431,7 @@ final faces = [
         CosmeticPart(
           bone: _head,
           cubes: [
-            s.box(-4.5, 23.6, 0.6, 9, 3.5, 4.1, (side, x, y, w, h) {
+            s.box(-4, 23, 0, 8, 4, 4, (side, x, y, w, h) {
               if (side == Side.back || side == Side.top) return clear;
               if (side == Side.front) {
                 final mark = drawing(
@@ -523,12 +445,12 @@ final faces = [
               if (side == Side.left || side == Side.right) {
                 // It narrows towards the ears, with a line along its edge.
                 final back = side == Side.right ? x : w - 1 - x;
-                final lowest = 3 + back;
+                final lowest = 1 + back;
                 if (y > lowest) return clear;
                 if (back == 0 || y == lowest || y == 0) return c[1];
               }
               return lacquer(1)(side, x, y, w, h);
-            }, detail: 2),
+            }, grow: 0.55),
             // A broad nose with its nostrils, and a chin.
             s.box(-1.1, 26, 4.5, 2.2, 1.5, 1.2, (side, x, y, w, h) {
               if (side == Side.front && y == h - 1 && (x == 0 || x == w - 1)) {

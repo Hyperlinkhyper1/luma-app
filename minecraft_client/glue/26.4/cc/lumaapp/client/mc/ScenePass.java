@@ -1,15 +1,16 @@
 package cc.lumaapp.client.mc;
 
+import cc.lumaapp.client.scene.Piece;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.render.TextureSetup;
@@ -29,13 +30,13 @@ public final class ScenePass {
 	private ScenePass() {
 	}
 
-	/** Draws the village, and whatever was submitted, into a colour and a depth texture. */
+	/** Draws the pieces of a place, and whatever was submitted, into a colour and a depth texture. */
 	public static void draw(
-		GpuTextureView color, GpuTextureView depth, RenderPipeline pipeline, GpuBufferSlice transforms,
-		GpuBuffer mesh, int indexCount, FeatureRenderDispatcher features, SubmitNodeStorage submits
+		GpuTextureView color, GpuTextureView depth, RenderPipeline pipeline,
+		GpuBuffer mesh, List<Piece> pieces, FeatureRenderDispatcher features, SubmitNodeStorage submits
 	) {
 		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-		GpuBuffer indexBuffer = indices.getBuffer(indexCount);
+		GpuBuffer indexBuffer = indices.getBuffer(pieces.stream().mapToInt(piece -> piece.first() + piece.count()).max().orElse(0));
 		try (
 			FeatureRenderDispatcher.PreparedFrame frame = features.prepareFrame(submits);
 			RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
@@ -43,13 +44,15 @@ public final class ScenePass {
 		) {
 			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
 			RenderSystem.bindDefaultUniforms(pass);
-			pass.setUniform("DynamicTransforms", transforms);
 			pass.setUniform("Sampler0",
 				Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView(),
 				RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true));
 			pass.setVertexBuffer(0, mesh.slice());
 			pass.setIndexBuffer(indexBuffer, indices.type());
-			pass.drawIndexed(indexCount, 1, 0, 0, 0);
+			for (Piece piece : pieces) {
+				pass.setUniform("DynamicTransforms", piece.transforms());
+				pass.drawIndexed(piece.count(), 1, piece.first(), 0, 0);
+			}
 			RenderSystem.bindDefaultUniforms(pass);
 			FeatureRenderDispatcher.renderAllFeatures(pass, frame);
 		}

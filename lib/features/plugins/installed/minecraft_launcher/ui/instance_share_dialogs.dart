@@ -643,17 +643,29 @@ class _Note extends StatelessWidget {
         color: luma.surfaceHover.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(icon, size: 18, color: luma.textSecondary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(color: luma.textPrimary, fontSize: 13),
-            ),
+          Row(
+            children: [
+              Icon(icon, size: 18, color: luma.textSecondary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                ),
+              ),
+              if (action != null && !context.isPhoneWidth) ...[
+                const SizedBox(width: 10),
+                action!,
+              ],
+            ],
           ),
-          if (action != null) ...[const SizedBox(width: 10), action!],
+          if (action != null && context.isPhoneWidth) ...[
+            const SizedBox(height: 8),
+            Align(alignment: AlignmentDirectional.centerEnd, child: action!),
+          ],
         ],
       ),
     );

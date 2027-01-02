@@ -44,29 +44,41 @@ Shader "Heirloom/Ground"
 
             float Wobble(float2 p)
             {
-                return sin(p.x * 3.1 + sin(p.y * 2.3)) * sin(p.y * 2.9 + sin(p.x * 1.7)) * 0.5
-                    + sin(p.x * 7.3 + p.y * 4.1) * sin(p.y * 6.7 - p.x * 2.2) * 0.22;
+                return sin(p.x * 2.7 + sin(p.y * 2.1)) * sin(p.y * 2.5 + sin(p.x * 1.9)) * 0.48
+                    + sin(p.x * 6.9 + p.y * 4.3) * sin(p.y * 6.1 - p.x * 2.7) * 0.24
+                    + sin(p.x * 14.3 - p.y * 11.7) * 0.08;
             }
 
             half4 frag(V i) : SV_Target
             {
                 float2 p = i.positionWS.xz;
-                float wobble = Wobble(p) * 0.16;
-                half3 grass = SAMPLE_TEXTURE2D(_Grass, sampler_Grass, p * 0.25).rgb * _GrassTint.rgb;
-                grass *= lerp(0.93, 1.07, saturate(sin(p.x * 0.21 + sin(p.y * 0.17) * 2) * 0.5 + 0.5));
-                half3 sand = SAMPLE_TEXTURE2D(_Sand, sampler_Sand, p * 0.22).rgb;
-                half3 dirt = SAMPLE_TEXTURE2D(_Dirt, sampler_Dirt, p * 0.3).rgb;
-                sand = lerp(sand, sand * half3(0.78, 0.72, 0.68), smoothstep(0.2, 0.02, i.positionWS.y + wobble * 0.25));
+                float wobble = Wobble(p) * 0.20;
+                half3 grass = SAMPLE_TEXTURE2D(_Grass, sampler_Grass, p * 0.25).rgb * _GrassTint.rgb * MeadowTint(p);
+                half3 sand = SAMPLE_TEXTURE2D(_Sand, sampler_Sand, p * 0.20).rgb;
 
+                /* Dual-scale painterly dirt blend so the path feels hand-painted with zero tiling repetition. */
+                half3 dirtA = SAMPLE_TEXTURE2D(_Dirt, sampler_Dirt, p * 0.26).rgb;
+                half3 dirtB = SAMPLE_TEXTURE2D(_Dirt, sampler_Dirt, p * 0.11 + float2(0.37, 0.61)).rgb;
+                half3 dirt = lerp(dirtA, dirtA * (0.72 + dirtB * 0.56), 0.55);
+                /* Subtle sunlit center warmth on wider dirt paths and camp ground. */
+                float pathCenter = smoothstep(0.55, 0.95, i.color.g);
+                dirt *= lerp(half3(0.92, 0.89, 0.84), half3(1.06, 1.03, 0.96), pathCenter);
+
+                sand = lerp(sand, sand * half3(0.74, 0.68, 0.62), smoothstep(0.22, 0.02, i.positionWS.y + wobble * 0.25));
+
+                /* Soft organic mossy transition from deep grass into golden ochre earth. */
                 float path = i.color.g + wobble;
-                half3 color = lerp(grass, grass * half3(0.72, 0.78, 0.66), smoothstep(0.32, 0.46, path));
-                color = lerp(color, dirt, smoothstep(0.46, 0.5, path));
+                half3 mossyEdge = lerp(grass * half3(0.74, 0.78, 0.60), dirt * half3(0.86, 0.84, 0.70), 0.45);
+                half3 color = lerp(grass, mossyEdge, smoothstep(0.22, 0.44, path));
+                color = lerp(color, dirt, smoothstep(0.36, 0.58, path));
+
                 float beach = i.color.r + wobble;
-                color = lerp(color, color * half3(1.12, 1.1, 0.86), smoothstep(0.3, 0.44, beach));
-                color = lerp(color, sand, smoothstep(0.47, 0.51, beach));
+                color = lerp(color, color * half3(1.08, 1.04, 0.82), smoothstep(0.28, 0.46, beach));
+                color = lerp(color, sand, smoothstep(0.42, 0.56, beach));
+
                 half3 n = normalize(i.normalWS);
-                color = lerp(color, dirt * half3(0.86, 0.8, 0.8), smoothstep(0.74, 0.6, n.y) * (1 - i.color.r));
-                return half4(Haze(Lit(color, i.positionWS, n, i.color.a * Corners(i.positionCS), 0, 0.03), i.positionWS), 1);
+                color = lerp(color, dirt * half3(0.82, 0.76, 0.72), smoothstep(0.74, 0.58, n.y) * (1 - i.color.r));
+                return half4(Haze(Lit(color, i.positionWS, n, i.color.a * Corners(i.positionCS), 0, 0.02, 0), i.positionWS), 1);
             }
             ENDHLSL
         }

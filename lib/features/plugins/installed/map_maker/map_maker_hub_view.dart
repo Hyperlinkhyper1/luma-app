@@ -431,7 +431,10 @@ class _PlannerActionTileState extends State<_PlannerActionTile> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           widget.title,
@@ -441,8 +444,7 @@ class _PlannerActionTileState extends State<_PlannerActionTile> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (!widget.isAvailable) ...[
-                          const SizedBox(width: 8),
+                        if (!widget.isAvailable)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -461,7 +463,6 @@ class _PlannerActionTileState extends State<_PlannerActionTile> {
                               ),
                             ),
                           ),
-                        ],
                       ],
                     ),
                     const SizedBox(height: 3),

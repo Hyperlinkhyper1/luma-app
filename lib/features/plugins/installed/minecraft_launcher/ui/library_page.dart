@@ -424,57 +424,60 @@ class _ChoiceChip<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return PopupMenuButton<T>(
-      tooltip: '',
+    return Material(
       color: luma.surface,
-      position: PopupMenuPosition.under,
-      initialValue: value,
-      onSelected: onChanged,
-      itemBuilder: (context) => [
-        for (final option in values)
-          PopupMenuItem(
-            value: option,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 24,
-                  child: option == value
-                      ? Icon(
-                          Icons.check_rounded,
-                          size: 18,
-                          color: launcherBrand(luma).fill,
-                        )
-                      : null,
-                ),
-                Text(label(option)),
-              ],
-            ),
-          ),
-      ],
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: luma.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: luma.border.withValues(alpha: 0.6)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 17, color: luma.textSecondary),
-            const SizedBox(width: 8),
-            Text(
-              label(value),
-              style: TextStyle(
-                color: luma.textPrimary,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: luma.border.withValues(alpha: 0.6)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: PopupMenuButton<T>(
+        tooltip: '',
+        color: luma.surface,
+        position: PopupMenuPosition.under,
+        initialValue: value,
+        onSelected: onChanged,
+        itemBuilder: (context) => [
+          for (final option in values)
+            PopupMenuItem(
+              value: option,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: option == value
+                        ? Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: launcherBrand(luma).fill,
+                          )
+                        : null,
+                  ),
+                  Text(label(option)),
+                ],
               ),
             ),
-            const SizedBox(width: 4),
-            Icon(Icons.expand_more_rounded, size: 18, color: luma.textMuted),
-          ],
+        ],
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: luma.textSecondary),
+              const SizedBox(width: 8),
+              Text(
+                label(value),
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.expand_more_rounded, size: 18, color: luma.textMuted),
+            ],
+          ),
         ),
       ),
     );

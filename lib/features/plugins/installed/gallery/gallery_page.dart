@@ -989,6 +989,32 @@ class _Header extends StatelessWidget {
     // reason to disable the button.
     final canMap = repository.status == GalleryStatus.ready;
 
+    final compact = context.isPhoneWidth;
+    final secondaryActions = <(String, IconData, VoidCallback?)>[
+      if (onAddFolder != null)
+        (t.galleryPageAddFolder, Icons.create_new_folder_rounded, onAddFolder),
+      if (onChooseScanRoot != null)
+        (
+          t.galleryPageScanOneFolderOnly,
+          Icons.folder_special_rounded,
+          onChooseScanRoot,
+        ),
+      (
+        t.galleryPagePhotoMap,
+        Icons.map_rounded,
+        canMap
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const GalleryMapPage()),
+              )
+            : null,
+      ),
+      (
+        t.galleryPageRescan,
+        Icons.refresh_rounded,
+        repository.status == GalleryStatus.scanning ? null : repository.refresh,
+      ),
+    ];
+
     return Padding(
       padding: EdgeInsets.fromLTRB(onBack == null ? 20 : 6, 16, 12, 12),
       child: Row(
@@ -1029,47 +1055,75 @@ class _Header extends StatelessWidget {
               onPressed: onSelect,
               icon: Icon(Icons.checklist_rounded, color: luma.textSecondary),
             ),
-          if (onAddFolder != null)
-            IconButton(
-              tooltip: t.galleryPageAddFolder,
-              onPressed: onAddFolder,
-              icon: Icon(
-                Icons.create_new_folder_rounded,
-                color: luma.textSecondary,
+          if (compact)
+            PopupMenuButton<int>(
+              icon: Icon(Icons.more_vert_rounded, color: luma.textSecondary),
+              color: luma.surface,
+              onSelected: (index) => secondaryActions[index].$3?.call(),
+              itemBuilder: (_) => [
+                for (var i = 0; i < secondaryActions.length; i++)
+                  PopupMenuItem<int>(
+                    value: i,
+                    enabled: secondaryActions[i].$3 != null,
+                    child: Row(
+                      children: [
+                        Icon(
+                          secondaryActions[i].$2,
+                          size: 18,
+                          color: secondaryActions[i].$3 == null
+                              ? luma.textMuted
+                              : luma.textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(child: Text(secondaryActions[i].$1)),
+                      ],
+                    ),
+                  ),
+              ],
+            )
+          else ...[
+            if (onAddFolder != null)
+              IconButton(
+                tooltip: t.galleryPageAddFolder,
+                onPressed: onAddFolder,
+                icon: Icon(
+                  Icons.create_new_folder_rounded,
+                  color: luma.textSecondary,
+                ),
               ),
-            ),
-          if (onChooseScanRoot != null)
-            IconButton(
-              tooltip: t.galleryPageScanOneFolderOnly,
-              onPressed: onChooseScanRoot,
-              icon: Icon(
-                Icons.folder_special_rounded,
-                color: repository.scanRoot == null
-                    ? luma.textSecondary
-                    : luma.accent,
+            if (onChooseScanRoot != null)
+              IconButton(
+                tooltip: t.galleryPageScanOneFolderOnly,
+                onPressed: onChooseScanRoot,
+                icon: Icon(
+                  Icons.folder_special_rounded,
+                  color: repository.scanRoot == null
+                      ? luma.textSecondary
+                      : luma.accent,
+                ),
               ),
-            ),
-          IconButton(
-            tooltip: t.galleryPagePhotoMap,
-            onPressed: canMap
-                ? () => Navigator.of(context).push(
+            IconButton(
+              tooltip: t.galleryPagePhotoMap,
+              onPressed: canMap
+                  ? () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const GalleryMapPage(),
                       ),
                     )
-                : null,
-            icon: Icon(
-              Icons.map_rounded,
-              color: canMap ? luma.textSecondary : luma.textMuted,
+                  : null,
+              icon: Icon(
+                Icons.map_rounded,
+                color: canMap ? luma.textSecondary : luma.textMuted,
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: t.galleryPageRescan,
-            onPressed: repository.status == GalleryStatus.scanning
-                ? null
-                : repository.refresh,
-            icon: Icon(Icons.refresh_rounded, color: luma.textSecondary),
-          ),
+            IconButton(
+              tooltip: t.galleryPageRescan,
+              onPressed: repository.status == GalleryStatus.scanning
+                  ? null
+                  : repository.refresh,
+              icon: Icon(Icons.refresh_rounded, color: luma.textSecondary),
+            ),
+          ],
         ],
       ),
     );
@@ -1400,36 +1454,53 @@ class _SelectionBar extends StatelessWidget {
               ),
             ],
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  count == 0
-                      ? t.galleryPageTapToPick
-                      : t.galleryPageSelectedCount(count),
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+          child: LumaResponsiveRow(
+            breakpoint: 400,
+            spacing: 8,
+            runSpacing: 8,
+            primary: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    count == 0
+                        ? t.galleryPageTapToPick
+                        : t.galleryPageSelectedCount(count),
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              TextButton(
-                onPressed: onSelectAll,
-                child: Text(t.commonAll),
-              ),
-              const SizedBox(width: 4),
-              LumaPrimaryButton(
-                label: t.commonSend,
-                icon: Icons.devices_rounded,
-                onTap: onSend,
-              ),
-              IconButton(
-                tooltip: t.commonCancel,
-                onPressed: onCancel,
-                icon: Icon(Icons.close_rounded, color: luma.textSecondary),
-              ),
-            ],
+                if (context.isPhoneWidth)
+                  IconButton(
+                    tooltip: t.commonCancel,
+                    onPressed: onCancel,
+                    icon: Icon(Icons.close_rounded, color: luma.textSecondary),
+                  ),
+              ],
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: onSelectAll,
+                  child: Text(t.commonAll),
+                ),
+                const SizedBox(width: 4),
+                LumaPrimaryButton(
+                  label: t.commonSend,
+                  icon: Icons.devices_rounded,
+                  onTap: onSend,
+                ),
+                if (!context.isPhoneWidth)
+                  IconButton(
+                    tooltip: t.commonCancel,
+                    onPressed: onCancel,
+                    icon: Icon(Icons.close_rounded, color: luma.textSecondary),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1676,19 +1747,30 @@ class _LimitedAccessNote extends StatelessWidget {
         color: luma.accentSubtle,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.photo_size_select_large_rounded,
-              size: 18, color: luma.accent),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              t.galleryPageLimitedAccess,
-              style: TextStyle(color: luma.textSecondary, fontSize: 12),
+      child: LumaResponsiveRow(
+        breakpoint: 440,
+        spacing: 10,
+        runSpacing: 10,
+        primary: Row(
+          children: [
+            Icon(
+              Icons.photo_size_select_large_rounded,
+              size: 18,
+              color: luma.accent,
             ),
-          ),
-          LumaGhostButton(label: t.galleryPageSelectMore, onTap: onSelectMore),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                t.galleryPageLimitedAccess,
+                style: TextStyle(color: luma.textSecondary, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        trailing: LumaGhostButton(
+          label: t.galleryPageSelectMore,
+          onTap: onSelectMore,
+        ),
       ),
     );
   }
@@ -1745,23 +1827,24 @@ class _SmartPrompt extends StatelessWidget {
     if (repo.isAnalysing) {
       final total = repo.analysisTotal;
       return LumaCard(
-        child: Row(
-          children: [
-            Expanded(
-              child: _ProgressNote(
-                label: repo.analysisStatus ??
-                    t.galleryPageSortingPhotosProgress(
-                      repo.analysedCount,
-                      total,
-                    ),
-                progress: repo.analysisStatus != null
-                    ? repo.analysisProgress
-                    : (total == 0 ? null : repo.analysedCount / total),
-              ),
-            ),
-            const SizedBox(width: 12),
-            LumaGhostButton(label: t.commonStop, onTap: repo.stopAnalysing),
-          ],
+        child: LumaResponsiveRow(
+          breakpoint: 420,
+          spacing: 12,
+          runSpacing: 10,
+          primary: _ProgressNote(
+            label: repo.analysisStatus ??
+                t.galleryPageSortingPhotosProgress(
+                  repo.analysedCount,
+                  total,
+                ),
+            progress: repo.analysisStatus != null
+                ? repo.analysisProgress
+                : (total == 0 ? null : repo.analysedCount / total),
+          ),
+          trailing: LumaGhostButton(
+            label: t.commonStop,
+            onTap: repo.stopAnalysing,
+          ),
         ),
       );
     }
@@ -1782,38 +1865,45 @@ class _SmartPrompt extends StatelessWidget {
       final skipped = repo.skippedAnalysis;
       if (examined == 0 && skipped == 0) return const SizedBox.shrink();
       return LumaCard(
-        child: Row(
-          children: [
-            LumaIconBadge(
-              icon: Icons.done_rounded,
-              color: luma.accent,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t.galleryPageUpToDate,
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    skipped == 0
-                        ? t.galleryPageLookedAt(examined)
-                        : t.galleryPageLookedAtSkipped(examined, skipped),
-                    style: TextStyle(color: luma.textSecondary, fontSize: 12),
-                  ),
-                ],
+        child: LumaResponsiveRow(
+          breakpoint: 460,
+          spacing: 12,
+          runSpacing: 12,
+          primary: Row(
+            children: [
+              LumaIconBadge(
+                icon: Icons.done_rounded,
+                color: luma.accent,
               ),
-            ),
-            const SizedBox(width: 12),
-            LumaGhostButton(label: t.galleryPageLookAgain, onTap: repo.reanalyseAll),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.galleryPageUpToDate,
+                      style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      skipped == 0
+                          ? t.galleryPageLookedAt(examined)
+                          : t.galleryPageLookedAtSkipped(examined, skipped),
+                      style: TextStyle(color: luma.textSecondary, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          trailing: LumaGhostButton(
+            label: t.galleryPageLookAgain,
+            onTap: repo.reanalyseAll,
+          ),
         ),
       );
     }
@@ -1830,48 +1920,52 @@ class _SmartPrompt extends StatelessWidget {
             : t.galleryPageSmartRemaining(pending));
 
     return LumaCard(
-      child: Row(
-        children: [
-          LumaIconBadge(
-            icon: repo.analysisError != null
-                ? Icons.error_outline_rounded
-                : Icons.auto_awesome_rounded,
-            color: repo.analysisError != null ? luma.danger : luma.accent,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  t.galleryPagePeopleAndCategories,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  body,
-                  style: TextStyle(color: luma.textSecondary, fontSize: 12),
-                ),
-              ],
+      child: LumaResponsiveRow(
+        breakpoint: 480,
+        spacing: 12,
+        runSpacing: 12,
+        primary: Row(
+          children: [
+            LumaIconBadge(
+              icon: repo.analysisError != null
+                  ? Icons.error_outline_rounded
+                  : Icons.auto_awesome_rounded,
+              color: repo.analysisError != null ? luma.danger : luma.accent,
             ),
-          ),
-          const SizedBox(width: 12),
-          LumaPrimaryButton(
-            label: repo.analysisError != null
-                ? t.galleryPageTryAgain
-                : repo.smartModelsNeedDownload
-                    ? t.galleryPageGetModels
-                    : t.galleryPageSortThem,
-            icon: repo.smartModelsNeedDownload
-                ? Icons.download_rounded
-                : Icons.auto_awesome_rounded,
-            onTap: () => repo.analyseSmart(),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.galleryPagePeopleAndCategories,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    body,
+                    style: TextStyle(color: luma.textSecondary, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        trailing: LumaPrimaryButton(
+          label: repo.analysisError != null
+              ? t.galleryPageTryAgain
+              : repo.smartModelsNeedDownload
+                  ? t.galleryPageGetModels
+                  : t.galleryPageSortThem,
+          icon: repo.smartModelsNeedDownload
+              ? Icons.download_rounded
+              : Icons.auto_awesome_rounded,
+          onTap: () => repo.analyseSmart(),
+        ),
       ),
     );
   }

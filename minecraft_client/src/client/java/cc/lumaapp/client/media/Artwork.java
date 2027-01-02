@@ -13,7 +13,9 @@ public final class Artwork {
 	/** The one cover there is: the menu and the overlay show the same song. */
 	public static final Artwork CURRENT = new Artwork();
 	private byte @Nullable [] shown;
+	private static final int PIXELS = 32;
 	private @Nullable Texture texture;
+	private @Nullable Texture pixels;
 	private int color = Palette.ACCENT;
 
 	private Artwork() {
@@ -32,6 +34,12 @@ public final class Artwork {
 		return texture;
 	}
 
+	/** The same picture in 32 by 32 large pixels, for the overlay. */
+	public @Nullable Texture pixels(Track track) {
+		of(track);
+		return pixels;
+	}
+
 	public int color() {
 		return color;
 	}
@@ -40,10 +48,41 @@ public final class Artwork {
 		try {
 			NativeImage cover = NativeImage.read(bytes);
 			color = strongest(cover);
+			pixels = new Texture("cover in pixels", coarse(cover), FilterMode.NEAREST);
 			texture = new Texture("cover", cover, FilterMode.LINEAR);
 		} catch (IOException | RuntimeException e) {
 			LumaClient.LOGGER.debug("Could not read a cover", e);
 		}
+	}
+
+	private static NativeImage coarse(NativeImage image) {
+		NativeImage small = new NativeImage(PIXELS, PIXELS, false);
+		for (int y = 0; y < PIXELS; y++) {
+			for (int x = 0; x < PIXELS; x++) {
+				int left = x * image.getWidth() / PIXELS;
+				int top = y * image.getHeight() / PIXELS;
+				int right = Math.max(left + 1, (x + 1) * image.getWidth() / PIXELS);
+				int bottom = Math.max(top + 1, (y + 1) * image.getHeight() / PIXELS);
+				small.setPixel(x, y, average(image, left, top, right, bottom));
+			}
+		}
+		return small;
+	}
+
+	private static int average(NativeImage image, int left, int top, int right, int bottom) {
+		int red = 0;
+		int green = 0;
+		int blue = 0;
+		for (int y = top; y < bottom; y++) {
+			for (int x = left; x < right; x++) {
+				int pixel = image.getPixel(x, y);
+				red += pixel >> 16 & 0xFF;
+				green += pixel >> 8 & 0xFF;
+				blue += pixel & 0xFF;
+			}
+		}
+		int count = (right - left) * (bottom - top);
+		return 0xFF000000 | red / count << 16 | green / count << 8 | blue / count;
 	}
 
 	private static int strongest(NativeImage image) {
@@ -76,6 +115,10 @@ public final class Artwork {
 		if (texture != null) {
 			texture.close();
 			texture = null;
+		}
+		if (pixels != null) {
+			pixels.close();
+			pixels = null;
 		}
 		shown = null;
 	}

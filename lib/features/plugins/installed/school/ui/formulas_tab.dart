@@ -42,31 +42,28 @@ class _FormulasTabState extends State<FormulasTab> {
               f.expression.toLowerCase().contains(query);
         }).toList();
 
+        final hPad = context.isPhoneWidth ? 14.0 : 24.0;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+          padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        hintText: t.schoolFormulasSearchHint,
-                        isDense: true,
-                      ),
-                    ),
+              LumaResponsiveRow(
+                breakpoint: 460,
+                primary: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    hintText: t.schoolFormulasSearchHint,
+                    isDense: true,
                   ),
-                  const SizedBox(width: 12),
-                  LumaPrimaryButton(
-                    label: t.schoolFormulasAdd,
-                    icon: Icons.add_rounded,
-                    onTap: () => _openEditor(context, repo),
-                  ),
-                ],
+                ),
+                trailing: LumaPrimaryButton(
+                  label: t.schoolFormulasAdd,
+                  icon: Icons.add_rounded,
+                  onTap: () => _openEditor(context, repo),
+                ),
               ),
               if (categories.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -110,13 +107,16 @@ class _FormulasTabState extends State<FormulasTab> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Row(
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 4,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
                                           children: [
                                             Text(f.name,
                                                 style: TextStyle(
                                                     color: luma.textPrimary,
                                                     fontWeight: FontWeight.w600)),
-                                            const SizedBox(width: 8),
                                             Container(
                                               padding: const EdgeInsets.symmetric(
                                                   horizontal: 8, vertical: 2),

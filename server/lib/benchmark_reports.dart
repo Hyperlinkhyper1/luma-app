@@ -327,6 +327,24 @@ class BenchmarkReportStore {
         return report;
       });
 
+  /// Dismisses every open report filed at or before [upToMs], so one that came
+  /// in after the operator loaded the list stays open. Returns how many closed.
+  Future<int> dismissAll({required int upToMs}) =>
+      _lock.synchronized(() async {
+        final open = _reports
+            .where((r) => r.isPending && r.createdAtMs <= upToMs)
+            .toList();
+        if (open.isEmpty) return 0;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        for (final r in open) {
+          r.status = BenchmarkReport.statusDismissed;
+          r.decidedAtMs = now;
+        }
+        _trimDecided();
+        await _save();
+        return open.length;
+      });
+
   /// Hides [contestant] from [kind]'s arena without a report.
   Future<void> hide(String kind, String contestant) =>
       _lock.synchronized(() async {

@@ -77,12 +77,12 @@ Widget _wrap(AudioToolsRepository repo) => MaterialApp(
 void main() {
   group('SystemEqConfig.encode', () {
     test('lays bytes out exactly as eq_config.h parses them', () {
-      final eq = EqPreset.radio.settings;
+      final eq = EqPreset.girl.settings;
       final bytes = SystemEqConfig.encode(eq, enabled: true);
-      expect(bytes.length, 340);
+      expect(bytes.length, 348);
       final d = ByteData.sublistView(bytes);
       expect(d.getUint32(0, Endian.little), 0x4F50414C);
-      expect(d.getUint32(4, Endian.little), 1);
+      expect(d.getUint32(4, Endian.little), 2);
       expect(d.getUint32(8, Endian.little), 1);
       expect(d.getFloat32(12, Endian.little), eq.preampDb);
       expect(d.getUint32(16, Endian.little), eq.bands.length);
@@ -96,8 +96,16 @@ void main() {
         expect(d.getFloat32(o + 16, Endian.little), closeTo(b.q, 1e-6));
       }
       expect(
-        bytes.sublist(20 + eq.bands.length * 20).every((b) => b == 0),
+        bytes.sublist(20 + eq.bands.length * 20, 340).every((b) => b == 0),
         isTrue,
+      );
+      expect(
+        d.getFloat32(340, Endian.little),
+        closeTo(eq.pitchSemitones, 1e-6),
+      );
+      expect(
+        d.getFloat32(344, Endian.little),
+        closeTo(eq.formantSemitones, 1e-6),
       );
     });
 

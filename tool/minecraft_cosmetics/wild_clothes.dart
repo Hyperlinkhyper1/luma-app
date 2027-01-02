@@ -569,7 +569,7 @@ final wildClothes = [
         CosmeticPart(
           bone: _body,
           cubes: [
-            s.box(-4, 11.63, -2, 8, 2.74, 4, (side, x, y, w, h) {
+            s.box(-4, 11.1, -2, 8, 3, 4, (side, x, y, w, h) {
               if (!around.contains(side)) return gold[0];
               final a = girth(side, x, 8, 4);
               if (y == 0) return a % 4 == 1 ? gold[2] : gold[3];

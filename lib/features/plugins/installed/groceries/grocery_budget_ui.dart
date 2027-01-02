@@ -639,27 +639,31 @@ class _LinkPrompt extends StatelessWidget {
     final t = L.of(context);
     return LumaCard(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-      child: Row(
-        children: [
-          Icon(Icons.savings_outlined, size: 20, color: luma.textMuted),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              t.groceriesLinkPotHint,
-              style: TextStyle(
-                color: luma.textSecondary,
-                fontSize: 13,
-                height: 1.35,
+      child: LumaResponsiveRow(
+        breakpoint: 480,
+        spacing: 12,
+        runSpacing: 10,
+        primary: Row(
+          children: [
+            Icon(Icons.savings_outlined, size: 20, color: luma.textMuted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                t.groceriesLinkPotHint,
+                style: TextStyle(
+                  color: luma.textSecondary,
+                  fontSize: 13,
+                  height: 1.35,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          LumaGhostButton(
-            label: t.groceriesLinkPot,
-            icon: Icons.link_rounded,
-            onTap: onTap,
-          ),
-        ],
+          ],
+        ),
+        trailing: LumaGhostButton(
+          label: t.groceriesLinkPot,
+          icon: Icons.link_rounded,
+          onTap: onTap,
+        ),
       ),
     );
   }

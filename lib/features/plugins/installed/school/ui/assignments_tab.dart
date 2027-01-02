@@ -38,19 +38,23 @@ class _AssignmentsTabState extends State<AssignmentsTab> {
                 if (a.completed != b.completed) return a.completed ? 1 : -1;
                 return a.dueDate.compareTo(b.dueDate);
               });
+            final hPad = context.isPhoneWidth ? 14.0 : 24.0;
             return Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       FilterChip(
                         label: Text(t.schoolAssignmentsShowCompleted),
                         selected: _showCompleted,
                         onSelected: (v) => setState(() => _showCompleted = v),
                       ),
-                      const Spacer(),
                       LumaPrimaryButton(
                         label: t.schoolAssignmentsAdd,
                         icon: Icons.add_rounded,

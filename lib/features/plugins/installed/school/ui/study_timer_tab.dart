@@ -44,166 +44,200 @@ class _StudyTimerTabState extends State<StudyTimerTab> {
             final totalEntries = totals.entries.toList()
               ..sort((a, b) => b.value.compareTo(a.value));
 
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 4,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        LumaCard(
-                          child: activeSession == null
-                              ? _StartForm(subjects: subjects, repo: repo)
-                              : _ActiveTimer(
-                                  session: activeSession,
-                                  subject: subjectById[activeSession.subjectId],
-                                  onStop: () => repo.stopSession(activeSession.id),
-                                ),
+            final completed =
+                sessions.where((s) => s.endTime != null).toList();
+            final timerAndChart = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LumaCard(
+                  child: activeSession == null
+                      ? _StartForm(subjects: subjects, repo: repo)
+                      : _ActiveTimer(
+                          session: activeSession,
+                          subject: subjectById[activeSession.subjectId],
+                          onStop: () => repo.stopSession(activeSession.id),
                         ),
-                        const SizedBox(height: 20),
-                        Text(t.schoolStudyTimeBySubject,
-                            style: TextStyle(
-                                color: luma.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 12),
-                        if (totalEntries.isEmpty)
-                          LumaCard(
-                              child: Text(t.schoolStudyNoSessionsLogged,
-                                  style: TextStyle(color: luma.textMuted)))
-                        else
-                          LumaCard(
-                            child: SizedBox(
-                              height: 220,
-                              child: BarChart(
-                                BarChartData(
-                                  maxY: (totalEntries.first.value * 1.2).clamp(10, double.infinity),
-                                  gridData: const FlGridData(show: false),
-                                  borderData: FlBorderData(show: false),
-                                  titlesData: FlTitlesData(
-                                    leftTitles: const AxisTitles(
-                                        sideTitles: SideTitles(showTitles: false)),
-                                    topTitles: const AxisTitles(
-                                        sideTitles: SideTitles(showTitles: false)),
-                                    rightTitles: const AxisTitles(
-                                        sideTitles: SideTitles(showTitles: false)),
-                                    bottomTitles: AxisTitles(
-                                      sideTitles: SideTitles(
-                                        showTitles: true,
-                                        getTitlesWidget: (value, meta) {
-                                          final i = value.toInt();
-                                          if (i < 0 || i >= totalEntries.length) {
-                                            return const SizedBox.shrink();
-                                          }
-                                          final subjectId = totalEntries[i].key;
-                                          final label = subjectId == null
-                                              ? t.commonNone
-                                              : (subjectById[subjectId]?.name ?? '?');
-                                          return Padding(
-                                            padding: const EdgeInsets.only(top: 6),
-                                            child: Text(label,
-                                                style:
-                                                    TextStyle(color: luma.textMuted, fontSize: 10)),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                  barGroups: [
-                                    for (var i = 0; i < totalEntries.length; i++)
-                                      BarChartGroupData(
-                                        x: i,
-                                        barRods: [
-                                          BarChartRodData(
-                                            toY: totalEntries[i].value.toDouble(),
-                                            color: totalEntries[i].key == null
-                                                ? luma.textMuted
-                                                : Color(subjectById[totalEntries[i].key]?.color ??
-                                                    0xFF7C5AD9),
-                                            width: 20,
-                                            borderRadius: const BorderRadius.vertical(
-                                                top: Radius.circular(6)),
-                                          ),
-                                        ],
-                                      ),
-                                  ],
-                                ),
+                ),
+                const SizedBox(height: 20),
+                Text(t.schoolStudyTimeBySubject,
+                    style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                if (totalEntries.isEmpty)
+                  LumaCard(
+                      child: Text(t.schoolStudyNoSessionsLogged,
+                          style: TextStyle(color: luma.textMuted)))
+                else
+                  LumaCard(
+                    child: SizedBox(
+                      height: 220,
+                      child: BarChart(
+                        BarChartData(
+                          maxY: (totalEntries.first.value * 1.2)
+                              .clamp(10, double.infinity),
+                          gridData: const FlGridData(show: false),
+                          borderData: FlBorderData(show: false),
+                          titlesData: FlTitlesData(
+                            leftTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false)),
+                            topTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false)),
+                            rightTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false)),
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                getTitlesWidget: (value, meta) {
+                                  final i = value.toInt();
+                                  if (i < 0 || i >= totalEntries.length) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  final subjectId = totalEntries[i].key;
+                                  final label = subjectId == null
+                                      ? t.commonNone
+                                      : (subjectById[subjectId]?.name ?? '?');
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Text(label,
+                                        style: TextStyle(
+                                            color: luma.textMuted,
+                                            fontSize: 10)),
+                                  );
+                                },
                               ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    flex: 3,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(t.schoolStudyRecentSessions,
-                            style: TextStyle(
-                                color: luma.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 12),
-                        Expanded(
-                          child: Builder(builder: (context) {
-                            final completed =
-                                sessions.where((s) => s.endTime != null).toList();
-                            if (completed.isEmpty) {
-                              return LumaEmptyState(
-                                icon: Icons.timer_outlined,
-                                title: t.schoolStudyNoCompletedSessions,
-                              );
-                            }
-                            return ListView.separated(
-                                  itemCount: completed.length,
-                                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                                  itemBuilder: (context, i) {
-                                    final s = completed[i];
-                                    return LumaCard(
-                                      padding: const EdgeInsets.all(12),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  subjectById[s.subjectId]?.name ??
-                                                      t.schoolStudyNoSubject,
-                                                  style: TextStyle(
-                                                      color: luma.textPrimary,
-                                                      fontWeight: FontWeight.w600,
-                                                      fontSize: 13),
-                                                ),
-                                                Text(
-                                                  t.schoolStudySessionMeta(
-                                                    DateFormat.Md().format(s.startTime),
-                                                    s.durationMinutes,
-                                                  ),
-                                                  style:
-                                                      TextStyle(color: luma.textMuted, fontSize: 11),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          IconButton(
-                                            icon: Icon(Icons.delete_outline_rounded,
-                                                color: luma.textMuted, size: 18),
-                                            onPressed: () => repo.deleteSession(s.id),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                );
-                          }),
+                          barGroups: [
+                            for (var i = 0; i < totalEntries.length; i++)
+                              BarChartGroupData(
+                                x: i,
+                                barRods: [
+                                  BarChartRodData(
+                                    toY: totalEntries[i].value.toDouble(),
+                                    color: totalEntries[i].key == null
+                                        ? luma.textMuted
+                                        : Color(
+                                            subjectById[totalEntries[i].key]
+                                                    ?.color ??
+                                                0xFF7C5AD9),
+                                    width: 20,
+                                    borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(6)),
+                                  ),
+                                ],
+                              ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+              ],
+            );
+
+            Widget buildSessionCard(StudySession s) => LumaCard(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              subjectById[s.subjectId]?.name ??
+                                  t.schoolStudyNoSubject,
+                              style: TextStyle(
+                                  color: luma.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13),
+                            ),
+                            Text(
+                              t.schoolStudySessionMeta(
+                                DateFormat.Md().format(s.startTime),
+                                s.durationMinutes,
+                              ),
+                              style: TextStyle(
+                                  color: luma.textMuted, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.delete_outline_rounded,
+                            color: luma.textMuted, size: 18),
+                        onPressed: () => repo.deleteSession(s.id),
+                      ),
+                    ],
+                  ),
+                );
+
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 700) {
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+                    children: [
+                      timerAndChart,
+                      const SizedBox(height: 20),
+                      Text(t.schoolStudyRecentSessions,
+                          style: TextStyle(
+                              color: luma.textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 12),
+                      if (completed.isEmpty)
+                        LumaEmptyState(
+                          icon: Icons.timer_outlined,
+                          title: t.schoolStudyNoCompletedSessions,
+                        )
+                      else
+                        for (var i = 0; i < completed.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          buildSessionCard(completed[i]),
+                        ],
+                    ],
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 4, child: timerAndChart),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(t.schoolStudyRecentSessions,
+                                style: TextStyle(
+                                    color: luma.textPrimary,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 12),
+                            Expanded(
+                              child: completed.isEmpty
+                                  ? LumaEmptyState(
+                                      icon: Icons.timer_outlined,
+                                      title: t.schoolStudyNoCompletedSessions,
+                                    )
+                                  : ListView.separated(
+                                      itemCount: completed.length,
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(height: 8),
+                                      itemBuilder: (context, i) =>
+                                          buildSessionCard(completed[i]),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             );
           },
         );

@@ -11,7 +11,7 @@ import 'package:luma/sync/sync_service.dart';
 import 'package:luma/theme/luma_theme.dart';
 
 void main() {
-  testWidgets('Plan shows one-time AI credit packs below the current plan', (
+  testWidgets('Plan shows AI credits and Lumina to buy below the current plan', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -61,12 +61,23 @@ void main() {
       ('10M', r'$14'),
     ]) {
       expect(find.text(t.planCreditsPackTokens(tokens)), findsOneWidget);
-      expect(find.text(t.planCreditsBuy(price)), findsOneWidget);
+      expect(find.text(t.planCreditsBuy(price)), findsNWidgets(2));
     }
+    for (final amount in ['500', '1,200', '2,500', '5,200']) {
+      expect(find.text(t.luminaAmount(amount)), findsOneWidget);
+    }
+    for (final percent in [17, 20, 30, 33]) {
+      expect(find.text(t.planPackSave(percent)), findsOneWidget);
+    }
+    expect(find.text(t.planPackSave(25)), findsNWidgets(2));
 
-    await tester.tap(find.text(t.planCreditsBuy(r'$2')));
+    await tester.tap(find.text(t.planCreditsPackTokens('1M')));
     await tester.pumpAndSettle();
     expect(find.text(t.planCreditsNotOpen('1M', r'$2')), findsOneWidget);
+
+    await tester.tap(find.text(t.luminaAmount('500')));
+    await tester.pumpAndSettle();
+    expect(find.text(t.luminaPacksNotOpen('500', r'$2')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

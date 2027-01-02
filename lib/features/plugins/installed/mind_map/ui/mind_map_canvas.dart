@@ -1093,37 +1093,49 @@ class _Toolbar extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back_rounded),
                 onPressed: onClose,
               ),
-              Flexible(
-                child: Tooltip(
-                  message: t.mindMapRenameMap,
-                  child: InkWell(
-                    onTap: onRename,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                      child: Text(
-                        map.title,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: luma.textPrimary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Tooltip(
+                        message: t.mindMapRenameMap,
+                        child: InkWell(
+                          onTap: onRename,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              map.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: luma.textPrimary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    if (!narrow) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        t.mindMapNodeCount(nodeCount),
+                        style: TextStyle(color: luma.textMuted, fontSize: 12),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (!narrow) ...[
-                const SizedBox(width: 8),
-                Text(
-                  t.mindMapNodeCount(nodeCount),
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-              ],
-              const Spacer(),
               IconButton(
                 tooltip: t.mindMapLayoutTooltip(direction.label(t)),
+                visualDensity: narrow
+                    ? VisualDensity.compact
+                    : VisualDensity.standard,
                 icon: Icon(switch (direction) {
                   MindMapDirection.right => Icons.chevron_right_rounded,
                   MindMapDirection.both => Icons.unfold_more_rounded,
@@ -1133,11 +1145,17 @@ class _Toolbar extends StatelessWidget {
               ),
               IconButton(
                 tooltip: t.mindMapFitToScreenShortcut,
+                visualDensity: narrow
+                    ? VisualDensity.compact
+                    : VisualDensity.standard,
                 icon: const Icon(Icons.fit_screen_rounded),
                 onPressed: onFit,
               ),
               IconButton(
                 tooltip: t.mindMapPasteOutline,
+                visualDensity: narrow
+                    ? VisualDensity.compact
+                    : VisualDensity.standard,
                 icon: const Icon(Icons.content_paste_go_rounded),
                 onPressed: onImport,
               ),

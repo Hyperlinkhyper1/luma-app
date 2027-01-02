@@ -16,8 +16,9 @@
 namespace luma_apo {
 
 constexpr uint32_t kConfigMagic = 0x4F50414C;  // "LAPO"
-constexpr uint32_t kConfigVersion = 1;
+constexpr uint32_t kConfigVersion = 2;
 constexpr uint32_t kMaxBands = 16;
+constexpr double kMaxShiftSemitones = 12.0;
 
 // Matches EqBandType's declaration order in eq.dart.
 enum class BandType : uint32_t {
@@ -39,13 +40,17 @@ struct Band {
 struct Config {
   bool enabled = false;
   double preamp_db = 0;
+  double pitch_semitones = 0;
+  double formant_semitones = 0;
   uint32_t band_count = 0;
   Band bands[kMaxBands] = {};
 };
 
 constexpr size_t kHeaderBytes = 20;
 constexpr size_t kBandBytes = 20;
-constexpr size_t kConfigBytes = kHeaderBytes + kMaxBands * kBandBytes;
+constexpr size_t kTrailerBytes = 8;
+constexpr size_t kConfigBytesV1 = kHeaderBytes + kMaxBands * kBandBytes;
+constexpr size_t kConfigBytes = kConfigBytesV1 + kTrailerBytes;
 
 inline uint32_t ReadU32(const uint8_t* p) {
   return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) |
@@ -65,11 +70,19 @@ inline double Clamp(double v, double lo, double hi) {
 }
 
 // Returns false (leaving [out] untouched) for anything that isn't a
-// well-formed version-1 file.
+// well-formed version-1 or version-2 file.
 inline bool ParseConfig(const uint8_t* data, size_t size, Config* out) {
-  if (data == nullptr || size != kConfigBytes) return false;
+  if (data == nullptr) return false;
+  if (size != kConfigBytesV1 && size != kConfigBytes) return false;
   if (ReadU32(data) != kConfigMagic) return false;
-  if (ReadU32(data + 4) != kConfigVersion) return false;
+  const uint32_t version = ReadU32(data + 4);
+  if (version == 1) {
+    if (size != kConfigBytesV1) return false;
+  } else if (version == 2) {
+    if (size != kConfigBytes) return false;
+  } else {
+    return false;
+  }
   const uint32_t count = ReadU32(data + 16);
   if (count > kMaxBands) return false;
 
@@ -86,6 +99,14 @@ inline bool ParseConfig(const uint8_t* data, size_t size, Config* out) {
     c.bands[i].frequency = Clamp(ReadF32(b + 8), 20, 20000);
     c.bands[i].gain_db = Clamp(ReadF32(b + 12), -24, 24);
     c.bands[i].q = Clamp(ReadF32(b + 16), 0.3, 8);
+  }
+  if (version == 2) {
+    c.pitch_semitones =
+        Clamp(ReadF32(data + kConfigBytesV1), -kMaxShiftSemitones,
+              kMaxShiftSemitones);
+    c.formant_semitones =
+        Clamp(ReadF32(data + kConfigBytesV1 + 4), -kMaxShiftSemitones,
+              kMaxShiftSemitones);
   }
   *out = c;
   return true;

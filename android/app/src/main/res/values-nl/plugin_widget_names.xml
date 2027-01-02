@@ -25,6 +25,7 @@
     <string name="plugin_widget_name_gallery">Galerij</string>
     <string name="plugin_widget_name_game_tools">Gamehulpmiddelen</string>
     <string name="plugin_widget_name_groceries_list">Boodschappenlijst</string>
+    <string name="plugin_widget_name_lightning_maps">Bliksemkaarten</string>
     <string name="plugin_widget_name_machine_learning">Machine learning</string>
     <string name="plugin_widget_name_mail">Mail</string>
     <string name="plugin_widget_name_map_maker">Kaartenmaker</string>

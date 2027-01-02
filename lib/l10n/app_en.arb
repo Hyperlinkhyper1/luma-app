@@ -2077,6 +2077,9 @@
   "audioToolsReset": "Reset",
   "audioToolsEqHint": "Drag a point to shape your voice. Scroll over the graph to make the selected band wider or narrower.",
   "audioToolsPreamp": "Preamp",
+  "audioToolsPitch": "Pitch",
+  "audioToolsFormant": "Formant",
+  "audioToolsVoicesLabel": "Voices",
   "audioToolsFrequency": "Frequency",
   "audioToolsGain": "Gain",
   "audioToolsWidth": "Width (Q)",
@@ -2094,6 +2097,14 @@
   "audioToolsPresetMegaphone": "Megaphone",
   "audioToolsPresetMuffled": "Through a wall",
   "audioToolsPresetTiny": "Tiny",
+  "audioToolsPresetYoungBoy": "Young boy",
+  "audioToolsPresetBoy": "Boy",
+  "audioToolsPresetMan": "Man",
+  "audioToolsPresetDeepMan": "Deep man",
+  "audioToolsPresetWoman": "Woman",
+  "audioToolsPresetGirl": "Girl",
+  "audioToolsPresetSoftGirl": "Soft girl",
+  "audioToolsPresetHighGirl": "High girl",
   "audioToolsPresetCustom": "Custom",
   "audioToolsMicTitle": "Use it in Discord and games",
   "audioToolsMicBody": "Turn this on and Discord, OBS and games hear you through luma, soundboard included.",
@@ -2104,6 +2115,25 @@
   "audioToolsMicHint": "If an app doesn't switch, set its input device to \"Default\" or to {mic}. If Discord cuts off your sounds, turn off its noise suppression.",
   "@audioToolsMicHint": {
     "placeholders": {
+      "mic": {
+        "type": "String"
+      }
+    }
+  },
+  "audioToolsMicMissed": "Listening to another microphone: {apps}. People there hear your voice, but not your equalizer or soundboard. Set that app's input device to \"Default\" once. After that it switches by itself whenever you turn this on.",
+  "@audioToolsMicMissed": {
+    "placeholders": {
+      "apps": {
+        "type": "String"
+      }
+    }
+  },
+  "audioToolsMicMissedByName": "Listening to another microphone: {apps}. People there hear your voice, but not your equalizer or soundboard. In that app's settings, set the input device to {mic}.",
+  "@audioToolsMicMissedByName": {
+    "placeholders": {
+      "apps": {
+        "type": "String"
+      },
       "mic": {
         "type": "String"
       }
@@ -3326,16 +3356,7 @@
   "luminaGetMore": "Your Lumina, and how to get more",
   "luminaSignIn": "Sign in to your luma account to use Lumina.",
   "luminaUnavailable": "Your Lumina could not be loaded.",
-  "luminaPacksHeader": "LUMINA",
-  "luminaPacksBody": "The moon coin that buys cosmetics and emotes in the LumaMC Launcher. It never expires.",
-  "luminaPacksBodyWithBalance": "The moon coin that buys cosmetics and emotes in the LumaMC Launcher. You have {balance}. It never expires.",
-  "@luminaPacksBodyWithBalance": {
-    "placeholders": {
-      "balance": {
-        "type": "String"
-      }
-    }
-  },
+  "luminaPacksBody": "The moon coin that buys cosmetics and emotes in the LumaMC Launcher.",
   "luminaPacksNotOpen": "You can't buy Lumina yet. {amount} Lumina for {price} will be available once payments are set up.",
   "@luminaPacksNotOpen": {
     "placeholders": {
@@ -3418,16 +3439,26 @@
   "luminaRarityRare": "Rare",
   "luminaRarityEpic": "Epic",
   "luminaRarityLegendary": "Legendary",
-  "planCreditsHeader": "ONE-TIME AI CREDITS",
-  "planCreditsBody": "Extra tokens for when your plan's AI limit runs out. They never expire.",
-  "planCreditsBodyWithBalance": "Extra tokens for when your plan's AI limit runs out. You have {balance} left. They never expire.",
-  "@planCreditsBodyWithBalance": {
+  "planOneTimeTitle": "One-time purchases",
+  "planOneTimeSubtitle": "Bought once, on top of your plan. They never expire.",
+  "planBalance": "You have {balance}",
+  "@planBalance": {
     "placeholders": {
       "balance": {
         "type": "String"
       }
     }
   },
+  "planPackSave": "Save {percent}%",
+  "@planPackSave": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "planCreditsHeader": "AI credits",
+  "planCreditsBody": "Extra tokens for when your plan's AI limit runs out.",
   "planCreditsPackTokens": "{tokens} tokens",
   "@planCreditsPackTokens": {
     "placeholders": {
@@ -22727,6 +22758,9 @@
   "syncSettingsWhyHint": "You don't have to give a reason.",
   "syncSettingsSendRequest": "Send request",
   "syncSettingsRequestSent": "Request sent to the server operator.",
+  "profileSignOutTitle": "Sign out?",
+  "profileSignOutBody": "luma restarts without your data. It stays on this device, and opens again when you sign in to this account. Nobody else can open it in luma.",
+  "profileReopenLuma": "Close luma completely and open it again to change accounts.",
   "syncSettingsDeleteAccountTitle": "Delete account?",
   "syncSettingsDeleteAccountBody": "This permanently deletes your account and every synced snapshot from the server. Data on your devices is not touched. Enter your password to confirm.",
   "syncSettingsDeleteForever": "Delete forever",
@@ -32290,5 +32324,185 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "pluginNameLightningMaps": "Lightning Maps",
+  "lightningMapsSourceBlitzortung": "Blitzortung",
+  "lightningMapsSourceLightningMaps": "LightningMaps",
+  "lightningMapsRegions": "Regions",
+  "lightningMapsRegionWorld": "World",
+  "lightningMapsRegionEurope": "Europe",
+  "lightningMapsRegionNetherlands": "Netherlands",
+  "lightningMapsRegionAmericas": "Americas",
+  "lightningMapsRegionAsia": "Asia",
+  "lightningMapsRegionOceania": "Oceania",
+  "lightningMapsOptions": "Map options",
+  "lightningMapsOpenBrowser": "Open in browser",
+  "lightningMapsShowPanel": "Show storm tracker",
+  "lightningMapsHidePanel": "Hide storm tracker",
+  "lightningMapsExpandMap": "Expand map",
+  "lightningMapsCollapseMap": "Show panel",
+  "lightningMapsStyleLabel": "Map style",
+  "lightningMapsStyleAuto": "Match theme",
+  "lightningMapsStyleDark": "Dark",
+  "lightningMapsStyleLight": "Light",
+  "lightningMapsStyleSatellite": "Satellite",
+  "lightningMapsOptionThunderRings": "Thunder rings & circles",
+  "lightningMapsOptionThunderRingsHint": "Expanding sound wavefronts on LightningMaps (zoomed in) and impact circles on Blitzortung",
+  "lightningMapsOptionCounters": "Strike counters",
+  "lightningMapsOptionCountersHint": "Shows strike totals and area counts on the live map",
+  "lightningMapsOptionDetectorLinks": "Detector triangulation lines",
+  "lightningMapsOptionDetectors": "Detector stations",
+  "lightningMapsOptionDayNight": "Day / night terminator",
+  "lightningMapsOptionSound": "Strike audio tick",
+  "lightningMapsHistoryWindow": "Strike age window",
+  "lightningMapsHistory20m": "20 min",
+  "lightningMapsHistory60m": "1 hour",
+  "lightningMapsHistory120m": "2 hours",
+  "lightningMapsHistory24h": "24 hours",
+  "lightningMapsTabTracker": "Proximity & stats",
+  "lightningMapsTabPlaces": "Places",
+  "lightningMapsSavedPlaces": "Saved places",
+  "lightningMapsAddPlace": "Add place",
+  "lightningMapsSearchPlaceTitle": "Add a watched place",
+  "lightningMapsSearchPlaceHint": "Search a city or town…",
+  "lightningMapsSearchPlaceEmpty": "No matching places found.",
+  "lightningMapsSearchPlaceFailed": "Could not search places right now.",
+  "lightningMapsNoPlacesHint": "Save your home or any city to jump straight to it, monitor storm risk and set a proximity alert radius.",
+  "lightningMapsSetHome": "Set as home",
+  "lightningMapsHomeBadge": "Home",
+  "lightningMapsRemovePlace": "Remove place",
+  "lightningMapsAlertRadius": "Alert radius",
+  "lightningMapsRadiusKm": "{km} km",
+  "@lightningMapsRadiusKm": {
+    "placeholders": {
+      "km": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsProximityTitle": "Storm proximity & soundwave",
+  "lightningMapsSawFlash": "Saw flash",
+  "lightningMapsHeardThunder": "Heard thunder",
+  "lightningMapsCancelTimer": "Cancel",
+  "lightningMapsLogStrike": "Log strike",
+  "lightningMapsClearLog": "Clear",
+  "lightningMapsSoundSpeed": "{speed} m/s",
+  "@lightningMapsSoundSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsSoundSpeedAtTemp": "{speed} m/s at {temp}°C",
+  "@lightningMapsSoundSpeedAtTemp": {
+    "placeholders": {
+      "speed": {
+        "type": "Object"
+      },
+      "temp": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsAlertInsideRadius": "Strike inside {radius} km alert radius ({distance} km)",
+  "@lightningMapsAlertInsideRadius": {
+    "placeholders": {
+      "radius": {
+        "type": "Object"
+      },
+      "distance": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsAlertClear": "No strikes logged inside {radius} km",
+  "@lightningMapsAlertClear": {
+    "placeholders": {
+      "radius": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsActiveStormBanner": "Active thunderstorm reported at {place}",
+  "@lightningMapsActiveStormBanner": {
+    "placeholders": {
+      "place": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsTimerHint": "Tap Saw flash when you see lightning, then Heard thunder to measure exact distance and plot the wavefront.",
+  "lightningMapsTimingLive": "{seconds} s · {distance} km",
+  "@lightningMapsTimingLive": {
+    "placeholders": {
+      "seconds": {
+        "type": "Object"
+      },
+      "distance": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsStatsTitle": "Session strike statistics",
+  "lightningMapsStatRate": "Strikes / min",
+  "lightningMapsStatTotal": "Total",
+  "lightningMapsStatClosest": "Closest",
+  "lightningMapsStatTrend": "Trend",
+  "lightningMapsTrendApproaching": "Approaching",
+  "lightningMapsTrendReceding": "Receding",
+  "lightningMapsTrendSteady": "Steady",
+  "lightningMapsTrendUnknown": "—",
+  "lightningMapsEtaLabel": "~{minutes} min to alert zone",
+  "@lightningMapsEtaLabel": {
+    "placeholders": {
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsRecentStrikes": "Recent observations",
+  "lightningMapsNoStrikesYet": "No strikes logged in this session yet.",
+  "lightningMapsStrikeDistance": "{distance} km ({seconds} s)",
+  "@lightningMapsStrikeDistance": {
+    "placeholders": {
+      "distance": {
+        "type": "Object"
+      },
+      "seconds": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsStrikeQuickLabel": "Strike logged",
+  "lightningMapsInRadiusTag": "In radius",
+  "lightningMapsConditionsTitle": "Local storm potential",
+  "lightningMapsConditionsLoading": "Checking storm conditions…",
+  "lightningMapsConditionsUnavailable": "Storm conditions unavailable",
+  "lightningMapsCapeLabel": "CAPE {cape} J/kg",
+  "@lightningMapsCapeLabel": {
+    "placeholders": {
+      "cape": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsWindGusts": "Gusts {speed} km/h",
+  "@lightningMapsWindGusts": {
+    "placeholders": {
+      "speed": {
+        "type": "Object"
+      }
+    }
+  },
+  "lightningMapsRiskCalm": "Calm",
+  "lightningMapsRiskMarginal": "Marginal",
+  "lightningMapsRiskModerate": "Moderate",
+  "lightningMapsRiskHigh": "High",
+  "lightningMapsRiskExtreme": "Extreme",
+  "lightningMapsNext12Hours": "Next 12 hours convective energy",
+  "lightningMapsSourceAttribution": "Live map: Blitzortung.org & contributors · Weather: Open-Meteo · For information & entertainment only, not a safety warning service.",
+  "lightningMapsLinuxTitle": "Live map opens in your browser on Linux",
+  "lightningMapsLinuxSubtitle": "Linux does not include an embedded webview yet. Open the live Blitzortung or LightningMaps view in your browser while using the proximity tracker and storm monitor here.",
+  "lightningMapsMapLoadFailed": "The live map could not be loaded. Check your connection or open it in your browser."
 }

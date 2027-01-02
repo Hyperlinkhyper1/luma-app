@@ -337,61 +337,100 @@ class YoutubeVideoRow extends StatelessWidget {
           decoration: BoxDecoration(
             border: isLast ? null : Border(bottom: BorderSide(color: luma.border)),
           ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: video.thumbnailUrl.isEmpty
-                    ? Container(width: 64, height: 36, color: luma.surfaceHover)
-                    : Image.network(
-                        video.thumbnailUrl,
-                        width: 64,
-                        height: 36,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            Container(width: 64, height: 36, color: luma.surfaceHover),
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      video.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      video.publishedAt == null
-                          ? ''
-                          : formatRelative(video.publishedAt),
-                      style: TextStyle(color: luma.textMuted, fontSize: 11),
-                    ),
-                  ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 400;
+              final counts = [
+                AccountMetaCount(
+                  icon: Icons.visibility_outlined,
+                  value: formatCompact(video.viewCount),
+                  semanticLabel: t.youtubeViewsExact(video.viewCount),
                 ),
-              ),
-              const SizedBox(width: 10),
-              AccountMetaCount(
-                icon: Icons.visibility_outlined,
-                value: formatCompact(video.viewCount),
-                semanticLabel: t.youtubeViewsExact(video.viewCount),
-              ),
-              const SizedBox(width: 12),
-              AccountMetaCount(
-                icon: Icons.thumb_up_outlined,
-                value: formatCompact(video.likeCount),
-                semanticLabel: t.youtubeLikesExact(video.likeCount),
-                color: luma.warning,
-              ),
-            ],
+                AccountMetaCount(
+                  icon: Icons.thumb_up_outlined,
+                  value: formatCompact(video.likeCount),
+                  semanticLabel: t.youtubeLikesExact(video.likeCount),
+                  color: luma.warning,
+                ),
+              ];
+              return Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: video.thumbnailUrl.isEmpty
+                        ? Container(
+                            width: 64,
+                            height: 36,
+                            color: luma.surfaceHover,
+                          )
+                        : Image.network(
+                            video.thumbnailUrl,
+                            width: 64,
+                            height: 36,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              width: 64,
+                              height: 36,
+                              color: luma.surfaceHover,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          video.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        if (compact)
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (video.publishedAt != null)
+                                Text(
+                                  formatRelative(video.publishedAt),
+                                  style: TextStyle(
+                                    color: luma.textMuted,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ...counts,
+                            ],
+                          )
+                        else
+                          Text(
+                            video.publishedAt == null
+                                ? ''
+                                : formatRelative(video.publishedAt),
+                            style: TextStyle(
+                              color: luma.textMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(width: 10),
+                    counts[0],
+                    const SizedBox(width: 12),
+                    counts[1],
+                  ],
+                ],
+              );
+            },
           ),
         ),
       ),

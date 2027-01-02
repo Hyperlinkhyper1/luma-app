@@ -359,6 +359,34 @@ class Model:
             self.add(V, [f[::-1] for f in F], mat, color, uv=[u[::-1] for u in uv], angle=180, normals=N if N else None, ao=ao if np.isscalar(ao) else ao)
         return self
 
+    def card(self, center, normal, size, mat, color, spin=0, dome=.16, normals=None, ao=.9, aspect=1.0):
+        """A slightly domed 3x3 painterly foliage cluster card mapped 0..1, avoiding flat edge-on slices."""
+        n = Vector(normal).normalized()
+        ref = Vector((0, 0, 1)) if abs(n.z) < .92 else Vector((1, 0, 0))
+        u0 = n.cross(ref).normalized()
+        v0 = n.cross(u0).normalized()
+        cs, sn = math.cos(spin), math.sin(spin)
+        u = u0 * cs + v0 * sn
+        v = -u0 * sn + v0 * cs
+        c = Vector(center)
+        hw, hh = size * .5, size * .5 * aspect
+        V, F, uv = [], [], []
+        for j in range(3):
+            ty = j / 2
+            y = (ty - .5) * 2
+            for i in range(3):
+                tx = i / 2
+                x = (tx - .5) * 2
+                lift = (1 - (x * x + y * y) * .5) * size * dome
+                V.append(c + u * (x * hw) + v * (y * hh) + n * lift)
+        for j in range(2):
+            for i in range(2):
+                q = j * 3 + i
+                F.append((q, q + 1, q + 4, q + 3))
+                uv.append([(i / 2, j / 2), ((i + 1) / 2, j / 2), ((i + 1) / 2, (j + 1) / 2), (i / 2, (j + 1) / 2)])
+        N = [tuple(n)] * 9 if normals is None else [normals] * 9 if len(normals) == 3 and not hasattr(normals[0], '__len__') else normals
+        return self.add(V, F, mat, color, uv=uv, angle=180, normals=N, ao=ao)
+
     def rock(self, c, size, mat, color, seed, cuts=11, sub=3, rough=.05, **k):
         """A stone with flat sides and worn edges."""
         import bmesh

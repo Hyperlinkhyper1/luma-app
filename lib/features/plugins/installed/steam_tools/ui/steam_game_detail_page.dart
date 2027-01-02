@@ -399,87 +399,83 @@ class _PriceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      t.steamDetailPriceNow,
-                      style: TextStyle(color: luma.textMuted, fontSize: 12),
-                    ),
-                    const SizedBox(height: 6),
-                    if (game.isFree)
-                      Text(
-                        t.steamFreeToPlay,
-                        style: TextStyle(
-                          color: luma.success,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      )
-                    else if (price == null)
-                      Text(
-                        fetching
-                            ? t.steamPriceChecking
-                            : t.steamPriceNotChecked,
-                        style: TextStyle(
-                          color: luma.textSecondary,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      )
-                    else
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 12,
-                        runSpacing: 6,
-                        children: [
-                          Text(
-                            formatSteamPrice(price, currency),
-                            style: TextStyle(
-                              color: luma.textPrimary,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          if (discount > 0 &&
-                              initial != null &&
-                              initial > price) ...[
-                            _DiscountPill(percent: discount),
-                            Text(
-                              t.steamDetailWasPrice(
-                                  formatSteamPrice(initial, currency)),
-                              style: TextStyle(
-                                color: luma.textMuted,
-                                fontSize: 13,
-                                decoration: TextDecoration.lineThrough,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                  ],
+          LumaResponsiveRow(
+            breakpoint: 420,
+            rowCrossAxisAlignment: CrossAxisAlignment.start,
+            primary: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  t.steamDetailPriceNow,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
                 ),
-              ),
-              const SizedBox(width: 12),
-              LumaGhostButton(
-                label: t.steamDetailCheckNow,
-                icon: Icons.refresh_rounded,
-                onTap: fetching
-                    ? null
-                    : () => repository.ensureDetails(game.appId, force: true),
-              ),
-            ],
+                const SizedBox(height: 6),
+                if (game.isFree)
+                  Text(
+                    t.steamFreeToPlay,
+                    style: TextStyle(
+                      color: luma.success,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
+                else if (price == null)
+                  Text(
+                    fetching
+                        ? t.steamPriceChecking
+                        : t.steamPriceNotChecked,
+                    style: TextStyle(
+                      color: luma.textSecondary,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 6,
+                    children: [
+                      Text(
+                        formatSteamPrice(price, currency),
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      ),
+                      if (discount > 0 &&
+                          initial != null &&
+                          initial > price) ...[
+                        _DiscountPill(percent: discount),
+                        Text(
+                          t.steamDetailWasPrice(
+                              formatSteamPrice(initial, currency)),
+                          style: TextStyle(
+                            color: luma.textMuted,
+                            fontSize: 13,
+                            decoration: TextDecoration.lineThrough,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+              ],
+            ),
+            trailing: LumaGhostButton(
+              label: t.steamDetailCheckNow,
+              icon: Icons.refresh_rounded,
+              onTap: fetching
+                  ? null
+                  : () => repository.ensureDetails(game.appId, force: true),
+            ),
           ),
           const SizedBox(height: 12),
           Row(

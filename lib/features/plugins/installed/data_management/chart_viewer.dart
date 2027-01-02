@@ -865,106 +865,124 @@ class _PieChartViewState extends State<_PieChartView> {
     final total =
         widget.data.map((d) => d.value).fold<double>(0, (a, b) => a + b);
 
-    return Row(
-      children: [
-        Expanded(
-          flex: 3,
-          child: PieChart(
-            PieChartData(
-              pieTouchData: PieTouchData(
-                touchCallback: (event, response) {
-                  setState(() {
-                    _touchedIndex =
-                        response?.touchedSection?.touchedSectionIndex;
-                  });
-                },
-              ),
-              sectionsSpace: 2,
-              centerSpaceRadius: widget.donut ? 70 : 40,
-              sections: [
-                for (var i = 0; i < widget.data.length; i++)
-                  PieChartSectionData(
-                    color: _colorFor(i),
-                    value: widget.data[i].value.abs(),
-                    title: '',
-                    radius: _touchedIndex == i
-                        ? (widget.donut ? 46 : 60)
-                        : (widget.donut ? 38 : 50),
-                    badgeWidget: _touchedIndex == i
-                        ? Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: widget.luma.surfaceHover,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: widget.luma.border),
-                            ),
-                            child: Text(
-                              widget.data[i].value.toStringAsFixed(1),
-                              style: TextStyle(
-                                color: widget.luma.textPrimary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          )
-                        : null,
-                    badgePositionPercentageOffset: 1.2,
-                  ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 520;
+        final chart = PieChart(
+          PieChartData(
+            pieTouchData: PieTouchData(
+              touchCallback: (event, response) {
+                setState(() {
+                  _touchedIndex =
+                      response?.touchedSection?.touchedSectionIndex;
+                });
+              },
             ),
+            sectionsSpace: 2,
+            centerSpaceRadius: compact
+                ? (widget.donut ? 44 : 24)
+                : (widget.donut ? 70 : 40),
+            sections: [
+              for (var i = 0; i < widget.data.length; i++)
+                PieChartSectionData(
+                  color: _colorFor(i),
+                  value: widget.data[i].value.abs(),
+                  title: '',
+                  radius: compact
+                      ? (_touchedIndex == i
+                            ? (widget.donut ? 34 : 44)
+                            : (widget.donut ? 28 : 38))
+                      : (_touchedIndex == i
+                            ? (widget.donut ? 46 : 60)
+                            : (widget.donut ? 38 : 50)),
+                  badgeWidget: _touchedIndex == i
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: widget.luma.surfaceHover,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: widget.luma.border),
+                          ),
+                          child: Text(
+                            widget.data[i].value.toStringAsFixed(1),
+                            style: TextStyle(
+                              color: widget.luma.textPrimary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        )
+                      : null,
+                  badgePositionPercentageOffset: 1.2,
+                ),
+            ],
           ),
-        ),
-        Expanded(
-          flex: 2,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < widget.data.length; i++) ...[
-                  Row(
-                    children: [
-                      Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: _colorFor(i),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
+        );
+        final legend = SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < widget.data.length; i++) ...[
+                Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: _colorFor(i),
+                        borderRadius: BorderRadius.circular(3),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          widget.data[i].label,
-                          style: TextStyle(
-                              color: widget.luma.textSecondary, fontSize: 12),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        widget.data[i].value.toStringAsFixed(1),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        widget.data[i].label,
                         style: TextStyle(
-                            color: widget.luma.textMuted, fontSize: 11),
+                            color: widget.luma.textSecondary, fontSize: 12),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${total == 0 ? 0 : (widget.data[i].value / total * 100).toStringAsFixed(1)}%',
-                        style: TextStyle(
-                          color: widget.luma.textPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      widget.data[i].value.toStringAsFixed(1),
+                      style: TextStyle(
+                          color: widget.luma.textMuted, fontSize: 11),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${total == 0 ? 0 : (widget.data[i].value / total * 100).toStringAsFixed(1)}%',
+                      style: TextStyle(
+                        color: widget.luma.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
               ],
-            ),
+            ],
           ),
-        ),
-      ],
+        );
+        if (compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: 180, child: chart),
+              const SizedBox(height: 14),
+              Expanded(child: legend),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(flex: 3, child: chart),
+            Expanded(flex: 2, child: legend),
+          ],
+        );
+      },
     );
   }
 }

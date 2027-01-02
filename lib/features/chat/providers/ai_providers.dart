@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import '../../../l10n/current_l.dart';
 import 'ai_client.dart';
 import 'anthropic_client.dart';
@@ -24,7 +22,8 @@ class AiProviderInfo {
   const AiProviderInfo({
     required this.id,
     required this.name,
-    required this.icon,
+    required this.logo,
+    this.logoIsMonochrome = false,
     required this.keyHint,
     required this.client,
     this.defaultModel,
@@ -38,7 +37,12 @@ class AiProviderInfo {
   final String Function() name;
 
   String get displayName => name();
-  final IconData icon;
+
+  /// The brand's own artwork, drawn by `AiProviderLogo`.
+  final String logo;
+
+  /// A one-colour mark that takes the text colour, so it shows on any theme.
+  final bool logoIsMonochrome;
 
   /// Placeholder text for the API key field, e.g. "sk-ant-...".
   final String keyHint;
@@ -55,7 +59,7 @@ class AiProviderInfo {
 /// Every provider the assistant can talk to.
 ///
 /// Two of these wear luma branding — product decisions, not technical ones:
-/// Mistral is presented as "Luma Support" with a moon icon, and Google AI
+/// Mistral is presented as "Luma Support" with the luma logo, and Google AI
 /// (Gemini) as "Luma AI" with three selectable intelligence modes (Aurora /
 /// Nebula / Pulsar — see `providers/ai_modes.dart`). The clients still
 /// speak each vendor's actual API underneath.
@@ -63,7 +67,7 @@ final List<AiProviderInfo> kAiProviders = [
   AiProviderInfo(
     id: AiProviderId.anthropic,
     name: () => 'Anthropic Claude',
-    icon: Icons.smart_toy_rounded,
+    logo: 'assets/images/vendors/anthropic.svg',
     keyHint: 'sk-ant-...',
     client: AnthropicClient(),
     defaultModel: AnthropicClient.defaultModel,
@@ -73,7 +77,8 @@ final List<AiProviderInfo> kAiProviders = [
   AiProviderInfo(
     id: AiProviderId.openai,
     name: () => 'OpenAI',
-    icon: Icons.psychology_rounded,
+    logo: 'assets/images/vendors/openai.svg',
+    logoIsMonochrome: true,
     keyHint: 'sk-...',
     client: OpenAiClient(),
     defaultModel: OpenAiClient.defaultModelId,
@@ -83,7 +88,8 @@ final List<AiProviderInfo> kAiProviders = [
   AiProviderInfo(
     id: AiProviderId.openrouter,
     name: () => 'OpenRouter',
-    icon: Icons.alt_route_rounded,
+    logo: 'assets/images/vendors/openrouter.svg',
+    logoIsMonochrome: true,
     keyHint: 'sk-or-...',
     client: OpenRouterClient(),
     defaultModel: OpenRouterClient.defaultModelId,
@@ -93,7 +99,7 @@ final List<AiProviderInfo> kAiProviders = [
   AiProviderInfo(
     id: AiProviderId.gemini,
     name: () => 'Google Gemini',
-    icon: Icons.auto_awesome_rounded,
+    logo: 'assets/images/vendors/gemini.svg',
     keyHint: 'AIza...',
     client: GeminiClient(),
     defaultModel: GeminiClient.defaultModelId,
@@ -103,21 +109,21 @@ final List<AiProviderInfo> kAiProviders = [
   AiProviderInfo(
     id: AiProviderId.mistral,
     name: () => 'Luma Support',
-    icon: Icons.support_agent_rounded,
+    logo: 'assets/images/icon.png',
     keyHint: 'API key...',
     client: MistralClient(),
   ),
   AiProviderInfo(
     id: AiProviderId.google,
     name: () => 'Luma AI',
-    icon: Icons.nightlight_round,
+    logo: 'assets/images/icon.png',
     keyHint: 'AIza...',
     client: GoogleClient(),
   ),
   AiProviderInfo(
     id: AiProviderId.local,
     name: () => currentL.chatProviderLocalName,
-    icon: Icons.phone_android_rounded,
+    logo: 'assets/images/vendors/qwen.svg',
     keyHint: '',
     client: LocalQwenClient(),
   ),

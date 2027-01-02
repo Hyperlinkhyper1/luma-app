@@ -478,45 +478,62 @@ class _ConnectedRow extends StatelessWidget {
         controller.state.lastSeenMs[peer.deviceId];
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 6),
-      child: Row(
-        children: [
-          Icon(_platformIcon(peer.platform),
-              size: 18, color: luma.textSecondary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(peer.deviceName,
-                    style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500)),
-                Text(
-                  lastSeen == null
-                      ? peer.address
-                      : '${peer.address} · last seen '
-                          '${DateFormat('d MMM, HH:mm').format(
-                              DateTime.fromMillisecondsSinceEpoch(lastSeen))}',
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-              ],
+      child: LumaResponsiveRow(
+        breakpoint: 440,
+        spacing: 8,
+        runSpacing: 8,
+        primary: Row(
+          children: [
+            Icon(
+              _platformIcon(peer.platform),
+              size: 18,
+              color: luma.textSecondary,
             ),
-          ),
-          const SizedBox(width: 8),
-          LumaGhostButton(
-            label: t.devicesSync,
-            icon: Icons.sync_rounded,
-            onTap: () => controller.syncNow(peer.deviceId),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            tooltip: t.devicesDisconnect,
-            icon: Icon(Icons.link_off_rounded,
-                size: 18, color: luma.textSecondary),
-            onPressed: () => controller.disconnect(peer.deviceId),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    peer.deviceName,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    lastSeen == null
+                        ? peer.address
+                        : '${peer.address} · last seen '
+                              '${DateFormat('d MMM, HH:mm').format(DateTime.fromMillisecondsSinceEpoch(lastSeen))}',
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LumaGhostButton(
+              label: t.devicesSync,
+              icon: Icons.sync_rounded,
+              onTap: () => controller.syncNow(peer.deviceId),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: t.devicesDisconnect,
+              icon: Icon(
+                Icons.link_off_rounded,
+                size: 18,
+                color: luma.textSecondary,
+              ),
+              onPressed: () => controller.disconnect(peer.deviceId),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -536,23 +553,31 @@ class _DiscoveredRow extends StatelessWidget {
     final t = L.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 6),
-      child: Row(
-        children: [
-          Icon(Icons.wifi_rounded, size: 18, color: luma.textSecondary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(peer.host.isNotEmpty ? peer.host : peer.name,
+      child: LumaResponsiveRow(
+        breakpoint: 400,
+        spacing: 10,
+        runSpacing: 8,
+        primary: Row(
+          children: [
+            Icon(Icons.wifi_rounded, size: 18, color: luma.textSecondary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                peer.host.isNotEmpty ? peer.host : peer.name,
                 style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500)),
-          ),
-          LumaPrimaryButton(
-            label: t.devicesConnect,
-            icon: Icons.link_rounded,
-            onTap: () => controller.connectToDiscovered(peer),
-          ),
-        ],
+                  color: luma.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        trailing: LumaPrimaryButton(
+          label: t.devicesConnect,
+          icon: Icons.link_rounded,
+          onTap: () => controller.connectToDiscovered(peer),
+        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../app/widgets.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../theme/luma_theme.dart';
 import '../../minecraft_launcher/logic/world_map/map_colors.dart';
@@ -303,27 +304,23 @@ class _XaeroImportDialogState extends State<XaeroImportDialog> {
             ),
           )
         else
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _problem ??
-                      '${t.storyXaeroAreaHint}\n'
-                          '${t.storyXaeroSize(number.format((_part.right - _part.left + 1) * kRegionSize), number.format((_part.bottom - _part.top + 1) * kRegionSize), step)}',
-                  style: _problem == null
-                      ? small
-                      : small.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                ),
-              ),
-              TextButton(
-                onPressed: _part == _whole
-                    ? null
-                    : () => setState(() => _part = _whole),
-                child: Text(t.storyXaeroWhole),
-              ),
-            ],
+          LumaResponsiveRow(
+            breakpoint: 360,
+            runSpacing: 4,
+            primary: Text(
+              _problem ??
+                  '${t.storyXaeroAreaHint}\n'
+                      '${t.storyXaeroSize(number.format((_part.right - _part.left + 1) * kRegionSize), number.format((_part.bottom - _part.top + 1) * kRegionSize), step)}',
+              style: _problem == null
+                  ? small
+                  : small.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+            trailing: TextButton(
+              onPressed: _part == _whole
+                  ? null
+                  : () => setState(() => _part = _whole),
+              child: Text(t.storyXaeroWhole),
+            ),
           ),
       ],
     );

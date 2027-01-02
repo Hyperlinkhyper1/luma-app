@@ -1988,11 +1988,15 @@ class _NewMapDialogState extends State<_NewMapDialog> {
                 child: MapPicture(terrain: sample),
               ),
               const SizedBox(height: 6),
-              Text(
-                style.label(L.of(context)),
-                style: TextStyle(
-                  color: selected ? luma.textPrimary : luma.textSecondary,
-                  fontWeight: FontWeight.w600,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  style.label(L.of(context)),
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: selected ? luma.textPrimary : luma.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

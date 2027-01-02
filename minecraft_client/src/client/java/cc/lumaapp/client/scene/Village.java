@@ -20,12 +20,10 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 
 /**
- * The village behind the main menu, as a small grid of block states, dressed
- * for the season. Only states: the models and textures come from the player's
- * own game.
+ * The village behind the main menu, dressed for the season.
  * The camera looks from the south, down the path in the middle.
  */
-final class Village {
+final class Village extends BlockGrid {
 	static final int WIDTH = 88;
 	static final int HEIGHT = 40;
 	static final int DEPTH = 72;
@@ -33,7 +31,8 @@ final class Village {
 	static final float PLAYER_X = 44.5F;
 	static final float PLAYER_Z = 47.5F;
 
-	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+	/** The corner in the northwest, the width and depth, and how high the walls are. */
+	static final int[][] HOUSES = {{17, 25, 11, 10, 6}, {58, 27, 12, 11, 6}, {38, 14, 9, 8, 5}};
 	private static final int[] AUTUMN_LEAVES = {0xE8872B, 0xD2552B, 0xF0B93A, 0xB8402C};
 	/** The trees near the path, which change with the season: x, z, height. */
 	private static final int[][] NEAR_TREES = {{33, 27, 13}, {52, 24, 15}, {12, 40, 14}, {75, 41, 15}, {8, 53, 13}, {80, 55, 12}};
@@ -41,20 +40,17 @@ final class Village {
 	private static final int[][] FAR_TREES = {{30, 17, 12}, {62, 16, 14}, {6, 27, 15}, {81, 27, 14}, {22, 13, 12}, {71, 14, 13}};
 
 	private final Season season;
-	private final BlockState[] blocks = new BlockState[WIDTH * HEIGHT * DEPTH];
-	private final int[] tints = new int[blocks.length];
-	private final boolean[] rooms = new boolean[blocks.length];
 	private final Random random = new Random(1912);
 
 	Village(Look look) {
+		super(WIDTH, HEIGHT, DEPTH, GROUND);
 		season = look.season();
-		java.util.Arrays.fill(blocks, AIR);
 		terrain();
 		path();
 		pond(29, 41, 6, 4);
-		house(17, 25, 11, 10, 6);
-		house(58, 27, 12, 11, 6);
-		house(38, 14, 9, 8, 5);
+		for (int[] house : HOUSES) {
+			house(house[0], house[1], house[2], house[3], house[4]);
+		}
 		for (int[] tree : FAR_TREES) {
 			spruce(tree[0], tree[1], tree[2]);
 		}
@@ -70,45 +66,6 @@ final class Village {
 		}
 		if (season == Season.WINTER || look.weather() == Weather.SNOW) {
 			snowfall();
-		}
-	}
-
-	static int index(int x, int y, int z) {
-		return (y * DEPTH + z) * WIDTH + x;
-	}
-
-	static boolean inside(int x, int y, int z) {
-		return x >= 0 && y >= 0 && z >= 0 && x < WIDTH && y < HEIGHT && z < DEPTH;
-	}
-
-	/** Whether this is inside a house, where the lights are on. */
-	boolean isRoom(int x, int y, int z) {
-		return rooms[index(x, y, z)];
-	}
-
-	/** The colour of the grass or leaves here, or 0 for the game's own. */
-	int tint(int x, int y, int z) {
-		return tints[index(x, y, z)];
-	}
-
-	BlockState get(int x, int y, int z) {
-		return inside(x, y, z) ? blocks[index(x, y, z)] : AIR;
-	}
-
-	private void set(int x, int y, int z, BlockState state) {
-		if (inside(x, y, z)) {
-			blocks[index(x, y, z)] = state;
-		}
-	}
-
-	private void set(int x, int y, int z, Block block) {
-		set(x, y, z, block.defaultBlockState());
-	}
-
-	private void set(int x, int y, int z, BlockState state, int tint) {
-		if (inside(x, y, z)) {
-			set(x, y, z, state);
-			tints[index(x, y, z)] = tint;
 		}
 	}
 

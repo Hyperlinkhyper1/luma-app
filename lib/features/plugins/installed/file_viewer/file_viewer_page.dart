@@ -214,28 +214,32 @@ class _FileViewerPageState extends State<FileViewerPage> {
                   subtitle: t.fileViewerFormatsHint,
                 )
               else ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: ConverterFileCard(
-                        name: _name!,
-                        icon: _iconFor(_kind),
-                        badge: FormatChip(label: _extensionLabel(_name!, t)),
-                        meta: formatBytes(_size),
-                        onChange: _pickFile,
-                      ),
+                if (_path == null)
+                  ConverterFileCard(
+                    name: _name!,
+                    icon: _iconFor(_kind),
+                    badge: FormatChip(label: _extensionLabel(_name!, t)),
+                    meta: formatBytes(_size),
+                    onChange: _pickFile,
+                  )
+                else
+                  LumaResponsiveRow(
+                    breakpoint: 540,
+                    spacing: 12,
+                    runSpacing: 10,
+                    primary: ConverterFileCard(
+                      name: _name!,
+                      icon: _iconFor(_kind),
+                      badge: FormatChip(label: _extensionLabel(_name!, t)),
+                      meta: formatBytes(_size),
+                      onChange: _pickFile,
                     ),
-                    if (_path != null) ...[
-                      const SizedBox(width: 12),
-                      LumaGhostButton(
-                        label: t.fileViewerOpenExternally,
-                        icon: Icons.open_in_new_rounded,
-                        onTap: _openExternally,
-                      ),
-                    ],
-                  ],
-                ),
+                    trailing: LumaGhostButton(
+                      label: t.fileViewerOpenExternally,
+                      icon: Icons.open_in_new_rounded,
+                      onTap: _openExternally,
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 if (_error != null)
                   ConverterBanner(

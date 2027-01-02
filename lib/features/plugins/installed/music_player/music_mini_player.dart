@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../../app/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/luma_theme.dart';
 import 'music_player_repository.dart';
@@ -185,18 +186,22 @@ class MusicMiniPlayer extends StatelessWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: t.musicPreviousTrack,
-                      onPressed: repository.previous,
-                      icon: Icon(
-                        Icons.skip_previous_rounded,
-                        color: luma.textPrimary,
+                    if (!context.isPhoneWidth)
+                      IconButton(
+                        tooltip: t.musicPreviousTrack,
+                        onPressed: repository.previous,
+                        icon: Icon(
+                          Icons.skip_previous_rounded,
+                          color: luma.textPrimary,
+                        ),
                       ),
-                    ),
                     IconButton(
                       tooltip: repository.isPlaying
                           ? t.musicPause
                           : t.musicPlay,
+                      visualDensity: context.isPhoneWidth
+                          ? VisualDensity.compact
+                          : VisualDensity.standard,
                       onPressed: repository.togglePlayPause,
                       icon: Icon(
                         repository.isPlaying
@@ -208,6 +213,9 @@ class MusicMiniPlayer extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: t.musicNextTrack,
+                      visualDensity: context.isPhoneWidth
+                          ? VisualDensity.compact
+                          : VisualDensity.standard,
                       onPressed: repository.next,
                       icon: Icon(
                         Icons.skip_next_rounded,
@@ -216,6 +224,9 @@ class MusicMiniPlayer extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: t.musicClosePlayer,
+                      visualDensity: context.isPhoneWidth
+                          ? VisualDensity.compact
+                          : VisualDensity.standard,
                       onPressed: repository.clearQueue,
                       icon: Icon(Icons.close_rounded, color: luma.textMuted),
                     ),

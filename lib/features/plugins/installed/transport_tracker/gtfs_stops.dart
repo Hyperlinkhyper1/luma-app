@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 
+import '../../../../profiles/luma_profiles.dart';
 import '../../../../l10n/current_l.dart';
 
 /// A stop or station from the static GTFS dataset.
@@ -86,7 +86,7 @@ class GtfsStopsCache {
   /// [directory] overrides where the cache lives; it exists so tests can
   /// point at a scratch folder instead of the app support directory.
   static Future<File> _cacheFile([Directory? directory]) async {
-    final dir = directory ?? await getApplicationSupportDirectory();
+    final dir = directory ?? await getSharedSupportDirectory();
     return File('${dir.path}${Platform.pathSeparator}$_cacheFileName');
   }
 

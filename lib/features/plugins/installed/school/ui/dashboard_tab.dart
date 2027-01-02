@@ -45,8 +45,9 @@ class DashboardTab extends StatelessWidget {
                         DateTime(today.year, today.month, today.day)))
                     .length;
 
+                final phone = context.isPhoneWidth;
                 return ListView(
-                  padding: const EdgeInsets.all(24),
+                  padding: EdgeInsets.all(phone ? 14 : 24),
                   children: [
                     Row(
                       children: [
@@ -55,13 +56,13 @@ class DashboardTab extends StatelessWidget {
                           value: '${subjects.length}',
                           icon: Icons.menu_book_rounded,
                         ),
-                        const SizedBox(width: 12),
+                        SizedBox(width: phone ? 8 : 12),
                         _StatCard(
                           label: t.schoolStatDueThisWeek,
                           value: '${dueSoon.length}',
                           icon: Icons.assignment_rounded,
                         ),
-                        const SizedBox(width: 12),
+                        SizedBox(width: phone ? 8 : 12),
                         _StatCard(
                           label: t.schoolStatOverdue,
                           value: '$overdue',
@@ -71,12 +72,15 @@ class DashboardTab extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    Row(
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(t.schoolSubjects,
                             style: TextStyle(
                                 color: luma.textPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
-                        const Spacer(),
                         LumaGhostButton(
                           label: t.schoolAddSubject,
                           icon: Icons.add_rounded,
@@ -189,8 +193,10 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final phone = context.isPhoneWidth;
     return Expanded(
       child: LumaCard(
+        padding: EdgeInsets.all(phone ? 12 : 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

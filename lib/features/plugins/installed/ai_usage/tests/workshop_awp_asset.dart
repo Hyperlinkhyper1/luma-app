@@ -5,7 +5,8 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
-import 'package:path_provider/path_provider.dart';
+
+import '../../../../../profiles/luma_profiles.dart';
 
 const workshopAwpSlot =
     '<script type="application/octet-stream" id="workshop-awp-gzip"></script>';
@@ -74,7 +75,7 @@ Future<Uint8List> loadWorkshopMesh(String kind) {
 }
 
 Future<File> _cacheOf(WorkshopGun gun) async {
-  final support = await getApplicationSupportDirectory();
+  final support = await getSharedSupportDirectory();
   return File('${support.path}/weapon_skin/${gun.sha256}.obj.gz');
 }
 

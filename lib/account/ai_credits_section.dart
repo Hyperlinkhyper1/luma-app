@@ -5,13 +5,17 @@ import '../l10n/app_localizations.dart';
 import '../sync/sync_scope.dart';
 import '../theme/luma_theme.dart';
 import 'plan.dart';
+import 'purchase_packs.dart';
 
 /// One-time packs of extra AI tokens, spent only after the plan's own budget
 /// is used up. No payment provider is wired in yet, so the buttons say so
 /// rather than pretending to charge; the operator records paid packs from the
 /// admin dashboard's Products tab.
 class AiCreditsSection extends StatefulWidget {
-  const AiCreditsSection({super.key});
+  const AiCreditsSection({super.key, this.columns});
+
+  /// See [PurchasePackGrid.columns].
+  final int? columns;
 
   @override
   State<AiCreditsSection> createState() => _AiCreditsSectionState();
@@ -35,76 +39,44 @@ class _AiCreditsSectionState extends State<AiCreditsSection> {
   }
 
   void _buy(AiCreditPack pack) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          L.of(context).planCreditsNotOpen(pack.tokensLabel, pack.priceLabel),
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            L.of(context).planCreditsNotOpen(pack.tokensLabel, pack.priceLabel),
+          ),
         ),
-      ),
-    );
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    final luma = context.luma;
     final t = L.of(context);
     final balance = _balance;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 6),
-          child: Text(
-            t.planCreditsHeader,
-            style: TextStyle(
-              color: luma.textMuted,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
+    return PurchaseSection(
+      badge: LumaIconBadge(
+        icon: Icons.bolt_rounded,
+        color: context.luma.accent,
+        size: 44,
+      ),
+      title: t.planCreditsHeader,
+      body: t.planCreditsBody,
+      balance: balance == null ? null : _tokens(t, balance),
+      grid: PurchasePackGrid(
+        columns: widget.columns,
+        coin: (size) => _TokenCoin(size: size),
+        packs: [
+          for (final pack in kAiCreditPacks)
+            PurchasePack(
+              label: t.planCreditsPackTokens(pack.tokensLabel),
+              amount: pack.tokens,
+              priceCents: pack.priceCents,
+              priceLabel: pack.priceLabel,
+              onBuy: () => _buy(pack),
             ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 14),
-          child: Text(
-            balance != null && balance > 0
-                ? t.planCreditsBodyWithBalance(_tokens(t, balance))
-                : t.planCreditsBody,
-            style: TextStyle(color: luma.textMuted, fontSize: 12.5),
-          ),
-        ),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final pack in kAiCreditPacks)
-              SizedBox(
-                width: 220,
-                child: LumaCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        t.planCreditsPackTokens(pack.tokensLabel),
-                        style: TextStyle(
-                          color: luma.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      LumaPrimaryButton(
-                        label: t.planCreditsBuy(pack.priceLabel),
-                        icon: Icons.bolt_rounded,
-                        onTap: () => _buy(pack),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -113,4 +85,36 @@ class _AiCreditsSectionState extends State<AiCreditsSection> {
           (n / 1000000).toStringAsFixed(n % 1000000 == 0 ? 0 : 2),
         )
       : t.planTokenAmountThousands('${(n / 1000).round()}');
+}
+
+/// An AI token in the theme's accent, the counterpart of the Lumina coin.
+class _TokenCoin extends StatelessWidget {
+  const _TokenCoin({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final luma = context.luma;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(luma.accent, Colors.white, 0.35)!,
+            Color.lerp(luma.accent, Colors.black, 0.3)!,
+          ],
+        ),
+      ),
+      padding: EdgeInsets.all(size * 0.09),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: luma.accent, shape: BoxShape.circle),
+        child: Icon(Icons.bolt_rounded, size: size * 0.6, color: luma.onAccent),
+      ),
+    );
+  }
 }

@@ -590,27 +590,29 @@ class _TransitMapEditorViewState extends State<TransitMapEditorView> {
                 Expanded(
                   child: Row(
                     children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 240),
-                        child: TextField(
-                          controller: _titleController,
-                          style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 240),
+                          child: TextField(
+                            controller: _titleController,
+                            style: TextStyle(
+                              color: luma.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              filled: false,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            onChanged: (val) {
+                              widget.save.title = val.trim().isEmpty
+                                  ? 'Untitled Map'
+                                  : val.trim();
+                              _markDirty();
+                            },
                           ),
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
-                            filled: false,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                          onChanged: (val) {
-                            widget.save.title = val.trim().isEmpty
-                                ? 'Untitled Map'
-                                : val.trim();
-                            _markDirty();
-                          },
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -824,12 +826,16 @@ class _TransitMapEditorViewState extends State<TransitMapEditorView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '${_draftRiver.length} points • Click next point or close loop',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        Flexible(
+                          child: Text(
+                            '${_draftRiver.length} points • Click next point or close loop',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -890,12 +896,16 @@ class _TransitMapEditorViewState extends State<TransitMapEditorView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'Connecting from ${_map.stationById(_connectingFromStationId!)?.name ?? 'Station'} • Click next stop',
-                          style: TextStyle(
-                            color: luma.onAccent,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        Flexible(
+                          child: Text(
+                            'Connecting from ${_map.stationById(_connectingFromStationId!)?.name ?? 'Station'} • Click next stop',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: luma.onAccent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),

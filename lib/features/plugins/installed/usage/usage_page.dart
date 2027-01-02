@@ -309,14 +309,11 @@ class _UsageBody extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final pie = LumaCard(
-                child: SizedBox(
-                  height: 280,
-                  child: _AppPieChart(
-                    appTotals: appTotals,
-                    colorByProcess: colorByProcess,
-                    otherColor: otherColor,
-                    totalSeconds: totalSeconds,
-                  ),
+                child: _AppPieChart(
+                  appTotals: appTotals,
+                  colorByProcess: colorByProcess,
+                  otherColor: otherColor,
+                  totalSeconds: totalSeconds,
                 ),
               );
               final bars = LumaCard(
@@ -442,95 +439,115 @@ class _AppPieChartState extends State<_AppPieChart> {
     final luma = context.luma;
     final slices = _slices(L.of(context));
 
-    return Row(
-      children: [
-        Expanded(
-          flex: 3,
-          child: PieChart(
-            PieChartData(
-              pieTouchData: PieTouchData(
-                touchCallback: (event, response) {
-                  setState(() {
-                    _touchedIndex = response?.touchedSection?.touchedSectionIndex;
-                  });
-                },
-              ),
-              sectionsSpace: 2,
-              centerSpaceRadius: 44,
-              sections: [
-                for (var i = 0; i < slices.length; i++)
-                  PieChartSectionData(
-                    color: slices[i].$3,
-                    value: slices[i].$2.toDouble(),
-                    title: '',
-                    radius: _touchedIndex == i ? 58 : 50,
-                    badgeWidget: _touchedIndex == i
-                        ? Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: luma.surfaceHover,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: luma.border),
-                            ),
-                            child: Text(
-                              formatUsageDuration(slices[i].$2),
-                              style: TextStyle(
-                                  color: luma.textPrimary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700),
-                            ),
-                          )
-                        : null,
-                    badgePositionPercentageOffset: 1.2,
-                  ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 440;
+        final chart = PieChart(
+          PieChartData(
+            pieTouchData: PieTouchData(
+              touchCallback: (event, response) {
+                setState(() {
+                  _touchedIndex = response?.touchedSection?.touchedSectionIndex;
+                });
+              },
             ),
+            sectionsSpace: 2,
+            centerSpaceRadius: narrow ? 34 : 44,
+            sections: [
+              for (var i = 0; i < slices.length; i++)
+                PieChartSectionData(
+                  color: slices[i].$3,
+                  value: slices[i].$2.toDouble(),
+                  title: '',
+                  radius: narrow
+                      ? (_touchedIndex == i ? 46 : 40)
+                      : (_touchedIndex == i ? 58 : 50),
+                  badgeWidget: _touchedIndex == i
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: luma.surfaceHover,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: luma.border),
+                          ),
+                          child: Text(
+                            formatUsageDuration(slices[i].$2),
+                            style: TextStyle(
+                                color: luma.textPrimary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700),
+                          ),
+                        )
+                      : null,
+                  badgePositionPercentageOffset: 1.2,
+                ),
+            ],
           ),
-        ),
-        Expanded(
-          flex: 2,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final s in slices) ...[
-                  Row(
-                    children: [
-                      Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                            color: s.$3, borderRadius: BorderRadius.circular(3)),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          s.$1,
-                          style:
-                              TextStyle(color: luma.textSecondary, fontSize: 12),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        widget.totalSeconds == 0
-                            ? '0%'
-                            : '${(s.$2 / widget.totalSeconds * 100).toStringAsFixed(0)}%',
-                        style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600),
-                      ),
-                    ],
+        );
+        final legend = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final s in slices) ...[
+              Row(
+                children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                        color: s.$3, borderRadius: BorderRadius.circular(3)),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      s.$1,
+                      style:
+                          TextStyle(color: luma.textSecondary, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    widget.totalSeconds == 0
+                        ? '0%'
+                        : '${(s.$2 / widget.totalSeconds * 100).toStringAsFixed(0)}%',
+                    style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600),
+                  ),
                 ],
-              ],
-            ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        );
+
+        if (narrow) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: 190, child: chart),
+              const SizedBox(height: 14),
+              legend,
+            ],
+          );
+        }
+
+        return SizedBox(
+          height: 280,
+          child: Row(
+            children: [
+              Expanded(flex: 3, child: chart),
+              Expanded(
+                flex: 2,
+                child: SingleChildScrollView(child: legend),
+              ),
+            ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -667,56 +684,112 @@ class _AppListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final share = totalSeconds == 0 ? 0.0 : total.seconds / totalSeconds;
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          flex: 2,
-          child: Text(
-            total.appName,
-            style: TextStyle(color: luma.textPrimary, fontSize: 13),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          flex: 3,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: share.clamp(0, 1),
-              minHeight: 6,
-              backgroundColor: luma.background,
-              valueColor: AlwaysStoppedAnimation(color),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 440) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration:
+                        BoxDecoration(color: color, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      total.appName,
+                      style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${(share * 100).toStringAsFixed(0)}%',
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    formatUsageDuration(total.seconds),
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: share.clamp(0, 1),
+                  minHeight: 6,
+                  backgroundColor: luma.background,
+                  valueColor: AlwaysStoppedAnimation(color),
+                ),
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 56,
-          child: Text(
-            '${(share * 100).toStringAsFixed(0)}%',
-            textAlign: TextAlign.right,
-            style: TextStyle(color: luma.textMuted, fontSize: 12),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 64,
-          child: Text(
-            formatUsageDuration(total.seconds),
-            textAlign: TextAlign.right,
-            style: TextStyle(
-                color: luma.textPrimary, fontSize: 12, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: Text(
+                total.appName,
+                style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 3,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: share.clamp(0, 1),
+                  minHeight: 6,
+                  backgroundColor: luma.background,
+                  valueColor: AlwaysStoppedAnimation(color),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 56,
+              child: Text(
+                '${(share * 100).toStringAsFixed(0)}%',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: luma.textMuted, fontSize: 12),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 64,
+              child: Text(
+                formatUsageDuration(total.seconds),
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

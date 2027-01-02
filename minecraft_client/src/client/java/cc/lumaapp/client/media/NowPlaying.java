@@ -14,6 +14,7 @@ public final class NowPlaying {
 	private static volatile @Nullable Track track;
 	private static @Nullable Thread worker;
 	private static volatile @Nullable Track pretended;
+	private static WindowsMedia.@Nullable Command told;
 	private static volatile long askedAt;
 	private static volatile boolean failed;
 
@@ -35,6 +36,10 @@ public final class NowPlaying {
 
 	private static void send(WindowsMedia.Command command) {
 		ask();
+		if (pretended != null) {
+			told = command;
+			return;
+		}
 		if (WINDOWS && !failed) {
 			COMMANDS.add(command);
 		}
@@ -55,6 +60,11 @@ public final class NowPlaying {
 	/** Shows this song in place of the real one, for the client's own checks. */
 	static void pretend(@Nullable Track song) {
 		pretended = song;
+	}
+
+	/** What a button asked of the made-up song; the real one is left alone then. */
+	static WindowsMedia.@Nullable Command told() {
+		return told;
 	}
 
 	private static void run() {

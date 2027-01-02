@@ -10,11 +10,12 @@ import 'eq.dart';
 /// `windows/luma_apo/eq_config.h`, so change both together.
 abstract final class SystemEqConfig {
   static const magic = 0x4F50414C;
-  static const version = 1;
+  static const version = 2;
   static const maxBands = 16;
   static const headerBytes = 20;
   static const bandBytes = 20;
-  static const bytes = headerBytes + maxBands * bandBytes;
+  static const trailerBytes = 8;
+  static const bytes = headerBytes + maxBands * bandBytes + trailerBytes;
 
   static Uint8List encode(EqSettings eq, {required bool enabled}) {
     final data = ByteData(bytes);
@@ -35,6 +36,10 @@ abstract final class SystemEqConfig {
         ..setFloat32(o + 12, b.gainDb, Endian.little)
         ..setFloat32(o + 16, b.q, Endian.little);
     }
+    const trailerOffset = headerBytes + maxBands * bandBytes;
+    data
+      ..setFloat32(trailerOffset, eq.pitchSemitones, Endian.little)
+      ..setFloat32(trailerOffset + 4, eq.formantSemitones, Endian.little);
     return data.buffer.asUint8List();
   }
 }

@@ -390,6 +390,17 @@
                 android:resource="@xml/plugin_widget_groceries_list" />
         </receiver>
         <receiver
+            android:name=".LightningMapsPluginWidget"
+            android:label="@string/plugin_widget_name_lightning_maps"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plugin_widget_lightning_maps" />
+        </receiver>
+        <receiver
             android:name=".MachineLearningPluginWidget"
             android:label="@string/plugin_widget_name_machine_learning"
             android:exported="false">

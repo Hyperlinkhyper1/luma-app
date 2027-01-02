@@ -521,40 +521,60 @@ class _Field extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final labelText = Text(
+      label,
+      style: TextStyle(
+        color: luma.textMuted,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+    final valueText = SelectableText(
+      value,
+      style: TextStyle(
+        color: luma.textPrimary,
+        fontSize: 13,
+        fontFeatures: mono ? const [FontFeature.tabularFigures()] : null,
+        fontFamily: mono ? 'monospace' : null,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 6),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 32),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 76,
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: luma.textMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 360) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      labelText,
+                      const SizedBox(height: 2),
+                      valueText,
+                    ],
+                  ),
                 ),
-              ),
+                if (trailing != null) ...[
+                  const SizedBox(width: 8),
+                  trailing!,
+                ],
+              ],
+            );
+          }
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 32),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(width: 104, child: labelText),
+                Expanded(child: valueText),
+                if (trailing != null) trailing!,
+              ],
             ),
-            Expanded(
-              child: SelectableText(
-                value,
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 13,
-                  fontFeatures: mono
-                      ? const [FontFeature.tabularFigures()]
-                      : null,
-                  fontFamily: mono ? 'monospace' : null,
-                ),
-              ),
-            ),
-            if (trailing != null) trailing!,
-          ],
-        ),
+          );
+        },
       ),
     );
   }

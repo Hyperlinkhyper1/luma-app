@@ -40,17 +40,23 @@ namespace Heirloom.Game
             var volume = made.AddComponent<Volume>();
             volume.isGlobal = true;
             var profile = volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var tone = profile.Add<Tonemapping>();
+            tone.mode.Override(TonemappingMode.ACES);
             var bloom = profile.Add<Bloom>();
-            bloom.intensity.Override(.42f);
-            bloom.threshold.Override(.95f);
-            bloom.scatter.Override(.62f);
+            bloom.intensity.Override(.24f);
+            bloom.threshold.Override(1.04f);
+            bloom.scatter.Override(.66f);
+            var wb = profile.Add<WhiteBalance>();
+            wb.temperature.Override(4.5f);
+            wb.tint.Override(2f);
             var color = profile.Add<ColorAdjustments>();
-            color.saturation.Override(9);
-            color.contrast.Override(5);
+            color.postExposure.Override(.16f);
+            color.saturation.Override(2f);
+            color.contrast.Override(1f);
             var edge = profile.Add<Vignette>();
-            edge.intensity.Override(.17f);
-            edge.smoothness.Override(.6f);
-            edge.color.Override(Blob.Hex("#3b2f52"));
+            edge.intensity.Override(.13f);
+            edge.smoothness.Override(.68f);
+            edge.color.Override(Blob.Hex("#2e2c36"));
             return rig;
         }
 

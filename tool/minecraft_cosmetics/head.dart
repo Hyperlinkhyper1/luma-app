@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics.dart';
 
 import 'studio.dart';
@@ -182,46 +180,35 @@ final headDesigns = [
       'rose': [0xFFE8A08E, 0xFF8E5BE8],
     },
     build: (s, c) {
-      // Three points on every side, the middle one highest.
-      int? points(Side side, int x, int y, int w, int h) {
-        if (!around.contains(side)) return clear;
-        final across = (x + 0.5) / w * 3;
-        final from = (across - across.floor() - 0.5).abs() * 2;
-        final tall = across.floor() == 1 ? 0.0 : 1.5;
-        return y < tall + from * 6 ? clear : null;
-      }
-
+      const rows = [
+        '#...##...#',
+        '#...##...#',
+        '##.####.##',
+        '##########',
+        'dDdDdDdDdD',
+      ];
+      final key = {'#': c[0], 'd': shade(c[0], 0.72), 'D': shade(c[0], 0.9)};
       return [
         CosmeticPart(
           bone: _head,
           turn: const [-4, 0, 3],
           pivot: const [0, 31, 0],
           cubes: [
-            s.box(
-              -5,
-              30.6,
-              -5,
-              10,
-              5.2,
-              10, //
-              layered(
-                metal(c[0]),
-                (side, x, y, w, h) =>
-                    points(side, x, y, w, h) ??
-                    (y == h - 2 && x.isOdd ? shade(c[0], 0.7) : null),
-              ),
-              detail: 2,
-            ),
-            s.box(-0.9, 31.8, 4.7, 1.8, 1.8, 0.8, light(c[1]), glow: true),
-            for (final x in const [-3.9, 2.5])
+            s.box(-5, 30.6, -5, 10, 5, 10, (side, x, y, w, h) {
+              if (!around.contains(side)) return clear;
+              final gold = drawing(rows, key, x, y);
+              if (gold == null) return clear;
+              return shade(gold, y == 0 || x == 0 ? 1.14 : 1.06 - y * 0.03);
+            }),
+            for (var i = 0; i < 4; i++)
               s.box(
-                x,
+                const [-1.0, -1.0, 4.7, -5.7][i],
                 31.6,
-                4.8,
-                1.4,
-                1.2,
-                0.6, //
-                light(shade(c[1], 0.85)),
+                const [4.7, -5.7, -1.0, -1.0][i],
+                i < 2 ? 2 : 1,
+                2,
+                i < 2 ? 1 : 2,
+                light(c[1]),
                 glow: true,
               ),
           ],
@@ -326,25 +313,22 @@ final headDesigns = [
       'grey': [0xFF8A8C9B, 0xFFEBB3C2],
     },
     build: (s, c) {
-      Paint ear(double from) => layered(
-        fur(c[0]),
-        (side, x, y, w, h) =>
-            side == Side.front && x >= from && x < w - from && y > 0
-            ? shade(c[1], 0.95)
-            : null,
-      );
+      const rows = ['.##.', '.p#.', '#pp#', '#pp#'];
       return s.pair(
         CosmeticPart(
           bone: _head,
           pivot: const [2.9, 32.3, 0.2],
           turn: const [-6, 12, -12],
           waves: [wave(MotionAxis.rz, 3.5, 2.8), wave(MotionAxis.ry, 4, 4.1)],
-          cubes: [
-            s.box(0.9, 32, -0.5, 4, 1.5, 1.5, ear(1), detail: 2),
-            s.box(1.4, 33.5, -0.5, 3, 1.4, 1.4, ear(1), detail: 2),
-            s.box(2, 34.9, -0.5, 1.9, 1.3, 1.3, ear(1), detail: 2),
-            s.box(2.5, 36.2, -0.5, 0.9, 0.9, 1.2, fur(c[0]), detail: 2),
-          ],
+          cubes: s.relief(
+            4,
+            4,
+            0.9,
+            31.6,
+            -0.5,
+            1.4,
+            letters(rows, {'#': c[0], 'p': c[1]}),
+          ),
         ),
       );
     },
@@ -530,53 +514,32 @@ final headDesigns = [
       'lavender': [0xFFA98BEA, 0xFFD9C9FF, 0xFF7FB2F0],
     },
     build: (s, c) {
+      const leaf = 0xFF4F9A55;
       Paint flower(int petals) => (side, x, y, w, h) {
-        final dx = (x - (w - 1) / 2).abs(), dy = (y - (h - 1) / 2).abs();
-        if (side == Side.top || side == Side.bottom) {
-          return dx > 1.4 ? clear : shade(petals, 0.8);
-        }
-        if (side == Side.left || side == Side.right) {
-          return dy > 1.4 ? clear : shade(petals, 0.8);
-        }
-        if (dx > 1.4 && dy > 1.4) return clear;
-        if (side != Side.front) return shade(petals, 0.8);
-        if (dx < 1 && dy < 1) return 0xFFFFD75E;
-        return shade(petals, dx + dy > 2 ? 0.94 : 1.1);
+        if (side != Side.front) return shade(petals, 0.82);
+        if (x == 1 && y == 1) return 0xFFFFD75E;
+        return shade(petals, x == 1 || y == 1 ? 1.1 : 0.84);
       };
       return [
         CosmeticPart(
           bone: _head,
           cubes: [
-            s.box(
-              -4.9,
-              30.6,
-              -4.9,
-              9.8,
-              1.5,
-              9.8, //
-              (side, x, y, w, h) =>
-                  around.contains(side) && noise(x, y, side.index) > 0.18
-                  ? shade(0xFF4F9A55, 0.75 + noise(x, y, 9) * 0.5)
-                  : clear,
-              detail: 2,
-            ),
+            s.box(-4, 30, -4, 8, 2, 8, (side, x, y, w, h) {
+              if (!around.contains(side)) return clear;
+              return shade(
+                leaf,
+                0.66 + noise(girth(side, x, 8, 8), y, 9) * 0.6,
+              );
+            }, grow: 0.7),
           ],
           parts: [
-            for (var i = 0; i < 12; i++)
+            for (var i = 0; i < 4; i++)
               CosmeticPart(
-                pivot: const [0, 31.4, 0],
-                turn: [0, i * 30.0, 0],
+                turn: [0, i * 90.0, 0],
                 cubes: [
-                  s.box(
-                    -1.3 + (i.isOdd ? 0.3 : -0.3),
-                    30.2 + (i % 3) * 0.35,
-                    i % 3 == 0 ? 4.9 : 5.3,
-                    2.5,
-                    2.5,
-                    0.6,
-                    flower(c[i % 3]),
-                    detail: 2,
-                  ),
+                  s.box(-4, 30, 4.3, 3, 3, 1, flower(c[i % 3])),
+                  s.box(1, 29.4, 4.35, 3, 3, 1, flower(c[(i + 1) % 3])),
+                  s.box(-1, 30.6, 4.3, 2, 1, 0.9, cloth(c[(i + 2) % 3])),
                 ],
               ),
           ],
@@ -658,7 +621,15 @@ final headDesigns = [
               CosmeticPart(
                 cubes: [
                   s.box(0.8, 34.1, -4.3, 3.6, 1.8, 8.6, felt),
-                  s.box(1.1, 35.6, -3.7, 2.8, 0.7, 7.4, cloth(shade(c[0], 1.06))),
+                  s.box(
+                    1.1,
+                    35.6,
+                    -3.7,
+                    2.8,
+                    0.7,
+                    7.4,
+                    cloth(shade(c[0], 1.06)),
+                  ),
                 ],
               ),
             ),
@@ -702,29 +673,22 @@ final headDesigns = [
     },
     build: (s, c) {
       final felt = cloth(c[0], grain: 0.05);
-      Paint crest(bool emblem) => (side, x, y, w, h) {
-        if (side == Side.top || side == Side.bottom) return clear;
-        if (side == Side.left || side == Side.right) {
-          return y < h - 3 ? clear : shade(c[1], 1.0);
-        }
-        final nx = (x + 0.5 - w / 2) / (w / 2);
-        final arch = (1 - nx * nx * 0.78) * h;
-        final fromBottom = h - 1 - y;
-        if (fromBottom > arch) return clear;
-        if (fromBottom >= arch - 1.5 || x == 0 || x == w - 1) {
-          return shade(c[1], y.isEven ? 1.15 : 0.9);
-        }
-        if (emblem && side == Side.front) {
-          final cx = (x - (w - 1) / 2).abs();
-          final cy = (y - h * 0.56).abs();
-          if ((cx < 1.2 && cy < 2.6) ||
-              (cy < 1.2 && cx < 2.6) ||
-              (cx + cy < 2.4)) {
-            return shade(c[1], cx + cy < 1.2 ? 1.25 : 1.0);
-          }
-        }
-        return felt(side, x, y, w, h);
-      };
+      const front = [
+        '.....####.....',
+        '...##ffff##...',
+        '.##fffggfff##.',
+        '#ffffggggffff#',
+        '#fffffggfffff#',
+        '#ffffffffffff#',
+      ];
+      const back = [
+        '...########...',
+        '.##ffffffff##.',
+        '#ffffffffffff#',
+        '#ffffffffffff#',
+      ];
+      int Function(int, int) crest(List<String> rows) =>
+          letters(rows, {'#': c[1], 'g': shade(c[1], 1.15), 'f': c[0]});
       return [
         CosmeticPart(
           bone: _head,
@@ -739,26 +703,13 @@ final headDesigns = [
             CosmeticPart(
               pivot: const [0, 30.8, 4.9],
               turn: const [10, 0, 0],
-              cubes: [
-                s.box(-7.0, 30.6, 4.4, 14.0, 5.2, 1.2, crest(true), detail: 2),
-              ],
+              cubes: s.relief(14, 6, -7, 30, 4.5, 1.1, crest(front)),
             ),
             // Swept back flap.
             CosmeticPart(
               pivot: const [0, 30.8, -4.9],
               turn: const [-10, 0, 0],
-              cubes: [
-                s.box(
-                  -6.6,
-                  30.6,
-                  -5.6,
-                  13.2,
-                  3.8,
-                  1.1,
-                  crest(false),
-                  detail: 2,
-                ),
-              ],
+              cubes: s.relief(14, 4, -7, 30, -5.6, 1, crest(back)),
             ),
             // Upturned side brims.
             ...s.pair(
@@ -775,9 +726,8 @@ final headDesigns = [
                     9.2,
                     layered(
                       felt,
-                      (side, x, y, w, h) => y == 0 || side == Side.top
-                          ? shade(c[1], 1.1)
-                          : null,
+                      (side, x, y, w, h) =>
+                          y == 0 || side == Side.top ? shade(c[1], 1.1) : null,
                     ),
                   ),
                 ],
@@ -864,65 +814,52 @@ final headDesigns = [
             10.6,
             layered(
               metal(c[1]),
-              (side, x, y, w, h) =>
-                  side == Side.front && (x == 3 || x == w - 4)
+              (side, x, y, w, h) => side == Side.front && (x == 3 || x == w - 4)
                   ? shade(c[2], 1.15)
                   : null,
             ),
             detail: 1.5,
           ),
           // Outer helmet shell with large curved glass visor across the front.
-          s.box(
-            -5.4,
-            24.6,
-            -5.4,
-            10.8,
-            9.8,
-            10.8,
-            (side, x, y, w, h) {
-              if (side == Side.bottom) return clear;
-              if (side == Side.front) {
-                final border = x < 2 || x >= w - 2 || y < 2 || y >= h - 2;
-                if (border) return cloth(c[0], grain: 0.03)(side, x, y, w, h);
-                final rim = x == 2 || x == w - 3 || y == 2 || y == h - 3;
-                if (rim) return metal(c[1])(side, x, y, w, h);
-                final glint =
-                    (x - y == 4 || x - y == 5) && y > 3 && y < h - 6;
-                return glint
-                    ? faded(0xFFFFFFFF, 195)
-                    : faded(c[2], 62);
+          s.box(-5, 24, -5, 10, 10, 10, (side, x, y, w, h) {
+            if (side == Side.bottom) return clear;
+            final shell = cloth(c[0], grain: 0.03)(side, x, y, w, h);
+            if (side == Side.front) {
+              if (x == 0 || x == w - 1 || y == 0 || y == h - 1) return shell;
+              if (y == 1 || y == h - 2) return shade(c[1], 1.1);
+              final glint = x + y == 5 && x < 4;
+              return glint ? faded(0xFFFFFFFF, 175) : faded(c[2], 62);
+            }
+            if (side == Side.left || side == Side.right) {
+              final front = side == Side.left ? x : w - 1 - x;
+              if (front > 0 && front < 3 && y > 1 && y < h - 2) {
+                return faded(c[2], 62);
               }
-              if (side == Side.left || side == Side.right) {
-                final frontEdge = side == Side.left ? x < 4 : x >= w - 4;
-                if (frontEdge && y > 2 && y < h - 3) {
-                  return faded(c[2], 62);
-                }
-                if (y == 3 || y == h - 4) return shade(c[1], 0.95);
-              }
-              if (side == Side.top) {
-                final stripe = (x - (w - 1) / 2).abs() < 2;
-                if (stripe) return shade(c[1], 1.05);
-              }
-              return cloth(c[0], grain: 0.03)(side, x, y, w, h);
-            },
-            detail: 2,
-          ),
+              if (front < 4 && (y == 1 || y == h - 2)) return shade(c[1], 1.1);
+              if (front == 3 && y > 1 && y < h - 2) return shade(c[1], 0.95);
+            }
+            if (side == Side.back && (y == 2 || y == h - 3)) {
+              return shade(c[1], 1.1);
+            }
+            return shell;
+          }, grow: 0.4),
           // Top dome cap for a rounder silhouette.
-          s.box(
-            -4.5,
-            34.35,
-            -4.5,
-            9.0,
-            0.85,
-            9.0,
-            cloth(shade(c[0], 1.04), grain: 0.03),
-          ),
+          s.box(-4, 34, -4, 8, 1.2, 8, cloth(shade(c[0], 1.04), grain: 0.03)),
         ],
         parts: [
           ...s.pair(
             CosmeticPart(
               cubes: [
-                s.box(5.35, 27.0, -1.6, 1.15, 3.2, 3.2, metal(c[1]), detail: 1.5),
+                s.box(
+                  5.35,
+                  27.0,
+                  -1.6,
+                  1.15,
+                  3.2,
+                  3.2,
+                  metal(c[1]),
+                  detail: 1.5,
+                ),
                 s.box(
                   6.45,
                   27.9,
@@ -977,46 +914,33 @@ final headDesigns = [
       'black': [0xFF2A2930, 0xFFC9D4E8],
       'rose': [0xFFD97B8E, 0xFFFFB7C9],
     },
-    build: (s, c) => [
-      CosmeticPart(
-        bone: _head,
-        cubes: [
-          s.box(
-            -4.8,
-            25.4,
-            4.8,
-            9.6,
-            4.2,
-            0, //
-            (side, x, y, w, h) {
-              final px = x + 0.5, py = y + 0.5;
-              final r = math.min(
-                math.sqrt(math.pow(px - w * 0.27, 2) + math.pow(py - h / 2, 2)),
-                math.sqrt(math.pow(px - w * 0.73, 2) + math.pow(py - h / 2, 2)),
-              );
-              final rim = h / 2;
-              if (r <= rim && r > rim - 1.7) {
-                return shade(c[0], y < 4 ? 1.15 : 0.95);
-              }
-              if (r <= rim - 1.7) {
-                return faded(c[1], (x + y) % 9 < 2 ? 130 : 70);
-              }
-              final bridge = (px - w / 2).abs() < 3 && y >= 4 && y < 6;
-              return bridge ? shade(c[0], 1.05) : clear;
-            },
-            detail: 3,
-          ),
-        ],
-      ),
-      ...s.pair(
+    build: (s, c) {
+      const rows = ['..##..##..', '.#oO##oO#.', '.#OO##OO#.', '..##..##..'];
+      return [
         CosmeticPart(
           bone: _head,
-          cubes: [
-            s.box(4.6, 27.6, -1.4, 0.3, 0.6, 6.2, metal(c[0]), detail: 2),
-          ],
+          cubes: s.relief(
+            10,
+            4,
+            -5,
+            25,
+            4.1,
+            0.6,
+            letters(rows, {
+              '#': c[0],
+              'o': faded(0xFFFFFFFF, 120),
+              'O': faded(c[1], 70),
+            }),
+          ),
         ),
-      ),
-    ],
+        ...s.pair(
+          CosmeticPart(
+            bone: _head,
+            cubes: [s.box(4.02, 27, -1, 0.5, 1, 5.6, cloth(c[0]))],
+          ),
+        ),
+      ];
+    },
   ),
   Design(
     'pixel_shades',
@@ -1035,46 +959,24 @@ final headDesigns = [
       'pink': [0xFFC93A86, 0xFFFFD6EC],
     },
     build: (s, c) {
-      const rows = [
-        '####################',
-        '####################',
-        '.#o#o####..#o#o####.',
-        '.##o#o###..##o#o###.',
-        '..#######...#######.',
-        '...#####.....#####..',
-      ];
+      const rows = ['##########', '.#o####o#.', '.###..###.'];
       return [
         CosmeticPart(
           bone: _head,
-          cubes: [
-            s.box(
-              -5,
-              25.9,
-              4.65,
-              10,
-              3,
-              0.8, //
-              (side, x, y, w, h) => switch (side) {
-                Side.front =>
-                  drawing(rows, {'#': c[0], 'o': c[1]}, x, y) ?? clear,
-                Side.back =>
-                  drawing(rows, {'#': c[0], 'o': c[1]}, w - 1 - x, y) ?? clear,
-                Side.top => c[0],
-                Side.bottom =>
-                  drawing(rows, {'#': c[0], 'o': c[1]}, x, rows.length - 1) ??
-                      clear,
-                _ => y < 2 ? c[0] : clear,
-              },
-              detail: 2,
-            ),
-          ],
+          cubes: s.relief(
+            10,
+            3,
+            -5,
+            26,
+            4.1,
+            0.8,
+            letters(rows, {'#': c[0], 'o': c[1]}),
+          ),
         ),
         ...s.pair(
           CosmeticPart(
             bone: _head,
-            cubes: [
-              s.box(4.6, 27.9, -1.6, 0.35, 0.95, 6.3, cloth(c[0]), detail: 2),
-            ],
+            cubes: [s.box(4.02, 28, -1, 0.5, 0.94, 5.6, cloth(c[0]))],
           ),
         ),
       ];
@@ -1101,25 +1003,22 @@ final headDesigns = [
         bone: _head,
         cubes: [
           s.box(
-            -4.75,
+            -4,
             26,
             -1,
-            9.5,
+            8,
             3,
-            5.9, //
+            5,
             (side, x, y, w, h) {
               if (side == Side.back) return clear;
-              if (side == Side.top) {
-                return y >= h - 2 ? shade(c[1], 1.1) : clear;
+              if (side == Side.top || side == Side.bottom) {
+                return shade(c[1], 1.1);
               }
-              if (side == Side.bottom) {
-                return y < 2 ? shade(c[1], 1.1) : clear;
-              }
-              if (y == 0 || y == h - 1) return shade(c[1], y == 0 ? 1.2 : 0.8);
-              final sweep = side == Side.front && (x - y * 2) % 11 < 3;
-              return shade(c[0], sweep ? 1.6 : 0.95 - y / h * 0.35);
+              if (y == 0) return shade(c[1], 1.2);
+              final shine = side == Side.front && (x + y == 3 || x + y == 7);
+              return shade(c[0], shine ? 1.6 : 1.05 - y * 0.12);
             },
-            detail: 2,
+            grow: 0.6,
             glow: true,
           ),
         ],
@@ -1127,9 +1026,7 @@ final headDesigns = [
       ...s.pair(
         CosmeticPart(
           bone: _head,
-          cubes: [
-            s.box(4.6, 26.2, -2.6, 0.8, 2.6, 2.4, metal(c[1]), detail: 2),
-          ],
+          cubes: [s.box(4.02, 25.9, -3, 1, 3, 2, metal(c[1]))],
         ),
       ),
     ],
@@ -1145,36 +1042,19 @@ final headDesigns = [
       'white': [0xFFE9E5EA],
     },
     build: (s, c) {
-      const rows = [
-        '...####..####...',
-        '..############..',
-        '################',
-        '#####..##..#####',
-        '##............##',
-      ];
+      const rows = ['.aaaa.', 'aaaaaa', 'b....b'];
       return [
         CosmeticPart(
           bone: _head,
-          cubes: [
-            s.box(
-              -3.2,
-              24.4,
-              4.5,
-              6.4,
-              2,
-              0.8, //
-              (side, x, y, w, h) => switch (side) {
-                Side.front || Side.back =>
-                  drawing(rows, {'#': shade(c[0], 1.08 - y * 0.08)}, x, y) ??
-                      clear,
-                Side.top =>
-                  drawing(rows, {'#': shade(c[0], 1.08)}, x, 0) ?? clear,
-                Side.bottom => clear,
-                _ => y < 2 ? clear : shade(c[0], 0.8),
-              },
-              detail: 2.5,
-            ),
-          ],
+          cubes: s.relief(
+            6,
+            3,
+            -3,
+            24,
+            4.02,
+            0.8,
+            letters(rows, {'a': c[0], 'b': shade(c[0], 0.8)}),
+          ),
         ),
       ];
     },
@@ -1190,70 +1070,28 @@ final headDesigns = [
       'silver': [0xFFD0D8E6, 0xFFE4F4FF],
       'rose': [0xFFE696A8, 0xFFFFD6E4],
     },
-    build: (s, c) => [
-      CosmeticPart(
-        bone: _head,
-        cubes: [
-          // Circular monocle lens centered cleanly over the eye.
-          s.box(
-            0.1,
-            25.8,
-            4.75,
-            3.6,
-            3.6,
+    build: (s, c) {
+      const rows = ['.##..', '#oO#.', '#OO##', '.##.d', '....#', '....d'];
+      return [
+        CosmeticPart(
+          bone: _head,
+          cubes: s.relief(
+            5,
+            6,
             0,
-            (side, x, y, w, h) {
-              final dx = x + 0.5 - w / 2, dy = y + 0.5 - h / 2;
-              final r = math.sqrt(dx * dx + dy * dy);
-              final rim = w / 2;
-              if (r <= rim && r > rim - 1.6) {
-                return shade(c[0], dy < 0 ? 1.18 : 0.92);
-              }
-              if (r <= rim - 1.6) {
-                final glint = (x + y) % 8 < 2;
-                return faded(c[1], glint ? 145 : 70);
-              }
-              return clear;
-            },
-            detail: 3,
+            23,
+            4.1,
+            0.5,
+            letters(rows, {
+              '#': c[0],
+              'd': shade(c[0], 0.76),
+              'o': faded(0xFFFFFFFF, 130),
+              'O': faded(c[1], 70),
+            }),
           ),
-          // Small side lug and delicate hanging chain down the cheek.
-          s.box(3.65, 27.2, 4.45, 0.5, 0.7, 0.5, metal(c[0]), detail: 2),
-          s.box(
-            3.1,
-            23.7,
-            4.6,
-            1.4,
-            3.7,
-            0,
-            (side, x, y, w, h) {
-              final curve = w - 1.3 - math.sin(y / h * math.pi * 0.7) * 1.1;
-              return (x - curve).abs() < 0.7
-                  ? shade(c[0], y.isEven ? 1.15 : 0.82)
-                  : clear;
-            },
-            detail: 2.5,
-          ),
-          // Chain continuing neatly to the side of the head.
-          s.box(
-            4.45,
-            23.7,
-            1.0,
-            0.2,
-            3.7,
-            3.6,
-            (side, x, y, w, h) {
-              if (side != Side.left && side != Side.right) return clear;
-              final sag = h - 1 - (x * 0.65);
-              return (y - sag).abs() < 0.85
-                  ? shade(c[0], (x + y).isEven ? 1.12 : 0.84)
-                  : clear;
-            },
-            detail: 2,
-          ),
-        ],
-      ),
-    ],
+        ),
+      ];
+    },
   ),
   Design(
     'kitsune_mask',
@@ -1270,124 +1108,51 @@ final headDesigns = [
       'obsidian': [0xFF282532, 0xFFB06BFF, 0xFFE4DCFF],
       'gold': [0xFFE8BD54, 0xFF8E2432, 0xFFFFF3D6],
     },
-    build: (s, c) => [
-      CosmeticPart(
-        bone: _head,
-        cubes: [
-          // Main tapered painted mask plate.
-          s.box(
-            -4.4,
-            24.0,
-            4.35,
-            8.8,
-            7.8,
-            0.8,
-            (side, x, y, w, h) {
-              final nx = (x + 0.5 - w / 2).abs() / (w / 2);
-              // Tapered fox-jaw silhouette at bottom.
-              final taper = y > h * 0.55 ? (y - h * 0.55) / (h * 0.45) * 0.55 : 0.0;
-              if (side == Side.front || side == Side.back) {
-                if (nx > 1.0 - taper) return clear;
-                if (side == Side.front) {
-                  // Slanted dark eyes.
-                  final ex = (x + 0.5 - w / 2).abs();
-                  final eyeY = 6.2 - (ex - 4.0) * 0.35;
-                  if (ex >= 2.1 && ex <= 6.1 && (y - eyeY).abs() < 0.9) {
-                    return 0xFF1A1622;
-                  }
-                  // Crimson/accent eyeliner & forehead flame mark.
-                  if (ex >= 2.0 && ex <= 6.8 && (y - eyeY + 1.1).abs() < 0.7) {
-                    return shade(c[1], 1.05);
-                  }
-                  if (ex < 1.3 && y >= 1 && y <= 4) {
-                    return shade(c[1], y == 2 ? 1.15 : 0.95);
-                  }
-                  if (ex >= 4.2 && ex <= 7.4 && (y == 9 || y == 11)) {
-                    return shade(c[1], 0.96);
-                  }
-                  if (nx > 0.88 - taper) return shade(c[2], 1.05);
-                }
-                return cloth(c[0], grain: 0.03)(side, x, y, w, h);
-              }
-              if (side == Side.bottom) return clear;
-              if (side == Side.top) return shade(c[0], 1.05);
-              const mw = 18;
-              return (0.5 - mw / 2).abs() / (mw / 2) > 1.0 - taper
-                  ? clear
-                  : shade(c[0], 0.85);
-            },
-            detail: 2,
-          ),
-          // Sculpted protruding fox muzzle with dark nose tip.
-          s.box(
-            -1.7,
-            24.7,
-            5.0,
-            3.4,
-            2.1,
-            1.3,
-            layered(cloth(c[0], grain: 0.03), (side, x, y, w, h) {
-              if (side == Side.front &&
-                  (x - (w - 1) / 2).abs() < 1.2 &&
-                  y <= 1) {
+    build: (s, c) {
+      const plate = [
+        'gwwwrrwwwg',
+        'gwwwrrwwwg',
+        'gwwwwwwwwg',
+        'grrwwwwrrg',
+        'gwkkwwkkwg',
+        '.wwwwwwww.',
+        '.rrwwwwrr.',
+        '..wwwwww..',
+      ];
+      const ear = ['.w..', '.rw.', 'wrrw', 'wrrw'];
+      final key = {'w': c[0], 'r': c[1], 'g': c[2], 'k': 0xFF1A1622};
+      return [
+        CosmeticPart(
+          bone: _head,
+          cubes: [
+            ...s.relief(10, 8, -5, 24, 4.1, 0.9, letters(plate, key)),
+            s.box(-2, 24, 4.9, 4, 2, 1.4, (side, x, y, w, h) {
+              if (side == Side.front && y == 0 && (x == 1 || x == 2)) {
                 return 0xFF1E1A24;
               }
-              if (side == Side.front && y == h - 1 && (x == 1 || x == w - 2)) {
-                return shade(c[1], 0.95);
-              }
-              return null;
+              return cloth(c[0], grain: 0.03)(side, x, y, w, h);
             }),
-            detail: 2,
-          ),
-          // Red/accent tie cord wrapping around the head.
-          s.box(
-            -4.55,
-            27.4,
-            -4.55,
-            9.1,
-            0.7,
-            9.0,
-            only({Side.left, Side.right, Side.back}, cloth(c[1])),
-            detail: 1.5,
-          ),
-        ],
-        parts: s.pair(
-          CosmeticPart(
-            pivot: const [2.6, 31.6, 4.7],
-            turn: const [-6, 0, -10],
-            cubes: [
-              s.box(
-                1.2,
-                31.4,
-                4.35,
-                2.8,
-                3.4,
-                0.8,
-                (side, x, y, w, h) {
-                  final center = (x + 0.5 - w / 2).abs();
-                  final span = (y + 1.2) / h * (w / 2);
-                  if (side == Side.front || side == Side.back) {
-                    if (center > span) return clear;
-                    if (side == Side.front &&
-                        y > 1 &&
-                        center < span * 0.58) {
-                      return shade(c[1], 1.05 - y * 0.04);
-                    }
-                    return cloth(c[0], grain: 0.03)(side, x, y, w, h);
-                  }
-                  if (side == Side.top || side == Side.bottom) return clear;
-                  const ew = 6;
-                  return (0.5 - ew / 2).abs() > span
-                      ? clear
-                      : shade(c[0], 0.85);
-                },
-                detail: 2,
-              ),
-            ],
+            s.box(
+              -4,
+              27,
+              -4,
+              8,
+              1,
+              8,
+              only({Side.left, Side.right, Side.back}, cloth(c[1])),
+              grow: 0.3,
+            ),
+          ],
+          parts: s.pair(
+            CosmeticPart(
+              pivot: const [3, 32, 4.5],
+              turn: const [-6, 0, -8],
+              cubes: s.relief(4, 4, 1, 31.6, 4.12, 0.86, letters(ear, key)),
+            ),
           ),
         ),
-      ),
-    ],
+      ];
+    },
   ),
   Design(
     'aviator_goggles',
@@ -1406,73 +1171,52 @@ final headDesigns = [
       'silver': [0xFFC4CCD8, 0xFF2D2B35, 0xFFFF9E4A],
       'rose': [0xFFD98896, 0xFF422C36, 0xFFFFE08A],
     },
-    build: (s, c) => [
-      CosmeticPart(
-        bone: _head,
-        cubes: [
-          // Leather head strap with back buckle.
-          s.box(
-            -4.6,
-            26.8,
-            -4.6,
-            9.2,
-            1.9,
-            9.2,
-            only(
-              around,
-              layered(
-                cloth(c[1], grain: 0.07),
-                (side, x, y, w, h) => side == Side.back &&
-                        (x - (w - 1) / 2).abs() < 2
-                    ? metal(c[0])(side, x, y, w, h)
-                    : null,
+    build: (s, c) {
+      const cup = ['####', '#oO#', '#OO#', '.##.'];
+      return [
+        CosmeticPart(
+          bone: _head,
+          cubes: [
+            s.box(
+              -4,
+              27,
+              -4,
+              8,
+              2,
+              8,
+              only(
+                around,
+                layered(
+                  cloth(c[1]),
+                  (side, x, y, w, h) =>
+                      side == Side.back && (x == 3 || x == 4) ? c[0] : null,
+                ),
               ),
+              grow: 0.4,
             ),
-            detail: 1.5,
-          ),
-          // Leather bridge between the two goggle cups.
-          s.box(-0.8, 27.3, 4.65, 1.6, 0.9, 0.7, cloth(c[1]), detail: 2),
-        ],
-        parts: s.pair(
-          CosmeticPart(
-            cubes: [
-              // Chunky rounded metallic goggle housing.
-              s.box(
-                0.55,
-                25.9,
-                4.4,
-                3.7,
-                3.7,
-                1.2,
-                (side, x, y, w, h) {
-                  const gw = 7, gh = 7;
-                  if (side == Side.front || side == Side.back) {
-                    final dx = (x + 0.5 - gw / 2).abs();
-                    final dy = (y + 0.5 - gh / 2).abs();
-                    if (dx + dy > gw * 0.78) return clear;
-                    if (dx < gw * 0.3 && dy < gh * 0.3) {
-                      final glint = (x + y) % 6 < 2;
-                      return faded(c[2], glint ? 185 : 105);
-                    }
-                    return metal(c[0])(side, x, y, w, h);
-                  }
-                  if (side == Side.top || side == Side.bottom) {
-                    final dx = (x + 0.5 - gw / 2).abs();
-                    if (dx + (0.5 - gh / 2).abs() > gw * 0.78) return clear;
-                  } else {
-                    final dy = (y + 0.5 - gh / 2).abs();
-                    if ((0.5 - gw / 2).abs() + dy > gw * 0.78) return clear;
-                  }
-                  return metal(shade(c[0], 0.9))(side, x, y, w, h);
-                },
-                detail: 2,
-              ),
-              // Outer metallic clasp rivet.
-              s.box(4.2, 27.2, 4.1, 0.6, 1.1, 0.9, metal(c[0]), detail: 2),
-            ],
+          ],
+          parts: s.pair(
+            CosmeticPart(
+              cubes: [
+                ...s.relief(
+                  4,
+                  4,
+                  0,
+                  25,
+                  4.42,
+                  1,
+                  letters(cup, {
+                    '#': c[0],
+                    'o': faded(0xFFFFFFFF, 170),
+                    'O': faded(c[2], 110),
+                  }),
+                ),
+                s.box(4, 27, 3.6, 0.8, 1.2, 1.2, metal(c[0])),
+              ],
+            ),
           ),
         ),
-      ),
-    ],
+      ];
+    },
   ),
 ];

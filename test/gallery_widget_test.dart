@@ -674,13 +674,16 @@ void main() {
     final repository = await _pump(tester);
     expect(repository.hasLocatedItems, isFalse);
 
-    final button = tester.widget<IconButton>(
+    // On a phone the button is in the menu, so the title keeps its room.
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    final item = tester.widget<PopupMenuItem<int>>(
       find.ancestor(
         of: find.byIcon(Icons.map_rounded),
-        matching: find.byType(IconButton),
+        matching: find.byType(PopupMenuItem<int>),
       ),
     );
-    expect(button.onPressed, isNotNull);
+    expect(item.enabled, isTrue);
   });
 
   testWidgets('a confined scan says so, and says how to undo it', (

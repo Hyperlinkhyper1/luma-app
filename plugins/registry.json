@@ -1676,6 +1676,37 @@
           "description": "你从素未谋面的亲戚那里继承了一座岛。一款在独立窗口中运行的温馨游戏，想玩时才下载。"
         }
       }
+    },
+    {
+      "id": "lightning-maps",
+      "name": "Lightning Maps",
+      "description": "Watch worldwide lightning strikes in real time with Blitzortung and LightningMaps, jump to saved places, and track nearby storm distance and convective risk.",
+      "icon": "bolt",
+      "category": "Utility",
+      "tags": [
+        "Utility",
+        "Data"
+      ],
+      "free": true,
+      "version": "1.0.0",
+      "i18n": {
+        "nl": {
+          "name": "Bliksemkaarten",
+          "description": "Volg wereldwijde blikseminslagen in realtime met Blitzortung en LightningMaps, spring naar opgeslagen plaatsen en houd stormafstand en onweerskans bij."
+        },
+        "fr": {
+          "name": "Cartes d'éclairs",
+          "description": "Suivez les impacts de foudre dans le monde entier en temps réel avec Blitzortung et LightningMaps, accédez à vos lieux favoris et mesurez la distance des orages."
+        },
+        "es": {
+          "name": "Mapas de rayos",
+          "description": "Sigue los rayos en todo el mundo en tiempo real con Blitzortung y LightningMaps, salta a tus lugares guardados y controla la distancia de la tormenta y el riesgo convectivo."
+        },
+        "zh": {
+          "name": "闪电地图",
+          "description": "通过 Blitzortung 和 LightningMaps 实时查看全球雷电活动，快速跳转到已保存地点，并追踪附近雷暴距离与对流风险。"
+        }
+      }
     }
   ]
 }

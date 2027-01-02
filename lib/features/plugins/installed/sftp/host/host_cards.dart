@@ -156,19 +156,9 @@ class HostCopyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L.of(context);
     final luma = context.luma;
-    return Row(
+    final phone = context.isPhoneWidth;
+    final valueRow = Row(
       children: [
-        SizedBox(
-          width: 128,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: luma.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
         Expanded(
           child: Container(
             height: 42,
@@ -197,9 +187,43 @@ class HostCopyRow extends StatelessWidget {
         IconButton(
           onPressed: onCopy == null ? null : () => unawaited(onCopy!()),
           iconSize: 18,
+          visualDensity: phone ? VisualDensity.compact : VisualDensity.standard,
           tooltip: t.commonCopy,
           icon: Icon(Icons.copy_rounded, color: luma.textSecondary),
         ),
+      ],
+    );
+    if (phone) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: luma.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
+          valueRow,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        SizedBox(
+          width: 128,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: luma.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Expanded(child: valueRow),
       ],
     );
   }
@@ -326,49 +350,51 @@ class HostClientsCard extends StatelessWidget {
             for (final client in clients) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.devices_rounded,
-                      size: 18,
-                      color: luma.textSecondary,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            client.deviceName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: luma.textPrimary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            t.sftpHostClientTraffic(
-                              client.address,
-                              formatFileSize(client.bytesSent),
-                              formatFileSize(client.bytesReceived),
-                            ),
-                            style: TextStyle(
-                              color: luma.textMuted,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                child: LumaResponsiveRow(
+                  breakpoint: 420,
+                  primary: Row(
+                    children: [
+                      Icon(
+                        Icons.devices_rounded,
+                        size: 18,
+                        color: luma.textSecondary,
                       ),
-                    ),
-                    LumaGhostButton(
-                      label: t.sftpHostDisconnect,
-                      icon: Icons.link_off_rounded,
-                      onTap: () =>
-                          unawaited(server.disconnectClient(client.id)),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              client.deviceName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: luma.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              t.sftpHostClientTraffic(
+                                client.address,
+                                formatFileSize(client.bytesSent),
+                                formatFileSize(client.bytesReceived),
+                              ),
+                              style: TextStyle(
+                                color: luma.textMuted,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  trailing: LumaGhostButton(
+                    label: t.sftpHostDisconnect,
+                    icon: Icons.link_off_rounded,
+                    onTap: () => unawaited(server.disconnectClient(client.id)),
+                  ),
                 ),
               ),
             ],

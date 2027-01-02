@@ -26,6 +26,16 @@ LRESULT CALLBACK LetGoOfFocus(HWND hwnd, UINT message, WPARAM wparam,
   return ::DefSubclassProc(hwnd, message, wparam, lparam);
 }
 
+// Every engine's copy of webview_windows shares one window class, and the first
+// engine to close (the pet's, after a while unused) unregisters it for all of
+// them. From then on no webview in luma could open. Windows refuses to
+// unregister a class that still has a window, so one stays for as long as luma
+// runs.
+void KeepWebviewWindowClass() {
+  ::CreateWindowExW(0, L"FlutterWebviewMessage", L"", 0, 0, 0, 0, 0,
+                    HWND_MESSAGE, nullptr, nullptr, nullptr);
+}
+
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -49,6 +59,7 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  KeepWebviewWindowClass();
   // Every window desktop_multi_window opens (the luma pet) runs its own
   // engine, which starts with no plugins at all. Without this the pet's
   // window_manager calls throw and its window stays hidden forever.
@@ -71,7 +82,7 @@ bool FlutterWindow::OnCreate() {
   microphone_ = std::make_unique<DefaultMicrophone>(
       flutter_controller_->engine()->messenger());
   shortcuts_ = std::make_unique<PluginShortcuts>(
-      flutter_controller_->engine()->messenger(),
+      flutter_controller_->engine()->messenger(), GetHandle(),
       PluginFromArguments(project_.dart_entrypoint_arguments()));
   show_window_message_ = ::RegisterWindowMessageW(kShowWindowMessageName);
 

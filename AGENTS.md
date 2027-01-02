@@ -57,6 +57,7 @@ lib/
       plugin_catalog_service.dart   Fetches plugins/registry.json from GitHub
   finance/                   Personal finance (drift SQLite); amounts stored as integer cents
   l10n/                      ARB files + generated localizations (en, nl, fr, es, zh); config in l10n.yaml
+  profiles/                  A folder, databases and keys of its own for every account on a device
   p2p/                       Wi-Fi/LAN peer sync (nsd + WebSocket protocol)
   pet/                       The luma pet: Ctrl+Shift+Space quick launcher. A global
                              hotkey shrinks the one desktop window into a small
@@ -124,6 +125,13 @@ version (`SyncService._isSettled`), with a full comparison every ten minutes to 
 drift database has to go through drift, or name its tables in `updates`. What hangs on `onSyncCompleted` runs
 just as often: ask the server with an ETag and don't read whole tables. `test/sync_quiet_rounds_test.dart`
 guards it.
+
+**Every account has its own data on a device** (`lib/profiles/luma_profiles.dart`). `LumaProfiles.open` runs first in `main` and points
+`getApplicationSupportDirectory` at the open profile, so databases, files and `SecureSecretStore` keys are apart without a feature doing
+anything. The first profile is the app support folder itself, the others are in `luma_profiles/`. Another account signing in, or signing
+out, restarts luma: never swap the data of a running one, because repositories and singletons hold on to it. Only what is the same for
+everyone (downloaded programs, models, Minecraft's own files) may use `getSharedSupportDirectory`, and a file saved in the user's
+documents goes through `getProfileDocumentsDirectory`. `test/luma_profiles_test.dart` guards it.
 
 Plugins that are useless without the server are listed in
 `AppShell.serverOnlyPlugins` and render a `ServerAccountGate` instead of their
@@ -205,6 +213,13 @@ snow, petals, fireflies or leaves. Lightning is one soft flash, and none with Mi
 own "Hide Lightning Flashes" on: keep it that way. `-Ponly=seasons` leaves a picture of
 each season and weather.
 
+The village's three houses are shops (`scene/Shop`) that sell the Wardrobe's cosmetics, each its own places of the
+body. A click on a house sends the player in (`menu/Stroll`), and `menu/ShopScreen` is the inside (`scene/ShopRoom`), with
+other pieces on the mannequins every day. `PlaceMesh` builds the village and the shops alike, and `Ground` finds the way
+over their blocks, so a new block in the village may not close off a door: `PlacesTest` walks every route in every season.
+What is only tried on is never saved or shown to others. The skins of the mannequins and shopkeepers are luma's own
+(`dart run tool/minecraft_cosmetics/shop_skins.dart`). `-Ponly=shop` runs just the shops, with a made-up luma app.
+
 The client has its own settings (`menu/SettingsScreen`, one `SettingsPage` per tab) and
 resource packs (`PacksScreen`). They take the place of the game's from the main menu and
 the pause menu, unless `ClientConfig.ownSettings` is off. The lists of options are read
@@ -221,8 +236,11 @@ Nothing is recorded for the launcher, which finds new files in the folders itsel
 made-up catalogue, `-Ponly=modrinth` with the real one.
 The overlay editor (`ClientSettingsScreen`) edits the placements in place and saves when it
 closes; Cancel copies the old ones back. `-Ponly=editor` runs just that screen.
+The overlay (`hud/`) is pixel art: `Boxes` and `PixelIcon` draw it in whole pixels of the game's font (`Canvas.pixels`), flush with the
+edges of the screen. Parts placed in exactly the same corner or middle of an edge are lined up next to each other by
+`HudOverlay.layout`, so a new part only needs the corner it starts in.
 The song that is playing (`media/`, Windows only) is on the menu's card and in the overlay part
-`HudModule.SONG`. It is only read while something asks for `NowPlaying.track()`, and never sent
+`HudModule.SONG`. Its buttons (`SongPlayer`) work while the chat is open. It is only read while something asks for `NowPlaying.track()`, and never sent
 anywhere. `-Ponly=song` runs just that test, with made-up songs.
 `-Ponly=settings` runs just these screens, and `-Pmods=a.jar;b.jar` adds mods to that
 game.
@@ -272,6 +290,12 @@ look at it with `sheet.dart`. All designs are original, so nothing of Mojang or 
 launcher goes in. Names are in the catalogue in every app language, because the game shows
 them too. The Luma Client carries the same files in its jars, so run `installAsset` as well.
 
+Cosmetics have the skin's pixels: `Studio.settle` gives every box one texel per pixel, on the skin's own seams, and adds the
+grain. Draw at that size (`detail` above 1 is reduced and loses small shapes), and use `Studio.relief` for a drawing with an
+outline, so it is closed all round. Only pets, auras and creatures on a shoulder are finer (`Design.density`). Run
+`dart run tool/minecraft_cosmetics/audit.dart` for holes and loose pieces, and `sheet.dart` with `--turn=180` and `--tip=-38`
+to see the other sides.
+
 A texture that moves (`half_void`) is a strip of `frames` pictures below each other, shown
 `frameTime` seconds each; its paint asks `Studio.moment` how far along it is. A new place to
 wear something goes in `CosmeticSlot`, `Slot.java` and the server's `kCosmeticSlots`.
@@ -287,7 +311,7 @@ game reads again within a second, so it is only ever replaced whole.
 The client's Wardrobe tab (`menu/ClothesPanel.java`) changes the worn outfit in that same file. Both sides
 read it again right before they change it (`WardrobeStore._catchUp`, `Wardrobe.save`), so a new way to change
 it has to do that too. The client only offers what `wardrobe-owned.json` lists, which the launcher writes at
-launch and after a purchase; buying stays in the app. Its pictures (`CosmeticPicture.java`) use the views of
+launch and after a purchase; buying is only possible in the village's shops (see Lumina). Its pictures (`CosmeticPicture.java`) use the views of
 `wardrobe_views.dart`: change both. `-Ponly=clothes` runs just that tab.
 `-Ponly=wardrobe` runs just that game test; `test/minecraft_wardrobe_test.dart` guards the rest.
 
@@ -321,6 +345,13 @@ the generated catalogue. A new cosmetic or emote needs one there. Something not 
 tried on the launcher's stand but never reaches `wardrobe.json`, and the server leaves it out
 of what other players see (`mayWearCosmetic`). `test/lumina_test.dart` and
 `server/test/lumina_test.dart` guard this.
+
+The shops in the Luma Client's village pay through the running app, because any mod can read what the game has: never
+give the game a token or let it ask the server itself. After the player's yes the game (`wardrobe/LuminaShop.java`) leaves
+`request.json` in `minecraft/lumina-shop/`, and `GameShop` (`logic/wardrobe/game_shop.dart`) buys it with the signed-in
+account and writes `answer.json`. `wallet.json`, with the balance and prices, is only there while someone is signed in.
+Whoever renames a request owns it: the game takes one back after six seconds and the app ignores old ones, so nothing is
+bought after the player was told that it failed. `test/minecraft_game_shop_test.dart` guards it.
 
 **Starting an instance checks as little as it can.** `VerifiedFiles` (`logic/verified_files.dart`)
 keeps the size and date of every shared game file whose hash was right, in `minecraft/verified_files.json`,
@@ -424,8 +455,14 @@ folder and its accounts' ids in `.luma-client.json` (`LauncherTotals`), and
 something was done, so a world counts as a whole under its own mode (adventure with survival,
 spectator with creative). The exception is a world set to creative in which the player mined a lot
 (`playedAsSurvival`), such as a copy of a survival server: blocks broken in creative never count as mined. Only the launcher's own accounts count, because a world also keeps
-the statistics of everyone who joined it. "See all stats" opens `StatsScreen` with every
-statistic Minecraft kept (`WorldStats.counts`), one kind at a time. `-Ponly=stats` runs just that game test.
+the statistics of everyone who joined it. The tab itself is `menu/StatsPanel`; its blocks
+are drawn from the player's own textures (`Canvas.block`). "See all stats" opens `StatsScreen` with every
+statistic Minecraft kept (`WorldStats.counts`): a list, and a grid of items and of mobs (`StatsEntries`). Its arrows go through
+all instances, this one, each world and each server (`PlaceStats`). There is no world in the menu, so items there have no
+components and get only their model, and `Mobs` makes render states by hand; a mob that can't do without a world shows its spawn
+egg. A server tells its statistics only when asked, so `ServerStats` asks once a minute while the player is on one, as Minecraft's
+own stats screen does, and keeps the answer in `config/luma-server-stats`. It never leaves the computer. Behind one address a
+network counts on each of its servers apart; the one with the most playtime is kept. `-Ponly=stats` runs just that game test.
 
 **Playing through the Minecraft Launcher.** `LauncherPrefs.playWith` can hand an
 instance to Mojang's own launcher (`logic/official_launcher.dart`). It is optional: Mojang
@@ -805,8 +842,11 @@ it (OpenAI, Google, Z.ai) stay out of `kAiLabTeacherUpstreams`.
 `PluginHomeShortcuts.kt`; Settings → General → Shortcuts) start luma with `--open-plugin=<id>`. A
 second luma.exe hands the id to the running one with `WM_COPYDATA`. Nothing is stored about which
 exist: the `.lnk` files are read each time, so never overwrite or delete one that isn't luma's.
-Windows has no documented way to pin to the taskbar. The runner uses the interface Chromium uses,
-checks whether the pin is really there, and otherwise the user is told how to pin it. The uninstaller
+Pinning to the taskbar goes through Windows' `TaskbarManager` (`taskbar_pin.cpp`), which asks the user. It only pins
+the program that asks and only what is in the Start menu, so a second luma.exe (`--pin-plugin=<id>`) takes on the
+shortcut's app id, and the entry in the Start menu's `luma` folder has to stay: deleting it is what unpins. Older Windows
+gets the interface Chromium used, which newer versions silently ignore. luma checks whether the pin is really there, and
+otherwise the user is told how to pin it. The uninstaller
 runs `luma.exe --remove-shortcuts`. `test/plugin_shortcuts_test.dart` guards the dialog.
 
 **Memory in the background** (`lib/app/background_memory.dart`). Closing the window only hides it, so

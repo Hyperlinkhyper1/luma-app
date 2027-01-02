@@ -13,6 +13,7 @@ import 'package:luma/features/plugins/installed/audio_tools/audio_tools_reposito
 import 'package:luma/features/plugins/installed/audio_tools/audio_tools_scope.dart';
 import 'package:luma/features/plugins/installed/audio_tools/audio_types.dart';
 import 'package:luma/features/plugins/installed/audio_tools/default_microphone.dart';
+import 'package:luma/features/plugins/installed/audio_tools/missed_apps_notice.dart';
 import 'package:luma/features/plugins/installed/audio_tools/resampler.dart';
 import 'package:luma/features/plugins/installed/audio_tools/sound_decoder.dart';
 import 'package:luma/features/plugins/installed/audio_tools/soundboard.dart';
@@ -130,6 +131,74 @@ void main() {
         ],
       );
       expect(devices.virtualMicrophone, isNull);
+    });
+  });
+
+  group('apps on another microphone', () {
+    test('are the ones that do not hear luma at all', () {
+      expect(
+        appsMissingLuma({
+          'mic': {'obs64', 'Discord', 'cs2'},
+          'steam-in': {'cs2'},
+        }, 'steam-in'),
+        ['Discord', 'obs64'],
+      );
+      expect(
+        appsMissingLuma({
+          'steam-in': {'Discord'},
+        }, 'steam-in'),
+        isEmpty,
+      );
+    });
+
+    testWidgets('are named until they switch, and only looked for on screen', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var apps = <String, Set<String>>{
+        'mic': {'Discord'},
+      };
+      var looks = 0;
+      Widget page({bool shown = true, bool isDefault = true}) => MaterialApp(
+        theme: LumaTheme.from(Brightness.dark, null, LumaThemeStyle.standard),
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        home: TickerMode(
+          enabled: shown,
+          child: Scaffold(
+            body: MissedAppsNotice(
+              microphone: _steamIn,
+              isDefault: isDefault,
+              look: () async {
+                looks++;
+                return apps;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(page());
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.textContaining('Discord'), findsOneWidget);
+      expect(find.textContaining('"Default" once'), findsOneWidget);
+      await tester.pumpWidget(page(isDefault: false));
+      expect(find.textContaining(_steamIn.name), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      apps = {
+        'steam-in': {'Discord'},
+      };
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(find.textContaining('Discord'), findsNothing);
+
+      await tester.pumpWidget(page(shown: false));
+      final before = looks;
+      await tester.pump(const Duration(seconds: 30));
+      expect(looks, before);
     });
   });
 

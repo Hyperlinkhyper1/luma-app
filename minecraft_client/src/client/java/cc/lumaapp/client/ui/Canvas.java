@@ -6,13 +6,25 @@ import cc.lumaapp.client.widget.Compact;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -22,6 +34,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Canvas {
 	private static final float SMALLEST_UNIT = 0.62F;
+	/** How large a pixel of the overlay is, in design units, before it is rounded to whole pixels of the screen. */
+	private static final float OVERLAY_PIXEL = 1.7F;
 
 	public final GuiGraphicsExtractor graphics;
 	/** Real pixels per design unit. */
@@ -47,6 +61,23 @@ public final class Canvas {
 		this.unit = Math.max(SMALLEST_UNIT, Math.min(window.getWidth() / 1920.0F, window.getHeight() / 1080.0F)) * zoom;
 		this.width = window.getWidth() / unit;
 		this.height = window.getHeight() / unit;
+	}
+
+	private Canvas(GuiGraphicsExtractor graphics, int guiScale, int pixel) {
+		var window = Minecraft.getInstance().getWindow();
+		this.graphics = graphics;
+		this.guiScale = guiScale;
+		this.unit = pixel;
+		this.width = (float) window.getWidth() / pixel;
+		this.height = (float) window.getHeight() / pixel;
+	}
+
+	/** A canvas whose unit is one pixel of pixel art, always a whole number of pixels on the screen. */
+	public static Canvas pixels(GuiGraphicsExtractor graphics, float zoom) {
+		Textures.beginFrame();
+		var window = Minecraft.getInstance().getWindow();
+		float scale = Math.min(window.getWidth() / 1920.0F, window.getHeight() / 1080.0F);
+		return new Canvas(graphics, window.getGuiScale(), Math.max(1, Math.round(OVERLAY_PIXEL * scale * zoom)));
 	}
 
 	private Canvas(GuiGraphicsExtractor graphics, int guiScale) {
@@ -92,14 +123,19 @@ public final class Canvas {
 	}
 
 	private void quad(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, int top, int bottom) {
-		if ((count + 4) * 4 > vertices.length) {
-			vertices = Arrays.copyOf(vertices, vertices.length * 2);
-			colors = Arrays.copyOf(colors, colors.length * 2);
-		}
+		reserve();
 		vertex(x0, y0, u0, v0, top);
 		vertex(x0, y1, u0, v1, bottom);
 		vertex(x1, y1, u1, v1, bottom);
 		vertex(x1, y0, u1, v0, top);
+	}
+
+	/** Makes room for one more quad. */
+	private void reserve() {
+		if ((count + 4) * 4 > vertices.length) {
+			vertices = Arrays.copyOf(vertices, vertices.length * 2);
+			colors = Arrays.copyOf(colors, colors.length * 2);
+		}
 	}
 
 	private void vertex(float x, float y, float u, float v, int color) {
@@ -286,6 +322,31 @@ public final class Canvas {
 		flush(sheet.setup());
 	}
 
+	/** The nearest place that falls on a whole pixel of the screen. */
+	public float snap(float design) {
+		return px(design) / unit;
+	}
+
+	/** Text in the game's own font, one of its pixels to a unit, from its top left corner. */
+	public void pixelText(String text, float x, float y, int color) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(guiExact(x), guiExact(y));
+		graphics.pose().scale(unit / guiScale, unit / guiScale);
+		graphics.text(Minecraft.getInstance().font, text, 0, 0, alpha >= 1.0F ? color : Palette.fade(color, alpha), false);
+		graphics.pose().popMatrix();
+	}
+
+	public int pixelWidth(String text) {
+		return Minecraft.getInstance().font.width(text);
+	}
+
+	/** The text, cut off with an ellipsis where it would run past {@code maxWidth} in the game's font. */
+	public String fitPixels(String text, int maxWidth) {
+		Font font = Minecraft.getInstance().font;
+		return font.width(text) <= maxWidth ? text
+			: font.plainSubstrByWidth(text, maxWidth - font.width("…")).stripTrailing() + "…";
+	}
+
 	private float gameFontScale(int pixels) {
 		return pixels / 9.0F / guiScale;
 	}
@@ -361,6 +422,66 @@ public final class Canvas {
 	) {
 		quad(px(x), px(y), px(x + w), px(y + h), u0, v0, u1, v1, -1, -1);
 		flush(Texture.setup(texture, smooth ? FilterMode.LINEAR : FilterMode.NEAREST));
+	}
+
+	/**
+	 * A block as it lies in the inventory, drawn from the textures the player uses.
+	 * The quads go from the back to the front. Without any, its particle is shown flat.
+	 */
+	public void block(BlockState state, float centerX, float centerY, float size) {
+		Minecraft minecraft = Minecraft.getInstance();
+		BlockStateModelSet models = minecraft.getModelManager().getBlockStateModelSet();
+		List<BlockStateModelPart> parts = new ArrayList<>();
+		models.get(state).collectParts(RandomSource.create(42), parts);
+		List<BakedQuad> quads = new ArrayList<>();
+		for (BlockStateModelPart part : parts) {
+			quads.addAll(part.getQuads(Direction.UP));
+			quads.addAll(part.getQuads(Direction.SOUTH));
+			quads.addAll(part.getQuads(Direction.EAST));
+			quads.addAll(part.getQuads(null));
+		}
+		if (quads.isEmpty()) {
+			TextureAtlasSprite sprite = models.getParticleMaterial(state).sprite();
+			float side = size * 0.8F;
+			image(TextureAtlas.LOCATION_BLOCKS, centerX - side / 2, centerY - side / 2, side, side,
+				sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(), false);
+			return;
+		}
+		quads.sort(Comparator.comparingDouble(Canvas::nearness));
+		float scale = size * unit / 2;
+		for (BakedQuad quad : quads) {
+			int tint = 0xFFFFFFFF;
+			if (quad.materialInfo().isTinted()) {
+				BlockTintSource source = minecraft.getBlockColors().getTintSource(state, quad.materialInfo().tintIndex());
+				if (source != null) {
+					tint = 0xFF000000 | source.color(state);
+				}
+			}
+			float shade = switch (quad.direction()) {
+				case UP -> 1;
+				case SOUTH, NORTH -> 0.8F;
+				default -> 0.62F;
+			};
+			int color = Palette.mix(0xFF000000, tint, shade);
+			reserve();
+			for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
+				Vector3fc corner = quad.position(i);
+				long uv = quad.packedUV(i);
+				float right = (corner.x() - corner.z()) * 0.866F;
+				float down = (corner.x() + corner.z()) / 2 - corner.y();
+				vertex(centerX * unit + right * scale, centerY * unit + down * scale, UVPair.unpackU(uv), UVPair.unpackV(uv), color);
+			}
+		}
+		flush(Texture.setup(TextureAtlas.LOCATION_BLOCKS, FilterMode.NEAREST));
+	}
+
+	private static float nearness(BakedQuad quad) {
+		float sum = 0;
+		for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
+			Vector3fc corner = quad.position(i);
+			sum += corner.x() + corner.y() + corner.z();
+		}
+		return sum;
 	}
 
 	/** A picture with rounded corners, cut row by row. An outline over it smooths the steps. */

@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../profiles/luma_profiles.dart';
 import 'texture_pack_types.dart';
 
 /// Finds and reads the block assets out of the player's own Minecraft
@@ -118,7 +119,7 @@ Future<List<TexturePackSource>> findTextureSources() async {
 
   final roots = <Directory>[];
   try {
-    final support = await getApplicationSupportDirectory();
+    final support = await getSharedSupportDirectory();
     roots.add(Directory('${support.path}${Platform.pathSeparator}minecraft'));
   } catch (_) {
     // No support directory (unusual); the standard game dirs may still work.

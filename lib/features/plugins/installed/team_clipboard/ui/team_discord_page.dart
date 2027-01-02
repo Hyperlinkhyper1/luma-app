@@ -1181,22 +1181,24 @@ class _PluginsOverview extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: luma.warning.withValues(alpha: 0.35)),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.link_off_rounded, color: luma.warning, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    t.teamDiscordNotLinkedBanner,
-                    style: TextStyle(color: luma.textPrimary, fontSize: 13.5),
+            child: LumaResponsiveRow(
+              breakpoint: 480,
+              primary: Row(
+                children: [
+                  Icon(Icons.link_off_rounded, color: luma.warning, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      t.teamDiscordNotLinkedBanner,
+                      style: TextStyle(color: luma.textPrimary, fontSize: 13.5),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: onBotSettings,
-                  child: Text(t.teamDiscordBotSettings),
-                ),
-              ],
+                ],
+              ),
+              trailing: TextButton(
+                onPressed: onBotSettings,
+                child: Text(t.teamDiscordBotSettings),
+              ),
             ),
           ),
         ],
@@ -1649,55 +1651,62 @@ class _ConnectionCardState extends State<_ConnectionCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: luma.accent.withValues(alpha: 0.14),
-                foregroundImage: state.botAvatarUrl == null
-                    ? null
-                    : NetworkImage(state.botAvatarUrl!),
-                child: Icon(Icons.smart_toy_outlined, color: luma.accent),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      state.botName ?? t.teamClipboardDiscordBot,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      state.guilds.isEmpty
-                          ? t.teamDiscordNoServers
-                          : t.teamDiscordInServers(state.guilds.join(', ')),
-                      style: TextStyle(color: luma.textMuted, fontSize: 12.5),
-                    ),
-                  ],
+          LumaResponsiveRow(
+            breakpoint: 420,
+            primary: Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: luma.accent.withValues(alpha: 0.14),
+                  foregroundImage: state.botAvatarUrl == null
+                      ? null
+                      : NetworkImage(state.botAvatarUrl!),
+                  child: Icon(Icons.smart_toy_outlined, color: luma.accent),
                 ),
-              ),
-              const SizedBox(width: 8),
-              TeamPill(
-                label: statusLabel,
-                color: statusColor,
-                icon: statusIcon,
-              ),
-              if (manage) ...[
-                const SizedBox(width: 8),
-                Switch(
-                  key: const ValueKey('team-discord-enabled'),
-                  value: state.enabled,
-                  onChanged: widget.busy ? null : widget.onEnabled,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        state.botName ?? t.teamClipboardDiscordBot,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        state.guilds.isEmpty
+                            ? t.teamDiscordNoServers
+                            : t.teamDiscordInServers(state.guilds.join(', ')),
+                        style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
                 ),
               ],
-            ],
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TeamPill(
+                  label: statusLabel,
+                  color: statusColor,
+                  icon: statusIcon,
+                ),
+                if (manage) ...[
+                  const SizedBox(width: 8),
+                  Switch(
+                    key: const ValueKey('team-discord-enabled'),
+                    value: state.enabled,
+                    onChanged: widget.busy ? null : widget.onEnabled,
+                  ),
+                ],
+              ],
+            ),
           ),
           if (problem != null) ...[
             const SizedBox(height: 12),

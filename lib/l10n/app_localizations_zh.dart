@@ -3807,6 +3807,15 @@ class LZh extends L {
   String get audioToolsPreamp => '前置增益';
 
   @override
+  String get audioToolsPitch => '音调';
+
+  @override
+  String get audioToolsFormant => '共振峰';
+
+  @override
+  String get audioToolsVoicesLabel => '人声';
+
+  @override
   String get audioToolsFrequency => '频率';
 
   @override
@@ -3858,6 +3867,30 @@ class LZh extends L {
   String get audioToolsPresetTiny => '微小';
 
   @override
+  String get audioToolsPresetYoungBoy => '小男孩';
+
+  @override
+  String get audioToolsPresetBoy => '男孩';
+
+  @override
+  String get audioToolsPresetMan => '男声';
+
+  @override
+  String get audioToolsPresetDeepMan => '低沉男声';
+
+  @override
+  String get audioToolsPresetWoman => '女声';
+
+  @override
+  String get audioToolsPresetGirl => '女孩';
+
+  @override
+  String get audioToolsPresetSoftGirl => '温柔女孩';
+
+  @override
+  String get audioToolsPresetHighGirl => '高音女孩';
+
+  @override
   String get audioToolsPresetCustom => '自定义';
 
   @override
@@ -3883,6 +3916,16 @@ class LZh extends L {
   @override
   String audioToolsMicHint(String mic) {
     return '如果某个应用没有切换，请将其输入设备设为“Default”或 $mic。如果 Discord 截断了你的音效，请关闭其噪音抑制。';
+  }
+
+  @override
+  String audioToolsMicMissed(String apps) {
+    return '正在使用其他麦克风：$apps。那里的人能听到你的声音，但听不到均衡器效果和音效板。请将该应用的输入设备设为“Default”，只需设置一次，之后开启此功能时它会自动切换。';
+  }
+
+  @override
+  String audioToolsMicMissedByName(String apps, String mic) {
+    return '正在使用其他麦克风：$apps。那里的人能听到你的声音，但听不到均衡器效果和音效板。请在该应用的设置中将输入设备设为 $mic。';
   }
 
   @override
@@ -6145,15 +6188,7 @@ class LZh extends L {
   String get luminaUnavailable => '无法加载你的 Lumina。';
 
   @override
-  String get luminaPacksHeader => 'LUMINA';
-
-  @override
-  String get luminaPacksBody => '用来在 LumaMC Launcher中购买服饰和表情动作的月亮币，永不过期。';
-
-  @override
-  String luminaPacksBodyWithBalance(String balance) {
-    return '用来在 LumaMC Launcher中购买服饰和表情动作的月亮币。你有 $balance，永不过期。';
-  }
+  String get luminaPacksBody => '用来在 LumaMC Launcher中购买服饰和表情动作的月亮币。';
 
   @override
   String luminaPacksNotOpen(String amount, String price) {
@@ -6232,15 +6267,26 @@ class LZh extends L {
   String get luminaRarityLegendary => '传说';
 
   @override
-  String get planCreditsHeader => '一次性 AI 积分';
+  String get planOneTimeTitle => '一次性购买';
 
   @override
-  String get planCreditsBody => '当套餐的 AI 额度用完时使用的额外 token，永不过期。';
+  String get planOneTimeSubtitle => '一次购买，不含在套餐内，永不过期。';
 
   @override
-  String planCreditsBodyWithBalance(String balance) {
-    return '当套餐的 AI 额度用完时使用的额外 token。你还剩 $balance，永不过期。';
+  String planBalance(String balance) {
+    return '你有 $balance';
   }
+
+  @override
+  String planPackSave(int percent) {
+    return '节省 $percent%';
+  }
+
+  @override
+  String get planCreditsHeader => 'AI 积分';
+
+  @override
+  String get planCreditsBody => '当套餐的 AI 额度用完时使用的额外 token。';
 
   @override
   String planCreditsPackTokens(String tokens) {
@@ -33672,6 +33718,16 @@ class LZh extends L {
   String get syncSettingsRequestSent => '申请已发送给服务器管理员。';
 
   @override
+  String get profileSignOutTitle => '要退出登录吗？';
+
+  @override
+  String get profileSignOutBody =>
+      'luma 会重新启动，并收起你的数据。数据会保留在此设备上，登录此账户后会再次打开。其他人无法在 luma 中打开它们。';
+
+  @override
+  String get profileReopenLuma => '请完全关闭 luma 并重新打开，以切换账户。';
+
+  @override
   String get syncSettingsDeleteAccountTitle => '删除账户？';
 
   @override
@@ -52366,4 +52422,303 @@ class LZh extends L {
   String airlineNoAlgorithm(Object model) {
     return '$model 没有可用的算法。请选择其他模型。';
   }
+
+  @override
+  String get pluginNameLightningMaps => '闪电地图';
+
+  @override
+  String get lightningMapsSourceBlitzortung => 'Blitzortung';
+
+  @override
+  String get lightningMapsSourceLightningMaps => 'LightningMaps';
+
+  @override
+  String get lightningMapsRegions => '区域';
+
+  @override
+  String get lightningMapsRegionWorld => '全球';
+
+  @override
+  String get lightningMapsRegionEurope => '欧洲';
+
+  @override
+  String get lightningMapsRegionNetherlands => '荷兰';
+
+  @override
+  String get lightningMapsRegionAmericas => '美洲';
+
+  @override
+  String get lightningMapsRegionAsia => '亚洲';
+
+  @override
+  String get lightningMapsRegionOceania => '大洋洲';
+
+  @override
+  String get lightningMapsOptions => '地图选项';
+
+  @override
+  String get lightningMapsOpenBrowser => '在浏览器中打开';
+
+  @override
+  String get lightningMapsShowPanel => '显示雷暴追踪器';
+
+  @override
+  String get lightningMapsHidePanel => '隐藏雷暴追踪器';
+
+  @override
+  String get lightningMapsExpandMap => '展开地图';
+
+  @override
+  String get lightningMapsCollapseMap => '显示面板';
+
+  @override
+  String get lightningMapsStyleLabel => '地图样式';
+
+  @override
+  String get lightningMapsStyleAuto => '跟随主题';
+
+  @override
+  String get lightningMapsStyleDark => '深色';
+
+  @override
+  String get lightningMapsStyleLight => '浅色';
+
+  @override
+  String get lightningMapsStyleSatellite => '卫星图';
+
+  @override
+  String get lightningMapsOptionThunderRings => '雷声波纹与落点圆环';
+
+  @override
+  String get lightningMapsOptionThunderRingsHint =>
+      '在 LightningMaps（放大后）显示实时扩散雷声波纹，在 Blitzortung 上显示落点圆环';
+
+  @override
+  String get lightningMapsOptionCounters => '落雷计数器';
+
+  @override
+  String get lightningMapsOptionCountersHint => '在实时地图上显示落雷总数与区域统计';
+
+  @override
+  String get lightningMapsOptionDetectorLinks => '探测站三角定位连线';
+
+  @override
+  String get lightningMapsOptionDetectors => '探测站位置';
+
+  @override
+  String get lightningMapsOptionDayNight => '昼夜分界线';
+
+  @override
+  String get lightningMapsOptionSound => '落雷提示音';
+
+  @override
+  String get lightningMapsHistoryWindow => '落雷时间窗口';
+
+  @override
+  String get lightningMapsHistory20m => '20 分钟';
+
+  @override
+  String get lightningMapsHistory60m => '1 小时';
+
+  @override
+  String get lightningMapsHistory120m => '2 小时';
+
+  @override
+  String get lightningMapsHistory24h => '24 小时';
+
+  @override
+  String get lightningMapsTabTracker => '距离与统计';
+
+  @override
+  String get lightningMapsTabPlaces => '地点';
+
+  @override
+  String get lightningMapsSavedPlaces => '已保存地点';
+
+  @override
+  String get lightningMapsAddPlace => '添加地点';
+
+  @override
+  String get lightningMapsSearchPlaceTitle => '添加关注地点';
+
+  @override
+  String get lightningMapsSearchPlaceHint => '搜索城市或城镇…';
+
+  @override
+  String get lightningMapsSearchPlaceEmpty => '未找到匹配的地点。';
+
+  @override
+  String get lightningMapsSearchPlaceFailed => '暂时无法搜索地点。';
+
+  @override
+  String get lightningMapsNoPlacesHint => '保存你的常住地或任意城市，即可快速跳转、查看雷暴风险并设置警戒半径。';
+
+  @override
+  String get lightningMapsSetHome => '设为主地点';
+
+  @override
+  String get lightningMapsHomeBadge => '主地点';
+
+  @override
+  String get lightningMapsRemovePlace => '移除地点';
+
+  @override
+  String get lightningMapsAlertRadius => '警戒半径';
+
+  @override
+  String lightningMapsRadiusKm(Object km) {
+    return '$km 公里';
+  }
+
+  @override
+  String get lightningMapsProximityTitle => '雷暴距离与声波雷达';
+
+  @override
+  String get lightningMapsSawFlash => '看到闪电';
+
+  @override
+  String get lightningMapsHeardThunder => '听到雷声';
+
+  @override
+  String get lightningMapsCancelTimer => '取消';
+
+  @override
+  String get lightningMapsLogStrike => '记录一次落雷';
+
+  @override
+  String get lightningMapsClearLog => '清空';
+
+  @override
+  String lightningMapsSoundSpeed(Object speed) {
+    return '$speed 米/秒';
+  }
+
+  @override
+  String lightningMapsSoundSpeedAtTemp(Object speed, Object temp) {
+    return '$speed 米/秒（$temp°C）';
+  }
+
+  @override
+  String lightningMapsAlertInsideRadius(Object radius, Object distance) {
+    return '落雷位于 $radius 公里警戒圈内（$distance 公里）';
+  }
+
+  @override
+  String lightningMapsAlertClear(Object radius) {
+    return '$radius 公里警戒圈内暂无落雷记录';
+  }
+
+  @override
+  String lightningMapsActiveStormBanner(Object place) {
+    return '$place 当前报告有活跃雷暴';
+  }
+
+  @override
+  String get lightningMapsTimerHint =>
+      '看到闪电时点击「看到闪电」，听到雷声时点击「听到雷声」，即可测算精确距离并绘制声波环。';
+
+  @override
+  String lightningMapsTimingLive(Object seconds, Object distance) {
+    return '$seconds 秒 · $distance 公里';
+  }
+
+  @override
+  String get lightningMapsStatsTitle => '本次会话落雷统计';
+
+  @override
+  String get lightningMapsStatRate => '次 / 分钟';
+
+  @override
+  String get lightningMapsStatTotal => '总计';
+
+  @override
+  String get lightningMapsStatClosest => '最近距离';
+
+  @override
+  String get lightningMapsStatTrend => '移动趋势';
+
+  @override
+  String get lightningMapsTrendApproaching => '正在靠近';
+
+  @override
+  String get lightningMapsTrendReceding => '正在远离';
+
+  @override
+  String get lightningMapsTrendSteady => '基本稳定';
+
+  @override
+  String get lightningMapsTrendUnknown => '—';
+
+  @override
+  String lightningMapsEtaLabel(Object minutes) {
+    return '约 $minutes 分钟进入警戒区';
+  }
+
+  @override
+  String get lightningMapsRecentStrikes => '最近记录';
+
+  @override
+  String get lightningMapsNoStrikesYet => '本次会话尚未记录落雷。';
+
+  @override
+  String lightningMapsStrikeDistance(Object distance, Object seconds) {
+    return '$distance 公里（$seconds 秒）';
+  }
+
+  @override
+  String get lightningMapsStrikeQuickLabel => '已记录落雷';
+
+  @override
+  String get lightningMapsInRadiusTag => '警戒圈内';
+
+  @override
+  String get lightningMapsConditionsTitle => '本地雷暴潜势';
+
+  @override
+  String get lightningMapsConditionsLoading => '正在获取雷暴气象条件…';
+
+  @override
+  String get lightningMapsConditionsUnavailable => '气象条件暂不可用';
+
+  @override
+  String lightningMapsCapeLabel(Object cape) {
+    return 'CAPE $cape J/kg';
+  }
+
+  @override
+  String lightningMapsWindGusts(Object speed) {
+    return '阵风 $speed 公里/时';
+  }
+
+  @override
+  String get lightningMapsRiskCalm => '平静';
+
+  @override
+  String get lightningMapsRiskMarginal => '较低';
+
+  @override
+  String get lightningMapsRiskModerate => '中等';
+
+  @override
+  String get lightningMapsRiskHigh => '较高';
+
+  @override
+  String get lightningMapsRiskExtreme => '极高';
+
+  @override
+  String get lightningMapsNext12Hours => '未来 12 小时对流能量';
+
+  @override
+  String get lightningMapsSourceAttribution =>
+      '实时地图：Blitzortung.org 及贡献者 · 气象数据：Open-Meteo · 仅供信息与娱乐参考，不可作为安全预警服务。';
+
+  @override
+  String get lightningMapsLinuxTitle => 'Linux 上将在浏览器中打开实时地图';
+
+  @override
+  String get lightningMapsLinuxSubtitle =>
+      'Linux 暂不支持内嵌网页视图。请在浏览器中打开 Blitzortung 或 LightningMaps 实时地图，同时在此使用雷暴距离追踪与地点监测。';
+
+  @override
+  String get lightningMapsMapLoadFailed => '无法加载实时地图。请检查网络连接，或在浏览器中打开。';
 }

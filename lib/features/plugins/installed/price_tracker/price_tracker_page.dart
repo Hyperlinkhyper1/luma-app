@@ -222,76 +222,78 @@ class _TrackedItemCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item.url,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: luma.textMuted, fontSize: 12),
-                    ),
-                  ],
+          LumaResponsiveRow(
+            breakpoint: 400,
+            rowCrossAxisAlignment: CrossAxisAlignment.start,
+            primary: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              if (latest != null) ...[
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      latest.toStringAsFixed(2),
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (delta != null && delta != 0)
-                      Text(
-                        '${up ? '+' : ''}${delta.toStringAsFixed(2)}',
-                        style: TextStyle(color: deltaColor, fontSize: 12),
-                      ),
-                  ],
+                const SizedBox(height: 2),
+                Text(
+                  item.url,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
                 ),
               ],
-              const SizedBox(width: 8),
-              IconButton(
-                icon: checking
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation(luma.accent),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (latest != null) ...[
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        latest.toStringAsFixed(2),
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                         ),
-                      )
-                    : Icon(Icons.refresh_rounded,
-                        color: luma.textMuted, size: 20),
-                tooltip: t.priceTrackerCheckNow,
-                onPressed: checking ? null : onCheckNow,
-              ),
-              IconButton(
-                icon: Icon(Icons.delete_outline_rounded,
-                    color: luma.textMuted, size: 20),
-                tooltip: t.commonDelete,
-                onPressed: onDelete,
-              ),
-            ],
+                      ),
+                      if (delta != null && delta != 0)
+                        Text(
+                          '${up ? '+' : ''}${delta.toStringAsFixed(2)}',
+                          style: TextStyle(color: deltaColor, fontSize: 12),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                IconButton(
+                  icon: checking
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation(luma.accent),
+                          ),
+                        )
+                      : Icon(Icons.refresh_rounded,
+                          color: luma.textMuted, size: 20),
+                  tooltip: t.priceTrackerCheckNow,
+                  onPressed: checking ? null : onCheckNow,
+                ),
+                IconButton(
+                  icon: Icon(Icons.delete_outline_rounded,
+                      color: luma.textMuted, size: 20),
+                  tooltip: t.commonDelete,
+                  onPressed: onDelete,
+                ),
+              ],
+            ),
           ),
           if (item.snapshots.length >= 2) ...[
             const SizedBox(height: 8),

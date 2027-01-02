@@ -400,10 +400,18 @@ class _CreatureLabTabState extends State<CreatureLabTab>
               ),
               Positioned(
                 left: 12,
+                right: 12,
                 top: 10,
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _frame,
-                  builder: (context, _, _) => _WalkHud(sim: sim, luma: luma),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _frame,
+                      builder: (context, _, _) =>
+                          _WalkHud(sim: sim, luma: luma),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -610,22 +618,31 @@ class _CreatureLabTabState extends State<CreatureLabTab>
             chartHeight == null ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _PanelHeader(
-                  step: '3',
-                  title: t.mlFitnessTitle,
+          LumaResponsiveRow(
+            breakpoint: 420,
+            spacing: 10,
+            runSpacing: 8,
+            stackedCrossAxisAlignment: CrossAxisAlignment.start,
+            primary: _PanelHeader(
+              step: '3',
+              title: t.mlFitnessTitle,
+            ),
+            trailing: Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                _LegendKey(
+                  color: luma.accent,
+                  label: t.mlLegendBest,
+                  dashed: false,
                 ),
-              ),
-              _LegendKey(color: luma.accent, label: t.mlLegendBest, dashed: false),
-              const SizedBox(width: 10),
-              _LegendKey(
-                color: luma.textSecondary,
-                label: t.dataChartAverage,
-                dashed: true,
-              ),
-            ],
+                _LegendKey(
+                  color: luma.textSecondary,
+                  label: t.dataChartAverage,
+                  dashed: true,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           if (chartHeight == null)

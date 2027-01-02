@@ -7,6 +7,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart'
     show FlutterQuillLocalizations;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:path/path.dart' as p;
+import 'package:webview_windows/webview_windows.dart' show WebviewController;
+import 'profiles/luma_profiles.dart';
+import 'app/restart.dart';
 import 'sync/server_access.dart';
 
 import 'account/password_reset_page.dart';
@@ -33,6 +37,8 @@ import 'features/chat/memory/assistant_memory_repository.dart';
 import 'features/chat/memory/assistant_memory_scope.dart';
 import 'features/plugins/installed/alerts_112/alerts_112_repository.dart';
 import 'features/plugins/installed/alerts_112/alerts_112_scope.dart';
+import 'features/plugins/installed/lightning_maps/lightning_maps_repository.dart';
+import 'features/plugins/installed/lightning_maps/lightning_maps_scope.dart';
 import 'features/plugins/installed/chess_analysis/chess_analysis_repository.dart';
 import 'features/plugins/installed/chess_analysis/chess_analysis_scope.dart';
 import 'features/plugins/installed/audio_tools/audio_tools_repository.dart';
@@ -152,6 +158,7 @@ import 'features/plugins/installed/team_clipboard/team_clipboard_scope.dart';
 import 'features/plugins/installed/minecraft_launcher/data/minecraft_launcher_database.dart';
 import 'features/plugins/installed/minecraft_launcher/logic/launcher_prefs.dart';
 import 'features/plugins/installed/minecraft_launcher/logic/wardrobe/cosmetics_pass.dart';
+import 'features/plugins/installed/minecraft_launcher/logic/wardrobe/game_shop.dart';
 import 'features/plugins/installed/minecraft_launcher/logic/wardrobe/wardrobe_store.dart';
 import 'features/plugins/installed/minecraft_launcher/minecraft_launcher_repository.dart';
 import 'features/plugins/installed/minecraft_launcher/minecraft_launcher_scope.dart';
@@ -221,6 +228,11 @@ Future<void> main(List<String> args) async {
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     final window = await WindowController.fromCurrentEngine();
     final arguments = decodePetWindowArguments(window.arguments);
+    if (arguments['kind'] case petWindowKind ||
+        islandWindowKind ||
+        homescreenWindowKind) {
+      await LumaProfiles.open();
+    }
     if (arguments['kind'] == petWindowKind) {
       await runPetWindow(window, arguments);
       return;
@@ -234,11 +246,28 @@ Future<void> main(List<String> args) async {
       return;
     }
   }
+  // Before anything reads or writes a file: this decides whose data is open.
+  final profiles = await LumaProfiles.open(finishSwitch: true);
+  if (Platform.isWindows && !profiles.isFirst) {
+    await _keepWebSignInsApart(profiles);
+  }
   registerThirdPartyLicenses();
   await initWindowChrome(hidden: args.contains(kStartHiddenArgument));
   final settings = await SettingsController.load();
   final passwordCrypto = await PasswordCrypto.load();
   runApp(LumaApp(settings: settings, passwordCrypto: passwordCrypto));
+}
+
+/// Web pages keep who is signed in to them in a folder of their own, which is
+/// otherwise the same for every account.
+Future<void> _keepWebSignInsApart(LumaProfiles profiles) async {
+  try {
+    await WebviewController.initializeEnvironment(
+      userDataPath: p.join(profiles.directory.path, 'webview'),
+    );
+  } catch (e) {
+    debugPrint('Could not give the web views a folder of their own: $e');
+  }
 }
 
 class LumaApp extends StatefulWidget {
@@ -430,6 +459,8 @@ class _LumaAppState extends State<LumaApp> {
   // when the page is first opened, not here.
   late final GalleryRepository _galleryRepository = GalleryRepository();
   late final Alerts112Repository _alerts112Repository = Alerts112Repository();
+  late final LightningMapsRepository _lightningMapsRepository =
+      LightningMapsRepository();
   late final ChessAnalysisRepository _chessAnalysisRepository =
       ChessAnalysisRepository();
   late final PlantCareDatabase _plantCareDb = PlantCareDatabase();
@@ -515,6 +546,7 @@ class _LumaAppState extends State<LumaApp> {
   // uploaded unless the user signs in AND enables the feature in Settings.
   late final LuminaRepository _luminaRepository = LuminaRepository(_sync);
   late final SyncService _sync = SyncService(
+    profiles: LumaProfiles.instance,
     syncCollectionLimit: () =>
         planById(widget.settings.selectedPlanId).maxSyncCollections,
     currentPlanId: () => widget.settings.selectedPlanId,
@@ -962,6 +994,8 @@ class _LumaAppState extends State<LumaApp> {
         _luminaRepository.confirmed ? _luminaRepository.owns : null;
     WardrobeStore.instance.owned = () => _luminaRepository.wallet?.owned;
     _luminaRepository.addListener(WardrobeStore.instance.ownedChanged);
+    unawaited(GameShop.instance.attach(_luminaRepository));
+    LumaProfiles.instance?.restart = _restart;
     final syncInit = _sync.init();
     unawaited(_syncAiUsageOnOpen(syncInit));
     _peerSync.init();
@@ -1117,6 +1151,7 @@ class _LumaAppState extends State<LumaApp> {
     _secureChatRepository.dispose();
     _recipeBookController.dispose();
     _teamClipboardController.dispose();
+    GameShop.instance.detach();
     _luminaRepository.dispose();
     CosmeticsPass.instance.detach();
     _sync.dispose();
@@ -1126,6 +1161,7 @@ class _LumaAppState extends State<LumaApp> {
     _qrCodeDb.close();
     _cardWalletDb.close();
     _alerts112Repository.dispose();
+    _lightningMapsRepository.dispose();
     _chessAnalysisRepository.dispose();
     _plantCareDb.close();
     _errandsDb.close();
@@ -1191,6 +1227,22 @@ class _LumaAppState extends State<LumaApp> {
     ]);
   }
 
+  /// Starts luma again in another account's data. Everything that is open is
+  /// saved and closed first, by taking the whole app off the screen.
+  Future<void> _restart() async {
+    try {
+      await Future.wait([
+        _sync.saveState(),
+        _homescreenRepository.save(),
+      ]).timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('Could not save everything before restarting: $e');
+    }
+    runApp(const ColoredBox(color: Color(0xFF101014)));
+    await Future<void>.delayed(const Duration(seconds: 2));
+    await restartProcess();
+  }
+
   /// Reacts to settings changes — the plan no longer drives a local storage
   /// cap, but a plan change still needs to start or stop the device-share
   /// mirror.
@@ -1208,16 +1260,19 @@ class _LumaAppState extends State<LumaApp> {
       repository: _plantCareRepository,
       child: Alerts112Scope(
         repository: _alerts112Repository,
-        child: ChessAnalysisScope(
-          repository: _chessAnalysisRepository,
-          child: StorymakerScope(
-            repository: _storymakerRepository,
-            child: HomescreenScope(
-              repository: _homescreenRepository,
-              feed: _homescreenFeed,
-              child: HeirloomIslandScope(
-                game: _heirloomGame,
-                child: _buildApp(),
+        child: LightningMapsScope(
+          repository: _lightningMapsRepository,
+          child: ChessAnalysisScope(
+            repository: _chessAnalysisRepository,
+            child: StorymakerScope(
+              repository: _storymakerRepository,
+              child: HomescreenScope(
+                repository: _homescreenRepository,
+                feed: _homescreenFeed,
+                child: HeirloomIslandScope(
+                  game: _heirloomGame,
+                  child: _buildApp(),
+                ),
               ),
             ),
           ),

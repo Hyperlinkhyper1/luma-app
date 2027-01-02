@@ -226,27 +226,43 @@ class _GalleryState extends State<_Gallery> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.freeSketchGallery,
-                      style: TextStyle(color: luma.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      t.freeSketchGallerySubtitle,
-                      style: TextStyle(color: luma.textMuted, fontSize: 12.5),
-                    ),
-                  ],
+          LumaResponsiveRow(
+            breakpoint: 540,
+            spacing: 12,
+            runSpacing: 10,
+            primary: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.freeSketchGallery,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              LumaGhostButton(label: narrow ? t.commonImport : t.freeSketchImportImage, icon: Icons.image_outlined, onTap: _importAsNew),
-              const SizedBox(width: 10),
-              LumaPrimaryButton(label: narrow ? t.freeSketchNew : t.freeSketchNewArtwork, icon: Icons.add_rounded, onTap: _create),
-            ],
+                Text(
+                  t.freeSketchGallerySubtitle,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12.5),
+                ),
+              ],
+            ),
+            trailing: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                LumaGhostButton(
+                  label: narrow ? t.commonImport : t.freeSketchImportImage,
+                  icon: Icons.image_outlined,
+                  onTap: _importAsNew,
+                ),
+                LumaPrimaryButton(
+                  label: narrow ? t.freeSketchNew : t.freeSketchNewArtwork,
+                  icon: Icons.add_rounded,
+                  onTap: _create,
+                ),
+              ],
+            ),
           ),
           if (widget.error != null)
             Padding(

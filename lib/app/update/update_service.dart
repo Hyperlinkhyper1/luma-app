@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../profiles/luma_profiles.dart';
 import '../../l10n/current_l.dart';
 import '../../features/plugins/installed/homescreen_editor/native/windows_desktop.dart'
     show giveWindowsTaskbarBack;
@@ -692,7 +693,7 @@ class UpdateService {
     StackTrace? stackTrace,
   ]) async {
     try {
-      final dir = await getApplicationSupportDirectory();
+      final dir = await getSharedSupportDirectory();
       final file = File('${dir.path}/update.log');
       final line = StringBuffer()
         ..writeln(

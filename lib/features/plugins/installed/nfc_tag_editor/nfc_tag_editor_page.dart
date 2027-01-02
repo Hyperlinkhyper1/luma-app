@@ -696,21 +696,39 @@ class _TagInfoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.nfc_rounded, color: luma.accent, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  tag.techLabel ?? t.nfcGenericTagName,
-                  style: TextStyle(color: luma.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-              ),
-              if (tag.isLocked)
-                _Badge(label: t.nfcTagReadOnly, color: luma.danger)
-              else if (!tag.isNdef)
-                _Badge(label: t.nfcTagBlankWillFormat, color: luma.textMuted),
-            ],
+          Builder(
+            builder: (context) {
+              final title = Row(
+                children: [
+                  Icon(Icons.nfc_rounded, color: luma.accent, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tag.techLabel ?? t.nfcGenericTagName,
+                      style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+              final Widget? badge = tag.isLocked
+                  ? _Badge(label: t.nfcTagReadOnly, color: luma.danger)
+                  : (!tag.isNdef
+                      ? _Badge(
+                          label: t.nfcTagBlankWillFormat,
+                          color: luma.textMuted,
+                        )
+                      : null);
+              if (badge == null) return title;
+              return LumaResponsiveRow(
+                breakpoint: 360,
+                primary: title,
+                trailing: badge,
+              );
+            },
           ),
           if (tag.uid != null) ...[
             const SizedBox(height: 6),
@@ -897,41 +915,65 @@ class _TemplateCard extends StatelessWidget {
         .toSet()
         .join(' · ');
     return LumaCard(
-      child: Row(
-        children: [
-          LumaIconBadge(icon: Icons.bookmark_rounded, color: luma.accent, size: 40),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  template.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: luma.textPrimary, fontSize: 14.5, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  template.records.isEmpty
-                      ? t.nfcNoRecords
-                      : t.nfcTemplateRecordsSummary(template.records.length, kinds),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-              ],
+      child: LumaResponsiveRow(
+        breakpoint: 440,
+        primary: Row(
+          children: [
+            LumaIconBadge(
+              icon: Icons.bookmark_rounded,
+              color: luma.accent,
+              size: 40,
             ),
-          ),
-          const SizedBox(width: 4),
-          LumaGhostButton(label: t.nfcUseTemplate, icon: Icons.edit_rounded, onTap: onUse),
-          IconButton(
-            tooltip: t.commonDelete,
-            onPressed: onDelete,
-            icon: Icon(Icons.delete_outline_rounded, color: luma.textMuted, size: 20),
-          ),
-        ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    template.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    template.records.isEmpty
+                        ? t.nfcNoRecords
+                        : t.nfcTemplateRecordsSummary(
+                            template.records.length, kinds),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LumaGhostButton(
+              label: t.nfcUseTemplate,
+              icon: Icons.edit_rounded,
+              onTap: onUse,
+            ),
+            IconButton(
+              tooltip: t.commonDelete,
+              onPressed: onDelete,
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                color: luma.textMuted,
+                size: 20,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

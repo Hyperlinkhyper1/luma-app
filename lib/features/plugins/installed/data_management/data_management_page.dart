@@ -437,83 +437,92 @@ class _DatasetEditorViewState extends State<_DatasetEditorView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: widget.onClose,
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.arrow_back_rounded,
-                            color: luma.textMuted,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            t.commonBack,
-                            style: TextStyle(
+              LumaResponsiveRow(
+                breakpoint: 640,
+                spacing: 12,
+                runSpacing: 10,
+                primary: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: widget.onClose,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.arrow_back_rounded,
                               color: luma.textMuted,
-                              fontSize: 13,
+                              size: 18,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Text(
+                              t.commonBack,
+                              style: TextStyle(
+                                color: luma.textMuted,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextField(
-                      controller: _nameController,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: TextField(
+                        controller: _nameController,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        onSubmitted: (_) => _rename(repo),
+                        onEditingComplete: () => _rename(repo),
                       ),
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
-                        filled: false,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      onSubmitted: (_) => _rename(repo),
-                      onEditingComplete: () => _rename(repo),
                     ),
-                  ),
-                  LumaGhostButton(
-                    label: t.dataMgmtTags,
-                    icon: Icons.sell_outlined,
-                    onTap: _dataset == null
-                        ? null
-                        : () => showTagManager(
-                            context,
-                            repo,
-                            _dataset!,
-                            _loadDataset,
-                          ),
-                  ),
-                  const SizedBox(width: 8),
-                  LumaGhostButton(
-                    label: t.dataMgmtImportCsv,
-                    icon: Icons.upload_file_rounded,
-                    onTap: () => _importCsv(context, repo),
-                  ),
-                  const SizedBox(width: 8),
-                  StreamData<List<DataRowRecord>>(
-                    stream: repo.watchRows(widget.datasetId),
-                    builder: (context, rows) {
-                      return LumaGhostButton(
-                        label: t.dataMgmtExportCsv,
-                        icon: Icons.download_rounded,
-                        onTap: _dataset == null
-                            ? null
-                            : () => CsvHelper.exportCsv(_dataset!, rows),
-                      );
-                    },
-                  ),
-                ],
+                  ],
+                ),
+                trailing: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    LumaGhostButton(
+                      label: t.dataMgmtTags,
+                      icon: Icons.sell_outlined,
+                      onTap: _dataset == null
+                          ? null
+                          : () => showTagManager(
+                              context,
+                              repo,
+                              _dataset!,
+                              _loadDataset,
+                            ),
+                    ),
+                    LumaGhostButton(
+                      label: t.dataMgmtImportCsv,
+                      icon: Icons.upload_file_rounded,
+                      onTap: () => _importCsv(context, repo),
+                    ),
+                    StreamData<List<DataRowRecord>>(
+                      stream: repo.watchRows(widget.datasetId),
+                      builder: (context, rows) {
+                        return LumaGhostButton(
+                          label: t.dataMgmtExportCsv,
+                          icon: Icons.download_rounded,
+                          onTap: _dataset == null
+                              ? null
+                              : () => CsvHelper.exportCsv(_dataset!, rows),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               // Tabs
@@ -956,59 +965,83 @@ class _TableEditorState extends State<_TableEditor> {
           const SizedBox(height: 20),
         ],
         // Toolbar
-        Row(
-          children: [
-            LumaGhostButton(
-              label: t.dataMgmtAddColumn,
-              icon: Icons.view_column_outlined,
-              onTap: () => _addColumn(context, repo),
-            ),
-            const SizedBox(width: 8),
-            LumaPrimaryButton(
-              label: t.dataMgmtAddRow,
-              icon: Icons.add,
-              onTap: () => _addRow(repo),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                style: TextStyle(color: luma.textPrimary, fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: t.dataMgmtSearchRowsHint,
-                  hintStyle: TextStyle(color: luma.textMuted, fontSize: 13),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: luma.textMuted,
-                  ),
-                  filled: true,
-                  fillColor: luma.background,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: luma.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: luma.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: luma.accent),
-                  ),
-                  contentPadding: EdgeInsets.zero,
-                  isDense: true,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final buttons = Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                LumaGhostButton(
+                  label: t.dataMgmtAddColumn,
+                  icon: Icons.view_column_outlined,
+                  onTap: () => _addColumn(context, repo),
                 ),
-                onChanged: (v) => setState(() => _search = v.trim()),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              _search.isEmpty && _tagFilter.isEmpty
-                  ? t.dataMgmtRowCount(widget.rows.length)
-                  : t.dataMgmtRowCountFiltered(rows.length, widget.rows.length),
-              style: TextStyle(color: luma.textMuted, fontSize: 12),
-            ),
-          ],
+                LumaPrimaryButton(
+                  label: t.dataMgmtAddRow,
+                  icon: Icons.add,
+                  onTap: () => _addRow(repo),
+                ),
+              ],
+            );
+            final searchRow = Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: t.dataMgmtSearchRowsHint,
+                      hintStyle: TextStyle(color: luma.textMuted, fontSize: 13),
+                      prefixIcon: Icon(
+                        Icons.search,
+                        size: 18,
+                        color: luma.textMuted,
+                      ),
+                      filled: true,
+                      fillColor: luma.background,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: luma.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: luma.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: luma.accent),
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => _search = v.trim()),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  _search.isEmpty && _tagFilter.isEmpty
+                      ? t.dataMgmtRowCount(widget.rows.length)
+                      : t.dataMgmtRowCountFiltered(
+                          rows.length,
+                          widget.rows.length,
+                        ),
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
+              ],
+            );
+            if (constraints.maxWidth < 580) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [buttons, const SizedBox(height: 10), searchRow],
+              );
+            }
+            return Row(
+              children: [
+                buttons,
+                const SizedBox(width: 12),
+                Expanded(child: searchRow),
+              ],
+            );
+          },
         ),
         // Tag filter chips
         if (widget.dataset.tags.isNotEmpty) ...[
@@ -1073,7 +1106,7 @@ class _TableEditorState extends State<_TableEditor> {
                       columns: [
                         for (var i = 0; i < widget.dataset.columns.length; i++)
                           DataColumn(
-                            columnWidth: const FlexColumnWidth(),
+                            columnWidth: const IntrinsicColumnWidth(flex: 1),
                             label: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -1116,7 +1149,7 @@ class _TableEditorState extends State<_TableEditor> {
                             ),
                           ),
                         DataColumn(
-                          columnWidth: const FlexColumnWidth(),
+                          columnWidth: const IntrinsicColumnWidth(flex: 1),
                           label: Text(
                             t.dataMgmtTags,
                             style: TextStyle(
@@ -1126,7 +1159,7 @@ class _TableEditorState extends State<_TableEditor> {
                             ),
                           ),
                         ),
-                        DataColumn(label: SizedBox(), columnWidth: FixedColumnWidth(60)),
+                        DataColumn(label: SizedBox(), columnWidth: FixedColumnWidth(74)),
                       ],
                       rows: [
                         for (final row in rows)

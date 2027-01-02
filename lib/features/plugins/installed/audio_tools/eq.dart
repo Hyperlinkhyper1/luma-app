@@ -13,6 +13,9 @@ const double kEqMaxGainDb = 24;
 const double kEqMinQ = 0.3;
 const double kEqMaxQ = 8;
 
+/// Pitch and formant shift range, in semitones.
+const double kEqMaxShiftSemitones = 12;
+
 /// One band of the parametric equalizer. Pass filters ignore [gainDb].
 class EqBand {
   const EqBand({
@@ -84,16 +87,40 @@ class EqBand {
   int get hashCode => Object.hash(type, frequency, gainDb, q, enabled);
 }
 
-/// A full equalizer curve: the bands plus an overall preamp.
+/// A full equalizer curve: the bands, overall preamp, and optional voice
+/// pitch/formant shifting.
 class EqSettings {
-  const EqSettings({required this.bands, this.preampDb = 0});
+  const EqSettings({
+    required this.bands,
+    this.preampDb = 0,
+    this.pitchSemitones = 0,
+    this.formantSemitones = 0,
+  });
 
   final List<EqBand> bands;
   final double preampDb;
+  final double pitchSemitones;
+  final double formantSemitones;
 
-  EqSettings copyWith({List<EqBand>? bands, double? preampDb}) => EqSettings(
+  bool get hasVoiceShift =>
+      pitchSemitones.abs() >= 1e-4 || formantSemitones.abs() >= 1e-4;
+
+  EqSettings copyWith({
+    List<EqBand>? bands,
+    double? preampDb,
+    double? pitchSemitones,
+    double? formantSemitones,
+  }) => EqSettings(
     bands: bands ?? this.bands,
     preampDb: (preampDb ?? this.preampDb).clamp(-kEqMaxGainDb, 12),
+    pitchSemitones: (pitchSemitones ?? this.pitchSemitones).clamp(
+      -kEqMaxShiftSemitones,
+      kEqMaxShiftSemitones,
+    ),
+    formantSemitones: (formantSemitones ?? this.formantSemitones).clamp(
+      -kEqMaxShiftSemitones,
+      kEqMaxShiftSemitones,
+    ),
   );
 
   EqSettings withBand(int index, EqBand band) =>
@@ -101,6 +128,8 @@ class EqSettings {
 
   Map<String, dynamic> toJson() => {
     'preampDb': preampDb,
+    'pitchSemitones': pitchSemitones,
+    'formantSemitones': formantSemitones,
     'bands': [for (final b in bands) b.toJson()],
   };
 
@@ -118,6 +147,12 @@ class EqSettings {
         -kEqMaxGainDb,
         12,
       ),
+      pitchSemitones: ((json['pitchSemitones'] as num?)?.toDouble() ?? 0).clamp(
+        -kEqMaxShiftSemitones,
+        kEqMaxShiftSemitones,
+      ),
+      formantSemitones: ((json['formantSemitones'] as num?)?.toDouble() ?? 0)
+          .clamp(-kEqMaxShiftSemitones, kEqMaxShiftSemitones),
     );
   }
 
@@ -139,10 +174,13 @@ class EqSettings {
   bool operator ==(Object other) =>
       other is EqSettings &&
       other.preampDb == preampDb &&
+      other.pitchSemitones == pitchSemitones &&
+      other.formantSemitones == formantSemitones &&
       _listEquals(other.bands, bands);
 
   @override
-  int get hashCode => Object.hash(preampDb, Object.hashAll(bands));
+  int get hashCode =>
+      Object.hash(preampDb, pitchSemitones, formantSemitones, Object.hashAll(bands));
 }
 
 bool _listEquals(List<EqBand> a, List<EqBand> b) {
@@ -231,7 +269,518 @@ class BiquadCoefficients {
   }
 }
 
-/// Runs an [EqSettings] curve over interleaved float PCM, in place.
+/// Real-time independent pitch and formant shifter using a phase-locked
+/// STFT phase vocoder, True-Envelope spectral warping, and cubic resampling.
+///
+/// Mirrors `luma_apo::VoiceShifter` in `windows/luma_apo/eq_dsp.h` so the
+/// in-app engine and the Windows system-wide APO sound identical.
+class _VoiceShifter {
+  _VoiceShifter({required this.sampleRate, required this.channels})
+    : _fftSize = _pickFftSize(sampleRate),
+      _half = _pickFftSize(sampleRate) >> 1,
+      _bins = (_pickFftSize(sampleRate) >> 1) + 1,
+      _baseHop = _pickFftSize(sampleRate) >> 2,
+      _olaSize = _pickFftSize(sampleRate) * 4,
+      _fifoSize = (_pickFftSize(sampleRate) >> 2) * 2 {
+    _window = Float64List(_fftSize);
+    _windowSq = Float64List(_fftSize);
+    for (var i = 0; i < _fftSize; i++) {
+      final w = 0.5 - 0.5 * math.cos(2 * math.pi * i / _fftSize);
+      _window[i] = w;
+      _windowSq[i] = w * w;
+    }
+
+    _bitRev = Int32List(_fftSize);
+    var bits = 0;
+    for (var n = _fftSize; n > 1; n >>= 1) {
+      bits++;
+    }
+    for (var i = 0; i < _fftSize; i++) {
+      var x = i;
+      var r = 0;
+      for (var b = 0; b < bits; b++) {
+        r = (r << 1) | (x & 1);
+        x >>= 1;
+      }
+      _bitRev[i] = r;
+    }
+
+    _twiddleCos = Float64List(_half);
+    _twiddleSin = Float64List(_half);
+    for (var i = 0; i < _half; i++) {
+      final angle = -2 * math.pi * i / _fftSize;
+      _twiddleCos[i] = math.cos(angle);
+      _twiddleSin[i] = math.sin(angle);
+    }
+
+    _re = Float64List(_fftSize);
+    _im = Float64List(_fftSize);
+    _mag = Float64List(_bins);
+    _phase = Float64List(_bins);
+    _synthPhase = Float64List(_bins);
+    _peaks = Int32List(_bins);
+    _logMag = Float64List(_bins);
+    _env = Float64List(_bins);
+    _smoothA = Float64List(_bins);
+    _smoothB = Float64List(_bins);
+    _prefix = Float64List(_bins + 1);
+
+    _channels = [
+      for (var i = 0; i < channels; i++)
+        _ShiftChannel(_fftSize, _bins, _olaSize, _fifoSize, _baseHop),
+    ];
+  }
+
+  static int _pickFftSize(double sampleRate) {
+    if (sampleRate <= 24000) return 1024;
+    if (sampleRate <= 56000) return 2048;
+    return 4096;
+  }
+
+  final double sampleRate;
+  final int channels;
+  final int _fftSize;
+  final int _half;
+  final int _bins;
+  final int _baseHop;
+  final int _olaSize;
+  final int _fifoSize;
+
+  late final Float64List _window;
+  late final Float64List _windowSq;
+  late final Int32List _bitRev;
+  late final Float64List _twiddleCos;
+  late final Float64List _twiddleSin;
+
+  late final Float64List _re;
+  late final Float64List _im;
+  late final Float64List _mag;
+  late final Float64List _phase;
+  late final Float64List _synthPhase;
+  late final Int32List _peaks;
+  late final Float64List _logMag;
+  late final Float64List _env;
+  late final Float64List _smoothA;
+  late final Float64List _smoothB;
+  late final Float64List _prefix;
+  late final List<_ShiftChannel> _channels;
+
+  double _pitchSemitones = 0;
+  double _formantSemitones = 0;
+  double _pitchRatio = 1;
+  double _formantRatio = 1;
+  bool _active = false;
+
+  bool get active => _active;
+
+  void apply(double pitchSemitones, double formantSemitones) {
+    final p = pitchSemitones.clamp(-kEqMaxShiftSemitones, kEqMaxShiftSemitones);
+    final f = formantSemitones.clamp(
+      -kEqMaxShiftSemitones,
+      kEqMaxShiftSemitones,
+    );
+    final nowActive = p.abs() >= 1e-4 || f.abs() >= 1e-4;
+    if (nowActive != _active) {
+      reset();
+      _active = nowActive;
+    }
+    _pitchSemitones = p;
+    _formantSemitones = f;
+    _pitchRatio = math.pow(2.0, _pitchSemitones / 12.0).toDouble();
+    _formantRatio = math.pow(2.0, _formantSemitones / 12.0).toDouble();
+  }
+
+  void reset() {
+    for (final ch in _channels) {
+      ch.reset(_baseHop);
+    }
+  }
+
+  void process(Float32List samples) {
+    if (!_active) return;
+    final frames = samples.length ~/ channels;
+    final minHa = _fftSize >> 3;
+    final targetHa = _pitchRatio >= 1.0
+        ? math.max(minHa, (_baseHop / _pitchRatio).round())
+        : _baseHop;
+    final inMask = _fftSize - 1;
+    final fifoMask = _fifoSize - 1;
+
+    for (var chIdx = 0; chIdx < channels; chIdx++) {
+      final ch = _channels[chIdx];
+      for (var f = 0; f < frames; f++) {
+        final sampleIdx = f * channels + chIdx;
+        ch.inRing[ch.inWrite] = samples[sampleIdx];
+        ch.inWrite = (ch.inWrite + 1) & inMask;
+        ch.inSinceHop++;
+
+        samples[sampleIdx] = ch.outFifo[ch.outRead];
+        ch.outRead = (ch.outRead + 1) & fifoMask;
+
+        if (ch.inSinceHop >= targetHa) {
+          _processFrame(ch, ch.inSinceHop);
+          ch.inSinceHop = 0;
+        }
+      }
+    }
+  }
+
+  void _processFrame(_ShiftChannel ch, int actualHa) {
+    final n = _fftSize;
+    final half = _half;
+    final inMask = n - 1;
+    final olaMask = _olaSize - 1;
+    final fifoMask = _fifoSize - 1;
+
+    // 1. Window + zero-phase fftshift into scratch buffers.
+    for (var i = 0; i < n; i++) {
+      final s = ch.inRing[(ch.inWrite + i) & inMask] * _window[i];
+      _re[(i + half) & inMask] = s;
+      _im[i] = 0;
+    }
+
+    // 2. Forward FFT.
+    _fft(inverse: false);
+
+    // 3. Magnitudes, phases, peak & frame energy.
+    var peakMag = 0.0;
+    var energy = 0.0;
+    for (var k = 0; k < _bins; k++) {
+      final r = _re[k];
+      final im = _im[k];
+      final m = math.sqrt(r * r + im * im);
+      _mag[k] = m;
+      _phase[k] = math.atan2(im, r);
+      if (m > peakMag) peakMag = m;
+      if (k > 0) energy += m * m;
+    }
+
+    // 4. Synthesis hop advance in OLA space.
+    final exactHs = actualHa * _pitchRatio;
+    final oldWriteInt = ch.olaWriteInt;
+    ch.olaWriteExact += exactHs;
+    final newWriteInt = ch.olaWriteExact.floor();
+    final actualHs = newWriteInt - oldWriteInt;
+
+    // 5. Phase propagation (Scaled Identity Phase Locking + transient reset).
+    if (!ch.hasPrevFrame || (_pitchRatio - 1.0).abs() < 1e-6) {
+      for (var k = 0; k < _bins; k++) {
+        _synthPhase[k] = _phase[k];
+      }
+    } else {
+      final minFluxBin = math.max(1, (300.0 * n / sampleRate).round());
+      var fluxNum = 0.0;
+      var fluxDen = 0.0;
+      for (var k = minFluxBin; k < _bins; k++) {
+        final diff = _mag[k] - ch.prevMag[k];
+        if (diff > 0) fluxNum += diff;
+        fluxDen += _mag[k];
+      }
+      final isTransient =
+          fluxDen > 1e-4 &&
+          fluxNum / fluxDen > 0.55 &&
+          energy > ch.prevEnergy * 2.2;
+
+      if (isTransient) {
+        for (var k = 0; k < _bins; k++) {
+          _synthPhase[k] = _phase[k];
+        }
+      } else {
+        var numPeaks = 0;
+        for (var k = 1; k < half; k++) {
+          final m = _mag[k];
+          if (m > 0 && m >= _mag[k - 1] && m >= _mag[k + 1]) {
+            _peaks[numPeaks++] = k;
+          }
+        }
+        if (numPeaks == 0) {
+          for (var k = 0; k < _bins; k++) {
+            _synthPhase[k] = _phase[k];
+          }
+        } else {
+          final binOmegaScale = 2 * math.pi / n;
+          for (var idx = 0; idx < numPeaks; idx++) {
+            final p = _peaks[idx];
+            final expected = binOmegaScale * p * actualHa;
+            final delta = _wrapPhase(
+              _phase[p] - ch.prevAnalysisPhase[p] - expected,
+            );
+            final omega = binOmegaScale * p + delta / actualHa;
+            final sp = _wrapPhase(ch.prevSynthPhase[p] + omega * actualHs);
+            final rot = sp - _phase[p];
+
+            final lo = idx == 0 ? 0 : ((_peaks[idx - 1] + p) >> 1) + 1;
+            final hi = idx == numPeaks - 1
+                ? half
+                : ((p + _peaks[idx + 1]) >> 1);
+            for (var k = lo; k <= hi; k++) {
+              _synthPhase[k] = _wrapPhase(_phase[k] + rot);
+            }
+          }
+          _synthPhase[0] = _phase[0];
+          _synthPhase[half] = _phase[half];
+        }
+      }
+    }
+
+    for (var k = 0; k < _bins; k++) {
+      ch.prevAnalysisPhase[k] = _phase[k];
+      ch.prevSynthPhase[k] = _synthPhase[k];
+      ch.prevMag[k] = _mag[k];
+    }
+    ch.prevEnergy = energy;
+    ch.hasPrevFrame = true;
+
+    // 6. True-Envelope formant warping (pre-warps the envelope by pitch/formant
+    // so resampling by pitchRatio lands the formants at exactly formantRatio).
+    final envRatio = _pitchRatio / _formantRatio;
+    if ((envRatio - 1.0).abs() > 1e-4 && peakMag > 1e-7) {
+      final floorMag = peakMag * 0.003;
+      for (var k = 0; k < _bins; k++) {
+        final lm = math.log(math.max(_mag[k], floorMag));
+        _logMag[k] = lm;
+        _env[k] = lm;
+      }
+      final radius = math.max(3, (140.0 * n / sampleRate).round());
+      for (var iter = 0; iter < 3; iter++) {
+        _triangleSmooth(_env, _smoothB, _bins, radius);
+        for (var k = 0; k < _bins; k++) {
+          if (_smoothB[k] > _env[k]) _env[k] = _smoothB[k];
+        }
+      }
+      _triangleSmooth(_env, _smoothB, _bins, radius);
+
+      final binHz = sampleRate / n;
+      var inE = 0.0;
+      var outE = 0.0;
+      for (var k = 0; k < _bins; k++) {
+        final mIn = _mag[k];
+        inE += mIn * mIn;
+        final src = k * envRatio;
+        final double envSrc;
+        if (src >= half) {
+          envSrc = _smoothB[half];
+        } else {
+          final i0 = src.floor();
+          final frac = src - i0;
+          envSrc = _smoothB[i0] + (_smoothB[i0 + 1] - _smoothB[i0]) * frac;
+        }
+        final logGain = (envSrc - _smoothB[k]).clamp(-2.072, 2.072);
+        final hz = k * binHz;
+        var taper = 1.0;
+        if (hz < 70.0) {
+          taper = ((hz - 40.0) / 30.0).clamp(0.0, 1.0);
+        } else if (hz > 10000.0) {
+          taper = ((14000.0 - hz) / 4000.0).clamp(0.0, 1.0);
+        }
+        final mOut = mIn * math.exp(logGain * taper);
+        _mag[k] = mOut;
+        outE += mOut * mOut;
+      }
+      if (outE > 1e-12 && inE > 1e-12) {
+        final norm = math.sqrt(inE / outE).clamp(0.5, 2.0);
+        for (var k = 0; k < _bins; k++) {
+          _mag[k] *= norm;
+        }
+      }
+    }
+
+    // 7. Reconstruct Hermitian spectrum & inverse FFT.
+    _re[0] = _mag[0] * math.cos(_synthPhase[0]);
+    _im[0] = 0;
+    _re[half] = _mag[half] * math.cos(_synthPhase[half]);
+    _im[half] = 0;
+    for (var k = 1; k < half; k++) {
+      final m = _mag[k];
+      final sp = _synthPhase[k];
+      final r = m * math.cos(sp);
+      final im = m * math.sin(sp);
+      _re[k] = r;
+      _im[k] = im;
+      _re[n - k] = r;
+      _im[n - k] = -im;
+    }
+    _fft(inverse: true);
+
+    // 8. Undo fftshift, apply synthesis window, and overlap-add into olaRing.
+    for (var i = 0; i < n; i++) {
+      final s = _re[(i + half) & inMask];
+      final pos = (oldWriteInt + i) & olaMask;
+      ch.olaRing[pos] += s * _window[i];
+      ch.normRing[pos] += _windowSq[i];
+    }
+    ch.olaWriteInt = newWriteInt;
+
+    // 9. Cubic Hermite resample actualHa output samples at speed pitchRatio.
+    double readOla(int idx) {
+      final p = idx & olaMask;
+      final norm = ch.normRing[p];
+      if (norm > 0.25) return ch.olaRing[p] / norm;
+      return ch.olaRing[p] * 4.0;
+    }
+
+    final startPos = ch.resamplePos;
+    for (var i = 0; i < actualHa; i++) {
+      final pos = startPos + i * _pitchRatio;
+      final idx = pos.floor();
+      final frac = pos - idx;
+      final y0 = readOla(idx - 1);
+      final y1 = readOla(idx);
+      final y2 = readOla(idx + 1);
+      final y3 = readOla(idx + 2);
+      final c1 = 0.5 * (y2 - y0);
+      final c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+      final c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+      final sample = ((c3 * frac + c2) * frac + c1) * frac + y1;
+      ch.outFifo[ch.outWrite] = sample;
+      ch.outWrite = (ch.outWrite + 1) & fifoMask;
+    }
+
+    ch.resamplePos = ch.olaWriteExact - 4.0;
+    final clearEnd = ch.resamplePos.floor() - 2;
+    while (ch.olaClearedPos < clearEnd) {
+      final p = ch.olaClearedPos & olaMask;
+      ch.olaRing[p] = 0;
+      ch.normRing[p] = 0;
+      ch.olaClearedPos++;
+    }
+    if (ch.olaClearedPos >= _olaSize) {
+      ch.olaClearedPos -= _olaSize;
+      ch.olaWriteInt -= _olaSize;
+      ch.olaWriteExact -= _olaSize;
+      ch.resamplePos -= _olaSize;
+    }
+  }
+
+  void _triangleSmooth(
+    Float64List src,
+    Float64List dst,
+    int len,
+    int radius,
+  ) {
+    _boxSmooth(src, _smoothA, len, radius);
+    _boxSmooth(_smoothA, dst, len, radius);
+  }
+
+  void _boxSmooth(Float64List src, Float64List dst, int len, int radius) {
+    _prefix[0] = 0;
+    for (var i = 0; i < len; i++) {
+      _prefix[i + 1] = _prefix[i] + src[i];
+    }
+    for (var i = 0; i < len; i++) {
+      final lo = i > radius ? i - radius : 0;
+      final hi = i + radius < len - 1 ? i + radius : len - 1;
+      dst[i] = (_prefix[hi + 1] - _prefix[lo]) / (hi - lo + 1);
+    }
+  }
+
+  void _fft({required bool inverse}) {
+    final n = _fftSize;
+    final re = _re;
+    final im = _im;
+    for (var i = 0; i < n; i++) {
+      final j = _bitRev[i];
+      if (i < j) {
+        final tr = re[i];
+        re[i] = re[j];
+        re[j] = tr;
+        final ti = im[i];
+        im[i] = im[j];
+        im[j] = ti;
+      }
+    }
+
+    for (var len = 2; len <= n; len <<= 1) {
+      final halfLen = len >> 1;
+      final step = n ~/ len;
+      for (var start = 0; start < n; start += len) {
+        for (var j = 0; j < halfLen; j++) {
+          final tw = j * step;
+          final wr = _twiddleCos[tw];
+          final wi = inverse ? -_twiddleSin[tw] : _twiddleSin[tw];
+          final i1 = start + j;
+          final i2 = i1 + halfLen;
+          final r2 = re[i2];
+          final im2 = im[i2];
+          final tr = wr * r2 - wi * im2;
+          final ti = wr * im2 + wi * r2;
+          re[i2] = re[i1] - tr;
+          im[i2] = im[i1] - ti;
+          re[i1] += tr;
+          im[i1] += ti;
+        }
+      }
+    }
+
+    if (inverse) {
+      final invN = 1.0 / n;
+      for (var i = 0; i < n; i++) {
+        re[i] *= invN;
+        im[i] *= invN;
+      }
+    }
+  }
+
+  static double _wrapPhase(double x) {
+    const twoPi = 2 * math.pi;
+    return x - twoPi * ((x + math.pi) / twoPi).floorToDouble();
+  }
+}
+
+class _ShiftChannel {
+  _ShiftChannel(int fftSize, int bins, int olaSize, int fifoSize, int baseHop)
+    : inRing = Float64List(fftSize),
+      olaRing = Float64List(olaSize),
+      normRing = Float64List(olaSize),
+      outFifo = Float64List(fifoSize),
+      prevAnalysisPhase = Float64List(bins),
+      prevSynthPhase = Float64List(bins),
+      prevMag = Float64List(bins) {
+    reset(baseHop);
+  }
+
+  final Float64List inRing;
+  final Float64List olaRing;
+  final Float64List normRing;
+  final Float64List outFifo;
+  final Float64List prevAnalysisPhase;
+  final Float64List prevSynthPhase;
+  final Float64List prevMag;
+
+  int inWrite = 0;
+  int inSinceHop = 0;
+  double olaWriteExact = 8;
+  int olaWriteInt = 8;
+  double resamplePos = 4;
+  int olaClearedPos = 0;
+  int outRead = 0;
+  int outWrite = 0;
+  double prevEnergy = 0;
+  bool hasPrevFrame = false;
+
+  void reset(int baseHop) {
+    inRing.fillRange(0, inRing.length, 0);
+    olaRing.fillRange(0, olaRing.length, 0);
+    normRing.fillRange(0, normRing.length, 0);
+    outFifo.fillRange(0, outFifo.length, 0);
+    prevAnalysisPhase.fillRange(0, prevAnalysisPhase.length, 0);
+    prevSynthPhase.fillRange(0, prevSynthPhase.length, 0);
+    prevMag.fillRange(0, prevMag.length, 0);
+    inWrite = 0;
+    inSinceHop = 0;
+    olaWriteExact = 8;
+    olaWriteInt = 8;
+    resamplePos = 4;
+    olaClearedPos = 0;
+    outRead = 0;
+    outWrite = baseHop;
+    prevEnergy = 0;
+    hasPrevFrame = false;
+  }
+}
+
+/// Runs an [EqSettings] curve (plus optional pitch/formant shifting) over
+/// interleaved float PCM, in place.
 ///
 /// Filter state survives [apply], so the curve can be dragged while audio is
 /// flowing without clicks. The output passes through a soft limiter so a
@@ -241,12 +790,13 @@ class EqProcessor {
     required this.sampleRate,
     required this.channels,
     EqSettings? settings,
-  }) {
+  }) : _shifter = _VoiceShifter(sampleRate: sampleRate, channels: channels) {
     apply(settings ?? EqPreset.flat.settings);
   }
 
   final double sampleRate;
   final int channels;
+  final _VoiceShifter _shifter;
 
   Float64List _coeffs = Float64List(0);
   Float64List _state = Float64List(0);
@@ -274,11 +824,18 @@ class EqProcessor {
     }
     _coeffs = coeffs;
     _preamp = math.pow(10, settings.preampDb / 20).toDouble();
+    _shifter.apply(settings.pitchSemitones, settings.formantSemitones);
   }
 
-  void reset() => _state.fillRange(0, _state.length, 0);
+  void reset() {
+    _state.fillRange(0, _state.length, 0);
+    _shifter.reset();
+  }
 
   void process(Float32List samples) {
+    if (_shifter.active) {
+      _shifter.process(samples);
+    }
     final coeffs = _coeffs;
     final state = _state;
     final bands = _bandCount;
@@ -334,7 +891,29 @@ enum EqPreset {
   telephone,
   megaphone,
   muffled,
-  tiny;
+  tiny,
+  youngBoy,
+  boy,
+  man,
+  deepMan,
+  woman,
+  girl,
+  softGirl,
+  highGirl;
+
+  /// True for voice-character presets that shift pitch and vocal-tract
+  /// formants into boy/girl/man/woman variants.
+  bool get isVoicePreset => switch (this) {
+    EqPreset.youngBoy ||
+    EqPreset.boy ||
+    EqPreset.man ||
+    EqPreset.deepMan ||
+    EqPreset.woman ||
+    EqPreset.girl ||
+    EqPreset.softGirl ||
+    EqPreset.highGirl => true,
+    _ => false,
+  };
 
   EqSettings get settings => switch (this) {
     EqPreset.flat => _layout(),
@@ -367,6 +946,55 @@ enum EqPreset {
       lp: 800,
     ),
     EqPreset.tiny => _layout(hp: 600, gains: const [-12, -8, -3, 2, 5, 6, 6]),
+    EqPreset.youngBoy => _layout(
+      hp: 110,
+      gains: const [-4, -2, 1, 2, 3, 1, -1],
+      pitch: 4.5,
+      formant: 2.5,
+    ),
+    EqPreset.boy => _layout(
+      hp: 80,
+      gains: const [2, 3, 1, 0, -1, -1, -2],
+      pitch: -3.0,
+      formant: -2.0,
+    ),
+    EqPreset.man => _layout(
+      hp: 65,
+      gains: const [4, 3, 0, -1, -2, -2, -3],
+      pitch: -5.5,
+      formant: -3.0,
+    ),
+    EqPreset.deepMan => _layout(
+      hp: 50,
+      gains: const [6, 4, 1, -2, -3, -4, -5],
+      lp: 9000,
+      pitch: -8.5,
+      formant: -4.0,
+    ),
+    EqPreset.woman => _layout(
+      hp: 115,
+      gains: const [-4, -2, 1, 1, 2, 2, 2],
+      pitch: 4.0,
+      formant: 2.0,
+    ),
+    EqPreset.girl => _layout(
+      hp: 140,
+      gains: const [-6, -3, 0, 2, 3, 3, 3],
+      pitch: 6.5,
+      formant: 3.0,
+    ),
+    EqPreset.softGirl => _layout(
+      hp: 150,
+      gains: const [-7, -4, -1, 0, -1, 2, 5],
+      pitch: 5.5,
+      formant: 3.5,
+    ),
+    EqPreset.highGirl => _layout(
+      hp: 180,
+      gains: const [-8, -5, -1, 2, 4, 4, 4],
+      pitch: 9.0,
+      formant: 4.5,
+    ),
   };
 }
 
@@ -387,6 +1015,8 @@ EqSettings _layout({
   double? lp,
   double lpQ = 0.707,
   double preamp = 0,
+  double pitch = 0,
+  double formant = 0,
 }) {
   final middle = <EqBand>[
     for (var i = 0; i < _layoutFrequencies.length; i++)
@@ -403,6 +1033,8 @@ EqSettings _layout({
   ];
   return EqSettings(
     preampDb: preamp,
+    pitchSemitones: pitch,
+    formantSemitones: formant,
     bands: [
       EqBand(
         type: EqBandType.highPass,

@@ -10,6 +10,7 @@ import '../../plugins/installed/ai_usage/ai_usage_scope.dart';
 import '../ai_key_store.dart';
 import '../providers/ai_client.dart';
 import '../providers/ai_providers.dart';
+import '../widgets/ai_provider_logo.dart';
 
 /// The assistant's one API screen: every bring-your-own-key provider
 /// (Claude, OpenAI, OpenRouter, Google Gemini) with its key, the model to
@@ -241,66 +242,71 @@ class _ProviderCardState extends State<_ProviderCard> {
     final provider = widget.provider;
     final inUse = widget.settings.aiProviderId == _id;
 
-    final header = Row(
-      children: [
-        Icon(provider.icon, size: 18, color: luma.accent),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                provider.displayName,
-                style: TextStyle(
-                  color: luma.textPrimary,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                !_loaded ? '' : _savedMasked ?? t.assistantApiNoKey,
-                style: TextStyle(color: luma.textMuted, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-        if (inUse)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: luma.accentSubtle,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: luma.accent),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+    final header = LumaResponsiveRow(
+      breakpoint: 380,
+      spacing: 12,
+      runSpacing: 10,
+      stackedCrossAxisAlignment: CrossAxisAlignment.start,
+      primary: Row(
+        children: [
+          AiProviderLogo(provider: provider, size: 18),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.check_rounded, size: 14, color: luma.accent),
-                const SizedBox(width: 4),
                 Text(
-                  t.assistantApiInUse,
+                  provider.displayName,
                   style: TextStyle(
-                    color: luma.accent,
-                    fontSize: 12,
+                    color: luma.textPrimary,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  !_loaded ? '' : _savedMasked ?? t.assistantApiNoKey,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
+                ),
               ],
             ),
-          )
-        else
-          LumaGhostButton(
-            label: t.assistantApiUseInChat,
-            icon: Icons.chat_bubble_outline_rounded,
-            onTap: _savedMasked == null
-                ? null
-                : () => widget.settings.selectAiModel(
-                    _id,
-                    widget.settings.aiModelFor(_id) ?? provider.defaultModel!,
-                  ),
           ),
-      ],
+        ],
+      ),
+      trailing: inUse
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: luma.accentSubtle,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: luma.accent),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check_rounded, size: 14, color: luma.accent),
+                  const SizedBox(width: 4),
+                  Text(
+                    t.assistantApiInUse,
+                    style: TextStyle(
+                      color: luma.accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : LumaGhostButton(
+              label: t.assistantApiUseInChat,
+              icon: Icons.chat_bubble_outline_rounded,
+              onTap: _savedMasked == null
+                  ? null
+                  : () => widget.settings.selectAiModel(
+                      _id,
+                      widget.settings.aiModelFor(_id) ?? provider.defaultModel!,
+                    ),
+            ),
     );
 
     final keyField = TextField(

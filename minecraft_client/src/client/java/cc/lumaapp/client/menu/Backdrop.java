@@ -1,20 +1,20 @@
 package cc.lumaapp.client.menu;
 
+import cc.lumaapp.client.scene.Figure;
 import cc.lumaapp.client.scene.Look;
 import cc.lumaapp.client.scene.SceneRenderer;
 import cc.lumaapp.client.scene.SceneState;
+import cc.lumaapp.client.scene.Walker;
 import cc.lumaapp.client.ui.Canvas;
 import cc.lumaapp.client.ui.Palette;
 import cc.lumaapp.client.wardrobe.Dressing;
 import cc.lumaapp.client.wardrobe.Wardrobe;
-import java.util.function.Supplier;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Util;
-import net.minecraft.world.entity.player.PlayerModelPart;
-import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -24,15 +24,16 @@ import org.jspecify.annotations.Nullable;
  * opened from there has it blurred behind it, so the camera is shared.
  */
 public final class Backdrop {
-	private static final int FULL_LIGHT = 15728880;
 	/** From the player to the moon: far off, between the tree on the left and the house in the middle. */
 	private static final Vector3f MOON = new Vector3f(-0.1F, 0.215F, -1).mul(2000);
 
-	private static @Nullable Supplier<PlayerSkin> skin;
+	private static final Stroll STROLL = new Stroll();
 	private static float driftX;
 	private static float driftY;
 	private static float close;
 	private static float aside;
+	/** Where the camera thinks the player is: it follows a little later. */
+	private static @Nullable Vector3f followed;
 	private static long last;
 	private static long sceneSince;
 
@@ -67,9 +68,11 @@ public final class Backdrop {
 
 		Look wanted = Look.now();
 		boolean ready = SceneRenderer.INSTANCE.ready(wanted);
+		STROLL.update(SceneRenderer.INSTANCE.ground(wanted), seconds);
+		follow(seconds);
 		Look look = ready ? SceneRenderer.INSTANCE.shown() : wanted;
-		SceneState view = scene(width, height, turned);
-		Vector3f moon = SceneRenderer.playerFeet().add(MOON);
+		SceneState view = scene(look, width, height, turned);
+		Vector3f moon = new Vector3f(followed).add(MOON);
 		Night.sky(c, look, SceneRenderer.project(view, moon.x, moon.y, moon.z, c.width / c.height), -driftX * 14, -driftY * 8);
 		SceneState scene = null;
 		if (ready) {
@@ -91,13 +94,34 @@ public final class Backdrop {
 		return scene;
 	}
 
+	/** Where the player goes in the village. */
+	static Stroll stroll() {
+		return STROLL;
+	}
+
+	/** Where the player's feet are, for a name above their head. */
+	static Vector3f feet() {
+		Walker walker = STROLL.walker();
+		return new Vector3f(walker.x(), walker.y(), walker.z());
+	}
+
+	/** Brings the camera to the player, at once after they came out of a door somewhere else. */
+	private static void follow(float seconds) {
+		Vector3f feet = feet();
+		if (followed == null || STROLL.veil() >= 1 || followed.distance(feet) > 30) {
+			followed = feet;
+		}
+		followed.lerp(feet, 1 - (float) Math.exp(-seconds * 3.5F));
+	}
+
 	private static float ease(float value, float goal, float seconds, float speed) {
 		return value + (goal - value) * (1 - (float) Math.exp(-seconds * speed));
 	}
 
-	private static SceneState scene(int width, int height, float turned) {
-		Vector3f feet = SceneRenderer.playerFeet();
-		float distance = 13.5F - 8.2F * close;
+	private static SceneState scene(Look look, int width, int height, float turned) {
+		Vector3f feet = followed;
+		float away = STROLL.away();
+		float distance = 13.5F - 8.2F * close - 2.5F * away;
 		float sideways = 1.6F * driftX + aside * (0.45F + 1.6F * (1 - close));
 		Vector3f target = new Vector3f(
 			feet.x + aside * (3.6F - 2.1F * close), feet.y + 2.35F - 1.3F * close, feet.z);
@@ -105,26 +129,15 @@ public final class Backdrop {
 			feet.x + sideways, feet.y + 3.7F - 2.2F * close - driftY * 0.5F, feet.z + distance);
 		Matrix4f view = new Matrix4f().lookAt(eye, target, new Vector3f(0, 1, 0));
 
-		Minecraft minecraft = Minecraft.getInstance();
-		if (skin == null) {
-			skin = minecraft.getSkinManager().createLookup(minecraft.getGameProfile(), false);
-		}
-		AvatarRenderState player = new AvatarRenderState();
-		player.skin = skin.get();
-		player.ageInTicks = Util.getMillis() / 50.0F;
-		player.bodyRot = turned + 14;
-		player.yRot = Math.clamp(-driftX * 38 - 8, -50, 50);
-		player.xRot = driftY * 16 + 4;
-		player.lightCoords = FULL_LIGHT;
-		player.mainArm = minecraft.options.mainHand().get();
-		player.showHat = minecraft.options.isModelPartEnabled(PlayerModelPart.HAT);
-		player.showJacket = minecraft.options.isModelPartEnabled(PlayerModelPart.JACKET);
-		player.showLeftPants = minecraft.options.isModelPartEnabled(PlayerModelPart.LEFT_PANTS_LEG);
-		player.showRightPants = minecraft.options.isModelPartEnabled(PlayerModelPart.RIGHT_PANTS_LEG);
-		player.showLeftSleeve = minecraft.options.isModelPartEnabled(PlayerModelPart.LEFT_SLEEVE);
-		player.showRightSleeve = minecraft.options.isModelPartEnabled(PlayerModelPart.RIGHT_SLEEVE);
+		Walker walker = STROLL.walker();
+		AvatarRenderState player = Figures.player();
+		walker.pose(player);
+		player.bodyRot += (turned + 14) * (1 - away);
+		player.yRot = Math.clamp(-driftX * 38 - 8, -50, 50) * (1 - away);
+		player.xRot = (driftY * 16 + 4) * (1 - away);
 		Wardrobe.poll();
 		Dressing.dress(player);
-		return new SceneState(width, height, view, 46, player);
+		Figure figure = new Figure(player, walker.x(), walker.y(), walker.z(), true);
+		return new SceneState(width, height, look, view, 46, List.of(figure), STROLL.doors());
 	}
 }

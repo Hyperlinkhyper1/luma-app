@@ -339,61 +339,86 @@ class _InputCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              LumaIconBadge(
-                icon: Icons.fact_check_rounded,
-                color: luma.accent,
-                size: 38,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      t.aiDetectorInputTitle,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t.aiDetectorInputSubtitle,
-                      style: TextStyle(color: luma.textMuted, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 500;
+              final header = Row(
                 children: [
-                  _Chip(
-                    icon: Icons.lock_outline_rounded,
-                    label: t.aiDetectorOnDevice,
-                    color: luma.success,
+                  LumaIconBadge(
+                    icon: Icons.fact_check_rounded,
+                    color: luma.accent,
+                    size: 38,
                   ),
-                  if (status case final status?) ...[
-                    const SizedBox(height: 6),
-                    _Chip(
-                      icon: Icons.bolt_rounded,
-                      label: status.aiCheckRemaining > 0
-                          ? t.aiDetectorReviewsLeft(
-                              status.aiCheckRemaining, status.aiCheckLimit)
-                          : t.aiDetectorReviewsCost(status.aiCheckExchangePct),
-                      color: status.aiCheckRemaining > 0
-                          ? luma.accent
-                          : luma.warning,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          t.aiDetectorInputTitle,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          t.aiDetectorInputSubtitle,
+                          style: TextStyle(color: luma.textMuted, fontSize: 12),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ],
-              ),
-            ],
+              );
+              final chips = [
+                _Chip(
+                  icon: Icons.lock_outline_rounded,
+                  label: t.aiDetectorOnDevice,
+                  color: luma.success,
+                ),
+                if (status case final status?)
+                  _Chip(
+                    icon: Icons.bolt_rounded,
+                    label: status.aiCheckRemaining > 0
+                        ? t.aiDetectorReviewsLeft(
+                            status.aiCheckRemaining, status.aiCheckLimit)
+                        : t.aiDetectorReviewsCost(status.aiCheckExchangePct),
+                    color: status.aiCheckRemaining > 0
+                        ? luma.accent
+                        : luma.warning,
+                  ),
+              ];
+              if (narrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    header,
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, runSpacing: 6, children: chips),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: header),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      chips.first,
+                      if (chips.length > 1) ...[
+                        const SizedBox(height: 6),
+                        chips[1],
+                      ],
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           TextField(
@@ -781,71 +806,82 @@ class _DeepCheckCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              LumaIconBadge(
-                icon: Icons.psychology_alt_rounded,
-                color: luma.accent,
-                size: 38,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      t.aiDetectorDeepCheckTitle,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
+          Builder(
+            builder: (context) {
+              final header = Row(
+                children: [
+                  LumaIconBadge(
+                    icon: Icons.psychology_alt_rounded,
+                    color: luma.accent,
+                    size: 38,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          t.aiDetectorDeepCheckTitle,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          !available
+                              ? t.aiDetectorDeepCheckSignIn
+                              : busy
+                                  ? t.aiDetectorDeepCheckReading
+                                  : review != null
+                                      ? _chargeNote(t, review.charge)
+                                      : status != null &&
+                                              status!.aiCheckRemaining <= 0
+                                          ? t.aiDetectorDeepCheckExhausted(
+                                              status!.aiCheckExchangePct)
+                                          : t.aiDetectorDeepCheckIntro,
+                          style: TextStyle(
+                            color: luma.textMuted,
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      !available
-                          ? t.aiDetectorDeepCheckSignIn
-                          : busy
-                              ? t.aiDetectorDeepCheckReading
-                              : review != null
-                                  ? _chargeNote(t, review.charge)
-                                  : status != null &&
-                                          status!.aiCheckRemaining <= 0
-                                      ? t.aiDetectorDeepCheckExhausted(
-                                          status!.aiCheckExchangePct)
-                                      : t.aiDetectorDeepCheckIntro,
-                      style: TextStyle(
-                        color: luma.textMuted,
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              if (busy)
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.4),
-                )
-              else if (available && error != null)
-                LumaGhostButton(
-                  label: t.commonTryAgain,
-                  icon: Icons.refresh_rounded,
-                  onTap: onRun,
-                )
-              else if (available && review == null && status != null)
-                LumaPrimaryButton(
-                  label: status!.aiCheckRemaining > 0
-                      ? t.aiDetectorRunReview
-                      : t.aiDetectorExchangeWeekly(status!.aiCheckExchangePct),
-                  icon: Icons.psychology_alt_rounded,
-                  onTap: onRun,
-                ),
-            ],
+                  ),
+                ],
+              );
+              final Widget? action = busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.4),
+                    )
+                  : (available && error != null)
+                      ? LumaGhostButton(
+                          label: t.commonTryAgain,
+                          icon: Icons.refresh_rounded,
+                          onTap: onRun,
+                        )
+                      : (available && review == null && status != null)
+                          ? LumaPrimaryButton(
+                              label: status!.aiCheckRemaining > 0
+                                  ? t.aiDetectorRunReview
+                                  : t.aiDetectorExchangeWeekly(
+                                      status!.aiCheckExchangePct),
+                              icon: Icons.psychology_alt_rounded,
+                              onTap: onRun,
+                            )
+                          : null;
+              if (action == null) return header;
+              return LumaResponsiveRow(
+                breakpoint: 480,
+                primary: header,
+                trailing: action,
+              );
+            },
           ),
           if (error != null) ...[
             const SizedBox(height: 12),

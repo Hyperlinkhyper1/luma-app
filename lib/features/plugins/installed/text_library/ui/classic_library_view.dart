@@ -363,35 +363,37 @@ class _TextsListState extends State<_TextsList> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              if (widget.onBack != null)
-                IconButton(
-                  tooltip: t.textLibraryBack,
-                  onPressed: widget.onBack,
-                  icon: const Icon(Icons.arrow_back_rounded),
-                ),
-              _SpineMark(color: widget.subject.color.color, height: 28),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  widget.subject.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+          LumaResponsiveRow(
+            breakpoint: 460,
+            primary: Row(
+              children: [
+                if (widget.onBack != null)
+                  IconButton(
+                    tooltip: t.textLibraryBack,
+                    onPressed: widget.onBack,
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
+                _SpineMark(color: widget.subject.color.color, height: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    widget.subject.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: narrow ? 19 : 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              LumaPrimaryButton(
-                label: t.textLibraryNewText,
-                icon: Icons.edit_note_rounded,
-                onTap: () => widget.onOpen(null),
-              ),
-            ],
+              ],
+            ),
+            trailing: LumaPrimaryButton(
+              label: t.textLibraryNewText,
+              icon: Icons.edit_note_rounded,
+              onTap: () => widget.onOpen(null),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(

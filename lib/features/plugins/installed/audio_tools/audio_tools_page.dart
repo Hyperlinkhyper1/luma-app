@@ -11,6 +11,7 @@ import 'audio_tools_repository.dart';
 import 'audio_tools_scope.dart';
 import 'audio_types.dart';
 import 'eq.dart';
+import 'missed_apps_notice.dart';
 import 'soundboard_card.dart';
 import 'system_eq.dart';
 
@@ -587,6 +588,12 @@ class _MicrophoneCard extends StatelessWidget {
               loading: repo.starting,
               onTap: repo.starting ? null : repo.turnOnMicrophone,
             ),
+          if (on)
+            MissedAppsNotice(
+              key: ValueKey(mic.id),
+              microphone: mic,
+              isDefault: repo.beDefault,
+            ),
           const SizedBox(height: 10),
           _ToggleRow(
             title: t.audioToolsMicDefault,
@@ -972,17 +979,41 @@ class _EqualizerCardState extends State<_EqualizerCard> {
             runSpacing: 8,
             children: [
               for (final p in EqPreset.values)
-                ChoiceChip(
-                  label: Text(_presetName(t, p)),
-                  selected: active == p,
-                  onSelected: (_) => repo.applyPreset(p),
-                ),
+                if (!p.isVoicePreset)
+                  ChoiceChip(
+                    label: Text(_presetName(t, p)),
+                    selected: active == p,
+                    onSelected: (_) => repo.applyPreset(p),
+                  ),
               if (active == null)
                 ChoiceChip(
                   label: Text(t.audioToolsPresetCustom),
                   selected: true,
                   onSelected: (_) {},
                 ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            t.audioToolsVoicesLabel,
+            style: TextStyle(
+              color: luma.textMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final p in EqPreset.values)
+                if (p.isVoicePreset)
+                  ChoiceChip(
+                    label: Text(_presetName(t, p)),
+                    selected: active == p,
+                    onSelected: (_) => repo.applyPreset(p),
+                  ),
             ],
           ),
           const SizedBox(height: 14),
@@ -1015,6 +1046,22 @@ class _EqualizerCardState extends State<_EqualizerCard> {
             max: 12,
             onChanged: repo.setPreamp,
           ),
+          _LabeledSlider(
+            label: t.audioToolsPitch,
+            valueText: _formatSemitones(eq.pitchSemitones),
+            value: eq.pitchSemitones,
+            min: -kEqMaxShiftSemitones,
+            max: kEqMaxShiftSemitones,
+            onChanged: (v) => repo.setPitch((v * 2).roundToDouble() / 2),
+          ),
+          _LabeledSlider(
+            label: t.audioToolsFormant,
+            valueText: _formatSemitones(eq.formantSemitones),
+            value: eq.formantSemitones,
+            min: -kEqMaxShiftSemitones,
+            max: kEqMaxShiftSemitones,
+            onChanged: (v) => repo.setFormant((v * 2).roundToDouble() / 2),
+          ),
         ],
       ),
     );
@@ -1030,6 +1077,14 @@ String _presetName(L t, EqPreset p) => switch (p) {
   EqPreset.megaphone => t.audioToolsPresetMegaphone,
   EqPreset.muffled => t.audioToolsPresetMuffled,
   EqPreset.tiny => t.audioToolsPresetTiny,
+  EqPreset.youngBoy => t.audioToolsPresetYoungBoy,
+  EqPreset.boy => t.audioToolsPresetBoy,
+  EqPreset.man => t.audioToolsPresetMan,
+  EqPreset.deepMan => t.audioToolsPresetDeepMan,
+  EqPreset.woman => t.audioToolsPresetWoman,
+  EqPreset.girl => t.audioToolsPresetGirl,
+  EqPreset.softGirl => t.audioToolsPresetSoftGirl,
+  EqPreset.highGirl => t.audioToolsPresetHighGirl,
 };
 
 String _typeName(L t, EqBandType type) => switch (type) {
@@ -1047,6 +1102,9 @@ String _formatHz(double f) {
 
 String _formatDb(double db) =>
     '${db > 0 ? '+' : ''}${db.toStringAsFixed(1)} dB';
+
+String _formatSemitones(double st) =>
+    '${st > 0 ? '+' : ''}${st.toStringAsFixed(1)} st';
 
 class _BandEditor extends StatelessWidget {
   const _BandEditor({

@@ -188,103 +188,100 @@ class _Toolbar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      t.steamTrackerTitle,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _subtitle(t, connected, repository.lastSyncAt),
-                      style: TextStyle(color: luma.textMuted, fontSize: 11.5),
-                    ),
-                  ],
+          LumaResponsiveRow(
+            breakpoint: 720,
+            primary: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  t.steamTrackerTitle,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              if (connected) ...[
-                LumaGhostButton(
-                  label: t.steamTrackerRefreshLibrary,
-                  icon: Icons.sync_rounded,
-                  onTap:
-                      repository.syncing ? null : repository.refreshLibrary,
+                const SizedBox(height: 2),
+                Text(
+                  _subtitle(t, connected, repository.lastSyncAt),
+                  style: TextStyle(color: luma.textMuted, fontSize: 11.5),
                 ),
-                const SizedBox(width: 8),
               ],
-              LumaGhostButton(
-                label: repository.refreshingPrices
-                    ? t.steamPriceChecking
-                    : t.steamTrackerRefreshPrices,
-                icon: Icons.price_change_rounded,
-                onTap: repository.refreshingPrices
-                    ? null
-                    : repository.refreshAllPrices,
-              ),
-              const SizedBox(width: 8),
-              LumaPrimaryButton(
-                label: t.steamTrackAGame,
-                icon: Icons.search_rounded,
-                onTap: () => showSteamGameSearchDialog(context),
-              ),
-              const SizedBox(width: 8),
-              _SettingsButton(
-                onTap: () => showSteamAccountDialog(context),
-              ),
-            ],
+            ),
+            trailing: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (connected)
+                  LumaGhostButton(
+                    label: t.steamTrackerRefreshLibrary,
+                    icon: Icons.sync_rounded,
+                    onTap:
+                        repository.syncing ? null : repository.refreshLibrary,
+                  ),
+                LumaGhostButton(
+                  label: repository.refreshingPrices
+                      ? t.steamPriceChecking
+                      : t.steamTrackerRefreshPrices,
+                  icon: Icons.price_change_rounded,
+                  onTap: repository.refreshingPrices
+                      ? null
+                      : repository.refreshAllPrices,
+                ),
+                LumaPrimaryButton(
+                  label: t.steamTrackAGame,
+                  icon: Icons.search_rounded,
+                  onTap: () => showSteamGameSearchDialog(context),
+                ),
+                _SettingsButton(
+                  onTap: () => showSteamAccountDialog(context),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 40,
-                  child: TextField(
-                    controller: controller,
-                    onChanged: onQuery,
-                    style: TextStyle(color: luma.textPrimary, fontSize: 13),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: t.steamTrackerSearchHint,
-                      hintStyle:
-                          TextStyle(color: luma.textMuted, fontSize: 13),
-                      prefixIcon: Icon(Icons.search_rounded,
-                          size: 18, color: luma.textMuted),
-                      filled: true,
-                      fillColor: luma.surface,
-                      contentPadding: EdgeInsets.zero,
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: luma.border),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: luma.accent),
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: luma.border),
-                      ),
-                    ),
+          LumaResponsiveRow(
+            breakpoint: 560,
+            primary: SizedBox(
+              height: 40,
+              child: TextField(
+                controller: controller,
+                onChanged: onQuery,
+                style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: t.steamTrackerSearchHint,
+                  hintStyle: TextStyle(color: luma.textMuted, fontSize: 13),
+                  prefixIcon: Icon(Icons.search_rounded,
+                      size: 18, color: luma.textMuted),
+                  filled: true,
+                  fillColor: luma.surface,
+                  contentPadding: EdgeInsets.zero,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: luma.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: luma.accent),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: luma.border),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              LumaSegmentedTabs(
+            ),
+            trailing: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: LumaSegmentedTabs(
                 tabs: [for (final s in _LibrarySort.values) s.label(t)],
                 selectedIndex: sort.index,
                 onSelect: (i) => onSort(_LibrarySort.values[i]),
               ),
-            ],
+            ),
           ),
         ],
       ),

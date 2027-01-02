@@ -15,6 +15,7 @@ Shader "Heirloom/Toon"
         _See ("See through", Float) = 0
         _Face ("Has a face", Float) = 0
         _Two ("Cull", Float) = 2
+        _Sss ("Leaf glow", Float) = 0
     }
     SubShader
     {
@@ -27,7 +28,7 @@ Shader "Heirloom/Toon"
         TEXTURE2D(_FaceTex); SAMPLER(sampler_FaceTex);
         CBUFFER_START(UnityPerMaterial)
         float4 _MainTex_ST, _Tint, _Glow, _FaceRect;
-        float _Scale, _Leaf, _Gloss, _Rim, _Sway, _See, _Face, _Two;
+        float _Scale, _Leaf, _Gloss, _Rim, _Sway, _See, _Face, _Two, _Sss;
         CBUFFER_END
 
         struct In { float3 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -87,7 +88,7 @@ Shader "Heirloom/Toon"
                     albedo = lerp(albedo, face.rgb, face.a * smoothstep(0.12, 0.3, i.normalOS.z));
                 }
                 half3 n = normalize(front || _Leaf > 0.5 ? i.normalWS : -i.normalWS);
-                half3 color = Lit(albedo, i.positionWS, n, i.color.a * Corners(i.positionCS), _Gloss, _Rim) + _Glow.rgb * albedo;
+                half3 color = Lit(albedo, i.positionWS, n, i.color.a * Corners(i.positionCS), _Gloss, _Rim, _Sss) + _Glow.rgb * albedo;
                 return half4(Haze(color, i.positionWS), 1);
             }
             ENDHLSL

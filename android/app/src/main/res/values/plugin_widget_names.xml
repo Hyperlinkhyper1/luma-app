@@ -25,6 +25,7 @@
     <string name="plugin_widget_name_gallery">Gallery</string>
     <string name="plugin_widget_name_game_tools">Game Tools</string>
     <string name="plugin_widget_name_groceries_list">Groceries List</string>
+    <string name="plugin_widget_name_lightning_maps">Lightning Maps</string>
     <string name="plugin_widget_name_machine_learning">Machine Learning</string>
     <string name="plugin_widget_name_mail">Mail</string>
     <string name="plugin_widget_name_map_maker">Map Maker</string>

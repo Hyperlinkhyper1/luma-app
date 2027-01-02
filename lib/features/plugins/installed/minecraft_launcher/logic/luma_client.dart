@@ -11,6 +11,7 @@ import 'launcher_prefs.dart';
 import 'launcher_totals.dart';
 import 'mc_paths.dart';
 import 'wardrobe/cosmetics_pass.dart';
+import 'wardrobe/game_shop.dart';
 import 'wardrobe/wardrobe_store.dart';
 
 /// Whether an instance can run the Luma Client, and if not, why.
@@ -147,6 +148,7 @@ class LumaClient {
           'wardrobe': (await WardrobeStore.instance.fileForGame()).path,
           'wardrobeOwned': (await WardrobeStore.instance.ownedForGame()).path,
           'cosmeticsPass': (await CosmeticsPass.file()).path,
+          'luminaShop': (await GameShop.instance.forGame()).path,
         }),
       );
       unawaited(CosmeticsPass.instance.refresh());

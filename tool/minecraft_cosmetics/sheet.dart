@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:image/image.dart' as img;
 import 'package:luma/features/plugins/installed/minecraft_launcher/logic/wardrobe/avatar_model.dart';
@@ -15,11 +16,24 @@ const _across = 7;
 /// without opening luma:
 ///
 ///     dart run tool/minecraft_cosmetics/sheet.dart <folder> [ids or slots]
+/// `--turn=<degrees>` and `--tip=<degrees>` look from another side: a hole or
+/// a loose part often only shows from behind, above or below.
 ///
 /// With ids or slots, every colouring of those; `emotes` for the emotes, one
 /// row of moments each.
 void main(List<String> args) {
-  final [folder, ...wanted] = args;
+  double option(String name) {
+    final given = args.where((a) => a.startsWith('--$name=')).firstOrNull;
+    return given == null
+        ? 0
+        : double.parse(given.split('=').last) * math.pi / 180;
+  }
+
+  final turn = option('turn'), tip = option('tip');
+  final [folder, ...wanted] = [
+    for (final a in args)
+      if (!a.startsWith('--')) a,
+  ];
   final json =
       jsonDecode(
             File(
@@ -63,7 +77,7 @@ void main(List<String> args) {
               ],
             ),
             AvatarPose.idle(),
-            cameraOn(c),
+            _from(cameraOn(c), turn, tip),
             0.4,
           ),
         ),
@@ -72,6 +86,14 @@ void main(List<String> args) {
     _save('$folder/sheet_$page.png', tiles.skip(page * 28).take(28).toList());
   }
 }
+
+AvatarCamera _from(AvatarCamera camera, double turn, double tip) =>
+    AvatarCamera(
+      yaw: camera.yaw + turn,
+      pitch: camera.pitch + tip,
+      lookAt: camera.lookAt,
+      span: camera.span,
+    );
 
 void _emotes(String folder, List<Emote> emotes) {
   final model = AvatarModel(skin: mannequinSkin(), slim: false);

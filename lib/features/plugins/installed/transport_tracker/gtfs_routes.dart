@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 
+import '../../../../profiles/luma_profiles.dart';
 import '../../../../l10n/current_l.dart';
 import 'gtfs_archive.dart';
 import 'transit_vehicle.dart';
@@ -111,7 +111,7 @@ class GtfsRoutesCache {
       routeId == null ? null : _routes[routeId];
 
   static Future<File> _cacheFile([Directory? directory]) async {
-    final dir = directory ?? await getApplicationSupportDirectory();
+    final dir = directory ?? await getSharedSupportDirectory();
     return File('${dir.path}${Platform.pathSeparator}$_cacheFileName');
   }
 

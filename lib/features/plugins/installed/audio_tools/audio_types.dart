@@ -113,6 +113,21 @@ class AudioDevices {
   }
 }
 
+/// The apps that listen to a microphone, by the id of that microphone.
+typedef MicrophoneApps = Map<String, Set<String>>;
+
+/// The apps that don't hear luma because they listen to another microphone
+/// than [ownId]. One that listens to both hears luma too.
+List<String> appsMissingLuma(MicrophoneApps apps, String ownId) {
+  final hears = apps[ownId] ?? const <String>{};
+  final missing = {
+    for (final MapEntry(:key, :value) in apps.entries)
+      if (key != ownId) ...value,
+  }.difference(hears);
+  return missing.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+}
+
 /// Where a soundboard sound goes while the engine runs.
 abstract interface class SoundOutput {
   void playSound(String id, Float32List samples, double volume);

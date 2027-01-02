@@ -398,107 +398,147 @@ class _UsageBreakdown extends StatelessWidget {
       icon: Icons.table_rows_outlined,
       subtitle: t.ghUsageBreakdownSubtitle,
       padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: luma.border)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    t.ghUsageColProduct,
-                    style: TextStyle(
-                      color: luma.textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 420;
+          return Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    t.ghUsageColQuantity,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      color: luma.textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: luma.border)),
                 ),
-                Expanded(
-                  child: Text(
-                    t.ghUsageColBilled,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      color: luma.textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        t.ghUsageColProduct,
+                        style: TextStyle(
+                          color: luma.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (!compact)
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          t.ghUsageColQuantity,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            color: luma.textMuted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 88),
+                      child: Text(
+                        t.ghUsageColBilled,
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: luma.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          for (var i = 0; i < rows.length; i++)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-              decoration: BoxDecoration(
-                border: i == rows.length - 1
-                    ? null
-                    : Border(bottom: BorderSide(color: luma.border)),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      rows[i].key,
-                      maxLines: 2,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 12.5,
-                        height: 1.35,
-                      ),
-                    ),
+              for (var i = 0; i < rows.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 11,
                   ),
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      '${formatDecimal(rows[i].value.quantity, decimals: 2)}'
-                      '${rows[i].value.unit.isEmpty ? '' : ' ${rows[i].value.unit}'}',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        color: luma.textSecondary,
-                        fontSize: 12,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
+                  decoration: BoxDecoration(
+                    border: i == rows.length - 1
+                        ? null
+                        : Border(bottom: BorderSide(color: luma.border)),
                   ),
-                  Expanded(
-                    child: Text(
-                      '\$${rows[i].value.amount.toStringAsFixed(2)}',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        color: rows[i].value.amount > 0
-                            ? luma.textPrimary
-                            : luma.textMuted,
-                        fontSize: 12,
-                        fontWeight: rows[i].value.amount > 0
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              rows[i].key,
+                              maxLines: 2,
+                              style: TextStyle(
+                                color: luma.textPrimary,
+                                fontSize: 12.5,
+                                height: 1.35,
+                              ),
+                            ),
+                            if (compact) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                '${formatDecimal(rows[i].value.quantity, decimals: 2)}'
+                                '${rows[i].value.unit.isEmpty ? '' : ' ${rows[i].value.unit}'}',
+                                style: TextStyle(
+                                  color: luma.textSecondary,
+                                  fontSize: 11.5,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
+                      if (!compact)
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            '${formatDecimal(rows[i].value.quantity, decimals: 2)}'
+                            '${rows[i].value.unit.isEmpty ? '' : ' ${rows[i].value.unit}'}',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              color: luma.textSecondary,
+                              fontSize: 12,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 80),
+                        child: Text(
+                          '\$${rows[i].value.amount.toStringAsFixed(2)}',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            color: rows[i].value.amount > 0
+                                ? luma.textPrimary
+                                : luma.textMuted,
+                            fontSize: 12,
+                            fontWeight: rows[i].value.amount > 0
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-        ],
+                ),
+            ],
+          );
+        },
       ),
     );
   }

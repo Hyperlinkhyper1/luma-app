@@ -97,17 +97,17 @@ class _LocalRecipeDetailState extends State<_LocalRecipeDetail> {
           ingredients: recipe.ingredients,
           steps: recipe.steps,
           scale: scale,
-          footer: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          footer: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              if (recipe.sourceUrl case final url?) ...[
+              if (recipe.sourceUrl case final url?)
                 LumaGhostButton(
                   label: t.recipeOriginal,
                   icon: Icons.open_in_new_rounded,
                   onTap: () => openWebLink(url),
                 ),
-                const Spacer(),
-              ],
               LumaGhostButton(
                 label: t.commonDelete,
                 icon: Icons.delete_outline_rounded,
@@ -119,7 +119,6 @@ class _LocalRecipeDetailState extends State<_LocalRecipeDetail> {
                   }
                 },
               ),
-              const SizedBox(width: 10),
               LumaGhostButton(
                 label: t.commonEdit,
                 icon: Icons.edit_rounded,
@@ -212,8 +211,10 @@ class _PublicRecipeDetailState extends State<_PublicRecipeDetail> {
             _reviewsSection(t, luma, recipe),
           ],
           footer: recipe.mine
-              ? Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+              ? Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
                     LumaGhostButton(
                       label: t.recipeRemoveFromPublic,
@@ -250,15 +251,17 @@ class _PublicRecipeDetailState extends State<_PublicRecipeDetail> {
         children: [
           RecipeStars(rating: recipe.ratingAvg, size: 18),
           const SizedBox(width: 8),
-          Text(
-            recipe.ratingCount == 0
-                ? t.recipeNoRatingsYet
-                : t.recipeRatingSummary(
-                    recipe.ratingAvg.toStringAsFixed(1), recipe.ratingCount),
-            style: TextStyle(
-                color: luma.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              recipe.ratingCount == 0
+                  ? t.recipeNoRatingsYet
+                  : t.recipeRatingSummary(
+                      recipe.ratingAvg.toStringAsFixed(1), recipe.ratingCount),
+              style: TextStyle(
+                  color: luma.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -424,36 +427,43 @@ class _ReviewComposerState extends State<_ReviewComposer> {
                 ),
               ),
             ),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               LumaGhostButton(
                 label: _photo == null ? t.recipeAddPhoto : t.recipeChangePhoto,
                 icon: Icons.add_a_photo_outlined,
                 onTap: _pickPhoto,
               ),
-              const Spacer(),
-              if (alreadyReviewed)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: LumaGhostButton(
-                    label: t.commonDelete,
-                    onTap: () async {
-                      final err = await widget.controller
-                          .deleteMyReview(widget.recipe.id);
-                      if (!mounted) return;
-                      setState(() => _rating = 0);
-                      if (err != null) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(err)));
-                      }
-                    },
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (alreadyReviewed)
+                    LumaGhostButton(
+                      label: t.commonDelete,
+                      onTap: () async {
+                        final err = await widget.controller
+                            .deleteMyReview(widget.recipe.id);
+                        if (!mounted) return;
+                        setState(() => _rating = 0);
+                        if (err != null) {
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(SnackBar(content: Text(err)));
+                        }
+                      },
+                    ),
+                  LumaPrimaryButton(
+                    label: alreadyReviewed ? t.commonUpdate : t.recipePostReview,
+                    icon: Icons.send_rounded,
+                    loading: _submitting,
+                    onTap: _submit,
                   ),
-                ),
-              LumaPrimaryButton(
-                label: alreadyReviewed ? t.commonUpdate : t.recipePostReview,
-                icon: Icons.send_rounded,
-                loading: _submitting,
-                onTap: _submit,
+                ],
               ),
             ],
           ),
@@ -514,11 +524,17 @@ class _ReviewTile extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(review.mine ? t.recipeReviewYou : review.authorName,
+                        Flexible(
+                          child: Text(
+                            review.mine ? t.recipeReviewYou : review.authorName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                                 color: luma.textPrimary,
                                 fontSize: 13,
-                                fontWeight: FontWeight.w700)),
+                                fontWeight: FontWeight.w700),
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         RecipeStars(rating: review.rating.toDouble(), size: 13),
                       ],
@@ -611,6 +627,10 @@ class _DetailShell extends StatelessWidget {
     final prepStr = formatRecipeTime(prepMinutes, t);
     final cookStr = formatRecipeTime(cookMinutes, t);
     return Dialog(
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: context.isPhoneWidth ? 14 : 40,
+        vertical: 24,
+      ),
       backgroundColor: luma.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
@@ -661,9 +681,11 @@ class _DetailShell extends StatelessWidget {
                       children: [
                         Icon(subtitleIcon, size: 14, color: luma.textMuted),
                         const SizedBox(width: 6),
-                        Text(subtitle,
-                            style:
-                                TextStyle(color: luma.textMuted, fontSize: 12)),
+                        Expanded(
+                          child: Text(subtitle,
+                              style:
+                                  TextStyle(color: luma.textMuted, fontSize: 12)),
+                        ),
                       ],
                     ),
                     if (description != null && description!.isNotEmpty) ...[

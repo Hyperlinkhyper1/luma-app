@@ -84,29 +84,33 @@ public record WorldStats(
 
 	private static WorldStats read(Path file) {
 		try (Reader reader = Files.newBufferedReader(file)) {
-			JsonObject stats = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("stats");
-			if (stats == null) {
-				return NONE;
-			}
-			JsonObject custom = stats.getAsJsonObject("minecraft:custom");
-			if (custom == null) {
-				custom = new JsonObject();
-			}
-			long distance = 0;
-			for (Map.Entry<String, JsonElement> entry : custom.entrySet()) {
-				if (entry.getKey().endsWith("_one_cm") && !entry.getKey().equals("minecraft:fall_one_cm")) {
-					distance += entry.getValue().getAsLong();
-				}
-			}
-			return new WorldStats(
-				0, value(custom, "play_time") + value(custom, "play_one_minute"), distance,
-				sum(stats.getAsJsonObject("minecraft:mined")), sum(stats.getAsJsonObject("minecraft:crafted")),
-				value(custom, "mob_kills"), value(custom, "deaths"), value(custom, "jump"),
-				value(custom, "animals_bred"), value(custom, "fish_caught"), counts(stats));
+			return of(JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("stats"));
 		} catch (IOException | RuntimeException e) {
 			LumaClient.LOGGER.warn("Could not read {}", file, e);
 			return NONE;
 		}
+	}
+
+	/** What a player did, as Minecraft writes it in the {@code stats} of their file. */
+	static WorldStats of(@Nullable JsonObject stats) {
+		if (stats == null) {
+			return NONE;
+		}
+		JsonObject custom = stats.getAsJsonObject("minecraft:custom");
+		if (custom == null) {
+			custom = new JsonObject();
+		}
+		long distance = 0;
+		for (Map.Entry<String, JsonElement> entry : custom.entrySet()) {
+			if (entry.getKey().endsWith("_one_cm") && !entry.getKey().equals("minecraft:fall_one_cm")) {
+				distance += entry.getValue().getAsLong();
+			}
+		}
+		return new WorldStats(
+			0, value(custom, "play_time") + value(custom, "play_one_minute"), distance,
+			sum(stats.getAsJsonObject("minecraft:mined")), sum(stats.getAsJsonObject("minecraft:crafted")),
+			value(custom, "mob_kills"), value(custom, "deaths"), value(custom, "jump"),
+			value(custom, "animals_bred"), value(custom, "fish_caught"), counts(stats));
 	}
 
 	private static Map<String, Map<String, Long>> counts(JsonObject stats) {

@@ -7,8 +7,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../../../profiles/luma_profiles.dart';
 import '../../../security/guarded_download.dart';
 import 'code_models.dart';
 
@@ -52,7 +52,7 @@ class CodeHarnessManager {
 
   /// Directory where Luma stores the managed OpenCode binary and config.
   Future<Directory> openCodeDir() async {
-    final support = await getApplicationSupportDirectory();
+    final support = await getSharedSupportDirectory();
     return Directory(p.join(support.path, 'code_harness', 'opencode'));
   }
 

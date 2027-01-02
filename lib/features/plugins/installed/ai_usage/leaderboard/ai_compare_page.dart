@@ -310,49 +310,70 @@ class _DiffTable extends StatelessWidget {
 
     return LumaCard(
       padding: const EdgeInsets.all(0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final minWidth = 140.0 + models.length * 108.0;
+          final tableWidth = constraints.maxWidth < minWidth
+              ? minWidth
+              : constraints.maxWidth;
+          final content = SizedBox(
+            width: tableWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Expanded(flex: 2, child: SizedBox()),
-                for (var i = 0; i < models.length; i++)
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: _kCompareColors[i % _kCompareColors.length],
-                            shape: BoxShape.circle,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                  child: Row(
+                    children: [
+                      const Expanded(flex: 2, child: SizedBox()),
+                      for (var i = 0; i < models.length; i++)
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: _kCompareColors[
+                                      i % _kCompareColors.length],
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  models[i].name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: luma.textPrimary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            models[i].name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                color: luma.textPrimary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
+                ),
+                Container(height: 1, color: luma.border),
+                for (final metric in rows)
+                  _DiffRow(metric: metric, models: models),
               ],
             ),
-          ),
-          Container(height: 1, color: luma.border),
-          for (final metric in rows) _DiffRow(metric: metric, models: models),
-        ],
+          );
+          if (tableWidth > constraints.maxWidth) {
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: content,
+            );
+          }
+          return content;
+        },
       ),
     );
   }

@@ -60,7 +60,7 @@ class NeoForgeInstaller {
     @visibleForTesting InstallerRun? run,
   }) async {
     final install = ForgeStyleInstall(
-      root: await McPaths.root(),
+      root: await McPaths.sharedRoot(),
       folder: await _folder(neoForgeVersion),
     );
     var profile = await install.installedProfile();

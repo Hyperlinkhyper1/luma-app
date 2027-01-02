@@ -151,7 +151,9 @@ class _FfmpegSetupState extends State<FfmpegSetup> {
               ),
             ],
             const SizedBox(height: 16),
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
                 if (FfmpegInstaller.supported)
                   _SetupButton(
@@ -160,7 +162,6 @@ class _FfmpegSetupState extends State<FfmpegSetup> {
                     primary: true,
                     onTap: _install,
                   ),
-                if (FfmpegInstaller.supported) const SizedBox(width: 10),
                 _SetupButton(
                   label: _checking
                       ? t.ffmpegSetupChecking

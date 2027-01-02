@@ -76,7 +76,7 @@ subprojects {
 	// -Ponly=settings opens only the settings and the resource packs, -Ponly=packs only downloads packs from a made-up catalogue (-Ponly=modrinth from the real one), -Ponly=editor only the
 	// overlay editor, and -Ponly=seasons shows only the menu in every season and weather. -Ponly=stats
 	// opens only the stats of all instances, -Ponly=entities compares entities on the graphics card with the usual ones, and -Ponly=song only what shows the song that is playing. -Ponly=screenshots takes one at every size. -Ponly=menus shows the game's own menus in their panel. -Ponly=wardrobe
-	// wears the launcher's outfits and does every emote, and -Ponly=clothes only changes clothes in the menu. -Pmods=a.jar;b.jar adds mods to the game.
+	// wears the launcher's outfits and does every emote, and -Ponly=clothes only changes clothes in the menu, and -Ponly=shop walks into each shop of the village and buys something. -Pmods=a.jar;b.jar adds mods to the game.
 	// -Ponly=studio captures a world, opens it again and renders it, with -Pshaders=<folder> through a shader pack from there.
 	// ./gradlew :mc26.2:runBenchmark compares the frame rate with and without entities on the graphics card.
 	loom.runs.create('benchmark') {

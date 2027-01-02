@@ -69,14 +69,17 @@ class _MoodJournalPageState extends State<MoodJournalPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               LumaSegmentedTabs(
                 tabs: [t.moodJournalTabJournal, t.moodJournalTabCalendar],
                 selectedIndex: _tab,
                 onSelect: (i) => setState(() => _tab = i),
               ),
-              const Spacer(),
               LumaPrimaryButton(
                 label: t.moodJournalAddEntry,
                 icon: Icons.add_rounded,
@@ -164,7 +167,10 @@ class _JournalList extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 2,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
                                   DateFormat('EEEE, d MMMM yyyy')
@@ -175,7 +181,6 @@ class _JournalList extends StatelessWidget {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
                                 Text(
                                   _moodLabel(t, entry.mood),
                                   style: TextStyle(
@@ -570,7 +575,10 @@ class _MoodEditorDialogState extends State<_MoodEditorDialog> {
     final t = L.of(context);
     return Dialog(
       backgroundColor: luma.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: context.isPhoneWidth ? 14 : 24,
+        vertical: 24,
+      ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 700),
@@ -645,15 +653,16 @@ class _MoodEditorDialogState extends State<_MoodEditorDialog> {
   Widget _moodRow(LumaPalette luma) {
     final t = L.of(context);
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         for (final entry in _kMoods.entries)
-          _MoodDot(
-            emoji: entry.value.emoji,
-            label: _moodLabel(t, entry.key),
-            color: entry.value.colorOf(luma),
-            selected: _mood == entry.key,
-            onTap: () => setState(() => _mood = entry.key),
+          Expanded(
+            child: _MoodDot(
+              emoji: entry.value.emoji,
+              label: _moodLabel(t, entry.key),
+              color: entry.value.colorOf(luma),
+              selected: _mood == entry.key,
+              onTap: () => setState(() => _mood = entry.key),
+            ),
           ),
       ],
     );
@@ -783,7 +792,7 @@ class _MoodEditorDialogState extends State<_MoodEditorDialog> {
   Widget _footer(LumaPalette luma) {
     final t = L.of(context);
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(context.isPhoneWidth ? 16 : 20),
       child: Row(
         children: [
           if (_isEditing)
@@ -794,16 +803,26 @@ class _MoodEditorDialogState extends State<_MoodEditorDialog> {
                 if (mounted) Navigator.pop(context);
               },
             ),
-          const Spacer(),
-          LumaGhostButton(
-            label: t.commonCancel,
-            onTap: () => Navigator.pop(context),
-          ),
-          const SizedBox(width: 12),
-          LumaPrimaryButton(
-            label: _isEditing ? t.moodJournalSaveChanges : t.moodJournalSaveEntry,
-            loading: _saving,
-            onTap: _save,
+          Expanded(
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                LumaGhostButton(
+                  label: t.commonCancel,
+                  onTap: () => Navigator.pop(context),
+                ),
+                LumaPrimaryButton(
+                  label: _isEditing
+                      ? t.moodJournalSaveChanges
+                      : t.moodJournalSaveEntry,
+                  loading: _saving,
+                  onTap: _save,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -833,7 +852,7 @@ class _MoodDot extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         decoration: BoxDecoration(
           color: selected ? color.withValues(alpha: 0.15) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
@@ -844,7 +863,18 @@ class _MoodDot extends StatelessWidget {
           children: [
             Text(emoji, style: const TextStyle(fontSize: 28)),
             const SizedBox(height: 4),
-            Text(label, style: TextStyle(color: selected ? color : Colors.transparent, fontSize: 10, fontWeight: FontWeight.bold)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  color: selected ? color : Colors.transparent,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
           ],
         ),
       ),

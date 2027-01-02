@@ -47,6 +47,7 @@ const PLUGINS = [
   'gallery',
   'game-tools',
   'groceries-list',
+  'lightning-maps',
   'machine-learning',
   'mail',
   'map-maker',

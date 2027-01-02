@@ -282,59 +282,89 @@ class _WikiToolbar extends StatelessWidget {
     final date = mirrored == null
         ? null
         : MaterialLocalizations.of(context).formatMediumDate(mirrored.toLocal());
+    final phone = context.isPhoneWidth;
+    final offlineInfo = Row(
+      children: [
+        Icon(Icons.cloud_off_rounded, size: 15, color: luma.textMuted),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            date == null
+                ? t.wikiOfflineCopy
+                : t.wikiOfflineCopyFrom(date, site.pageCount),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: luma.textSecondary,
+              fontSize: phone ? 12 : 13,
+            ),
+          ),
+        ),
+      ],
+    );
+    final navButtons = [
+      IconButton(
+        tooltip: t.commonBack,
+        onPressed: canGoBack ? onBack : null,
+        visualDensity: phone ? VisualDensity.compact : VisualDensity.standard,
+        icon: const Icon(Icons.arrow_back_rounded),
+      ),
+      IconButton(
+        tooltip: t.wikiForward,
+        onPressed: canGoForward ? onForward : null,
+        visualDensity: phone ? VisualDensity.compact : VisualDensity.standard,
+        icon: const Icon(Icons.arrow_forward_rounded),
+      ),
+      IconButton(
+        tooltip: t.wikiHome,
+        onPressed: onHome,
+        visualDensity: phone ? VisualDensity.compact : VisualDensity.standard,
+        icon: const Icon(Icons.home_outlined),
+      ),
+      IconButton(
+        tooltip: t.commonRefresh,
+        onPressed: onReload,
+        visualDensity: phone ? VisualDensity.compact : VisualDensity.standard,
+        icon: const Icon(Icons.refresh_rounded),
+      ),
+    ];
+    final openLive = IconButton(
+      tooltip: t.wikiOpenLive,
+      onPressed: onOpenLive,
+      visualDensity: phone ? VisualDensity.compact : VisualDensity.standard,
+      icon: const Icon(Icons.open_in_new_rounded),
+    );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: phone ? 6 : 4),
       decoration: BoxDecoration(
         color: luma.surface,
         border: Border(bottom: BorderSide(color: luma.border)),
       ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: t.commonBack,
-            onPressed: canGoBack ? onBack : null,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          IconButton(
-            tooltip: t.wikiForward,
-            onPressed: canGoForward ? onForward : null,
-            icon: const Icon(Icons.arrow_forward_rounded),
-          ),
-          IconButton(
-            tooltip: t.wikiHome,
-            onPressed: onHome,
-            icon: const Icon(Icons.home_outlined),
-          ),
-          IconButton(
-            tooltip: t.commonRefresh,
-            onPressed: onReload,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Row(
+      child: phone
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.cloud_off_rounded, size: 16, color: luma.textMuted),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    date == null
-                        ? t.wikiOfflineCopy
-                        : t.wikiOfflineCopyFrom(date, site.pageCount),
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: luma.textSecondary, fontSize: 13),
-                  ),
+                Row(
+                  children: [
+                    ...navButtons,
+                    const Spacer(),
+                    openLive,
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 2, 8, 2),
+                  child: offlineInfo,
                 ),
               ],
+            )
+          : Row(
+              children: [
+                ...navButtons,
+                const SizedBox(width: 8),
+                Expanded(child: offlineInfo),
+                openLive,
+              ],
             ),
-          ),
-          IconButton(
-            tooltip: t.wikiOpenLive,
-            onPressed: onOpenLive,
-            icon: const Icon(Icons.open_in_new_rounded),
-          ),
-        ],
-      ),
     );
   }
 }

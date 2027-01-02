@@ -1,6 +1,7 @@
 package cc.lumaapp.client.mixin;
 
 import cc.lumaapp.client.hud.Clicks;
+import cc.lumaapp.client.hud.SongPlayer;
 import cc.lumaapp.client.hud.Zoom;
 import cc.lumaapp.client.mc.Game;
 import cc.lumaapp.client.widget.Compact;
@@ -8,6 +9,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,6 +29,14 @@ abstract class MouseHandlerMixin {
 	private void luma$countClick(long handle, MouseButtonInfo button, int action, CallbackInfo info) {
 		if (action == 1 && minecraft.gui.screen() == null && (Game.isLeft(button.button()) || Game.isRight(button.button()))) {
 			Clicks.add(Game.isLeft(button.button()));
+		}
+	}
+
+	/** The buttons of the song in the overlay, while the chat has the mouse free. */
+	@Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
+	private void luma$pressSong(long handle, MouseButtonInfo button, int action, CallbackInfo info) {
+		if (action == 1 && Game.isLeft(button.button()) && minecraft.gui.screen() instanceof ChatScreen && SongPlayer.click()) {
+			info.cancel();
 		}
 	}
 

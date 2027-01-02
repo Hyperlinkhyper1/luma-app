@@ -25,30 +25,31 @@ class _AccountsTabState extends State<AccountsTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  t.minecraftLauncherTabAccounts,
-                  style: TextStyle(
-                    color: context.luma.textPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
+          LumaFitRow(
+            title: Text(
+              t.minecraftLauncherTabAccounts,
+              style: TextStyle(
+                color: context.luma.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            trailing: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                LumaGhostButton(
+                  label: t.minecraftLauncherAddOfflineAccount,
+                  icon: Icons.person_add_alt_rounded,
+                  onTap: () => _addOfflineAccount(context, repository),
                 ),
-              ),
-              LumaGhostButton(
-                label: t.minecraftLauncherAddOfflineAccount,
-                icon: Icons.person_add_alt_rounded,
-                onTap: () => _addOfflineAccount(context, repository),
-              ),
-              const SizedBox(width: 10),
-              LumaPrimaryButton(
-                label: t.minecraftLauncherSignInMicrosoft,
-                icon: Icons.window_rounded,
-                onTap: () => signInToMicrosoft(context, repository),
-              ),
-            ],
+                LumaPrimaryButton(
+                  label: t.minecraftLauncherSignInMicrosoft,
+                  icon: Icons.window_rounded,
+                  onTap: () => signInToMicrosoft(context, repository),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           StreamData(
@@ -140,69 +141,73 @@ class _AccountCard extends StatelessWidget {
     final t = L.of(context);
     final needsSignIn = MinecraftLauncherRepository.requiresSignIn(account);
     return LumaCard(
-      child: Row(
-        children: [
-          LumaIconBadge(
-            icon: account.type == 'microsoft'
-                ? Icons.window_rounded
-                : Icons.person_rounded,
-            color: luma.accent,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  account.username,
+      child: LumaFitRow(
+        leading: LumaIconBadge(
+          icon: account.type == 'microsoft'
+              ? Icons.window_rounded
+              : Icons.person_rounded,
+          color: luma.accent,
+        ),
+        leadingGap: 14,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              account.username,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              needsSignIn
+                  ? t.minecraftLauncherSignInAgain
+                  : account.type == 'microsoft'
+                  ? t.minecraftLauncherMicrosoftAccount
+                  : t.minecraftLauncherOfflineAccount,
+              style: TextStyle(color: luma.textMuted, fontSize: 12),
+            ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (needsSignIn)
+              TextButton(
+                onPressed: onSignIn,
+                child: Text(t.minecraftLauncherSignInMicrosoft),
+              )
+            else if (account.isActive)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: luma.accentSubtle,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  t.minecraftLauncherActive,
                   style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 15,
+                    color: luma.accent,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  needsSignIn
-                      ? t.minecraftLauncherSignInAgain
-                      : account.type == 'microsoft'
-                      ? t.minecraftLauncherMicrosoftAccount
-                      : t.minecraftLauncherOfflineAccount,
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          if (needsSignIn)
-            TextButton(
-              onPressed: onSignIn,
-              child: Text(t.minecraftLauncherSignInMicrosoft),
-            )
-          else if (account.isActive)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: luma.accentSubtle,
-                borderRadius: BorderRadius.circular(8),
+              )
+            else
+              TextButton(
+                onPressed: () => repository.setActiveAccount(account.id),
+                child: Text(t.minecraftLauncherUseAccount),
               ),
-              child: Text(
-                t.minecraftLauncherActive,
-                style: TextStyle(
-                  color: luma.accent,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
-          else
-            TextButton(
-              onPressed: () => repository.setActiveAccount(account.id),
-              child: Text(t.minecraftLauncherUseAccount),
+            IconButton(
+              icon: Icon(Icons.delete_outline_rounded, color: luma.textMuted),
+              onPressed: () => repository.deleteAccount(account.id),
             ),
-          IconButton(
-            icon: Icon(Icons.delete_outline_rounded, color: luma.textMuted),
-            onPressed: () => repository.deleteAccount(account.id),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

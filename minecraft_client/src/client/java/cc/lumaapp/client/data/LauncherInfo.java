@@ -29,6 +29,9 @@ public final class LauncherInfo {
 	/** The file with the pass for luma's server, there only while the launcher's user may use it. */
 	public String cosmeticsPass = "";
 
+	/** The folder in which the client and the luma app talk about buying with Lumina. */
+	public String luminaShop = "";
+
 	/** What every instance adds up to, and where their worlds are. */
 	public static final class Everything {
 		public long playTimeSeconds;
@@ -55,6 +58,9 @@ public final class LauncherInfo {
 				}
 				if (read.cosmeticsPass == null) {
 					read.cosmeticsPass = "";
+				}
+				if (read.luminaShop == null) {
+					read.luminaShop = "";
 				}
 				if (read.launcher != null && (read.launcher.saves == null || read.launcher.players == null)) {
 					read.launcher = null;

@@ -1,0 +1,37 @@
+{
+  "id": "lightning-maps",
+  "name": "Lightning Maps",
+  "description": "Watch worldwide lightning strikes in real time with Blitzortung and LightningMaps, jump to saved places, and track nearby storm distance and convective risk.",
+  "icon": "bolt",
+  "category": "Utility",
+  "tags": [
+    "Utility",
+    "Data"
+  ],
+  "free": true,
+  "version": "1.0.0",
+  "details": "Follow live lightning strikes around the globe without needing an API key or account. Switch cleanly between Blitzortung's ad-free live vector map and LightningMaps.org's real-time map with expanding thunder soundwave rings, strike counters, detector links, and automatic light/dark theme sync.\n\nJump straight to World, Europe, the Netherlands, the Americas, Asia or Oceania, or save your own cities and set a home location with a custom alert radius. A built-in storm proximity tracker pairs an animated soundwave scope and flash-to-bang distance timer with session strike-rate statistics, storm approach trends, and live local thunderstorm potential (CAPE and 12-hour convective forecast from Open-Meteo).\n\nLive lightning maps are provided by Blitzortung.org and contributors, and weather conditions come from Open-Meteo. For information and entertainment only — never rely on it to protect life or property.",
+  "screenshots": [],
+  "i18n": {
+    "nl": {
+      "name": "Bliksemkaarten",
+      "description": "Volg wereldwijde blikseminslagen in realtime met Blitzortung en LightningMaps, spring naar opgeslagen plaatsen en houd stormafstand en onweerskans bij.",
+      "details": "Volg live blikseminslagen over de hele wereld zonder API-sleutel of account. Wissel eenvoudig tussen de advertentievrije live vectorkaart van Blitzortung en de realtime kaart van LightningMaps.org met uitdijende dondergolven, inslagtellers, detectorlijnen en automatische licht/donker-themasynchronisatie.\n\nSpring direct naar Wereld, Europa, Nederland, Amerika, Azië of Oceanië, of sla je eigen plaatsen op en stel een thuislocatie met waarschuwingsstraal in. De ingebouwde stormafstandsmeter combineert een geanimeerde geluidsgolf-radar en flits-tot-dondertimer met sessiestatistieken voor inslagen per minuut, stormrichting en lokale onweerspotentie (CAPE en 12-uursverwachting via Open-Meteo).\n\nDe live bliksemkaarten worden verzorgd door Blitzortung.org en bijdragers, en de weergegevens komen van Open-Meteo. Alleen ter informatie en vermaak — gebruik dit nooit als veiligheidswaarschuwing."
+    },
+    "fr": {
+      "name": "Cartes d'éclairs",
+      "description": "Suivez les impacts de foudre dans le monde entier en temps réel avec Blitzortung et LightningMaps, accédez à vos lieux favoris et mesurez la distance des orages.",
+      "details": "Suivez la foudre en direct partout sur la planète sans clé API ni compte. Basculez facilement entre la carte vectorielle sans publicité de Blitzortung et la carte temps réel de LightningMaps.org avec ondes sonores de tonnerre en expansion, compteurs d'impacts, lignes de détecteurs et synchronisation automatique du thème clair/sombre.\n\nAccédez en un clic au Monde, à l'Europe, aux Pays-Bas, aux Amériques, à l'Asie ou à l'Océanie, ou enregistrez vos propres villes avec un rayon d'alerte personnalisé. Un suivi de proximité d'orage intégré associe un radar d'onde sonore animé et un chronomètre éclair-tonnerre aux statistiques d'impacts par minute, à la tendance d'approche et au potentiel orageux local (CAPE et prévision sur 12 h via Open-Meteo).\n\nLes cartes d'éclairs en direct sont fournies par Blitzortung.org et ses contributeurs, et la météo par Open-Meteo. À titre informatif et récréatif uniquement : ne vous y fiez jamais pour protéger des personnes ou des biens."
+    },
+    "es": {
+      "name": "Mapas de rayos",
+      "description": "Sigue los rayos en todo el mundo en tiempo real con Blitzortung y LightningMaps, salta a tus lugares guardados y controla la distancia de la tormenta y el riesgo convectivo.",
+      "details": "Observa las descargas eléctricas en directo en todo el planeta sin clave API ni cuenta. Cambia al instante entre el mapa vectorial sin anuncios de Blitzortung y el mapa en tiempo real de LightningMaps.org con ondas expansivas del trueno, contadores de rayos, líneas de detectores y sincronización automática de tema claro/oscuro.\n\nSalta al instante a Mundo, Europa, Países Bajos, América, Asia u Oceanía, o guarda tus propias ciudades con un radio de alerta personalizado. El rastreador de proximidad integrado combina un visor animado de ondas sonoras y temporizador rayo-trueno con estadísticas de rayos por minuto, tendencia de acercamiento y potencial tormentoso local (CAPE y previsión de 12 h de Open-Meteo).\n\nLos mapas de rayos en vivo proceden de Blitzortung.org y colaboradores, y las condiciones meteorológicas de Open-Meteo. Solo para información y entretenimiento; nunca los uses para proteger vidas ni bienes."
+    },
+    "zh": {
+      "name": "闪电地图",
+      "description": "通过 Blitzortung 和 LightningMaps 实时查看全球雷电活动，快速跳转到已保存地点，并追踪附近雷暴距离与对流风险。",
+      "details": "无需 API 密钥或账号，即可实时追踪全球各地的闪电落点。在 Blitzortung 无广告实时矢量地图与 LightningMaps.org 实时地图之间自由切换，支持扩散雷声波纹、落雷计数、探测站连线以及自动深浅主题同步。\n\n一键跳转至全球、欧洲、荷兰、美洲、亚洲或大洋洲，也可以保存你常看的城市，并设置主位置与自定义警戒半径。内置雷暴距离追踪器将动态声波雷达与闪雷计时测距相结合，提供本次会话每分钟落雷率、雷暴逼近趋势以及本地对流潜势（来自 Open-Meteo 的 CAPE 与未来 12 小时预报）。\n\n实时闪电地图由 Blitzortung.org 及贡献者提供，气象数据来自 Open-Meteo。仅供信息参考与娱乐用途，切勿用于人身或财产安全预警。"
+    }
+  }
+}

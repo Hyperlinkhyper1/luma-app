@@ -79,7 +79,9 @@ class _MediaDownloaderPageState extends State<MediaDownloaderPage> {
   }
 
   Future<void> _setupTools() async {
-    if (await _manager.toolsReady) {
+    final ready = await _manager.toolsReady;
+    if (!mounted) return;
+    if (ready) {
       setState(() => _stage = _Stage.ready);
       return;
     }
@@ -128,6 +130,7 @@ class _MediaDownloaderPageState extends State<MediaDownloaderPage> {
     });
     try {
       final info = await _manager.fetchInfo(url);
+      if (!mounted) return;
       setState(() {
         _video = info;
         _videoHeight = info.availableHeights.isNotEmpty
@@ -146,9 +149,11 @@ class _MediaDownloaderPageState extends State<MediaDownloaderPage> {
           // fall through to reporting the original error
         }
       }
-      setState(() => _fetchError = e.message);
+      if (mounted) setState(() => _fetchError = e.message);
     } catch (_) {
-      setState(() => _fetchError = currentL.mediaDlCouldNotReadLink);
+      if (mounted) {
+        setState(() => _fetchError = currentL.mediaDlCouldNotReadLink);
+      }
     } finally {
       if (mounted) setState(() => _fetching = false);
     }
@@ -173,7 +178,7 @@ class _MediaDownloaderPageState extends State<MediaDownloaderPage> {
     final path = await FilePicker.getDirectoryPath(
       dialogTitle: currentL.mediaDlChooseFolderTitle,
     );
-    if (path != null) setState(() => _outputDir = path);
+    if (path != null && mounted) setState(() => _outputDir = path);
   }
 
   Future<void> _download({bool retriedAfterUpdate = false}) async {
@@ -340,26 +345,25 @@ class _MediaDownloaderPageState extends State<MediaDownloaderPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            t.mediaDlIntroTitle,
-                            style: TextStyle(
-                              color: luma.textPrimary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                    LumaResponsiveRow(
+                      breakpoint: 460,
+                      spacing: 12,
+                      runSpacing: 10,
+                      primary: Text(
+                        t.mediaDlIntroTitle,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
                         ),
-                        LumaGhostButton(
-                          label: _updatingYtDlp
-                              ? t.mediaDlUpdating
-                              : t.mediaDlUpdateYtDlp,
-                          icon: Icons.system_update_alt_rounded,
-                          onTap: _updatingYtDlp ? null : _updateYtDlpManually,
-                        ),
-                      ],
+                      ),
+                      trailing: LumaGhostButton(
+                        label: _updatingYtDlp
+                            ? t.mediaDlUpdating
+                            : t.mediaDlUpdateYtDlp,
+                        icon: Icons.system_update_alt_rounded,
+                        onTap: _updatingYtDlp ? null : _updateYtDlpManually,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -616,28 +620,61 @@ class _MediaDownloaderPageState extends State<MediaDownloaderPage> {
   }
 
   Widget _buildOutputRow(LumaPalette luma, L t) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 110,
-          child: Text(t.mediaDlSaveTo,
-              style: TextStyle(color: luma.textSecondary, fontSize: 13)),
-        ),
-        Expanded(
-          child: Text(
-            _outputDir ?? t.mediaDlChooseFolder,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: luma.textMuted, fontSize: 13),
-          ),
-        ),
-        const SizedBox(width: 8),
-        LumaGhostButton(
-          label: t.commonBrowse,
-          icon: Icons.folder_open_rounded,
-          onTap: _chooseOutputDir,
-        ),
-      ],
+    final browse = LumaGhostButton(
+      label: t.commonBrowse,
+      icon: Icons.folder_open_rounded,
+      onTap: _chooseOutputDir,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 420) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                t.mediaDlSaveTo,
+                style: TextStyle(color: luma.textSecondary, fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _outputDir ?? t.mediaDlChooseFolder,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: luma.textMuted, fontSize: 13),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  browse,
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            SizedBox(
+              width: 110,
+              child: Text(
+                t.mediaDlSaveTo,
+                style: TextStyle(color: luma.textSecondary, fontSize: 13),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                _outputDir ?? t.mediaDlChooseFolder,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: luma.textMuted, fontSize: 13),
+              ),
+            ),
+            const SizedBox(width: 8),
+            browse,
+          ],
+        );
+      },
     );
   }
 
@@ -657,24 +694,23 @@ class _MediaDownloaderPageState extends State<MediaDownloaderPage> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                percent != null
-                    ? '${percent.toStringAsFixed(1)}%'
-                        '${p?.speed != null ? ' · ${p!.speed}' : ''}'
-                        '${p?.eta != null ? ' · ${t.mediaDlEta(p!.eta!)}' : ''}'
-                    : (p?.rawLine ?? t.mediaDlWorking),
-                style: TextStyle(color: luma.textMuted, fontSize: 12),
-              ),
-            ),
-            LumaGhostButton(
-              label: t.commonCancel,
-              icon: Icons.close_rounded,
-              onTap: _cancelDownload,
-            ),
-          ],
+        LumaResponsiveRow(
+          breakpoint: 400,
+          spacing: 10,
+          runSpacing: 8,
+          primary: Text(
+            percent != null
+                ? '${percent.toStringAsFixed(1)}%'
+                      '${p?.speed != null ? ' · ${p!.speed}' : ''}'
+                      '${p?.eta != null ? ' · ${t.mediaDlEta(p!.eta!)}' : ''}'
+                : (p?.rawLine ?? t.mediaDlWorking),
+            style: TextStyle(color: luma.textMuted, fontSize: 12),
+          ),
+          trailing: LumaGhostButton(
+            label: t.commonCancel,
+            icon: Icons.close_rounded,
+            onTap: _cancelDownload,
+          ),
         ),
       ],
     );

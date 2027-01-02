@@ -541,6 +541,11 @@ class AudioToolsRepository extends ChangeNotifier {
 
   void setPreamp(double db) => setEq(_eq.copyWith(preampDb: db));
 
+  void setPitch(double semitones) => setEq(_eq.copyWith(pitchSemitones: semitones));
+
+  void setFormant(double semitones) =>
+      setEq(_eq.copyWith(formantSemitones: semitones));
+
   void applyPreset(EqPreset preset) => setEq(preset.settings);
 
   void clearError() {

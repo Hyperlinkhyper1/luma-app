@@ -359,7 +359,9 @@ class _InviteCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     LumaPrimaryButton(
                       label: t.familyInboxAccept,
@@ -367,7 +369,6 @@ class _InviteCard extends StatelessWidget {
                       loading: busy,
                       onTap: busy ? null : onAccept,
                     ),
-                    const SizedBox(width: 8),
                     LumaGhostButton(
                       label: t.familyInboxDecline,
                       onTap: busy ? null : onDecline,

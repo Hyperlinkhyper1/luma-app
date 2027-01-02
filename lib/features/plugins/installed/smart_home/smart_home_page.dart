@@ -274,30 +274,25 @@ class _SmartHomePageState extends State<SmartHomePage> {
     final palette = context.luma;
     final t = L.of(context);
     return LumaCard(
-      child: Row(
-        children: [
-          Icon(Icons.router_rounded, color: palette.success),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  t.smartHomeConnected,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                Text(
-                  repo.host ?? '',
-                  style: TextStyle(color: palette.textSecondary),
-                ),
-              ],
+      child: LumaFitRow(
+        leading: Icon(Icons.router_rounded, color: palette.success),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t.smartHomeConnected,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-          ),
-          TextButton(
-            onPressed: repo.busy ? null : repo.disconnect,
-            child: Text(t.smartHomeDisconnect),
-          ),
-        ],
+            Text(
+              repo.host ?? '',
+              style: TextStyle(color: palette.textSecondary),
+            ),
+          ],
+        ),
+        trailing: TextButton(
+          onPressed: repo.busy ? null : repo.disconnect,
+          child: Text(t.smartHomeDisconnect),
+        ),
       ),
     );
   }

@@ -47,12 +47,22 @@ class LauncherStorage {
 
   static Future<LauncherStorage> measure(Set<String> instanceIds) async {
     final root = (await McPaths.root()).path;
-    return Isolate.run(() => measureSync(root, instanceIds));
+    final shared = (await McPaths.sharedRoot()).path;
+    return Isolate.run(
+      () => measureSync(root, instanceIds, sharedPath: shared),
+    );
   }
 
-  static LauncherStorage measureSync(String rootPath, Set<String> ids) {
+  static LauncherStorage measureSync(
+    String rootPath,
+    Set<String> ids, {
+    String? sharedPath,
+  }) {
     Directory at(String name) =>
         Directory('$rootPath${Platform.pathSeparator}$name');
+    Directory shared(String name) => Directory(
+      '${sharedPath ?? rootPath}${Platform.pathSeparator}$name',
+    );
     var instances = 0;
     var logs = 0;
     var leftoverWorlds = 0;
@@ -74,9 +84,9 @@ class LauncherStorage {
       }
     }
     return LauncherStorage(
-      gameFiles: _gameFolders.fold(0, (sum, name) => sum + treeSize(at(name))),
+      gameFiles: _gameFolders.fold(0, (sum, name) => sum + treeSize(shared(name))),
       runtimes: {
-        for (final dir in _folders(at('runtimes'))) _name(dir): treeSize(dir),
+        for (final dir in _folders(shared('runtimes'))) _name(dir): treeSize(dir),
       },
       instances: instances,
       logs: logs,

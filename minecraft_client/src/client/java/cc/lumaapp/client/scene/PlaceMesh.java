@@ -21,31 +21,39 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarvedPumpkinBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /**
- * Turns the village into one mesh with the light baked in: lantern light that
- * floods from block to block, moonlight with shadows, and darker corners.
+ * Turns a place into one mesh with the light baked in: lantern light that
+ * floods from block to block, moonlight with shadows, and darker corners. The
+ * doors come last, each with its own range, because they open.
  */
-final class VillageMesh {
+final class PlaceMesh {
 	private static final Vector3f MOON = new Vector3f(-0.52F, 0.74F, 0.42F).normalize();
 	private static final float[] LAMP_LIGHT = {1.28F, 0.78F, 0.34F};
 	private static final int SAMPLES = 4;
 	private static final float WATER_LEVEL = 8 / 9.0F;
 
-	private final Look look;
-	private final Village village;
-	private final boolean[] solid = new boolean[Village.WIDTH * Village.HEIGHT * Village.DEPTH];
-	private final boolean[] shades = new boolean[solid.length];
-	private final byte[] light = new byte[solid.length];
-	private final int[] roofs = new int[Village.WIDTH * Village.DEPTH];
+	private final Place place;
+	private final BlockGrid grid;
+	private final boolean[] solid;
+	private final boolean[] shades;
+	private final byte[] light;
+	private final int[] roofs;
 	private final float[] rgb = new float[3];
+	private int vertices;
 
-	/** The finished vertices, and the memory they live in. */
-	record Built(ByteBufferBuilder memory, MeshData mesh) implements AutoCloseable {
+	/** A door, by its lower half, and which indices draw it. */
+	record Door(int x, int y, int z, int first, int count) {
+	}
+
+	/** The finished vertices, the memory they live in, the doors among them, and where people can walk. */
+	record Built(ByteBufferBuilder memory, MeshData mesh, List<Door> doors, Ground ground) implements AutoCloseable {
 		@Override
 		public void close() {
 			mesh.close();
@@ -53,30 +61,34 @@ final class VillageMesh {
 		}
 	}
 
-	private VillageMesh(Look look) {
-		this.look = look;
-		this.village = new Village(look);
+	private PlaceMesh(Place place) {
+		this.place = place;
+		this.grid = place.grid();
+		solid = new boolean[grid.blocks.length];
+		shades = new boolean[solid.length];
+		light = new byte[solid.length];
+		roofs = new int[grid.width * grid.depth];
 	}
 
-	static Built build(BlockStateModelSet models, Look look) {
-		VillageMesh mesh = new VillageMesh(look);
+	static Built build(BlockStateModelSet models, Place place) {
+		PlaceMesh mesh = new PlaceMesh(place);
 		mesh.floodLight();
 		return mesh.collect(models, Minecraft.getInstance().getBlockColors());
 	}
 
 	private void floodLight() {
 		ArrayDeque<int[]> queue = new ArrayDeque<>();
-		for (int y = 0; y < Village.HEIGHT; y++) {
-			for (int z = 0; z < Village.DEPTH; z++) {
-				for (int x = 0; x < Village.WIDTH; x++) {
-					int at = Village.index(x, y, z);
-					BlockState state = village.get(x, y, z);
+		for (int y = 0; y < grid.height; y++) {
+			for (int z = 0; z < grid.depth; z++) {
+				for (int x = 0; x < grid.width; x++) {
+					int at = grid.index(x, y, z);
+					BlockState state = grid.get(x, y, z);
 					solid[at] = state.isSolidRender();
 					shades[at] = solid[at] || !state.isAir() && state.getLightEmission() == 0 && !state.propagatesSkylightDown();
 					if (shades[at]) {
-						roofs[z * Village.WIDTH + x] = y;
+						roofs[z * grid.width + x] = y;
 					}
-					int glow = village.isRoom(x, y, z) ? 14 : state.getLightEmission();
+					int glow = grid.isRoom(x, y, z) ? 14 : state.getLightEmission();
 					if (glow > 0) {
 						light[at] = (byte) glow;
 						queue.add(new int[] {x, y, z});
@@ -86,13 +98,13 @@ final class VillageMesh {
 		}
 		while (!queue.isEmpty()) {
 			int[] from = queue.poll();
-			int level = light[Village.index(from[0], from[1], from[2])] - 1;
+			int level = light[grid.index(from[0], from[1], from[2])] - 1;
 			for (Direction direction : Direction.values()) {
 				int x = from[0] + direction.getStepX();
 				int y = from[1] + direction.getStepY();
 				int z = from[2] + direction.getStepZ();
-				if (level > 0 && Village.inside(x, y, z)) {
-					int at = Village.index(x, y, z);
+				if (level > 0 && grid.inside(x, y, z)) {
+					int at = grid.index(x, y, z);
 					if (!solid[at] && light[at] < level) {
 						light[at] = (byte) level;
 						queue.add(new int[] {x, y, z});
@@ -105,11 +117,11 @@ final class VillageMesh {
 	private Built collect(BlockStateModelSet models, BlockColors colors) {
 		ByteBufferBuilder memory = new ByteBufferBuilder(4 << 20);
 		BufferBuilder builder = new BufferBuilder(memory, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-		List<BlockStateModelPart> parts = new ArrayList<>();
-		for (int y = 0; y < Village.HEIGHT; y++) {
-			for (int z = 0; z < Village.DEPTH; z++) {
-				for (int x = 0; x < Village.WIDTH; x++) {
-					BlockState state = village.get(x, y, z);
+		List<int[]> swinging = new ArrayList<>();
+		for (int y = 0; y < grid.height; y++) {
+			for (int z = 0; z < grid.depth; z++) {
+				for (int x = 0; x < grid.width; x++) {
+					BlockState state = grid.get(x, y, z);
 					if (state.isAir()) {
 						continue;
 					}
@@ -117,31 +129,49 @@ final class VillageMesh {
 						water(builder, models.getParticleMaterial(state).sprite(), x, y, z);
 						continue;
 					}
-					parts.clear();
-					models.get(state).collectParts(RandomSource.create(state.getSeed(new BlockPos(x, y, z))), parts);
-					for (BlockStateModelPart part : parts) {
-						for (Direction side : Direction.values()) {
-							if (shown(x + side.getStepX(), y + side.getStepY(), z + side.getStepZ(), side)) {
-								for (BakedQuad quad : part.getQuads(side)) {
-									add(builder, quad, state, colors, x, y, z);
-								}
-							}
+					if (state.getBlock() instanceof DoorBlock) {
+						if (state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) {
+							swinging.add(new int[] {x, y, z});
 						}
-						for (BakedQuad quad : part.getQuads(null)) {
-							add(builder, quad, state, colors, x, y, z);
-						}
+						continue;
 					}
+					block(builder, models, colors, x, y, z);
 				}
 			}
 		}
-		return new Built(memory, builder.buildOrThrow());
+		List<Door> doors = new ArrayList<>();
+		for (int[] at : swinging) {
+			int first = vertices / 4 * 6;
+			block(builder, models, colors, at[0], at[1], at[2]);
+			block(builder, models, colors, at[0], at[1] + 1, at[2]);
+			doors.add(new Door(at[0], at[1], at[2], first, vertices / 4 * 6 - first));
+		}
+		return new Built(memory, builder.buildOrThrow(), List.copyOf(doors), new Ground(grid));
+	}
+
+	private void block(BufferBuilder builder, BlockStateModelSet models, BlockColors colors, int x, int y, int z) {
+		BlockState state = grid.get(x, y, z);
+		List<BlockStateModelPart> parts = new ArrayList<>();
+		models.get(state).collectParts(RandomSource.create(state.getSeed(new BlockPos(x, y, z))), parts);
+		for (BlockStateModelPart part : parts) {
+			for (Direction side : Direction.values()) {
+				if (shown(x + side.getStepX(), y + side.getStepY(), z + side.getStepZ(), side)) {
+					for (BakedQuad quad : part.getQuads(side)) {
+						add(builder, quad, state, colors, x, y, z);
+					}
+				}
+			}
+			for (BakedQuad quad : part.getQuads(null)) {
+				add(builder, quad, state, colors, x, y, z);
+			}
+		}
 	}
 
 	private boolean shown(int x, int y, int z, Direction side) {
-		if (!Village.inside(x, y, z)) {
+		if (!grid.inside(x, y, z)) {
 			return side == Direction.UP;
 		}
-		return !solid[Village.index(x, y, z)];
+		return !solid[grid.index(x, y, z)];
 	}
 
 	private void add(BufferBuilder builder, BakedQuad quad, BlockState state, BlockColors colors, int x, int y, int z) {
@@ -149,13 +179,14 @@ final class VillageMesh {
 		if (quad.materialInfo().isTinted()) {
 			BlockTintSource source = colors.getTintSource(state, quad.materialInfo().tintIndex());
 			if (source != null) {
-				int own = village.tint(x, y, z);
+				int own = grid.tint(x, y, z);
 				tint = own != 0 ? own : source.color(state);
 			}
 		}
 		boolean glows = state.getLightEmission() > 0
 			&& (!state.is(Blocks.JACK_O_LANTERN) || quad.direction() == state.getValue(CarvedPumpkinBlock.FACING));
 		boolean plant = state.getBlock() instanceof VegetationBlock;
+		vertices += BakedQuad.VERTEX_COUNT;
 		for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
 			Vector3fc corner = quad.position(i);
 			float px = x + corner.x();
@@ -179,7 +210,8 @@ final class VillageMesh {
 
 	/** The game draws water apart from the block models, so the pond's surface is made here. */
 	private void water(BufferBuilder builder, TextureAtlasSprite sprite, int x, int y, int z) {
-		int tint = look.season().water;
+		int tint = place.water();
+		vertices += BakedQuad.VERTEX_COUNT;
 		float py = y + WATER_LEVEL;
 		for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
 			int dx = i >> 1;
@@ -217,19 +249,19 @@ final class VillageMesh {
 			int cx = (int) Math.floor(sx);
 			int cy = (int) Math.floor(sy);
 			int cz = (int) Math.floor(sz);
-			if (!Village.inside(cx, cy, cz)) {
+			if (!grid.inside(cx, cy, cz)) {
 				open++;
 				sky++;
 				moon++;
 				continue;
 			}
-			int at = Village.index(cx, cy, cz);
+			int at = grid.index(cx, cy, cz);
 			if (solid[at]) {
 				continue;
 			}
 			open++;
 			lamp += light[at];
-			sky += cy >= roofs[cz * Village.WIDTH + cx] ? 1 : 0.5F;
+			sky += cy >= roofs[cz * grid.width + cx] ? 1 : 0.5F;
 			moon += moonReaches(cx + 0.5F, cy + 0.5F, cz + 0.5F) ? 1 : 0;
 		}
 		float corners = 0.4F + 0.6F * open / SAMPLES;
@@ -238,20 +270,9 @@ final class VillageMesh {
 		float ambient = open == 0 ? 0.3F : sky / open * corners * shade;
 		float facing = Math.max(0, nx * MOON.x + ny * MOON.y + nz * MOON.z);
 		float direct = open == 0 ? 0 : moon / open * facing * corners;
-		float under = underPlayer(px, py, pz);
 		for (int c = 0; c < 3; c++) {
-			rgb[c] = (look.skyLight(c) * ambient + look.moonLight(c) * direct + LAMP_LIGHT[c] * glow * (0.7F + 0.3F * shade)) * under;
+			rgb[c] = place.skyLight(c) * ambient + place.moonLight(c) * direct + LAMP_LIGHT[c] * place.lampLight() * glow * (0.7F + 0.3F * shade);
 		}
-	}
-
-	/** The soft shadow at the player's feet. */
-	private static float underPlayer(float x, float y, float z) {
-		if (Math.abs(y - (Village.GROUND + 1)) > 0.2F) {
-			return 1;
-		}
-		float dx = x - Village.PLAYER_X;
-		float dz = z - Village.PLAYER_Z;
-		return dx * dx + dz * dz < 0.6F ? 0.55F : 1;
 	}
 
 	private boolean moonReaches(float x, float y, float z) {
@@ -259,10 +280,10 @@ final class VillageMesh {
 			int cx = (int) Math.floor(x + MOON.x * along);
 			int cy = (int) Math.floor(y + MOON.y * along);
 			int cz = (int) Math.floor(z + MOON.z * along);
-			if (!Village.inside(cx, cy, cz)) {
+			if (!grid.inside(cx, cy, cz)) {
 				return true;
 			}
-			if (shades[Village.index(cx, cy, cz)]) {
+			if (shades[grid.index(cx, cy, cz)]) {
 				return false;
 			}
 		}

@@ -5,14 +5,16 @@ import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.data.LauncherInfo;
 import cc.lumaapp.client.data.LauncherStats;
 import cc.lumaapp.client.data.PlayTarget;
-import cc.lumaapp.client.data.WorldStats;
 import cc.lumaapp.client.mc.Game;
 import cc.lumaapp.client.mc.OwnTitleScreen;
 import cc.lumaapp.client.media.Artwork;
 import cc.lumaapp.client.media.NowPlaying;
 import cc.lumaapp.client.media.Track;
+import cc.lumaapp.client.scene.Ground;
+import cc.lumaapp.client.scene.Look;
 import cc.lumaapp.client.scene.SceneRenderer;
 import cc.lumaapp.client.scene.SceneState;
+import cc.lumaapp.client.scene.Shop;
 import cc.lumaapp.client.studio.Capturer;
 import cc.lumaapp.client.studio.Studio;
 import cc.lumaapp.client.ui.Canvas;
@@ -20,10 +22,11 @@ import cc.lumaapp.client.ui.Face;
 import cc.lumaapp.client.ui.Icon;
 import cc.lumaapp.client.ui.Palette;
 import cc.lumaapp.client.wardrobe.Slot;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.realmsclient.RealmsMainScreen;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
@@ -84,6 +87,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	private ModList mods = new ModList();
 	private @Nullable CompletableFuture<LauncherStats> stats;
 	private @Nullable CompletableFuture<LauncherStats> launcherStats;
+	private final StatsPanel statsPanel = new StatsPanel(ui);
 	private boolean allInstances;
 	private Tab tab = Tab.PLAY;
 	private int selected;
@@ -95,6 +99,12 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	private boolean turning;
 	private float scroll;
 	private float scrollRoom;
+	/** Where the bar at the top ends. */
+	private static final float TOP = 76;
+	/** Where panels were drawn last, which are in front of the houses. */
+	private final List<float[]> panels = new ArrayList<>();
+	/** The shop the player is on their way to. */
+	private @Nullable Shop going;
 
 	public LumaTitleScreen() {
 		super(false);
@@ -129,6 +139,11 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 
 	@Override
 	public void tick() {
+		Shop entered = Backdrop.stroll().arrived();
+		if (entered != null) {
+			open(new ShopScreen(this, entered));
+			return;
+		}
 		targets.tick(tab == Tab.PLAY && multiplayer());
 	}
 
@@ -149,9 +164,15 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		}
 		SceneState scene = Backdrop.draw(
 			c, width, height, tab == Tab.WARDROBE ? 1 : 0, tab == Tab.PLAY ? 0 : 1, turned);
+		if (Backdrop.stroll().goes()) {
+			onTheWay(c, scene);
+			return;
+		}
 		if (scene != null) {
+			houses(c, scene);
 			nameTag(c, scene);
 		}
+		panels.clear();
 		topBar(c);
 		switch (tab) {
 			case PLAY -> play(c);
@@ -162,14 +183,108 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		footer(c);
 		ui.end();
 		float opening = 1 - (Util.getMillis() - openedAt) / 500.0F;
-		if (opening > 0) {
-			c.fill(0, 0, c.width + 1, c.height + 1, Palette.fade(0xFF0C0919, opening));
+		dark(c, Math.max(opening, Backdrop.stroll().veil()));
+	}
+
+	private static void dark(Canvas c, float strength) {
+		if (strength > 0) {
+			c.fill(0, 0, c.width + 1, c.height + 1, Palette.fade(0xFF0C0919, strength));
+		}
+	}
+
+	/** Only the village, while the player walks to a shop. It is built in the meantime. */
+	private void onTheWay(Canvas c, @Nullable SceneState scene) {
+		if (going != null) {
+			SceneRenderer.INSTANCE.ready(going);
+		}
+		if (scene != null) {
+			nameTag(c, scene);
+		}
+		String hint = t("shop.hurry");
+		c.centered(Face.REGULAR, 15, hint, c.width / 2, c.height - 40, Palette.fade(Palette.TEXT_SECONDARY, Backdrop.stroll().away()));
+		ui.end();
+		dark(c, Backdrop.stroll().veil());
+	}
+
+	/** The houses are shops: each has its sign over the door, and a click sends the player in. */
+	private void houses(Canvas c, SceneState scene) {
+		float show = ui.ease("signs", tab == Tab.PLAY ? 1 : 0, 10);
+		boolean covered = tab != Tab.PLAY || panels.stream().anyMatch(at -> ui.hovering(at[0], at[1], at[2], at[3]));
+		float aspect = c.width / c.height;
+		Shop pointed = null;
+		for (Shop shop : Shop.values()) {
+			float[] sign = at(scene, shop.sign(), aspect);
+			if (sign == null || show < 0.02F) {
+				continue;
+			}
+			float left = c.width;
+			float right = 0;
+			float top = c.height;
+			float bottom = 0;
+			for (Vector3f corner : shop.corners()) {
+				float[] point = at(scene, corner, aspect);
+				if (point != null) {
+					left = Math.min(left, point[0] * c.width);
+					right = Math.max(right, point[0] * c.width);
+					top = Math.min(top, point[1] * c.height);
+					bottom = Math.max(bottom, point[1] * c.height);
+				}
+			}
+			left = Math.max(0, left);
+			right = Math.min(c.width, right);
+			top = Math.max(TOP, top);
+			bottom = Math.min(c.height, bottom);
+			if (right - left < 60 || bottom - top < 60) {
+				continue;
+			}
+			float hover = ui.ease("sign " + shop.id, 0, 18);
+			if (!covered) {
+				hover = ui.area("house " + shop.id, shop.title, left, top, right - left, bottom - top, () -> enter(shop));
+				if (hover > 0.5F) {
+					pointed = shop;
+				}
+			}
+			sign(c, shop, sign[0] * c.width, Math.max(TOP + 30, sign[1] * c.height), hover, show);
+		}
+		Backdrop.stroll().point(pointed);
+	}
+
+	private static float @Nullable [] at(SceneState scene, Vector3f point, float aspect) {
+		return SceneRenderer.project(scene, point.x, point.y, point.z, aspect);
+	}
+
+	/** A round sign that opens up to the name of the shop and what it sells. */
+	private static void sign(Canvas c, Shop shop, float x, float y, float open, float show) {
+		String sells = t("shop.sells." + shop.id);
+		float words = Math.max(c.textWidth(Face.BOLD, 18, shop.title), c.textWidth(Face.REGULAR, 14, sells)) + 14;
+		float h = 36 + 14 * open;
+		float w = h + words * open;
+		float left = Math.clamp(x - w / 2, 12, Math.max(12, c.width - w - 12));
+		c.alpha(show * (0.82F + 0.18F * open));
+		c.rounded(left, y - h / 2, w, h, h / 2, 0xE617141F);
+		c.outline(left, y - h / 2, w, h, h / 2, 1.5F, Palette.mix(0x66B49DF5, Palette.ACCENT, open));
+		c.icon(Icon.WARDROBE, left + h / 2, y, 20 + 4 * open, Palette.ACCENT);
+		if (open > 0.6F) {
+			c.alpha(show * (open - 0.6F) / 0.4F);
+			c.text(Face.BOLD, 18, shop.title, left + h - 4, y - 9, Palette.TEXT);
+			c.text(Face.REGULAR, 14, sells, left + h - 4, y + 12, Palette.TEXT_SECONDARY);
+		}
+		c.alpha(1);
+	}
+
+	private void enter(Shop shop) {
+		Ground ground = SceneRenderer.INSTANCE.ground(Look.now());
+		if (ground != null) {
+			going = shop;
+			turned = 0;
+			turnTo = null;
+			Backdrop.stroll().goTo(shop, ground);
 		}
 	}
 
 	private void nameTag(Canvas c, SceneState scene) {
 		float show = ui.ease("name tag", tab == Tab.PLAY ? 1 : 0, 10);
-		Vector3f feet = SceneRenderer.playerFeet();
+		Vector3f feet = Backdrop.feet();
 		float[] at = SceneRenderer.project(scene, feet.x, feet.y + 2.25F, feet.z, c.width / c.height);
 		if (at == null || show < 0.02F) {
 			return;
@@ -248,6 +363,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 	private void show(Tab next) {
 		tab = next;
 		scroll = 0;
+		statsPanel.top();
 		if (next != Tab.WARDROBE) {
 			turned = 0;
 			turnTo = null;
@@ -310,8 +426,10 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		}
 		Track track = NowPlaying.track();
 		if (track != null) {
-			nowPlaying(c, track, y - 12 - 146);
+			y -= 12 + 146;
+			nowPlaying(c, track, y);
 		}
+		panels.add(new float[] {EDGE, y, LEFT_WIDTH, c.height - y});
 	}
 
 	private void essential(Canvas c, float y) {
@@ -389,6 +507,7 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		float h = 386;
 		float y = bottom - h;
 		c.panel(x, y, CARD_WIDTH, h, 20);
+		panels.add(new float[] {x, y, CARD_WIDTH, h});
 		float inner = CARD_WIDTH - 28;
 		boolean online = multiplayer();
 		float slide = slider(c, "play tab", x + 14, y + 14, inner, online);
@@ -616,114 +735,22 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 			() -> open(new StatsScreen(this, stats, launcherStats, everything)));
 		float x = p[0] + 24;
 		float y = p[1] + 98;
-		float w = (p[2] - 48 - 14) / 2;
-		long session = (System.currentTimeMillis() - LumaClient.STARTED_AT) / 1000;
+		float w = p[2] - 48;
 		if (launcher != null) {
-			float half = (p[2] - 48) / 2;
-			float slide = slider(c, "stats tab", x, y, half * 2, everything);
-			segment(c, "stats instance", t("stats.this_instance"), x, y, half, 1 - slide, () -> showStats(false));
-			segment(c, "stats all", t("stats.all_instances"), x + half, y, half, slide, () -> showStats(true));
+			float slide = slider(c, "stats tab", x, y, w, everything);
+			segment(c, "stats instance", t("stats.this_instance"), x, y, w / 2, 1 - slide, () -> showStats(false));
+			segment(c, "stats all", t("stats.all_instances"), x + w / 2, y, w / 2, slide, () -> showStats(true));
 			y += 56;
 		}
-		if (everything) {
-			tile(c, Icon.TIMER, t("stats.instance_time"), duration(launcher.playTimeSeconds + session), x, y, w);
-			tile(c, Icon.ROCKET, t("stats.launches"), number(Math.max(1, launcher.launches)), x + w + 14, y, w);
-			byGameMode(c, p, y + 124);
-			return;
-		}
-		tile(c, Icon.TIMER, t("stats.instance_time"), duration(info.playTimeSeconds + session), x, y, w);
-		tile(c, Icon.ROCKET, t("stats.launches"), number(Math.max(1, info.launches)), x + w + 14, y, w);
-		y += 134;
-		c.text(Face.MEDIUM, 18, t("stats.worlds_title"), x + 4, y + 6, Palette.TEXT);
-		y += 30;
-		WorldStats all = stats != null && stats.isDone() && !stats.isCompletedExceptionally() ? stats.join().total() : null;
-		if (all == null) {
-			c.text(Face.REGULAR, 16, t("play.loading"), x + 4, y + 14, Palette.TEXT_SECONDARY);
-			return;
-		}
-		tile(c, Icon.WORLD, t("stats.worlds"), number(all.worlds()), x, y, w);
-		tile(c, Icon.CLOCK, t("stats.world_time"), duration(all.ticks() / 20), x + w + 14, y, w);
-		y += 120;
-		tile(c, Icon.HIKING, t("stats.distance"), distance(all.centimetres()), x, y, w);
-		tile(c, Icon.BUILD, t("stats.mined"), number(all.mined()), x + w + 14, y, w);
-		y += 120;
-		if (y + 106 < p[1] + p[3]) {
-			tile(c, Icon.GAMEPAD, t("stats.kills"), number(all.kills()), x, y, w);
-			tile(c, Icon.HEART, t("stats.deaths"), number(all.deaths()), x + w + 14, y, w);
-		}
+		long session = (System.currentTimeMillis() - LumaClient.STARTED_AT) / 1000;
+		long played = (everything ? launcher.playTimeSeconds : info.playTimeSeconds) + session;
+		long launches = Math.max(1, everything ? launcher.launches : info.launches);
+		statsPanel.draw(c, x, y, w, p[1] + p[3] - 20 - y, played, launches, everything ? launcherStats : stats, everything);
 	}
 
 	private void showStats(boolean all) {
 		allInstances = all;
-		scroll = 0;
-	}
-
-	private record StatRow(String id, Function<WorldStats, String> value) {
-	}
-
-	private static final List<StatRow> STAT_ROWS = List.of(
-		new StatRow("worlds", s -> number(s.worlds())),
-		new StatRow("world_time", s -> duration(s.ticks() / 20)),
-		new StatRow("distance", s -> distance(s.centimetres())),
-		new StatRow("mined", s -> number(s.mined())),
-		new StatRow("crafted", s -> number(s.crafted())),
-		new StatRow("kills", s -> number(s.kills())),
-		new StatRow("deaths", s -> number(s.deaths())),
-		new StatRow("jumps", s -> number(s.jumps())),
-		new StatRow("bred", s -> number(s.bred())),
-		new StatRow("fish", s -> number(s.fish())));
-
-	/** The worlds of all instances, survival and creative beside each other. */
-	private void byGameMode(Canvas c, float[] p, float y) {
-		float x = p[0] + 24;
-		float w = p[2] - 48;
-		float column = 118;
-		float right = x + w - 14;
-		if (launcherStats == null || !launcherStats.isDone() || launcherStats.isCompletedExceptionally()) {
-			c.text(Face.REGULAR, 16, t("play.loading"), x + 4, y + 16, Palette.TEXT_SECONDARY);
-			return;
-		}
-		LauncherStats all = launcherStats.join();
-		WorldStats[] columns = {all.survival(), all.creative(), all.total()};
-		String[] titles = {t("stats.survival"), t("stats.creative"), t("stats.total")};
-		c.text(Face.MEDIUM, 17, c.fit(Face.MEDIUM, 17, t("stats.worlds_title"), w - 3 * column - 20), x + 4, y + 16, Palette.TEXT);
-		for (int i = 0; i < 3; i++) {
-			String title = c.fit(Face.MEDIUM, 15, titles[i], column - 12);
-			c.right(Face.MEDIUM, 15, title, right - (2 - i) * column, y + 16, i == 2 ? Palette.TEXT_SECONDARY : Palette.ACCENT);
-		}
-		float top = y + 38;
-		float room = p[1] + p[3] - 48 - top;
-		float row = Math.clamp(room / STAT_ROWS.size(), 34, 46);
-		scrollRoom = Math.max(0, STAT_ROWS.size() * row - room);
-		scroll = Math.clamp(scroll, 0, scrollRoom);
-		float at = ui.ease("stats scroll", scroll, 20);
-		c.clip(x, top, w, room, () -> {
-			for (int r = 0; r < STAT_ROWS.size(); r++) {
-				StatRow stat = STAT_ROWS.get(r);
-				float line = top + r * row - at;
-				if (r % 2 == 0) {
-					c.rounded(x, line, w, row, 10, 0x12FFFFFF);
-				}
-				float middle = line + row / 2;
-				c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, t("stats." + stat.id), w - 3 * column - 20), x + 12, middle, Palette.TEXT_SECONDARY);
-				for (int i = 0; i < 3; i++) {
-					String value = c.fit(Face.MEDIUM, 16, stat.value.apply(columns[i]), column - 8);
-					c.right(Face.MEDIUM, 16, value, right - (2 - i) * column, middle, i == 2 ? Palette.TEXT_SECONDARY : Palette.TEXT);
-				}
-			}
-		});
-		if (scrollRoom > 0) {
-			float thumb = Math.max(40, room * room / (STAT_ROWS.size() * row));
-			c.rounded(p[0] + p[2] - 11, top + (room - thumb) * at / scrollRoom, 5, thumb, 2.5F, 0x40FFFFFF);
-		}
-		c.text(Face.REGULAR, 14, c.fit(Face.REGULAR, 14, t("stats.mode_hint"), w), x + 4, p[1] + p[3] - 24, Palette.TEXT_MUTED);
-	}
-
-	private static void tile(Canvas c, Icon icon, String label, String value, float x, float y, float w) {
-		c.rounded(x, y, w, 106, 15, 0x14FFFFFF);
-		c.icon(icon, x + 28, y + 30, 22, Palette.ACCENT);
-		c.text(Face.REGULAR, 15, c.fit(Face.REGULAR, 15, label, w - 62), x + 48, y + 30, Palette.TEXT_SECONDARY);
-		c.text(Face.BOLD, 28, c.fit(Face.BOLD, 28, value, w - 34), x + 18, y + 71, Palette.TEXT);
+		statsPanel.top();
 	}
 
 	static String number(long value) {
@@ -756,6 +783,10 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 		if (!Game.isLeft(event.button()) || ui.c == null) {
 			return false;
 		}
+		if (Backdrop.stroll().goes()) {
+			Backdrop.stroll().hurry();
+			return true;
+		}
 		if (ui.click(ui.c.toDesign(event.x()), ui.c.toDesign(event.y()))) {
 			return true;
 		}
@@ -784,12 +815,22 @@ public final class LumaTitleScreen extends OwnTitleScreen {
 			clothes.scroll((float) -scrollY * 92);
 			return true;
 		}
+		if (tab == Tab.STATS) {
+			statsPanel.scroll((float) -scrollY * 92);
+			return true;
+		}
 		scroll = Math.clamp(scroll - (float) scrollY * 74, 0, scrollRoom);
 		return true;
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (Backdrop.stroll().goes()) {
+			if (event.key() == InputConstants.KEY_ESCAPE) {
+				Backdrop.stroll().turnBack(SceneRenderer.INSTANCE.ground(Look.now()));
+			}
+			return true;
+		}
 		return ui.key(event);
 	}
 

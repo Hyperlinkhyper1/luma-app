@@ -7,8 +7,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../../../../profiles/luma_profiles.dart';
 import '../../../../l10n/current_l.dart';
 import '../../../../storage/storage_guard.dart';
 import 'data/boosts.dart';
@@ -134,7 +134,7 @@ class ServerTycoonRepository extends ChangeNotifier {
 
   Future<void> _load() async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await getProfileDocumentsDirectory();
       final file = File('${dir.path}/$_saveFileName');
       if (await file.exists()) {
         final json = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
@@ -211,7 +211,7 @@ class ServerTycoonRepository extends ChangeNotifier {
   Future<void> _save() async {
     syncRevision.value++;
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await getProfileDocumentsDirectory();
       final file = File('${dir.path}/$_saveFileName');
       await file.writeAsString(jsonEncode(_state.toJson()));
       StorageGuard.instance.scheduleRefresh();

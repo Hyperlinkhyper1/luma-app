@@ -161,6 +161,21 @@ void main() {
       expect(store.byId(report.id)!.status, BenchmarkReport.statusDismissed);
       expect(store.reportedBy('u1', 'pagoda'), isEmpty);
     });
+
+    test('dismissing all leaves later reports open', () async {
+      final store = BenchmarkReportStore(dir.path);
+      await file(store, 'u1', 'a');
+      final (second, _) = await file(store, 'u2', 'b');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await file(store, 'u1', 'c');
+
+      expect(await store.dismissAll(upToMs: second!.createdAtMs), 2);
+      final reread = BenchmarkReportStore(dir.path);
+      expect(reread.pending.map((r) => r.contestant), ['c']);
+      expect(reread.byId(second.id)!.status, BenchmarkReport.statusDismissed);
+      expect(reread.hidden, isEmpty);
+      expect(await store.dismissAll(upToMs: second.createdAtMs), 0);
+    });
   });
 
   group('vote endpoints', () {
@@ -496,6 +511,48 @@ void main() {
       expect(jsonDecode(await repeated.readAsString())['clearedVotes'], 0);
       await api.benchmarkReports.unhide('pagoda', scene);
       expect((await decide('hide_clear')).statusCode, 404);
+    });
+
+    test('the dashboard dismisses all reports at once', () async {
+      final token = await seedUser('hana');
+      for (final scene in ['pagoda_a', 'pagoda_b']) {
+        final (status, _) = await call(
+            'POST', '/api/v1/ai-benchmarks/reports/pagoda',
+            token: token, json: {'contestant': scene, 'reason': 'broken'});
+        expect(status, 200);
+      }
+      Future<Response> dismissAll(Map<String, String> form,
+              {String key = 'test-admin-key'}) async =>
+          handler(Request(
+            'POST',
+            Uri.parse('http://localhost/admin/benchmark-reports/dismiss-all'),
+            headers: {
+              'x-admin-key': key,
+              'content-type': 'application/x-www-form-urlencoded',
+            },
+            body: Uri(queryParameters: form).query,
+          ));
+      Future<String> page() async => (await handler(Request(
+              'GET', Uri.parse('http://localhost/admin'),
+              headers: {'x-admin-key': 'test-admin-key'})))
+          .readAsString();
+
+      const button = 'action="/admin/benchmark-reports/dismiss-all"';
+      final newest = api.benchmarkReports.pending.first.createdAtMs;
+      final html = await page();
+      expect(html, contains(button));
+      expect(html, contains('name="upTo" value="$newest"'));
+
+      expect((await dismissAll({'x': ''})).statusCode, 400);
+      expect(api.benchmarkReports.pending, hasLength(2));
+
+      final done = await dismissAll({'upTo': '$newest'});
+      expect(done.statusCode, 200);
+      expect(jsonDecode(await done.readAsString())['dismissed'], 2);
+      expect(api.benchmarkReports.pending, isEmpty);
+      expect(await page(), isNot(contains(button)));
+      final refused = await dismissAll({'upTo': '$newest'}, key: 'wrong');
+      expect(refused.statusCode, isNot(200));
     });
 
     test('reports are validated', () async {

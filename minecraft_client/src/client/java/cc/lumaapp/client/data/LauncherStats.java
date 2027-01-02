@@ -41,14 +41,7 @@ public record LauncherStats(WorldStats survival, WorldStats creative, WorldStats
 	}
 
 	private static LauncherStats read(LauncherInfo.Everything launcher, Path own, UUID current) {
-		Set<UUID> players = new LinkedHashSet<>();
-		players.add(current);
-		for (String id : launcher.players) {
-			UUID player = uuid(id);
-			if (player != null) {
-				players.add(player);
-			}
-		}
+		Set<UUID> players = players(launcher, current);
 		// Two instances can be linked to one folder, whose worlds count once.
 		Set<Path> folders = new LinkedHashSet<>();
 		addFolder(folders, own);
@@ -68,6 +61,21 @@ public record LauncherStats(WorldStats survival, WorldStats creative, WorldStats
 			});
 		}
 		return new LauncherStats(sums[0], sums[1], sums[0].plus(sums[1]));
+	}
+
+	/** The accounts whose statistics count as the player's own. */
+	static Set<UUID> players(LauncherInfo.@Nullable Everything launcher, UUID current) {
+		Set<UUID> players = new LinkedHashSet<>();
+		players.add(current);
+		if (launcher != null) {
+			for (String id : launcher.players) {
+				UUID player = uuid(id);
+				if (player != null) {
+					players.add(player);
+				}
+			}
+		}
+		return players;
 	}
 
 	private static void addFolder(Set<Path> folders, Path saves) {

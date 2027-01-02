@@ -309,21 +309,20 @@ class _FamilyDetail extends StatelessWidget {
         // ---- Pending invites (owner only) ----------------------------------
         if (isOwner) ...[
           const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: Text(t.familyPendingInvites,
-                    style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700)),
-              ),
-              LumaGhostButton(
-                label: t.familyInviteTitle,
-                icon: Icons.person_add_alt_1_rounded,
-                onTap: busy ? null : () => _invite(context),
-              ),
-            ],
+          LumaResponsiveRow(
+            breakpoint: 400,
+            spacing: 12,
+            runSpacing: 10,
+            primary: Text(t.familyPendingInvites,
+                style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700)),
+            trailing: LumaGhostButton(
+              label: t.familyInviteTitle,
+              icon: Icons.person_add_alt_1_rounded,
+              onTap: busy ? null : () => _invite(context),
+            ),
           ),
           const SizedBox(height: 10),
           if (family.pendingInvites.isEmpty)

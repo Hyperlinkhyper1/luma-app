@@ -1,5 +1,6 @@
 package cc.lumaapp.client.mixin;
 
+import cc.lumaapp.client.menu.Mobs;
 import cc.lumaapp.client.scene.SceneRenderer;
 import cc.lumaapp.client.scene.SceneState;
 import net.minecraft.client.gui.render.GuiRenderer;
@@ -27,6 +28,9 @@ abstract class GuiRendererMixin {
 	private void luma$scene(PictureInPictureRenderState state, int guiScale, CallbackInfo info) {
 		if (state instanceof SceneState scene) {
 			SceneRenderer.INSTANCE.draw(scene, renderState, featureRenderDispatcher, guiScale);
+			info.cancel();
+		} else if (state instanceof Mobs.Picture mobs) {
+			Mobs.draw(mobs, renderState, featureRenderDispatcher, guiScale);
 			info.cancel();
 		}
 	}

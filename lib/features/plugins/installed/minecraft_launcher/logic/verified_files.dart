@@ -17,7 +17,7 @@ class VerifiedFiles {
   final File record;
 
   static Future<VerifiedFiles> open() async {
-    final root = await McPaths.root();
+    final root = await McPaths.sharedRoot();
     return VerifiedFiles(File('${root.path}${Platform.pathSeparator}verified_files.json'));
   }
 

@@ -286,6 +286,8 @@ class _NotesPageState extends State<NotesPage> {
                                     header: true,
                                     child: Text(
                                       t.navNotes,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: Theme.of(context)
                                           .textTheme
                                           .headlineSmall
@@ -296,12 +298,13 @@ class _NotesPageState extends State<NotesPage> {
                                           ),
                                     ),
                                   ),
-                                  if (notes.isNotEmpty ||
-                                      notebooks.isNotEmpty) ...[
+                                  if (!narrow &&
+                                      (notes.isNotEmpty ||
+                                          notebooks.isNotEmpty)) ...[
                                     const SizedBox(height: 6),
                                     _BoardSummary(
                                       notes: notes,
-                                      notebooks: narrow ? 0 : notebooks.length,
+                                      notebooks: notebooks.length,
                                     ),
                                   ],
                                 ],
@@ -328,14 +331,14 @@ class _NotesPageState extends State<NotesPage> {
                             ],
                             Tooltip(
                               message: t.notesNewNoteTooltip,
-                              child: width < 360
+                              child: width < 440
                                   ? IconButton.filled(
                                       onPressed: _newNote,
                                       icon: newNoteIcon,
                                     )
                                   : ConstrainedBox(
                                       constraints: BoxConstraints(
-                                        maxWidth: boardWidth * 0.6,
+                                        maxWidth: boardWidth * 0.55,
                                       ),
                                       child: FilledButton.icon(
                                         onPressed: _newNote,
@@ -350,6 +353,11 @@ class _NotesPageState extends State<NotesPage> {
                             ),
                           ],
                         ),
+                        if (narrow &&
+                            (notes.isNotEmpty || notebooks.isNotEmpty)) ...[
+                          const SizedBox(height: 6),
+                          _BoardSummary(notes: notes, notebooks: 0),
+                        ],
                         const SizedBox(height: 16),
                         if (narrow) ...[
                           composer,

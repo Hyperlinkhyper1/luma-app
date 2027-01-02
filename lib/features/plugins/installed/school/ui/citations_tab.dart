@@ -76,164 +76,210 @@ class _CitationsTabState extends State<CitationsTab> {
     final t = L.of(context);
     final preview = formatCitation(_style, _sourceType, _fields);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 5,
-            child: SingleChildScrollView(
-              child: LumaCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stackColumns = constraints.maxWidth < 700;
+        final stackFields = constraints.maxWidth < 460;
+        final styleField = DropdownButtonFormField<CitationStyle>(
+          initialValue: _style,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: t.schoolCitationStyle),
+          items: [
+            for (final s in CitationStyle.values)
+              DropdownMenuItem(value: s, child: Text(s.label)),
+          ],
+          onChanged: (v) => setState(() => _style = v!),
+        );
+        final sourceField = DropdownButtonFormField<SourceType>(
+          initialValue: _sourceType,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: t.schoolCitationSourceType),
+          items: [
+            for (final s in SourceType.values)
+              DropdownMenuItem(value: s, child: Text(s.label)),
+          ],
+          onChanged: (v) => setState(() => _sourceType = v!),
+        );
+        final yearField = _field(_year, t.schoolCitationYear);
+        final containerField = _field(
+          _container,
+          _sourceType == SourceType.book
+              ? t.schoolCitationPublisher
+              : t.schoolCitationContainer,
+        );
+        final formCard = LumaCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.schoolCitationsNew,
+                  style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              if (stackFields) ...[
+                styleField,
+                const SizedBox(height: 8),
+                sourceField,
+              ] else
+                Row(
                   children: [
-                    Text(t.schoolCitationsNew,
-                        style: TextStyle(
-                            color: luma.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<CitationStyle>(
-                            initialValue: _style,
-                            isExpanded: true,
-                            decoration: InputDecoration(labelText: t.schoolCitationStyle),
-                            items: [
-                              for (final s in CitationStyle.values)
-                                DropdownMenuItem(value: s, child: Text(s.label)),
-                            ],
-                            onChanged: (v) => setState(() => _style = v!),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: DropdownButtonFormField<SourceType>(
-                            initialValue: _sourceType,
-                            isExpanded: true,
-                            decoration: InputDecoration(labelText: t.schoolCitationSourceType),
-                            items: [
-                              for (final t in SourceType.values)
-                                DropdownMenuItem(value: t, child: Text(t.label)),
-                            ],
-                            onChanged: (v) => setState(() => _sourceType = v!),
-                          ),
-                        ),
-                      ],
-                    ),
-                    _field(_author, t.schoolCitationAuthor),
-                    _field(_title, t.commonTitle),
-                    Row(
-                      children: [
-                        Expanded(child: _field(_year, t.schoolCitationYear)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _field(
-                              _container,
-                              _sourceType == SourceType.book
-                                  ? t.schoolCitationPublisher
-                                  : t.schoolCitationContainer),
-                        ),
-                      ],
-                    ),
-                    if (_sourceType == SourceType.journalArticle)
-                      Row(
-                        children: [
-                          Expanded(child: _field(_volume, t.schoolCitationVolume)),
-                          const SizedBox(width: 12),
-                          Expanded(child: _field(_issue, t.schoolCitationIssue)),
-                          const SizedBox(width: 12),
-                          Expanded(child: _field(_pages, t.schoolCitationPages)),
-                        ],
-                      ),
-                    if (_sourceType == SourceType.book) _field(_city, t.schoolCitationCity),
-                    if (_sourceType == SourceType.website) ...[
-                      _field(_url, 'URL'),
-                      _field(_accessDate, t.schoolCitationAccessDate),
-                    ],
-                    const SizedBox(height: 16),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: luma.background,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: luma.border),
-                      ),
-                      child: SelectableText(
-                        preview.isEmpty ? t.schoolCitationPreviewEmpty : preview,
-                        style: TextStyle(color: luma.textPrimary, fontSize: 13),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        LumaGhostButton(
-                          label: t.commonCopy,
-                          icon: Icons.copy_rounded,
-                          onTap: preview.isEmpty
-                              ? null
-                              : () => Clipboard.setData(ClipboardData(text: preview)),
-                        ),
-                        LumaPrimaryButton(
-                          label: t.schoolCitationSave,
-                          icon: Icons.check_rounded,
-                          onTap: preview.isEmpty ? null : _generate,
-                        ),
-                      ],
-                    ),
+                    Expanded(child: styleField),
+                    const SizedBox(width: 12),
+                    Expanded(child: sourceField),
                   ],
                 ),
+              _field(_author, t.schoolCitationAuthor),
+              _field(_title, t.commonTitle),
+              if (stackFields) ...[
+                yearField,
+                containerField,
+              ] else
+                Row(
+                  children: [
+                    Expanded(child: yearField),
+                    const SizedBox(width: 12),
+                    Expanded(child: containerField),
+                  ],
+                ),
+              if (_sourceType == SourceType.journalArticle)
+                if (stackFields) ...[
+                  _field(_volume, t.schoolCitationVolume),
+                  _field(_issue, t.schoolCitationIssue),
+                  _field(_pages, t.schoolCitationPages),
+                ] else
+                  Row(
+                    children: [
+                      Expanded(child: _field(_volume, t.schoolCitationVolume)),
+                      const SizedBox(width: 12),
+                      Expanded(child: _field(_issue, t.schoolCitationIssue)),
+                      const SizedBox(width: 12),
+                      Expanded(child: _field(_pages, t.schoolCitationPages)),
+                    ],
+                  ),
+              if (_sourceType == SourceType.book)
+                _field(_city, t.schoolCitationCity),
+              if (_sourceType == SourceType.website) ...[
+                _field(_url, 'URL'),
+                _field(_accessDate, t.schoolCitationAccessDate),
+              ],
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: luma.background,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: luma.border),
+                ),
+                child: SelectableText(
+                  preview.isEmpty ? t.schoolCitationPreviewEmpty : preview,
+                  style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                ),
               ),
-            ),
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  LumaGhostButton(
+                    label: t.commonCopy,
+                    icon: Icons.copy_rounded,
+                    onTap: preview.isEmpty
+                        ? null
+                        : () =>
+                            Clipboard.setData(ClipboardData(text: preview)),
+                  ),
+                  LumaPrimaryButton(
+                    label: t.schoolCitationSave,
+                    icon: Icons.check_rounded,
+                    onTap: preview.isEmpty ? null : _generate,
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(width: 20),
-          Expanded(
-            flex: 4,
-            child: StreamData<List<Citation>>(
-              stream: repo.watchCitations(),
-              builder: (context, citations) {
-                if (citations.isEmpty) {
-                  return LumaEmptyState(
-                    icon: Icons.format_quote_rounded,
-                    title: t.schoolCitationsEmpty,
-                  );
-                }
-                return ListView.separated(
-                  itemCount: citations.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, i) {
-                    final c = citations[i];
-                    return LumaCard(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(c.formattedText,
-                                style: TextStyle(color: luma.textPrimary, fontSize: 13)),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.copy_rounded, size: 18),
-                            onPressed: () =>
-                                Clipboard.setData(ClipboardData(text: c.formattedText)),
-                          ),
-                          IconButton(
-                            icon: Icon(Icons.delete_outline_rounded,
-                                color: luma.textMuted, size: 18),
-                            onPressed: () => repo.deleteCitation(c.id),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+        );
+
+        Widget buildSavedList({required bool shrinkWrap}) {
+          return StreamData<List<Citation>>(
+            stream: repo.watchCitations(),
+            builder: (context, citations) {
+              if (citations.isEmpty) {
+                return LumaEmptyState(
+                  icon: Icons.format_quote_rounded,
+                  title: t.schoolCitationsEmpty,
                 );
-              },
+              }
+              return ListView.separated(
+                shrinkWrap: shrinkWrap,
+                physics: shrinkWrap
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                itemCount: citations.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, i) {
+                  final c = citations[i];
+                  return LumaCard(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(c.formattedText,
+                              style: TextStyle(
+                                  color: luma.textPrimary, fontSize: 13)),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          onPressed: () => Clipboard.setData(
+                              ClipboardData(text: c.formattedText)),
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.delete_outline_rounded,
+                              color: luma.textMuted, size: 18),
+                          onPressed: () => repo.deleteCitation(c.id),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        }
+
+        if (stackColumns) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                formCard,
+                const SizedBox(height: 16),
+                buildSavedList(shrinkWrap: true),
+              ],
             ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 5,
+                child: SingleChildScrollView(child: formCard),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                flex: 4,
+                child: buildSavedList(shrinkWrap: false),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 

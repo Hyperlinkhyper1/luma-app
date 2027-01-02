@@ -25,6 +25,7 @@
     <string name="plugin_widget_name_gallery">Galerie</string>
     <string name="plugin_widget_name_game_tools">Outils de jeux</string>
     <string name="plugin_widget_name_groceries_list">Liste de courses</string>
+    <string name="plugin_widget_name_lightning_maps">Cartes d\'éclairs</string>
     <string name="plugin_widget_name_machine_learning">Apprentissage automatique</string>
     <string name="plugin_widget_name_mail">Courrier</string>
     <string name="plugin_widget_name_map_maker">Créateur de cartes</string>

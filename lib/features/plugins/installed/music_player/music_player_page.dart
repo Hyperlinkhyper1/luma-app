@@ -322,25 +322,34 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
         if (showPlayAll && tracks.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 Text(
                   t.musicSongsCount(tracks.length),
                   style: TextStyle(color: luma.textMuted, fontSize: 12.5),
                 ),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: () => repo.playQueue(tracks, 0),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                  label: Text(t.musicPlayAll),
-                ),
-                TextButton.icon(
-                  onPressed: () async {
-                    await repo.playQueue(tracks, 0);
-                    repo.setShuffle(true);
-                  },
-                  icon: const Icon(Icons.shuffle_rounded, size: 16),
-                  label: Text(t.musicShuffleAll),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => repo.playQueue(tracks, 0),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                      label: Text(t.musicPlayAll),
+                    ),
+                    TextButton.icon(
+                      onPressed: () async {
+                        await repo.playQueue(tracks, 0);
+                        repo.setShuffle(true);
+                      },
+                      icon: const Icon(Icons.shuffle_rounded, size: 16),
+                      label: Text(t.musicShuffleAll),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1178,14 +1187,20 @@ class _PageNowPlayingBar extends StatelessWidget {
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: t.musicPreviousTrack,
-                        onPressed: repo.previous,
-                        icon: Icon(Icons.skip_previous_rounded,
-                            color: luma.textPrimary),
-                      ),
+                      if (!context.isPhoneWidth)
+                        IconButton(
+                          tooltip: t.musicPreviousTrack,
+                          onPressed: repo.previous,
+                          icon: Icon(
+                            Icons.skip_previous_rounded,
+                            color: luma.textPrimary,
+                          ),
+                        ),
                       IconButton(
                         tooltip: repo.isPlaying ? t.musicPause : t.musicPlay,
+                        visualDensity: context.isPhoneWidth
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         onPressed: repo.togglePlayPause,
                         icon: Icon(
                           repo.isPlaying
@@ -1197,16 +1212,25 @@ class _PageNowPlayingBar extends StatelessWidget {
                       ),
                       IconButton(
                         tooltip: t.musicNextTrack,
+                        visualDensity: context.isPhoneWidth
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         onPressed: repo.next,
-                        icon: Icon(Icons.skip_next_rounded,
-                            color: luma.textPrimary),
+                        icon: Icon(
+                          Icons.skip_next_rounded,
+                          color: luma.textPrimary,
+                        ),
                       ),
-                      IconButton(
-                        tooltip: t.musicQueue,
-                        onPressed: () => showMusicNowPlaying(context, repo, store),
-                        icon: Icon(Icons.queue_music_rounded,
-                            color: luma.textSecondary),
-                      ),
+                      if (!context.isPhoneWidth)
+                        IconButton(
+                          tooltip: t.musicQueue,
+                          onPressed: () =>
+                              showMusicNowPlaying(context, repo, store),
+                          icon: Icon(
+                            Icons.queue_music_rounded,
+                            color: luma.textSecondary,
+                          ),
+                        ),
                     ],
                   ),
                 ),

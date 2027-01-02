@@ -8,7 +8,7 @@ const _body = AvatarBone.body;
 
 /// A cape with [outside] on the side the world sees, lined with [lining].
 CosmeticPart _cape(Studio s, Paint outside, int lining, {CosmeticPart? over}) {
-  const cw = 20, ch = 32;
+  const cw = 10, ch = 16;
   return CosmeticPart(
     bone: _body,
     pivot: const [0, 24, -2.4],
@@ -29,7 +29,7 @@ CosmeticPart _cape(Studio s, Paint outside, int lining, {CosmeticPart? over}) {
           Side.front => shade(lining, 1.02 - y / ch * 0.3),
           _ => shade(lining, 0.8),
         };
-      }, detail: 2),
+      }),
     ],
     parts: [?over],
   );
@@ -79,51 +79,48 @@ CosmeticPart _tail(
 /// A wing drawn as a sheet from the back outwards, 0 at the shoulder.
 CosmeticPart _wing(
   Studio s, {
-  required double width,
-  required double height,
+  required int width,
+  required int height,
   required double bottom,
   required Paint paint,
   double sweep = 32,
   double flap = 11,
   double every = 2.6,
-  bool glow = false,
 }) => CosmeticPart(
   bone: _body,
   pivot: const [0.8, 19, -2.9],
   turn: [0, sweep, 0],
   waves: [wave(MotionAxis.ry, flap, every)],
   cubes: [
-    s.box(0.8, bottom, -2.9, width, height, 0, paint, detail: 2, glow: glow),
+    ...s.relief(
+      width,
+      height,
+      0.2,
+      bottom,
+      -3.2,
+      0.8,
+      (x, y) => paint(Side.front, x, y, width, height),
+    ),
   ],
 );
 
+/// Long feathers two pixels wide, each with a shadow along one edge, under a
+/// row of short ones and the arm.
 Paint _feathers(int color, int tip) => (side, x, y, w, h) {
-  // From the longest feathers at the end to the short ones on top.
-  int? hit;
-  for (var row = 0; row < 3; row++) {
-    final count = 9 - row * 2;
-    for (var i = 0; i < count; i++) {
-      final t = i / (count - 1);
-      final angle = (0.12 + t * 1.32) * math.pi / 2;
-      final reach = (34 - row * 9.5) * (1 - t * 0.34);
-      final ax = 3 + (1 - t) * 13.0, ay = 11 - (1 - t) * 6.0 + row * 0.4;
-      final bx = ax + math.cos(angle) * reach * 0.8;
-      final by = ay + math.sin(angle) * reach - (1 - t) * 9;
-      final far = toSegment(x + 0.5, y + 0.5, ax, ay, bx, by);
-      if (far > 2.5 - row * 0.2) continue;
-      final along =
-          math.sqrt(math.pow(x - ax, 2) + math.pow(y - ay, 2)) / reach;
-      final tone =
-          (far > 1.7 ? 0.76 : 1.08) - row * 0.02 + (i.isOdd ? 0.04 : 0);
-      hit = shade(mix(color, tip, (along * 1.1 - 0.25).clamp(0, 1)), tone);
-    }
+  const arm = [7, 6, 5, 4, 3, 2, 2, 1, 1, 0, 0, 0, 1, 1, 2, 2, 3, 4, 5];
+  const ends = [13, 15, 17, 19, 19, 18, 16, 14, 11, 8];
+  final top = arm[x], feather = x ~/ 2;
+  final seam = x.isOdd;
+  final end = ends[feather] - (seam ? 1 : 0);
+  if (y < top || y > end) return clear;
+  final down = y - top;
+  if (down < 2) return shade(color, down == 0 ? 1.16 : 1);
+  final short = 5 + (feather.isOdd ? 1 : 0);
+  if (down <= short) {
+    return shade(color, down == short ? 0.72 : (seam ? 0.88 : 1.06));
   }
-  final arm = math.min(
-    toSegment(x + 0.5, y + 0.5, 0, 14, 11, 4),
-    toSegment(x + 0.5, y + 0.5, 11, 4, 25, 5),
-  );
-  if (arm < 2.7) return shade(color, arm < 1.4 ? 1.18 : 0.98);
-  return hit ?? clear;
+  final along = (y - top - short) / (end - top - short + 1);
+  return shade(mix(color, tip, along), seam ? 0.76 : 1.04);
 };
 
 Paint _membrane(int bone, int skin) {
@@ -140,7 +137,7 @@ Paint _membrane(int bone, int skin) {
   }
   outline.add((0, 26));
   return (side, x, y, w, h) {
-    final px = x + 0.5, py = y + 0.5;
+    final px = x * 2 + 1.0, py = y * 2 + 1.0;
     var nearest = math.min(
       toSegment(px, py, 0, 14, wrist.$1, wrist.$2) - 0.7,
       toSegment(px, py, wrist.$1, wrist.$2, wrist.$1 + 1, 0) - 0.4,
@@ -151,15 +148,14 @@ Paint _membrane(int bone, int skin) {
         toSegment(px, py, wrist.$1, wrist.$2, tx, ty),
       );
     }
-    if (nearest < 0.95) return shade(bone, 1.2 - nearest * 0.35);
+    if (nearest < 1.25) return shade(bone, 1.15 - nearest * 0.2);
     if (!inside(outline, px, py)) return clear;
-    final tone = nearest < 2 ? 0.78 : 1.02 - y / h * 0.24;
-    return shade(skin, tone + (noise(x ~/ 2, y, 3) - 0.5) * 0.12);
+    return shade(skin, (nearest < 2.6 ? 0.86 : 1.04) - y / h * 0.24);
   };
 }
 
 Paint _butterfly(List<int> c) => (side, x, y, w, h) {
-  final px = x + 0.5, py = y + 0.5;
+  final px = x * 2 + 1.0, py = y * 2 + 1.0;
   double lobe(double cx, double cy, double rx, double ry, double lean) {
     final dx = px - cx, dy = py - cy;
     final u = dx * math.cos(lean) + dy * math.sin(lean);
@@ -174,8 +170,8 @@ Paint _butterfly(List<int> c) => (side, x, y, w, h) {
   final spot =
       (upper < 1 && lobe(21, 7, 3.2, 2.6, 0) < 1) ||
       (lower < 1 && lobe(12, 30, 2.4, 2.4, 0) < 1);
-  if (far > 0.84) {
-    final dotted = far < 0.93 && (x + y) % 5 == 0;
+  if (far > 0.8) {
+    final dotted = far < 0.94 && (x + y) % 4 == 0;
     return dotted ? faded(0xFFFFFF, 245) : faded(c[1], 235);
   }
   if (spot) return faded(c[2], 245);
@@ -198,7 +194,7 @@ Paint _batMembrane(int bone, int skin) {
   }
   outline.add((0, 21));
   return (side, x, y, w, h) {
-    final px = x + 0.5, py = y + 0.5;
+    final px = x * 2 + 1.0, py = y * 2 + 1.0;
     var nearest = math.min(
       toSegment(px, py, 0, 12, wrist.$1, wrist.$2) - 0.5,
       // Hooked wing-thumb claw at the wrist.
@@ -210,10 +206,9 @@ Paint _batMembrane(int bone, int skin) {
         toSegment(px, py, wrist.$1, wrist.$2, tx, ty),
       );
     }
-    if (nearest < 0.9) return shade(bone, 1.15 - nearest * 0.3);
+    if (nearest < 1.25) return shade(bone, 1.15 - nearest * 0.2);
     if (!inside(outline, px, py)) return clear;
-    final tone = nearest < 1.8 ? 0.76 : 1.02 - y / h * 0.22;
-    return shade(skin, tone + (noise(x, y, 5) - 0.5) * 0.1);
+    return shade(skin, (nearest < 2.4 ? 0.86 : 1.04) - y / h * 0.22);
   };
 }
 
@@ -236,10 +231,10 @@ final gearDesigns = [
     build: (s, c) => [
       _cape(s, (side, x, y, w, h) {
         // Curtains of light that hang from the shoulders.
-        final fold = math.sin(x * 0.55) * 4 + math.sin(x * 0.21 + 2) * 5;
-        final at = (y - 9 - fold) / 15;
+        final fold = math.sin(x * 1.1) * 2 + math.sin(x * 0.42 + 2) * 2.5;
+        final at = (y - 4.5 - fold) / 7.5;
         if (at < 0) {
-          final star = noise(x, y, 5) > 0.95;
+          final star = noise(x, y, 5) > 0.88;
           return star ? 0xFFF6F1FF : shade(c[2], 1.05 + noise(x, y) * 0.05);
         }
         final strength = math.exp(-at * 1.7);
@@ -267,35 +262,17 @@ final gearDesigns = [
     build: (s, c) => [
       _cape(s, (side, x, y, w, h) {
         final sky = mix(c[0], c[1], (y / h * 6).floor() / 5);
-        final moon = math.sqrt(math.pow(x - 13, 2) + math.pow(y - 7, 2));
-        final bite = math.sqrt(math.pow(x - 15.2, 2) + math.pow(y - 5.6, 2));
-        if (moon < 4 && bite >= 3.7) return shade(c[2], 1.05);
-        // Two constellations, drawn as stars with faint lines.
-        const joints = [
-          (3, 14),
-          (7, 17),
-          (6, 22),
-          (11, 24),
-          (15, 20),
-          (17, 27),
-        ];
-        for (final (sx, sy) in joints) {
-          if (x == sx && y == sy) return 0xFFFFFFFF;
-        }
-        for (var i = 0; i + 1 < joints.length; i++) {
-          final (ax, ay) = joints[i];
-          final (bx, by) = joints[i + 1];
-          final far = toSegment(
-            x.toDouble(),
-            y.toDouble(),
-            ax.toDouble(),
-            ay.toDouble(),
-            bx.toDouble(),
-            by.toDouble(),
-          );
-          if (far < 0.45) return mix(sky, c[2], 0.35);
-        }
-        return noise(x, y, 11) > 0.965 ? shade(c[2], 0.95) : sky;
+        final moon = drawing(
+          const ['.##.', '##..', '##.#', '.##.'],
+          {'#': shade(c[2], 1.05)},
+          x - 5,
+          y - 2,
+        );
+        if (moon != null) return moon;
+        const bright = [(1, 6), (3, 9), (8, 8), (6, 12), (2, 13)];
+        if (bright.contains((x, y))) return 0xFFFFFFFF;
+        const faint = [(2, 2), (4, 7), (8, 11), (1, 10), (5, 15), (8, 14)];
+        return faint.contains((x, y)) ? mix(sky, c[2], 0.7) : sky;
       }, c[0]),
     ],
   ),
@@ -311,10 +288,14 @@ final gearDesigns = [
     build: (s, c) => [
       _cape(s, (side, x, y, w, h) {
         if (x == 0 || x == w - 1 || y == h - 1) return shade(c[2], 0.95);
-        final moon = math.sqrt(math.pow(x - 9, 2) + math.pow(y - 14, 2));
-        final bite = math.sqrt(math.pow(x - 12, 2) + math.pow(y - 11.5, 2));
-        if (moon < 6.4 && bite >= 5.8) return shade(c[1], 1.08 - y * 0.008);
-        const stars = [(4, 5), (15, 4), (16, 21), (3, 23), (10, 26), (13, 8)];
+        final moon = drawing(
+          const ['.###..', '##....', '##....', '##...#', '.####.'],
+          {'#': shade(c[1], 1.06 - y * 0.012)},
+          x - 2,
+          y - 5,
+        );
+        if (moon != null) return moon;
+        const stars = [(2, 2), (7, 3), (6, 7), (8, 12), (2, 13), (5, 12)];
         if (stars.contains((x, y))) return c[1];
         return shade(c[0], 1.08 - y / h * 0.24 + (noise(x, y) - 0.5) * 0.05);
       }, shade(c[2], 0.7)),
@@ -332,21 +313,20 @@ final gearDesigns = [
     build: (s, c) {
       final ermine = layered(
         fur(0xFFF4EFE9),
-        (side, x, y, w, h) =>
-            (x * 3 + y * 5) % 11 == 0 && y > 0 ? 0xFF2B2933 : null,
+        (side, x, y, w, h) => (x * 3 + y * 5) % 7 == 2 ? 0xFF2B2933 : null,
       );
       return [
         _cape(s, (side, x, y, w, h) {
-          if (y >= h - 3) return ermine(side, x, y, w, h);
-          if (x < 2 || x >= w - 2) return shade(c[1], x.isEven ? 1.08 : 0.88);
-          final lily = (x % 6 - 3).abs() + (y % 8 - 4).abs();
-          if (lily < 2) return shade(c[1], lily == 0 ? 1.2 : 0.9);
+          if (y >= h - 2) return ermine(side, x, y, w, h);
+          if (x == 0 || x == w - 1) return shade(c[1], y.isEven ? 1.08 : 0.88);
+          final lily = y % 4 == 2 && (x + (y % 8 == 2 ? 0 : 2)) % 4 == 2;
+          if (lily) return shade(c[1], 1.1);
           return cloth(c[0], grain: 0.05)(Side.back, x, y, w, h);
         }, shade(c[0], 0.75)),
         CosmeticPart(
           bone: _body,
           cubes: [
-            s.box(-5.3, 22.2, -3.8, 10.6, 2.3, 7.4, ermine, detail: 1.5),
+            s.box(-5, 22, -3.6, 10, 2.3, 7.2, ermine, grow: 0.2),
             s.box(-0.9, 21.4, 3.4, 1.8, 1.8, 0.6, metal(c[1]), detail: 2),
           ],
         ),
@@ -370,11 +350,11 @@ final gearDesigns = [
     },
     build: (s, c) => [
       _cape(s, (side, x, y, w, h) {
-        final rag = h - 2 - (noise(x ~/ 2, 1, 7) * 11).round();
-        if (y > rag + (x.isEven ? 0 : 1)) return clear;
-        final hole = math.sqrt(math.pow(x - 13, 2) + math.pow(y - 17, 2));
-        if (hole < 1.8) return clear;
-        if (hole < 2.7 || y >= rag - 1) return shade(c[0], 0.6);
+        final rag = h - 1 - (noise(x, 1, 7) * 5).round();
+        if (y > rag) return clear;
+        final patch = x >= 6 && x <= 7 && y >= 7 && y <= 9;
+        if (patch) return shade(c[1], x == 6 ? 1.3 : 1.1);
+        if (y >= rag - 1) return shade(c[0], 0.68);
         return cloth(c[0], grain: 0.12, seed: 5)(Side.back, x, y, w, h);
       }, c[1]),
     ],
@@ -399,10 +379,10 @@ final gearDesigns = [
         s,
         (side, x, y, w, h) {
           final lick =
-              h - 1 - ((math.sin(x * 0.72) + 1) * 3.0 + noise(x, 2, 4) * 3.5);
+              h - 1 - ((math.sin(x * 1.44) + 1) * 1.5 + noise(x, 2, 4) * 1.7);
           if (y > lick) return clear;
           final heat =
-              (y - h * 0.32 + math.sin(x * 0.65) * 3.0 + noise(x, y, 7) * 2.5) /
+              (y - h * 0.32 + math.sin(x * 1.3) * 1.5 + noise(x, y, 7) * 1.25) /
               (h * 0.58);
           if (heat <= 0) {
             return cloth(c[0], grain: 0.08)(Side.back, x, y, w, h);
@@ -416,27 +396,17 @@ final gearDesigns = [
         over: CosmeticPart(
           cubes: [
             // Glowing fire tongues along the lower back of the cape.
-            s.box(
-              -5,
-              7.8,
-              -3.48,
-              10,
-              9.5,
-              0,
-              (side, x, y, w, h) {
-                final lick =
-                    h -
-                    1 -
-                    ((math.sin(x * 0.72) + 1) * 3.0 + noise(x, 2, 4) * 3.5);
-                if (y > lick) return clear;
-                final bright =
-                    (y - h * 0.15 + math.sin(x * 0.65) * 2.6) / (h * 0.75);
-                if (bright < 0.35) return clear;
-                return mix(c[1], c[2], ((bright - 0.35) / 0.65).clamp(0, 1));
-              },
-              detail: 2,
-              glow: true,
-            ),
+            s.box(-5, 7.8, -3.48, 10, 10, 0, (side, x, y, w, h) {
+              final lick =
+                  h -
+                  1 -
+                  ((math.sin(x * 1.44) + 1) * 1.5 + noise(x, 2, 4) * 1.7);
+              if (y > lick) return clear;
+              final bright =
+                  (y - h * 0.15 + math.sin(x * 1.3) * 1.3) / (h * 0.75);
+              if (bright < 0.35) return clear;
+              return mix(c[1], c[2], ((bright - 0.35) / 0.65).clamp(0, 1));
+            }, glow: true),
           ],
         ),
       ),
@@ -445,7 +415,17 @@ final gearDesigns = [
         bone: _body,
         cubes: [
           s.box(-4.8, 22.7, -3.5, 9.6, 1.5, 6.7, metal(c[0]), detail: 1.5),
-          s.box(-0.9, 22.1, 3.1, 1.8, 1.5, 0.5, light(c[2]), detail: 2, glow: true),
+          s.box(
+            -0.9,
+            22.1,
+            3.1,
+            1.8,
+            1.5,
+            0.5,
+            light(c[2]),
+            detail: 2,
+            glow: true,
+          ),
         ],
       ),
     ],
@@ -462,42 +442,20 @@ final gearDesigns = [
     build: (s, c) => [
       CosmeticPart(
         bone: _body,
+        cubes: s.strap(shade(c[2], 0.8), flip: true, buckle: c[1]),
+      ),
+      CosmeticPart(
+        bone: _body,
         pivot: const [0, 17, -3.6],
         turn: const [0, 0, 42],
         cubes: [
-          s.box(
-            -1.5,
-            3,
-            -4,
-            3,
-            18,
-            0.9, //
-            (side, x, y, w, h) {
-              // The tip narrows to a point at the bottom.
-              final left = h - 1 - y;
-              if ((side == Side.front || side == Side.back) &&
-                  (x + 0.5 - w / 2).abs() > left + 0.6) {
-                return clear;
-              }
-              if (side == Side.left || side == Side.right) {
-                return left < 2 ? clear : shade(c[0], 1.2);
-              }
-              if (side == Side.bottom) {
-                final middle = (x + 0.5 - w / 2).abs();
-                return middle > 0.6 ? clear : shade(c[0], 1.2);
-              }
-              if (side == Side.top) {
-                return shade(c[0], 0.98);
-              }
-              final middle = (x + 0.5 - w / 2).abs();
-              if (middle > w / 2 - 1) return shade(c[0], 1.3);
-              return shade(
-                c[0],
-                middle < 1 ? 0.72 : 0.98 + (y % 9 == x ? .15 : 0),
-              );
-            },
-            detail: 2,
-          ),
+          ...s.relief(4, 18, -2, 3, -4, 0.9, (x, y) {
+            // The tip narrows to a point at the bottom.
+            final left = 17 - y, edge = x == 0 || x == 3;
+            if (left == 0 && x != 1 || left < 3 && edge) return clear;
+            if (edge) return shade(c[0], 1.25);
+            return shade(c[0], x == 1 ? 0.74 : 0.98);
+          }),
           s.box(-3.6, 20.8, -4.2, 7.2, 1.3, 1.3, metal(c[1]), detail: 2),
           s.box(-0.9, 20.5, -4.35, 1.8, 1.9, 1.6, light(c[0]), detail: 2),
           s.box(
@@ -565,7 +523,14 @@ final gearDesigns = [
           s.box(-0.7, 26.3, z - 0.1, 1.4, 0.6, 1.1, metal(c[1]), detail: 2),
         ],
       );
-      return [sword(-3.8, 40), sword(-4.8, -40)];
+      return [
+        CosmeticPart(
+          bone: _body,
+          cubes: s.strap(shade(c[0], 0.7), flip: true, buckle: c[1]),
+        ),
+        sword(-3.8, 40),
+        sword(-4.8, -40),
+      ];
     },
   ),
   Design(
@@ -673,26 +638,25 @@ final gearDesigns = [
     build: (s, c) {
       Paint wood({bool hole = false}) => (side, x, y, w, h) {
         if (side != Side.back) return shade(c[1], side == Side.top ? 1.2 : 1);
-        final dx = (x + 0.5 - w / 2) / (w / 2),
-            dy = (y + 0.5 - h / 2) / (h / 2);
-        final far = math.max(dx.abs(), dy.abs());
-        final corner = dx.abs() > 0.82 && dy.abs() > 0.78;
+        final corner = (x == 0 || x == w - 1) && (y == 0 || y == h - 1);
         if (corner) return shade(c[1], 0.9);
-        if ((x + 0.5 - w / 2).abs() < 2 && (x.isEven)) {
-          return shade(0xFFE8E4DC, 0.92);
+        final middle = w ~/ 2;
+        if (hole && (x - middle + 0.5).abs() < 1 && y > 0 && y < 3) {
+          return shade(c[1], 0.45);
         }
-        final round = math.sqrt(dx * dx + dy * dy * 0.9);
-        if (hole && round < 0.42) return shade(c[1], round < 0.32 ? 0.35 : 1.3);
-        return mix(shade(c[0], 1.1), c[1], ((far - 0.45) * 1.5).clamp(0, 0.85));
+        if (x == middle) return shade(0xFFE8E4DC, 0.92);
+        final rim = x == 0 || x == w - 1 || y == h - 1;
+        return rim ? mix(c[0], c[1], 0.6) : shade(c[0], 1.1);
       };
       return [
+        CosmeticPart(bone: _body, cubes: s.strap(c[1])),
         CosmeticPart(
           bone: _body,
           pivot: const [0, 15, -3.6],
           turn: const [0, 0, -36],
           cubes: [
-            s.box(-3.7, 5, -4.9, 7.4, 6.2, 1.5, wood(), detail: 2),
-            s.box(-2.9, 11, -4.86, 5.8, 4.6, 1.42, wood(hole: true), detail: 2),
+            s.box(-4, 5, -4.9, 8, 6.2, 1.5, wood()),
+            s.box(-3, 11, -4.86, 6, 4.6, 1.42, wood(hole: true)),
             s.box(-1.4, 7, -5.2, 2.8, 0.7, 0.4, cloth(c[1]), detail: 2),
             s.box(
               -0.75,
@@ -812,26 +776,7 @@ final gearDesigns = [
       // Diagonal leather carrying strap across the chest.
       CosmeticPart(
         bone: _body,
-        cubes: [
-          s.box(
-            -4.2,
-            12.6,
-            2.42,
-            8.4,
-            11.4,
-            0,
-            (side, x, y, w, h) {
-              final diag = (x / w * h - y).abs();
-              if (diag > 1.7) return clear;
-              final buckle =
-                  (x - w * 0.45).abs() < 1.5 && (y - h * 0.45).abs() < 1.5;
-              return buckle
-                  ? metal(c[1])(side, x, y, w, h)
-                  : cloth(0xFF5A3924)(side, x, y, w, h);
-            },
-            detail: 2,
-          ),
-        ],
+        cubes: s.strap(0xFF5A3924, buckle: c[1]),
       ),
       CosmeticPart(
         bone: _body,
@@ -839,47 +784,33 @@ final gearDesigns = [
         turn: const [0, 0, 14],
         cubes: [
           // Tapered heraldic kite shield body.
-          s.box(
-            -4.8,
+          ...s.relief(
+            10,
+            13,
+            -5,
             10.4,
             -4.4,
-            9.6,
-            12.8,
-            0.9,
-            (side, x, y, w, h) {
-              final nx = (x + 0.5 - w / 2).abs() / (w / 2);
-              final taper = y > h * 0.45
-                  ? math.pow((y - h * 0.45) / (h * 0.55), 1.35)
-                  : 0.0;
-              if (side == Side.front || side == Side.back) {
-                if (nx > 1.0 - taper) return clear;
-                final rim = nx > 0.82 - taper || y < 2;
-                if (rim) return metal(c[1])(side, x, y, w, h);
-                if (side == Side.back) {
-                  // Heraldic moon emblem in the center.
-                  final moon = math.sqrt(
-                    math.pow(x - w * 0.52, 2) + math.pow(y - h * 0.44, 2),
-                  );
-                  final bite = math.sqrt(
-                    math.pow(x - w * 0.36, 2) + math.pow(y - h * 0.38, 2),
-                  );
-                  if (moon < 4.8 && bite >= 4.2) {
-                    return shade(c[2], 1.08);
-                  }
-                }
-                return cloth(c[0], grain: 0.06)(side, x, y, w, h);
-              }
-              if (side == Side.bottom) return clear;
-              if (side == Side.top) return metal(c[1])(side, x, y, w, h);
-              const sw = 19;
-              return (sw - 1) / sw > 1.0 - taper
-                  ? clear
-                  : metal(c[1])(side, x, y, w, h);
-            },
-            detail: 2,
+            1.2,
+            letters(
+              const [
+                'gggggggggg',
+                'gbbbbbbbbg',
+                'gbbbmmbbbg',
+                'gbbmmbbbbg',
+                'gbbmmbbmbg',
+                'gbbbmmmbbg',
+                'gbbbbbbbbg',
+                'gbbbbbbbbg',
+                '.gbbbbbbg.',
+                '.gbbbbbbg.',
+                '..gbbbbg..',
+                '...gbbg...',
+                '....gg....',
+              ],
+              {'g': c[1], 'b': c[0], 'm': c[2]},
+            ),
+            worn: true,
           ),
-          // Raised metallic center boss.
-          s.box(-1.1, 16.5, -4.85, 2.2, 2.2, 0.55, metal(c[1]), detail: 2),
         ],
       ),
     ],
@@ -923,9 +854,7 @@ final gearDesigns = [
           CosmeticPart(
             pivot: [x, 25.5, z],
             turn: const [0, 90, 0],
-            cubes: [
-              s.box(x - 0.85, 24.5, z, 1.7, 2.1, 0, vane(), detail: 2),
-            ],
+            cubes: [s.box(x - 0.85, 24.5, z, 1.7, 2.1, 0, vane(), detail: 2)],
           ),
         ],
       );
@@ -933,22 +862,7 @@ final gearDesigns = [
         // Diagonal leather shoulder strap.
         CosmeticPart(
           bone: _body,
-          cubes: [
-            s.box(
-              -4.2,
-              12.6,
-              2.42,
-              8.4,
-              11.4,
-              0,
-              (side, x, y, w, h) {
-                final diag = ((w - 1 - x) / w * h - y).abs();
-                if (diag > 1.6) return clear;
-                return cloth(shade(c[0], 0.78))(side, x, y, w, h);
-              },
-              detail: 2,
-            ),
-          ],
+          cubes: s.strap(shade(c[0], 0.78), flip: true),
         ),
         CosmeticPart(
           bone: _body,
@@ -1117,7 +1031,11 @@ final gearDesigns = [
                       final end = math.min(y * 0.6, (h - 1 - y) * 1.6);
                       final flat = side == Side.front || side == Side.back;
                       if (flat && middle > end + 0.6) return clear;
-                      if (!flat && end < (side == Side.top || side == Side.bottom ? double.infinity : ((wide * 2).round() - 1) / 2 - 0.6)) {
+                      if (!flat &&
+                          end <
+                              (side == Side.top || side == Side.bottom
+                                  ? double.infinity
+                                  : ((wide * 2).round() - 1) / 2 - 0.6)) {
                         return clear;
                       }
                       final cut = x > w / 2 ? 0.86 : 1.18;
@@ -1191,39 +1109,30 @@ final gearDesigns = [
                 pivot: const [4.4, 19.6, -4.3],
                 waves: [wave(MotionAxis.rz, 45, 3.2)],
                 cubes: [
-                  s.box(
-                    2.6,
-                    17.8,
-                    -4.55,
-                    3.6,
-                    3.6,
-                    0.5,
-                    (side, x, y, w, h) {
-                      int? gearAt(int gx, int gy) {
-                        const gw = 7, gh = 7;
-                        final dx = gx + 0.5 - gw / 2, dy = gy + 0.5 - gh / 2;
-                        final r = math.sqrt(dx * dx + dy * dy);
-                        if (r < 1.1) return shade(c[2], 1.2);
-                        if (r > gw * 0.48) return null;
-                        final tooth = (math.atan2(dy, dx) * 4 / math.pi)
-                            .round()
-                            .isEven;
-                        if (r > gw * 0.36 && !tooth) return null;
-                        return metal(c[0])(Side.front, gx, gy, gw, gh);
-                      }
+                  s.box(2.6, 17.8, -4.55, 3.6, 3.6, 0.5, (side, x, y, w, h) {
+                    int? gearAt(int gx, int gy) {
+                      const gw = 7, gh = 7;
+                      final dx = gx + 0.5 - gw / 2, dy = gy + 0.5 - gh / 2;
+                      final r = math.sqrt(dx * dx + dy * dy);
+                      if (r < 1.1) return shade(c[2], 1.2);
+                      if (r > gw * 0.48) return null;
+                      final tooth = (math.atan2(dy, dx) * 4 / math.pi)
+                          .round()
+                          .isEven;
+                      if (r > gw * 0.36 && !tooth) return null;
+                      return metal(c[0])(Side.front, gx, gy, gw, gh);
+                    }
 
-                      final pixel = switch (side) {
-                        Side.front => gearAt(x, y),
-                        Side.back => gearAt(w - 1 - x, y),
-                        Side.top => gearAt(x, 0),
-                        Side.bottom => gearAt(x, 6),
-                        Side.right => gearAt(0, y),
-                        Side.left => gearAt(6, y),
-                      };
-                      return pixel ?? clear;
-                    },
-                    detail: 2,
-                  ),
+                    final pixel = switch (side) {
+                      Side.front => gearAt(x, y),
+                      Side.back => gearAt(w - 1 - x, y),
+                      Side.top => gearAt(x, 0),
+                      Side.bottom => gearAt(x, 6),
+                      Side.right => gearAt(0, y),
+                      Side.left => gearAt(6, y),
+                    };
+                    return pixel ?? clear;
+                  }, detail: 2),
                 ],
               ),
               for (final (i, (reach, length, wide, angle)) in blades.indexed)
@@ -1436,28 +1345,17 @@ final gearDesigns = [
         extra: (i, top, w) => [
           if (i == 5)
             // Sculpted 3D spade / arrow tip.
-            s.box(
-              -2.2,
-              top - 5.5,
-              _tailBase[2],
-              4.4,
-              3.5,
-              0,
-              (side, x, y, w, h) {
-                final nx = (x + 0.5 - w / 2).abs() / (w / 2);
-                final ny = y / (h - 1);
-                // Heart-like lobes at the base (ny ~ 0.25), tapering to a sharp point at ny = 1.
-                final width = ny < 0.28
-                    ? 0.45 + ny * 2.0
-                    : (1.0 - ny) / 0.72;
-                if (nx > width) return clear;
-                if (ny < 0.16 && nx < 0.22) return clear;
-                return shade(
-                  mix(c[0], c[1], nx * 0.45),
-                  1.16 - ny * 0.24,
-                );
-              },
-              detail: 2.5,
+            ...s.relief(
+              4,
+              4,
+              -2,
+              top - 5.6,
+              _tailBase[2] - 0.5,
+              1,
+              letters(
+                const ['#..#', '####', 'a##a', '.##.'],
+                {'#': mix(c[0], c[1], 0.3), 'a': mix(c[0], c[1], 0.6)},
+              ),
             ),
         ],
       ),
@@ -1482,10 +1380,7 @@ final gearDesigns = [
       CosmeticPart(
         bone: _body,
         pivot: const [0, 12.8, -2.2],
-        waves: [
-          wave(MotionAxis.rz, 6, 1.8),
-          wave(MotionAxis.rx, 4, 2.3),
-        ],
+        waves: [wave(MotionAxis.rz, 6, 1.8), wave(MotionAxis.rx, 4, 2.3)],
         cubes: [
           s.box(-2.2, 10.6, -5.5, 4.4, 4.4, 3.5, fur(c[0]), detail: 1.5),
           s.box(
@@ -1517,6 +1412,7 @@ final gearDesigns = [
     'owl',
     CosmeticSlot.shoulder,
     names: ['Little Owl', 'Uiltje', 'Petite chouette', 'Búho pequeño', '小猫头鹰'],
+    density: 2,
     looks: {
       'brown': [0xFF8A5E3C, 0xFFE9D3B0, 0xFFF0A93A],
       'snowy': [0xFFF0EEF4, 0xFFFFFFFF, 0xFFF5C542],
@@ -1619,6 +1515,7 @@ final gearDesigns = [
       '果冻伙伴',
     ],
     translucent: true,
+    density: 2,
     looks: {
       'mint': [0xFF6FE0A8, 0xFF2C8F64],
       'pink': [0xFFFF9EC8, 0xFFC24A86],
@@ -1731,6 +1628,7 @@ final gearDesigns = [
     'parrot',
     CosmeticSlot.shoulder,
     names: ['Little Parrot', 'Papegaaitje', 'Petit perroquet', 'Lorito', '小鹦鹉'],
+    density: 2,
     looks: {
       'scarlet': [0xFFD9323B, 0xFFF0C238, 0xFF2B6EC9],
       'macaw': [0xFF2B8AD9, 0xFFF5C838, 0xFF244C8A],
@@ -1751,9 +1649,8 @@ final gearDesigns = [
             2.9,
             layered(
               fur(c[0]),
-              (side, x, y, w, h) => side == Side.front && y >= h - 3
-                  ? shade(c[1], 1.02)
-                  : null,
+              (side, x, y, w, h) =>
+                  side == Side.front && y >= h - 3 ? shade(c[1], 1.02) : null,
             ),
             detail: 2,
           ),
@@ -2317,25 +2214,13 @@ final gearDesigns = [
                 pivot: const [-12.5, 26.5, -1],
                 spin: 36,
                 cubes: [
-                  s.box(
-                    -14.6,
-                    24.4,
-                    -3.1,
-                    4.2,
-                    4.2,
-                    4.2,
-                    (side, x, y, w, h) {
-                      final band =
-                          (math.sin(y * 0.9 + noise(x, y, side.index) * 1.2) +
-                              1) *
-                          0.5;
-                      return shade(
-                        mix(c[0], c[1], band),
-                        1.08 - y / h * 0.22,
-                      );
-                    },
-                    detail: 2,
-                  ),
+                  s.box(-14.6, 24.4, -3.1, 4.2, 4.2, 4.2, (side, x, y, w, h) {
+                    final band =
+                        (math.sin(y * 0.9 + noise(x, y, side.index) * 1.2) +
+                            1) *
+                        0.5;
+                    return shade(mix(c[0], c[1], band), 1.08 - y / h * 0.22);
+                  }, detail: 2),
                 ],
               ),
               // Glowing planetary ring orbiting around the equator.
@@ -2717,10 +2602,7 @@ final gearDesigns = [
                       if (side == Side.front || side == Side.back) {
                         return drawing(
                               heart,
-                              {
-                                '#': shade(c[0], 1.15 - y * 0.05),
-                                'o': c[1],
-                              },
+                              {'#': shade(c[0], 1.15 - y * 0.05), 'o': c[1]},
                               x,
                               y,
                             ) ??

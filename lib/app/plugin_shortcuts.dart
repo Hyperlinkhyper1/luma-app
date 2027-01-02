@@ -6,12 +6,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import '../profiles/luma_profiles.dart';
 import 'home_widgets.dart';
 
 /// Where a plugin's shortcut can be put.
 enum ShortcutPlace { desktop, taskbar, homeScreen }
+
+/// What came of adding a shortcut. [declined] is the user's own no to Windows.
+enum ShortcutResult { done, declined, failed }
 
 /// A plugin as its shortcut shows it.
 typedef ShortcutPlugin = ({String id, String name, IconData icon});
@@ -81,43 +84,46 @@ class PluginShortcuts {
       final pinned = await _androidChannel.invokeListMethod<String>(
         'pinnedShortcuts',
       );
-      return {ShortcutPlace.homeScreen: {...?pinned}};
+      return {
+        ShortcutPlace.homeScreen: {...?pinned},
+      };
     } catch (_) {
       return const {};
     }
   }
 
-  /// Whether the shortcut is there now. On Android true means the launcher
-  /// was asked, which then asks the user.
-  Future<bool> add(ShortcutPlace place, ShortcutPlugin plugin) async {
+  /// On Android done means the launcher was asked, which then asks the user.
+  /// For the taskbar this waits until the user has answered Windows.
+  Future<ShortcutResult> add(ShortcutPlace place, ShortcutPlugin plugin) async {
     try {
       if (place == ShortcutPlace.homeScreen) {
-        return await _androidChannel.invokeMethod<bool>('pinShortcut', {
-              'id': plugin.id,
-              'name': plugin.name,
-              'png': await PluginHomeWidgets.renderIcon(
-                plugin.icon,
-                size: 288,
-              ),
-            }) ??
-            false;
+        final asked = await _androidChannel.invokeMethod<bool>('pinShortcut', {
+          'id': plugin.id,
+          'name': plugin.name,
+          'png': await PluginHomeWidgets.renderIcon(plugin.icon, size: 288),
+        });
+        return asked == true ? ShortcutResult.done : ShortcutResult.failed;
       }
       final folder = await _folderOf(plugin.id);
       await folder.create(recursive: true);
       final icon = File(p.join(folder.path, 'icon.ico'));
       await icon.writeAsBytes(await renderIco(plugin.icon), flush: true);
-      return await _channel.invokeMethod<bool>(
-            place == ShortcutPlace.desktop ? 'addDesktop' : 'addTaskbar',
-            {
-              'id': plugin.id,
-              'name': plugin.name,
-              'icon': icon.path,
-              'folder': folder.path,
-            },
-          ) ??
-          false;
+      final answer = await _channel.invokeMethod<Object>(
+        place == ShortcutPlace.desktop ? 'addDesktop' : 'addTaskbar',
+        {
+          'id': plugin.id,
+          'name': plugin.name,
+          'icon': icon.path,
+          'folder': folder.path,
+        },
+      );
+      return switch (answer) {
+        true || 'done' => ShortcutResult.done,
+        'declined' => ShortcutResult.declined,
+        _ => ShortcutResult.failed,
+      };
     } catch (_) {
-      return false;
+      return ShortcutResult.failed;
     }
   }
 
@@ -152,7 +158,7 @@ class PluginShortcuts {
 
   static Future<Directory> _folderOf(String pluginId) async => Directory(
     p.join(
-      (await getApplicationSupportDirectory()).path,
+      (await getSharedSupportDirectory()).path,
       'plugin_shortcuts',
       pluginId.replaceAll(RegExp('[^a-z0-9_-]'), '_'),
     ),

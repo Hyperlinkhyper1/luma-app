@@ -6,8 +6,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 
+import '../../../../profiles/luma_profiles.dart';
 import '../../../../l10n/current_l.dart';
 import '../../../../security/guarded_download.dart';
 
@@ -203,7 +203,7 @@ class YtDlpManager {
   static const _maxFfmpegZipBytes = 512 * 1024 * 1024;
 
   Future<Directory> _toolsDir() async {
-    final support = await getApplicationSupportDirectory();
+    final support = await getSharedSupportDirectory();
     final dir = Directory('${support.path}${Platform.pathSeparator}tools');
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;

@@ -69,6 +69,7 @@ namespace Heirloom.World
                 made.AddComponent<MeshFilter>().sharedMesh = mesh;
                 made.AddComponent<MeshRenderer>().sharedMaterial = ground;
             }
+            IslandGrass.Build(shape, parent);
             Sea(parent, 0, Shore(shape));
         }
 

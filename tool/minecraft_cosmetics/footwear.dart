@@ -32,7 +32,7 @@ final footwear = [
             : 1.06 - y / h * 0.24;
         return shade(c[0], tone + grain * 0.08);
       };
-      const tulip = ['#.#.#', '#####', '.###.', 'o.o.o', '.ooo.'];
+      const tulip = ['#.#', '###', '.o.'];
       return s.legPair(
         CosmeticPart(
           bone: _leg,
@@ -46,13 +46,12 @@ final footwear = [
               6.9,
               layered(wood(1), (side, x, y, w, h) {
                 if (side == Side.left) {
-                  return drawing(tulip, {'#': c[1], 'o': c[2]}, x - 5, y);
+                  return drawing(tulip, {'#': c[1], 'o': c[2]}, x - 2, y);
                 }
                 return around.contains(side) && y == h - 1
                     ? shade(c[0], 0.62)
                     : null;
               }),
-              detail: 2,
             ),
             // The high instep, and the nose that points up.
             s.box(
@@ -118,19 +117,7 @@ final footwear = [
       'turquoise': [0xFF2E8C8E, 0xFFFBE9C6, 0xFFD9DEE8],
     },
     build: (s, c) {
-      const stitches = [
-        '........',
-        '........',
-        '...##...',
-        '..#..#..',
-        '.#.##.#.',
-        '.#.##.#.',
-        '..#..#..',
-        '...##...',
-        '.#....#.',
-        '..#..#..',
-        '...##...',
-      ];
+      const stitches = ['....', '.##.', '#..#', '.##.', '....', '#..#'];
       return s.legPair(
         CosmeticPart(
           bone: _leg,
@@ -140,15 +127,15 @@ final footwear = [
               if (side == Side.top || side == Side.bottom) return clear;
               final middle = (x + 0.5 - w / 2).abs();
               final rim = side == Side.front || side == Side.back
-                  ? (middle < 1.6 ? 2 : (middle < 3 ? 1 : 0))
-                  : (middle > w / 2 - 1 ? 1 : 0);
+                  ? (middle < 1 ? 1 : 0)
+                  : 0;
               if (y < rim) return clear;
               if (y == rim) return shade(c[1], 0.95);
               if (drawing(stitches, {'#': c[1]}, x, y - 1) case final thread?) {
                 return shade(thread, 0.96);
               }
               return cloth(c[0], grain: 0.05)(side, x, y, w, h);
-            }, detail: 1.7),
+            }),
             // The foot runs to a point, with a cap on it.
             s.box(
               -0.095,
@@ -489,15 +476,7 @@ final footwear = [
         final low = (y + 0.5) / h + (blotches(x, y, 2, seed) - 0.5) * 0.35;
         return mix(c[0], c[1], low < 0.45 ? 0 : (low < 0.75 ? 0.4 : 0.85));
       };
-      const star = [
-        '...#...',
-        '...#...',
-        '..###..',
-        '#######',
-        '..###..',
-        '...#...',
-        '...#...',
-      ];
+      const star = ['....', '.##.', '.##.', '....'];
       return s.legPair(
         CosmeticPart(
           bone: _leg,
@@ -511,11 +490,9 @@ final footwear = [
               5.1,
               layered(
                 cloth(c[2], grain: 0.03),
-                (side, x, y, w, h) => side == Side.left
-                    ? drawing(star, {'#': c[3]}, x - 2, y - 1)
-                    : null,
+                (side, x, y, w, h) =>
+                    side == Side.left ? drawing(star, {'#': c[3]}, x, y) : null,
               ),
-              detail: 2,
             ),
             s.box(-0.1, 6.1, -2.8, 4.96, 1, 5.6, cloth(c[0]), detail: 1.6),
             // The cloud underfoot, one puff over another.
@@ -527,7 +504,7 @@ final footwear = [
             s.box(0.4, 0.4, -4.1, 3.4, 2.4, 2, puff(6), detail: 1.5),
           ],
           parts: [
-            // Wisps left behind, and stars that hang around it.
+            // Wisps left behind, and stars stuck to it.
             CosmeticPart(
               pivot: const [2, 1.2, -4.6],
               waves: [
@@ -539,17 +516,14 @@ final footwear = [
               ],
             ),
             for (final (i, (x, y, z)) in const [
-              (6.1, 4.4, 1.8),
-              (5.6, 6.2, -2.2),
-              (2.2, 5.0, 4.4),
+              (4.9, 5.0, 1.8),
+              (4.8, 3.9, -1.9),
+              (2.2, 5.0, 2.8),
             ].indexed)
               CosmeticPart(
                 pivot: [x, y, z],
                 turn: const [45, 0, 45],
-                waves: [
-                  wave(MotionAxis.py, 0.45, 2.1 + i * 0.4, i * 0.33),
-                  wave(MotionAxis.ry, 30, 3.1 + i * 0.5, i * 0.2),
-                ],
+                waves: [wave(MotionAxis.ry, 30, 3.1 + i * 0.5, i * 0.2)],
                 cubes: [
                   s.box(
                     x - 0.4,

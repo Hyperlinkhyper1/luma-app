@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../../profiles/luma_profiles.dart';
 import '../../../../../security/guarded_download.dart';
 import 'heirloom_release.dart';
 
@@ -85,8 +86,17 @@ class HeirloomGame extends ChangeNotifier {
       Process.start(exe, arguments, workingDirectory: File(exe).parent.path);
 
   Future<Directory> _folder() async => _root ??= Directory(
-    '${(await getApplicationSupportDirectory()).path}'
+    '${(await getSharedSupportDirectory()).path}'
     '${Platform.pathSeparator}heirloom_island',
+  );
+
+  /// The game is shared by every account on this device, the islands are not.
+  Future<Directory> _saves() async => Directory(
+    [
+      (await getApplicationSupportDirectory()).path,
+      'heirloom_island',
+      'saves',
+    ].join(Platform.pathSeparator),
   );
 
   String _join(Directory folder, String name) =>
@@ -107,7 +117,7 @@ class HeirloomGame extends ChangeNotifier {
     installedVersion = versions.contains(release.version)
         ? release.version
         : versions.lastOrNull;
-    save = await _readSave(root);
+    save = await _readSave();
     _set(
       installedVersion == null ? HeirloomStatus.missing : HeirloomStatus.ready,
     );
@@ -128,9 +138,9 @@ class HeirloomGame extends ChangeNotifier {
     return found..sort();
   }
 
-  Future<HeirloomSave?> _readSave(Directory root) async {
+  Future<HeirloomSave?> _readSave() async {
     try {
-      final file = File(_join(Directory(_join(root, 'saves')), 'island.json'));
+      final file = File(_join(await _saves(), 'island.json'));
       if (!await file.exists()) return null;
       final json = jsonDecode(await file.readAsString());
       if (json is! Map<String, dynamic>) return null;
@@ -236,7 +246,7 @@ class HeirloomGame extends ChangeNotifier {
       final home = Directory(_join(root, '$_prefix$version'));
       final process = await _starter(_join(home, exeName), [
         '-saves',
-        _join(root, 'saves'),
+        (await _saves()).path,
         '-lang',
         languageCode,
       ]);

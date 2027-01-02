@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart'
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../profiles/luma_profiles.dart';
 import '../../../../l10n/current_l.dart';
 import '../../../../storage/storage_guard.dart';
 import 'airline_game_state.dart';
@@ -149,7 +150,7 @@ class AirlineTycoonRepository extends ChangeNotifier
 
   Future<void> _load() async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await getProfileDocumentsDirectory();
       final file = File('${dir.path}/$saveFileName');
       if (!file.existsSync()) return;
       final raw = jsonDecode(await file.readAsString());
@@ -166,7 +167,7 @@ class AirlineTycoonRepository extends ChangeNotifier
   Future<void> _save() async {
     if (airportMode) return flushAirport();
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      final dir = await getProfileDocumentsDirectory();
       final file = File('${dir.path}/$saveFileName');
       await file.writeAsString(jsonEncode(_state.toJson()));
       StorageGuard.instance.scheduleRefresh();
@@ -890,7 +891,7 @@ class AirlineTycoonRepository extends ChangeNotifier
       var file = File('${support.path}/$airportSaveFileName');
       var migrating = false;
       if (!await file.exists() && !await File('${file.path}.bak').exists()) {
-        final documents = await getApplicationDocumentsDirectory();
+        final documents = await getProfileDocumentsDirectory();
         file = File('${documents.path}/$airportSaveFileName');
         migrating = true;
       }

@@ -236,34 +236,44 @@ class _ManageCardsViewState extends State<_ManageCardsView> {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
+    final hPad = context.isPhoneWidth ? 14.0 : 24.0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+      padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: widget.onClose,
-              ),
-              Expanded(
-                child: Text(
-                    t.schoolFlashcardsDeckSummary(widget.cards.length, widget.dueCount),
-                    style: TextStyle(color: luma.textSecondary)),
-              ),
-              LumaGhostButton(
-                label: t.schoolFlashcardsAddCard,
-                icon: Icons.add_rounded,
-                onTap: () => _openEditor(context),
-              ),
-              const SizedBox(width: 10),
-              LumaPrimaryButton(
-                label: t.schoolFlashcardsStudyNow,
-                icon: Icons.play_arrow_rounded,
-                onTap: widget.onStudy,
-              ),
-            ],
+          LumaResponsiveRow(
+            breakpoint: 520,
+            primary: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: widget.onClose,
+                ),
+                Expanded(
+                  child: Text(
+                      t.schoolFlashcardsDeckSummary(
+                          widget.cards.length, widget.dueCount),
+                      style: TextStyle(color: luma.textSecondary)),
+                ),
+              ],
+            ),
+            trailing: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                LumaGhostButton(
+                  label: t.schoolFlashcardsAddCard,
+                  icon: Icons.add_rounded,
+                  onTap: () => _openEditor(context),
+                ),
+                LumaPrimaryButton(
+                  label: t.schoolFlashcardsStudyNow,
+                  icon: Icons.play_arrow_rounded,
+                  onTap: widget.onStudy,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           Expanded(

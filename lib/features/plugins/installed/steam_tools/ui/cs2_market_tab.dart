@@ -395,59 +395,60 @@ class _Toolbar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      t.cs2MarketTitle,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    ListenableBuilder(
-                      listenable: repository,
-                      builder: (context, _) => Text(
-                        _subtitle(repository, t),
-                        style: TextStyle(color: luma.textMuted, fontSize: 11.5),
-                      ),
-                    ),
-                  ],
+          LumaResponsiveRow(
+            breakpoint: 640,
+            primary: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  t.cs2MarketTitle,
+                  style: TextStyle(
+                    color: luma.textPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              ListenableBuilder(
-                listenable: repository,
-                builder: (context, _) => LumaGhostButton(
-                  label: repository.catalogLoading
-                      ? t.cs2MarketUpdating
-                      : t.cs2MarketRefreshCatalog,
-                  icon: Icons.sync_rounded,
-                  onTap: repository.catalogLoading
-                      ? null
-                      : () => repository.refreshCatalog(force: true),
+                const SizedBox(height: 2),
+                ListenableBuilder(
+                  listenable: repository,
+                  builder: (context, _) => Text(
+                    _subtitle(repository, t),
+                    style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              ListenableBuilder(
-                listenable: repository,
-                builder: (context, _) => LumaGhostButton(
-                  label: repository.refreshingPrices
-                      ? t.cs2MarketChecking
-                      : t.cs2MarketRefreshPrices,
-                  icon: Icons.price_change_rounded,
-                  onTap: repository.refreshingPrices
-                      ? null
-                      : repository.refreshAllPrices,
+              ],
+            ),
+            trailing: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ListenableBuilder(
+                  listenable: repository,
+                  builder: (context, _) => LumaGhostButton(
+                    label: repository.catalogLoading
+                        ? t.cs2MarketUpdating
+                        : t.cs2MarketRefreshCatalog,
+                    icon: Icons.sync_rounded,
+                    onTap: repository.catalogLoading
+                        ? null
+                        : () => repository.refreshCatalog(force: true),
+                  ),
                 ),
-              ),
-            ],
+                ListenableBuilder(
+                  listenable: repository,
+                  builder: (context, _) => LumaGhostButton(
+                    label: repository.refreshingPrices
+                        ? t.cs2MarketChecking
+                        : t.cs2MarketRefreshPrices,
+                    icon: Icons.price_change_rounded,
+                    onTap: repository.refreshingPrices
+                        ? null
+                        : repository.refreshAllPrices,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           ListenableBuilder(

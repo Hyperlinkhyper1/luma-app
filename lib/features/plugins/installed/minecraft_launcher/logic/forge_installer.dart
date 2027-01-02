@@ -62,7 +62,7 @@ class ForgeInstaller {
     @visibleForTesting InstallerRun? run,
   }) async {
     final install = ForgeStyleInstall(
-      root: await McPaths.root(),
+      root: await McPaths.sharedRoot(),
       folder: await _folder(mcVersion, forgeVersion),
     );
     var profile = await install.installedProfile();

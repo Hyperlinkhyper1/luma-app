@@ -24,6 +24,14 @@ class SecureSecretStore {
 
   static final instance = SecureSecretStore();
 
+  /// The open profile (see `LumaProfiles`), empty for the first one. On Windows
+  /// a profile has a file of its own already; elsewhere all secrets are in one
+  /// place, where only the name keeps those of two accounts apart.
+  static String profile = '';
+
+  static String _keyOf(String name) =>
+      profile.isEmpty ? 'luma.$name' : 'luma@$profile.$name';
+
   static const _windowsFileName = 'flutter_secure_storage.dat';
 
   final FlutterSecureStorage _storage;
@@ -65,17 +73,17 @@ class SecureSecretStore {
   Future<String?> read(String name) async {
     await _restoreIfMissing();
     try {
-      return await _storage.read(key: 'luma.$name');
+      return await _storage.read(key: _keyOf(name));
     } catch (_) {
       _restored = null;
       await _restoreIfMissing();
-      return _storage.read(key: 'luma.$name');
+      return _storage.read(key: _keyOf(name));
     }
   }
 
   Future<void> write(String name, String value) async {
     if (await read(name) == value) return;
-    await _storage.write(key: 'luma.$name', value: value);
+    await _storage.write(key: _keyOf(name), value: value);
     if (await read(name) != value) {
       throw StateError(currentL.secretStoreVerificationFailed);
     }
@@ -84,7 +92,7 @@ class SecureSecretStore {
 
   Future<void> delete(String name) async {
     await _restoreIfMissing();
-    await _storage.delete(key: 'luma.$name');
+    await _storage.delete(key: _keyOf(name));
     await _backUp();
   }
 

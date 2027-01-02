@@ -25,6 +25,7 @@ const kHomeWidgetPlugins = <({String id, String icon})>[
   (id: 'gallery', icon: 'photo_library'),
   (id: 'game-tools', icon: 'sports_esports'),
   (id: 'groceries-list', icon: 'local_grocery_store'),
+  (id: 'lightning-maps', icon: 'bolt'),
   (id: 'machine-learning', icon: 'psychology'),
   (id: 'mail', icon: 'mail'),
   (id: 'map-maker', icon: 'map'),

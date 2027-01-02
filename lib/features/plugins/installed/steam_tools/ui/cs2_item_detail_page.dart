@@ -592,59 +592,53 @@ class _PriceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(L.of(context).cs2ItemLowestListed,
-                        style:
-                            TextStyle(color: luma.textMuted, fontSize: 12)),
-                    const SizedBox(height: 6),
-                    if (price == null)
-                      Text(
-                        loading
-                            ? t.steamPriceChecking
-                            : error != null
-                                ? t.cs2ItemCouldNotCheck
-                                : t.cs2ItemNotCheckedYet,
-                        style: TextStyle(
-                          color: luma.textSecondary,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      )
-                    else
-                      Text(
-                        formatSteamPrice(price, currency),
-                        style: TextStyle(
-                          color: luma.textPrimary,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    if (medianCents != null && lowestCents != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        '${t.cs2ItemMedian} ${formatSteamPrice(medianCents!, currency)}',
-                        style:
-                            TextStyle(color: luma.textMuted, fontSize: 12),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              LumaGhostButton(
-                label: L.of(context).cs2ItemCheckNow,
-                icon: Icons.refresh_rounded,
-                onTap: loading ? null : onCheckNow,
-              ),
-            ],
+          LumaResponsiveRow(
+            breakpoint: 420,
+            rowCrossAxisAlignment: CrossAxisAlignment.start,
+            primary: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(L.of(context).cs2ItemLowestListed,
+                    style: TextStyle(color: luma.textMuted, fontSize: 12)),
+                const SizedBox(height: 6),
+                if (price == null)
+                  Text(
+                    loading
+                        ? t.steamPriceChecking
+                        : error != null
+                            ? t.cs2ItemCouldNotCheck
+                            : t.cs2ItemNotCheckedYet,
+                    style: TextStyle(
+                      color: luma.textSecondary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else
+                  Text(
+                    formatSteamPrice(price, currency),
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                if (medianCents != null && lowestCents != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${t.cs2ItemMedian} ${formatSteamPrice(medianCents!, currency)}',
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+            trailing: LumaGhostButton(
+              label: L.of(context).cs2ItemCheckNow,
+              icon: Icons.refresh_rounded,
+              onTap: loading ? null : onCheckNow,
+            ),
           ),
           const SizedBox(height: 12),
           Row(

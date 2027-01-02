@@ -82,6 +82,16 @@ namespace Heirloom.Game
             flames = Put("flame", c.x - 2.35f, shape.Height(c + new Vector2(-2.35f, -1.5f)) + .14f, c.y - 1.5f).transform;
             light = Lamp(c.x - 2.35f, g + .8f, c.y - 1.5f, "#ff9a4a", 1.8f, 4.5f);
             At("signpost", 1.75f, -2.55f, 8);
+            // Cozy clustered wildflower beds framing the tent flanks and doorstep, like a storybook cottage garden.
+            foreach (var (m, x, z, turn, sc) in new[]
+            {
+                ("flower_c", -1.95f, -.55f, 18f, 1.15f), ("flower_b", -1.45f, -.65f, 74f, 1.05f),
+                ("flower_c", -1.05f, -.52f, 140f, 1.0f), ("tuft", -2.35f, -.15f, 30f, 1.1f),
+                ("flower_a", 1.25f, -.58f, 40f, 1.15f), ("flower_b", 1.65f, -.68f, 120f, 1.12f),
+                ("flower_a", 1.48f, -1.05f, 210f, .95f), ("tuft", 2.25f, -.25f, 95f, 1.15f),
+                ("flower_a", 2.38f, -2.65f, 15f, 1.05f), ("flower_b", 1.38f, -2.62f, 160f, .90f),
+            })
+                Small(m, c + new Vector2(x, z), turn, sc);
 
             field.Box(c.x, c.y + 1.62f, 2.28f, 2.02f);
             field.Round(c + new Vector2(-2.35f, -1.5f), .5f);
@@ -130,19 +140,45 @@ namespace Heirloom.Game
 
         void Decorate()
         {
-            string[] kinds = { "tuft", "tuft", "tuft", "flower_a", "flower_b", "tuft", "flower_c", "tuft" };
+            string[] meadowKinds = { "tuft", "tuft", "flower_a", "flower_b", "flower_c", "tuft", "flower_a", "flower_b" };
             var r = new System.Random(shape.seed);
             var half = IslandShape.Size * .5f;
-            for (var i = 0; i < 2600; i++)
+            for (var i = 0; i < 4200; i++)
             {
                 var p = new Vector2((float)r.NextDouble() * 2 - 1, (float)r.NextDouble() * 2 - 1) * half;
-                var kind = kinds[r.Next(kinds.Length)];
                 var turn = (float)r.NextDouble() * 360;
-                var size = .85f + (float)r.NextDouble() * .45f;
+                var size = .66f + (float)r.NextDouble() * .56f;
                 var fresh = shape.Fresh(p);
                 if (shape.Coast(p) < 2) continue;
                 if (fresh is > .1f and < .75f) { if (i % 2 == 0) Small("reeds", p, turn, size); continue; }
-                if (fresh < 1.4f || shape.Beach(p) > .2f || shape.Path(p) > .05f || (p - shape.camp - Vector2.up * 1.6f).magnitude < 3) continue;
+                if (fresh < 1.3f || shape.Beach(p) > .22f) continue;
+
+                var path = shape.Path(p);
+                // Keep the central camp yard clear of stray scatter, while dressing the dirt path verges with lush wildflowers!
+                if ((p - shape.camp - Vector2.up * .4f).magnitude < 3.6f) continue;
+                if (path > .38f) continue;
+
+                // Natural organic flower drifts & richer clustering right along the dirt footpath edge.
+                var verge = path is > .06f and <= .38f;
+                var drift = Noise.Layers(p.x * .16f, p.y * .16f, shape.seed + 511, 2);
+                if (!verge && drift < -.14f && r.NextDouble() < .68) continue;
+
+                string kind;
+                if (verge)
+                {
+                    var pick = r.Next(6);
+                    kind = pick < 2 ? "flower_a" : pick < 4 ? "flower_b" : pick == 4 ? "flower_c" : "tuft";
+                    size *= .92f;
+                }
+                else
+                {
+                    // Group flower species loosely by patch so meadow drifts look natural rather than confetti.
+                    var species = Noise.Soft(p.x * .11f, p.y * .11f, shape.seed + 613);
+                    if (r.NextDouble() < .34) kind = "tuft";
+                    else if (species < -.2f) kind = r.NextDouble() < .7 ? "flower_a" : "flower_c";
+                    else if (species > .2f) kind = r.NextDouble() < .7 ? "flower_b" : "flower_a";
+                    else kind = meadowKinds[r.Next(meadowKinds.Length)];
+                }
                 Small(kind, p, turn, size);
             }
         }

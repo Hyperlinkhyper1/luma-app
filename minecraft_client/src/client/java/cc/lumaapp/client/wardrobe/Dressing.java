@@ -41,6 +41,12 @@ public final class Dressing extends RenderLayer<AvatarRenderState, PlayerModel> 
 		dress(state, Wardrobe.worn(), Emotes.pose());
 	}
 
+	/** Dresses a figure in the shop: the player with what they try on, a mannequin or the shopkeeper. */
+	public static void dress(AvatarRenderState state, List<Worn> outfit, @Nullable Emote emote, double seconds) {
+		float weight = emote == null ? 0 : (float) Math.min(seconds / Emotes.EASING, emote.loops ? 1 : (emote.length - seconds) / Emotes.EASING);
+		dress(state, outfit, EmotePose.of(emote, seconds, weight));
+	}
+
 	private static void dress(AvatarRenderState state, List<Worn> outfit, @Nullable EmotePose emote) {
 		List<Worn> shown = new ArrayList<>();
 		if (!state.isInvisible && !state.isSpectator) {

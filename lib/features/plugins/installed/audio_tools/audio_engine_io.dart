@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import 'package:path/path.dart' as p;
 import 'package:win32/win32.dart';
 
 import 'audio_types.dart';
@@ -52,6 +53,13 @@ class AudioEngine implements SoundOutput {
   static Future<AudioDevices> listDevices() async {
     if (!supported) return AudioDevices.empty;
     return Isolate.run(_enumerateDevices);
+  }
+
+  /// Which apps are listening to which microphone right now, luma left out.
+  /// It only asks Windows who has one open and hears nothing itself.
+  static Future<MicrophoneApps> listMicrophoneApps() async {
+    if (!supported) return const {};
+    return Isolate.run(_enumerateMicrophoneApps);
   }
 
   /// Opens the devices and starts routing. Throws [AudioEngineException]
@@ -288,6 +296,108 @@ List<AudioDevice> _listDevices(IMMDeviceEnumerator enumerator, int flow) {
   }
   devices.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   return devices;
+}
+
+MicrophoneApps _enumerateMicrophoneApps() {
+  _initCom();
+  final enumerator = MMDeviceEnumerator.createInstance();
+  try {
+    final apps = <String, Set<String>>{};
+    for (final microphone in _listDevices(enumerator, eCapture)) {
+      try {
+        final found = _appsListeningTo(
+          _openDevice(enumerator, microphone.id, eCapture),
+        );
+        if (found.isNotEmpty) apps[microphone.id] = found;
+      } on _HResultFailure {
+        // Unplugged in the meantime.
+      }
+    }
+    return apps;
+  } finally {
+    _dispose(enumerator);
+  }
+}
+
+/// Takes over [device] and releases it.
+Set<String> _appsListeningTo(IMMDevice device) {
+  final number = calloc<Int32>();
+  final iid = convertToIID(IID_IAudioSessionManager2);
+  IAudioSessionManager2? manager;
+  IAudioSessionEnumerator? sessions;
+  final apps = <String>{};
+  try {
+    final ppManager = calloc<COMObject>();
+    final hr = device.activate(iid, CLSCTX_ALL, nullptr, ppManager.cast());
+    if (FAILED(hr)) {
+      free(ppManager);
+      throw _HResultFailure(hr);
+    }
+    manager = IAudioSessionManager2(ppManager);
+    final ppSessions = calloc<COMObject>();
+    final listed = manager.getSessionEnumerator(ppSessions.cast());
+    if (FAILED(listed)) {
+      free(ppSessions);
+      throw _HResultFailure(listed);
+    }
+    sessions = IAudioSessionEnumerator(ppSessions);
+    _check(sessions.getCount(number));
+    final count = number.value;
+    for (var i = 0; i < count; i++) {
+      final ppSession = calloc<COMObject>();
+      if (FAILED(sessions.getSession(i, ppSession.cast()))) {
+        free(ppSession);
+        continue;
+      }
+      final session = IAudioSessionControl(ppSession);
+      IAudioSessionControl2? details;
+      try {
+        if (FAILED(session.getState(number)) ||
+            number.value != AudioSessionStateActive) {
+          continue;
+        }
+        details = IAudioSessionControl2.from(session);
+        if (FAILED(details.getProcessId(number.cast()))) continue;
+        final process = number.value;
+        if (process == 0 || process == pid) continue;
+        final name = _processName(process);
+        if (name != null) apps.add(name);
+      } on WindowsException {
+        continue;
+      } finally {
+        _dispose(details);
+        _dispose(session);
+      }
+    }
+    return apps;
+  } finally {
+    _dispose(sessions);
+    _dispose(manager);
+    _dispose(device);
+    free(iid);
+    free(number);
+  }
+}
+
+/// "Discord" for `C:\\…\\Discord.exe`, or null when Windows won't say.
+String? _processName(int processId) {
+  final process = OpenProcess(
+    PROCESS_QUERY_LIMITED_INFORMATION,
+    FALSE,
+    processId,
+  );
+  if (process == 0) return null;
+  const longest = 1024;
+  final path = wsalloc(longest);
+  final length = calloc<Uint32>()..value = longest;
+  try {
+    if (QueryFullProcessImageName(process, 0, path, length) == 0) return null;
+    return p.basenameWithoutExtension(path.toDartString());
+  } finally {
+    free(length);
+    free(path);
+    CloseHandle(process);
+  }
 }
 
 String? _defaultId(IMMDeviceEnumerator enumerator, int flow) {

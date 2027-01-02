@@ -53,14 +53,23 @@ class _ArcadeFrame extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: onNewGame,
-                    icon: const Icon(Icons.restart_alt_rounded),
-                    label: Text(t.smallGamesNewGame),
-                  ),
+                  if (context.isPhoneWidth)
+                    IconButton(
+                      tooltip: t.smallGamesNewGame,
+                      onPressed: onNewGame,
+                      icon: const Icon(Icons.restart_alt_rounded),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: onNewGame,
+                      icon: const Icon(Icons.restart_alt_rounded),
+                      label: Text(t.smallGamesNewGame),
+                    ),
                 ],
               ),
               const SizedBox(height: 14),

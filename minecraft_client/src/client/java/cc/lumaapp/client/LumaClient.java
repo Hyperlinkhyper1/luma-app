@@ -2,6 +2,7 @@ package cc.lumaapp.client;
 
 import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.data.LauncherInfo;
+import cc.lumaapp.client.data.ServerStats;
 import cc.lumaapp.client.hud.HudOverlay;
 import cc.lumaapp.client.hud.Zoom;
 import cc.lumaapp.client.media.NowPlaying;
@@ -117,6 +118,7 @@ public final class LumaClient implements ClientModInitializer {
 		OtherPlayers.frame(minecraft);
 		Emotes.frame(minecraft);
 		SharedEmotes.frame(minecraft);
+		ServerStats.frame(minecraft);
 		Zoom.setHeld(ClientConfig.get().zoom && zoomKey.isDown() && minecraft.gui.screen() == null);
 		HudOverlay.frame();
 		SceneRenderer.INSTANCE.release();

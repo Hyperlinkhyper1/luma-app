@@ -653,30 +653,32 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final name = Text(
+      label,
+      style: TextStyle(
+        color: luma.textSecondary,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+    final text = Text(
+      value,
+      style: TextStyle(color: luma.textPrimary, fontSize: 13),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 90,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: luma.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+      child: context.isPhoneWidth
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [name, const SizedBox(height: 2), text],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 90, child: name),
+                Expanded(child: text),
+              ],
             ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(color: luma.textPrimary, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

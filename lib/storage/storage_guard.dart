@@ -56,7 +56,9 @@ class StorageGuardService extends ChangeNotifier {
   /// `ai_benchmarks_cache` is the same plugin's downloaded benchmark scenes
   /// and previews: megabytes of HTML the app fetches on demand from the
   /// server, identical for every user.
+  /// `luma_profiles` holds the data of the other accounts on this device.
   static const _excludedDirNames = {
+    'luma_profiles',
     'tools',
     'ffmpeg',
     'minecraft',

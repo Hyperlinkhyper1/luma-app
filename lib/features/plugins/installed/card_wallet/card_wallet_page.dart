@@ -317,6 +317,10 @@ void _showCardDetail(
       final t = L.of(dialogContext);
       return Dialog(
         backgroundColor: luma.surface,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: dialogContext.isPhoneWidth ? 16 : 40,
+          vertical: 24,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -383,7 +387,11 @@ void _showCardDetail(
                   ),
                 ],
                 const SizedBox(height: 20),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
                   children: [
                     IconButton(
                       tooltip: t.commonDelete,
@@ -399,21 +407,24 @@ void _showCardDetail(
                         }
                       },
                     ),
-                    const Spacer(),
-                    if (CardWalletPlatform.canManageCards) ...[
-                      LumaGhostButton(
-                        label: t.commonEdit,
-                        icon: Icons.edit_rounded,
-                        onTap: () {
-                          Navigator.of(dialogContext).pop();
-                          _showCardEditor(context, repo, existing: card);
-                        },
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                    LumaPrimaryButton(
-                      label: t.commonDone,
-                      onTap: () => Navigator.of(dialogContext).pop(),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        if (CardWalletPlatform.canManageCards)
+                          LumaGhostButton(
+                            label: t.commonEdit,
+                            icon: Icons.edit_rounded,
+                            onTap: () {
+                              Navigator.of(dialogContext).pop();
+                              _showCardEditor(context, repo, existing: card);
+                            },
+                          ),
+                        LumaPrimaryButton(
+                          label: t.commonDone,
+                          onTap: () => Navigator.of(dialogContext).pop(),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -476,25 +487,23 @@ class _BarcodePresent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: SelectableText(
-                card.code,
-                style: TextStyle(
-                  color: luma.textSecondary,
-                  fontSize: 13,
-                  letterSpacing: 0.5,
-                ),
-              ),
+        LumaResponsiveRow(
+          breakpoint: 340,
+          spacing: 8,
+          runSpacing: 8,
+          primary: SelectableText(
+            card.code,
+            style: TextStyle(
+              color: luma.textSecondary,
+              fontSize: 13,
+              letterSpacing: 0.5,
             ),
-            const SizedBox(width: 8),
-            LumaGhostButton(
-              label: t.commonCopy,
-              icon: Icons.copy_rounded,
-              onTap: () => _copy(context, card.code),
-            ),
-          ],
+          ),
+          trailing: LumaGhostButton(
+            label: t.commonCopy,
+            icon: Icons.copy_rounded,
+            onTap: () => _copy(context, card.code),
+          ),
         ),
       ],
     );
@@ -548,26 +557,24 @@ class _NfcPresent extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: luma.border),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: SelectableText(
-                  card.code.isEmpty ? t.cardWalletEmptyTag : card.code,
-                  style: TextStyle(
-                    color: luma.textSecondary,
-                    fontSize: 13,
-                    fontFamily: 'monospace',
-                  ),
-                ),
+          child: LumaResponsiveRow(
+            breakpoint: 340,
+            spacing: 8,
+            runSpacing: 8,
+            rowCrossAxisAlignment: CrossAxisAlignment.start,
+            primary: SelectableText(
+              card.code.isEmpty ? t.cardWalletEmptyTag : card.code,
+              style: TextStyle(
+                color: luma.textSecondary,
+                fontSize: 13,
+                fontFamily: 'monospace',
               ),
-              const SizedBox(width: 8),
-              LumaGhostButton(
-                label: t.commonCopy,
-                icon: Icons.copy_rounded,
-                onTap: () => _copy(context, card.code),
-              ),
-            ],
+            ),
+            trailing: LumaGhostButton(
+              label: t.commonCopy,
+              icon: Icons.copy_rounded,
+              onTap: () => _copy(context, card.code),
+            ),
           ),
         ),
         const SizedBox(height: 12),

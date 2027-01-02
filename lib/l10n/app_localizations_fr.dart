@@ -4039,6 +4039,15 @@ class LFr extends L {
   String get audioToolsPreamp => 'Préampli';
 
   @override
+  String get audioToolsPitch => 'Hauteur';
+
+  @override
+  String get audioToolsFormant => 'Formant';
+
+  @override
+  String get audioToolsVoicesLabel => 'Voix';
+
+  @override
   String get audioToolsFrequency => 'Fréquence';
 
   @override
@@ -4090,6 +4099,30 @@ class LFr extends L {
   String get audioToolsPresetTiny => 'Minuscule';
 
   @override
+  String get audioToolsPresetYoungBoy => 'Jeune garçon';
+
+  @override
+  String get audioToolsPresetBoy => 'Garçon';
+
+  @override
+  String get audioToolsPresetMan => 'Homme';
+
+  @override
+  String get audioToolsPresetDeepMan => 'Homme grave';
+
+  @override
+  String get audioToolsPresetWoman => 'Femme';
+
+  @override
+  String get audioToolsPresetGirl => 'Fille';
+
+  @override
+  String get audioToolsPresetSoftGirl => 'Fille douce';
+
+  @override
+  String get audioToolsPresetHighGirl => 'Fille aiguë';
+
+  @override
   String get audioToolsPresetCustom => 'Personnalisé';
 
   @override
@@ -4115,6 +4148,16 @@ class LFr extends L {
   @override
   String audioToolsMicHint(String mic) {
     return 'Si une application ne change pas, réglez son périphérique d\'entrée sur « Default » ou sur $mic. Si Discord coupe vos sons, désactivez sa suppression du bruit.';
+  }
+
+  @override
+  String audioToolsMicMissed(String apps) {
+    return 'Écoute un autre micro : $apps. On y entend votre voix, mais ni votre égaliseur ni votre table de sons. Réglez une fois le périphérique d\'entrée de cette application sur « Default ». Ensuite, elle change d\'elle-même quand vous activez ceci.';
+  }
+
+  @override
+  String audioToolsMicMissedByName(String apps, String mic) {
+    return 'Écoute un autre micro : $apps. On y entend votre voix, mais ni votre égaliseur ni votre table de sons. Dans les réglages de cette application, choisissez $mic comme périphérique d\'entrée.';
   }
 
   @override
@@ -6550,16 +6593,8 @@ class LFr extends L {
   String get luminaUnavailable => 'Impossible de charger vos Lumina.';
 
   @override
-  String get luminaPacksHeader => 'LUMINA';
-
-  @override
   String get luminaPacksBody =>
-      'La pièce de lune qui permet d’acheter des vêtements et des emotes dans le launcher Minecraft. Elle n’expire jamais.';
-
-  @override
-  String luminaPacksBodyWithBalance(String balance) {
-    return 'La pièce de lune qui permet d’acheter des vêtements et des emotes dans le launcher Minecraft. Vous en avez $balance. Elle n’expire jamais.';
-  }
+      'La pièce de lune qui permet d’acheter des vêtements et des emotes dans le launcher Minecraft.';
 
   @override
   String luminaPacksNotOpen(String amount, String price) {
@@ -6641,16 +6676,28 @@ class LFr extends L {
   String get luminaRarityLegendary => 'Légendaire';
 
   @override
-  String get planCreditsHeader => 'CRÉDITS IA PONCTUELS';
+  String get planOneTimeTitle => 'Achats uniques';
+
+  @override
+  String get planOneTimeSubtitle =>
+      'Achetés une seule fois, en plus de votre forfait. Ils n’expirent jamais.';
+
+  @override
+  String planBalance(String balance) {
+    return 'Vous avez $balance';
+  }
+
+  @override
+  String planPackSave(int percent) {
+    return 'Économisez $percent %';
+  }
+
+  @override
+  String get planCreditsHeader => 'Crédits IA';
 
   @override
   String get planCreditsBody =>
-      'Des jetons supplémentaires pour quand la limite IA de votre formule est atteinte. Ils n\'expirent jamais.';
-
-  @override
-  String planCreditsBodyWithBalance(String balance) {
-    return 'Des jetons supplémentaires pour quand la limite IA de votre formule est atteinte. Il vous reste $balance. Ils n\'expirent jamais.';
-  }
+      'Des jetons supplémentaires pour quand la limite IA de votre formule est atteinte.';
 
   @override
   String planCreditsPackTokens(String tokens) {
@@ -35829,6 +35876,17 @@ class LFr extends L {
       'Demande envoyée à l\'opérateur du serveur.';
 
   @override
+  String get profileSignOutTitle => 'Se déconnecter ?';
+
+  @override
+  String get profileSignOutBody =>
+      'luma redémarre sans tes données. Elles restent sur cet appareil et s’ouvrent à nouveau quand tu te connectes à ce compte. Personne d’autre ne peut les ouvrir dans luma.';
+
+  @override
+  String get profileReopenLuma =>
+      'Ferme complètement luma et rouvre-le pour changer de compte.';
+
+  @override
   String get syncSettingsDeleteAccountTitle => 'Supprimer le compte ?';
 
   @override
@@ -55581,4 +55639,310 @@ class LFr extends L {
   String airlineNoAlgorithm(Object model) {
     return '$model n’a pas d’algorithme jouable. Choisissez un autre modèle.';
   }
+
+  @override
+  String get pluginNameLightningMaps => 'Cartes d\'éclairs';
+
+  @override
+  String get lightningMapsSourceBlitzortung => 'Blitzortung';
+
+  @override
+  String get lightningMapsSourceLightningMaps => 'LightningMaps';
+
+  @override
+  String get lightningMapsRegions => 'Régions';
+
+  @override
+  String get lightningMapsRegionWorld => 'Monde';
+
+  @override
+  String get lightningMapsRegionEurope => 'Europe';
+
+  @override
+  String get lightningMapsRegionNetherlands => 'Pays-Bas';
+
+  @override
+  String get lightningMapsRegionAmericas => 'Amériques';
+
+  @override
+  String get lightningMapsRegionAsia => 'Asie';
+
+  @override
+  String get lightningMapsRegionOceania => 'Océanie';
+
+  @override
+  String get lightningMapsOptions => 'Options de la carte';
+
+  @override
+  String get lightningMapsOpenBrowser => 'Ouvrir dans le navigateur';
+
+  @override
+  String get lightningMapsShowPanel => 'Afficher le suivi d\'orage';
+
+  @override
+  String get lightningMapsHidePanel => 'Masquer le suivi d\'orage';
+
+  @override
+  String get lightningMapsExpandMap => 'Agrandir la carte';
+
+  @override
+  String get lightningMapsCollapseMap => 'Afficher le panneau';
+
+  @override
+  String get lightningMapsStyleLabel => 'Style de carte';
+
+  @override
+  String get lightningMapsStyleAuto => 'Selon le thème';
+
+  @override
+  String get lightningMapsStyleDark => 'Sombre';
+
+  @override
+  String get lightningMapsStyleLight => 'Clair';
+
+  @override
+  String get lightningMapsStyleSatellite => 'Satellite';
+
+  @override
+  String get lightningMapsOptionThunderRings => 'Ondes de tonnerre et cercles';
+
+  @override
+  String get lightningMapsOptionThunderRingsHint =>
+      'Ondes sonores en expansion sur LightningMaps (en zoomant) et cercles d\'impact sur Blitzortung';
+
+  @override
+  String get lightningMapsOptionCounters => 'Compteurs d\'impacts';
+
+  @override
+  String get lightningMapsOptionCountersHint =>
+      'Affiche les totaux d\'impacts et compteurs par zone sur la carte en direct';
+
+  @override
+  String get lightningMapsOptionDetectorLinks => 'Lignes de triangulation';
+
+  @override
+  String get lightningMapsOptionDetectors => 'Stations de détection';
+
+  @override
+  String get lightningMapsOptionDayNight => 'Limite jour / nuit';
+
+  @override
+  String get lightningMapsOptionSound => 'Son à chaque impact';
+
+  @override
+  String get lightningMapsHistoryWindow => 'Fenêtre temporelle';
+
+  @override
+  String get lightningMapsHistory20m => '20 min';
+
+  @override
+  String get lightningMapsHistory60m => '1 heure';
+
+  @override
+  String get lightningMapsHistory120m => '2 heures';
+
+  @override
+  String get lightningMapsHistory24h => '24 heures';
+
+  @override
+  String get lightningMapsTabTracker => 'Proximité et stats';
+
+  @override
+  String get lightningMapsTabPlaces => 'Lieux';
+
+  @override
+  String get lightningMapsSavedPlaces => 'Lieux enregistrés';
+
+  @override
+  String get lightningMapsAddPlace => 'Ajouter un lieu';
+
+  @override
+  String get lightningMapsSearchPlaceTitle => 'Ajouter un lieu à surveiller';
+
+  @override
+  String get lightningMapsSearchPlaceHint => 'Rechercher une ville…';
+
+  @override
+  String get lightningMapsSearchPlaceEmpty => 'Aucun lieu correspondant.';
+
+  @override
+  String get lightningMapsSearchPlaceFailed =>
+      'Impossible de rechercher des lieux pour le moment.';
+
+  @override
+  String get lightningMapsNoPlacesHint =>
+      'Enregistrez votre domicile ou une ville pour y accéder rapidement, suivre le risque orageux et définir un rayon d\'alerte.';
+
+  @override
+  String get lightningMapsSetHome => 'Définir comme domicile';
+
+  @override
+  String get lightningMapsHomeBadge => 'Domicile';
+
+  @override
+  String get lightningMapsRemovePlace => 'Supprimer le lieu';
+
+  @override
+  String get lightningMapsAlertRadius => 'Rayon d\'alerte';
+
+  @override
+  String lightningMapsRadiusKm(Object km) {
+    return '$km km';
+  }
+
+  @override
+  String get lightningMapsProximityTitle => 'Proximité d\'orage et onde sonore';
+
+  @override
+  String get lightningMapsSawFlash => 'Éclair vu';
+
+  @override
+  String get lightningMapsHeardThunder => 'Tonnerre entendu';
+
+  @override
+  String get lightningMapsCancelTimer => 'Annuler';
+
+  @override
+  String get lightningMapsLogStrike => 'Noter un impact';
+
+  @override
+  String get lightningMapsClearLog => 'Effacer';
+
+  @override
+  String lightningMapsSoundSpeed(Object speed) {
+    return '$speed m/s';
+  }
+
+  @override
+  String lightningMapsSoundSpeedAtTemp(Object speed, Object temp) {
+    return '$speed m/s à $temp°C';
+  }
+
+  @override
+  String lightningMapsAlertInsideRadius(Object radius, Object distance) {
+    return 'Impact dans le rayon d\'alerte de $radius km ($distance km)';
+  }
+
+  @override
+  String lightningMapsAlertClear(Object radius) {
+    return 'Aucun impact mesuré dans un rayon de $radius km';
+  }
+
+  @override
+  String lightningMapsActiveStormBanner(Object place) {
+    return 'Orage actif signalé à $place';
+  }
+
+  @override
+  String get lightningMapsTimerHint =>
+      'Appuyez sur Éclair vu à l\'éclair, puis sur Tonnerre entendu pour mesurer la distance exacte et tracer l\'onde sonore.';
+
+  @override
+  String lightningMapsTimingLive(Object seconds, Object distance) {
+    return '$seconds s · $distance km';
+  }
+
+  @override
+  String get lightningMapsStatsTitle => 'Statistiques de la session';
+
+  @override
+  String get lightningMapsStatRate => 'Impacts / min';
+
+  @override
+  String get lightningMapsStatTotal => 'Total';
+
+  @override
+  String get lightningMapsStatClosest => 'Plus proche';
+
+  @override
+  String get lightningMapsStatTrend => 'Tendance';
+
+  @override
+  String get lightningMapsTrendApproaching => 'En approche';
+
+  @override
+  String get lightningMapsTrendReceding => 'S\'éloigne';
+
+  @override
+  String get lightningMapsTrendSteady => 'Stable';
+
+  @override
+  String get lightningMapsTrendUnknown => '—';
+
+  @override
+  String lightningMapsEtaLabel(Object minutes) {
+    return '~$minutes min de la zone d\'alerte';
+  }
+
+  @override
+  String get lightningMapsRecentStrikes => 'Observations récentes';
+
+  @override
+  String get lightningMapsNoStrikesYet =>
+      'Aucun impact enregistré durant cette session.';
+
+  @override
+  String lightningMapsStrikeDistance(Object distance, Object seconds) {
+    return '$distance km ($seconds s)';
+  }
+
+  @override
+  String get lightningMapsStrikeQuickLabel => 'Impact enregistré';
+
+  @override
+  String get lightningMapsInRadiusTag => 'Dans le rayon';
+
+  @override
+  String get lightningMapsConditionsTitle => 'Potentiel orageux local';
+
+  @override
+  String get lightningMapsConditionsLoading =>
+      'Vérification des conditions orageuses…';
+
+  @override
+  String get lightningMapsConditionsUnavailable => 'Conditions indisponibles';
+
+  @override
+  String lightningMapsCapeLabel(Object cape) {
+    return 'CAPE $cape J/kg';
+  }
+
+  @override
+  String lightningMapsWindGusts(Object speed) {
+    return 'Rafales $speed km/h';
+  }
+
+  @override
+  String get lightningMapsRiskCalm => 'Calme';
+
+  @override
+  String get lightningMapsRiskMarginal => 'Faible';
+
+  @override
+  String get lightningMapsRiskModerate => 'Modéré';
+
+  @override
+  String get lightningMapsRiskHigh => 'Élevé';
+
+  @override
+  String get lightningMapsRiskExtreme => 'Extrême';
+
+  @override
+  String get lightningMapsNext12Hours => 'Énergie convective sur 12 heures';
+
+  @override
+  String get lightningMapsSourceAttribution =>
+      'Carte en direct : Blitzortung.org & contributeurs · Météo : Open-Meteo · Pour information et loisir uniquement, ne remplace pas un service d\'alerte.';
+
+  @override
+  String get lightningMapsLinuxTitle =>
+      'La carte en direct s\'ouvre dans votre navigateur sur Linux';
+
+  @override
+  String get lightningMapsLinuxSubtitle =>
+      'Linux ne dispose pas encore de vue web intégrée. Ouvrez la carte Blitzortung ou LightningMaps dans votre navigateur tout en utilisant le suivi d\'orage ici.';
+
+  @override
+  String get lightningMapsMapLoadFailed =>
+      'Impossible de charger la carte en direct. Vérifiez votre connexion ou ouvrez-la dans votre navigateur.';
 }

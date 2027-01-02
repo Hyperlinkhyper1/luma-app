@@ -28,6 +28,16 @@ public record Worn(Cosmetic cosmetic, String variant, @Nullable Bone hand, float
 		}
 	}
 
+	/** Something in the shop, which is not the player's until it is bought. Null when it can't be read. */
+	public static @Nullable Worn inShop(Cosmetic cosmetic, String variant) {
+		try {
+			return of(cosmetic, variant, null, 0);
+		} catch (IOException e) {
+			LumaClient.LOGGER.warn("Could not show {}", cosmetic.id, e);
+			return null;
+		}
+	}
+
 	/** Reads an outfit's places. What this version of the client does not have is left out. */
 	static List<Worn> readAll(JsonObject outfit) throws IOException {
 		List<Worn> worn = new ArrayList<>();

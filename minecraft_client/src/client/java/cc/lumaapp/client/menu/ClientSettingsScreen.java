@@ -30,8 +30,9 @@ public final class ClientSettingsScreen extends OwnScreen {
 		NONE, PARTS, HELP
 	}
 
-	private static final float MARGIN = 14;
-	private static final float SNAP = 10;
+	private static final float SNAP = 6;
+	/** How far the mouse goes before a press becomes a drag. */
+	private static final float STILL = 2;
 	private static final float BUTTON = 54;
 	private static final float WIDE = 210;
 	private static final float GAP = 14;
@@ -46,6 +47,9 @@ public final class ClientSettingsScreen extends OwnScreen {
 	private float @Nullable [] cardBounds;
 	private @Nullable HudModule dragging;
 	private @Nullable HudModule selected;
+	private boolean moved;
+	private float pressX;
+	private float pressY;
 	private float grabX;
 	private float grabY;
 	private @Nullable Canvas hud;
@@ -80,27 +84,28 @@ public final class ClientSettingsScreen extends OwnScreen {
 		c.fill(0, 0, c.width + 1, c.height + 1, 0x80100D18);
 		hud = HudModule.canvas(graphics);
 		if (dragging != null) {
-			drag(hud, dragging);
+			moved |= Math.hypot(hud.mouseX() - pressX, hud.mouseY() - pressY) > STILL;
+			if (moved) {
+				drag(hud, dragging);
+			}
 		}
 		guides(hud);
-		modules(hud);
+		modules(hud, c);
 		c.alpha(ui.ease("controls", dragging == null ? 1 : 0.12F, 14));
 		controls(c);
 		c.alpha(1);
 		ui.end();
 	}
 
-	/** The lines a part snaps to: the middle of the screen and a margin along its edges. */
+	/** The lines a part snaps to: the middle of the screen and its edges. */
 	private void guides(Canvas c) {
-		float[] at = dragging == null ? null : HudOverlay.place(c, dragging);
-		float right = c.width - MARGIN;
-		float bottom = c.height - MARGIN;
-		upright(c, MARGIN, at != null && near(at[0], MARGIN));
+		float[] at = dragging == null || !moved ? null : HudOverlay.place(c, dragging);
+		upright(c, 0.5F, at != null && near(at[0], 0));
 		upright(c, c.width / 2, at != null && near(at[0] + at[2] / 2, c.width / 2));
-		upright(c, right, at != null && near(at[0] + at[2], right));
-		level(c, MARGIN, at != null && near(at[1], MARGIN));
+		upright(c, c.width - 0.5F, at != null && near(at[0] + at[2], c.width));
+		level(c, 0.5F, at != null && near(at[1], 0));
 		level(c, c.height / 2, at != null && near(at[1] + at[3] / 2, c.height / 2));
-		level(c, bottom, at != null && near(at[1] + at[3], bottom));
+		level(c, c.height - 0.5F, at != null && near(at[1] + at[3], c.height));
 	}
 
 	private static boolean near(float a, float b) {
@@ -116,22 +121,36 @@ public final class ClientSettingsScreen extends OwnScreen {
 	}
 
 	/** The modules have a size of their own, so everything here is in the units of {@code c}, not of the buttons. */
-	private void modules(Canvas c) {
+	private void modules(Canvas c, Canvas screen) {
 		HudModule pointed = dragging == null && card == Card.NONE ? at(c.mouseX(), c.mouseY()) : dragging;
 		places.clear();
-		for (HudModule module : HudModule.values()) {
-			if (!module.placement().on) {
-				continue;
-			}
-			float[] at = HudOverlay.place(c, module);
-			places.put(module, at);
+		places.putAll(HudOverlay.layout(c, module -> true, moved ? dragging : null));
+		for (Map.Entry<HudModule, float[]> entry : places.entrySet()) {
+			HudModule module = entry.getKey();
+			float[] at = entry.getValue();
 			module.draw(c, at[0], at[1], new float[] {at[2], at[3]});
 			boolean marked = module == pointed || module == selected;
-			c.outline(at[0] - 2, at[1] - 2, at[2] + 4, at[3] + 4, 10, 1.5F, marked ? Palette.ACCENT : 0x59B49DF5);
+			if (marked) {
+				frame(c, at);
+			}
 		}
 		if (pointed != null && places.containsKey(pointed)) {
-			name(c, pointed.title(), places.get(pointed));
+			float scale = c.unit / screen.unit;
+			float[] at = places.get(pointed);
+			name(screen, pointed.title(), new float[] {at[0] * scale, at[1] * scale, at[2] * scale, at[3] * scale});
 		}
+	}
+
+	/** One pixel around a part, inside the screen where the part is on its edge. */
+	private static void frame(Canvas c, float[] at) {
+		float left = Math.max(0, at[0] - 1);
+		float top = Math.max(0, at[1] - 1);
+		float right = Math.min(c.width, at[0] + at[2] + 1);
+		float bottom = Math.min(c.height, at[1] + at[3] + 1);
+		c.fill(left, top, right - left, 1, Palette.ACCENT);
+		c.fill(left, bottom - 1, right - left, 1, Palette.ACCENT);
+		c.fill(left, top + 1, 1, bottom - top - 2, Palette.ACCENT);
+		c.fill(right - 1, top + 1, 1, bottom - top - 2, Palette.ACCENT);
 	}
 
 	private static void name(Canvas c, String title, float[] at) {
@@ -163,7 +182,7 @@ public final class ClientSettingsScreen extends OwnScreen {
 	}
 
 	private static float snap(float at, float size, float room) {
-		for (float line : new float[] {(room - size) / 2, MARGIN, room - MARGIN - size}) {
+		for (float line : new float[] {(room - size) / 2, 0, room - size}) {
 			if (Math.abs(at - line) < SNAP) {
 				return line;
 			}
@@ -345,6 +364,9 @@ public final class ClientSettingsScreen extends OwnScreen {
 		if (left) {
 			selected = module;
 			dragging = module;
+			moved = false;
+			pressX = x;
+			pressY = y;
 			if (module != null) {
 				float[] at = places.get(module);
 				grabX = x - at[0];

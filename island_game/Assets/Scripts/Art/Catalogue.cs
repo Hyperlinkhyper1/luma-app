@@ -47,7 +47,7 @@ namespace Heirloom.Art
         {
             Load();
             if (textures.TryGetValue(name, out var t) && t) return t;
-            return textures[name] = Textures.All[name]().ToTexture(name);
+            return textures[name] = Textures.All[name]().ToTexture(name, name is "canopy" or "pine");
         }
 
         public static Catalogue.Item Model(string name)

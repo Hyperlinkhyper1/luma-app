@@ -27,6 +27,11 @@ Paint _hemmed(Paint paint, int color, [int rows = 1]) => layered(
       : null,
 );
 
+/// Elastic at a hem or a cuff: ribs from top to bottom.
+Paint _ribbed(int color) =>
+    (side, x, y, w, h) =>
+        shade(color, side == Side.bottom ? 0.7 : (x.isEven ? 1.06 : 0.84));
+
 final clothesDesigns = [
   Design(
     'scarf',
@@ -63,7 +68,9 @@ final clothesDesigns = [
       return [
         CosmeticPart(
           bone: _body,
-          cubes: [s.box(-4.9, 22.1, -4.6, 9.8, 2.8, 9.2, striped(), detail: 1.4)],
+          cubes: [
+            s.box(-4.9, 22.1, -4.6, 9.8, 2.8, 9.2, striped(), detail: 1.4),
+          ],
           parts: [
             CosmeticPart(
               pivot: const [2.4, 23, 4.2],
@@ -91,51 +98,26 @@ final clothesDesigns = [
       'black': [0xFF2B2933],
       'violet': [0xFF8A63E0],
     },
-    build: (s, c) => [
-      CosmeticPart(
-        bone: _body,
-        cubes: [
-          s.box(
-            -0.7,
-            21.6,
-            2.9,
-            1.4,
-            1.5,
-            1.1, //
-            cloth(shade(c[0], 0.85)),
-            detail: 2,
-          ),
-        ],
-        parts: s.pair(
-          CosmeticPart(
-            pivot: const [0.6, 22.3, 3.3],
-            turn: const [0, 8, 4],
-            cubes: [
-              s.box(
-                0.6,
-                21.1,
-                2.9,
-                2.4,
-                2.5,
-                0.8, //
-                layered(cloth(c[0]), (side, x, y, w, h) {
-                  final edge = y == 0 || y == h - 1;
-                  if (side == Side.top || side == Side.bottom) {
-                    return x < 2 ? clear : null;
-                  }
-                  if (side == Side.right) return edge ? clear : null;
-                  if (side == Side.left) return null;
-                  final inner = side == Side.front ? x < 2 : w - 1 - x < 2;
-                  if (inner && edge) return clear;
-                  return inner && side == Side.front ? shade(c[0], 0.75) : null;
-                }),
-                detail: 2,
-              ),
-            ],
-          ),
+    build: (s, c) {
+      const rows = ['#a..a#', '##aa##', '#a..a#'];
+      return [
+        CosmeticPart(
+          bone: _body,
+          cubes: [
+            ...s.relief(
+              6,
+              3,
+              -3,
+              21,
+              2.02,
+              1,
+              letters(rows, {'#': c[0], 'a': shade(c[0], 0.78)}),
+            ),
+            s.box(-1, 22, 2.1, 2, 1, 1.3, cloth(shade(c[0], 0.9))),
+          ],
         ),
-      ),
-    ],
+      ];
+    },
   ),
   Design(
     'moon_pendant',
@@ -153,70 +135,37 @@ final clothesDesigns = [
       'violet': [0xFF7C5AD9, 0xFFE3D6FF],
     },
     build: (s, c) {
-      // Links that go round the chain, so it looks the same from every side.
-      int links(Side side, int x, int y, int w, int h) => shade(
-        c[0],
-        (y.isEven ? 1.15 : 0.82) - (side == Side.front ? 0 : 0.08),
-      );
-      // Solid all the way through. It glows, so its sides need their own shade.
-      Paint moon(int row) => (side, x, y, w, h) => shade(
-        c[1],
-        switch (side) {
-          Side.top => 1.15,
-          Side.front || Side.back => 1.12 - (row + y) * 0.035,
-          Side.left || Side.right => 0.84,
-          Side.bottom => 0.74,
-        },
-      );
-      const cell = 0.4;
-      CosmeticCube piece(int x, int y, int w, int h) => s.box(
-        x * cell - 1.6,
-        18.4 - (y + h) * cell,
-        2.3,
-        w * cell,
-        h * cell,
-        1.05,
-        moon(y),
-        detail: 2.5,
-        glow: true,
-      );
+      const front = [
+        '#......#',
+        '##....##',
+        '.##..##.',
+        '..####..',
+        '...##...',
+      ];
+      const behind = ['#......#', '########'];
+      const moon = ['.##.', '##..', '##.#', '.##.'];
+      int Function(int, int) chain(List<String> rows) =>
+          (x, y) => rows[y][x] == '#'
+          ? shade(c[0], (x + y).isEven ? 1.12 : 0.8)
+          : clear;
       return [
         CosmeticPart(
           bone: _body,
           cubes: [
-            piece(2, 0, 4, 1),
-            piece(1, 1, 4, 1),
-            piece(0, 2, 3, 4),
-            piece(6, 5, 2, 1),
-            piece(1, 6, 6, 1),
-            piece(2, 7, 4, 1),
-            s.box(-0.5, 18.08, 2.2, 1, 0.82, 0.9, metal(c[0]), detail: 2),
-            s.box(-0.5, 21.95, -2.9, 1, 0.75, 0.75, metal(c[0]), detail: 2),
-          ],
-          parts: s.pair(
-            CosmeticPart(
-              cubes: [
-                // Over the shoulder, below the head.
-                s.box(3.1, 23.4, -2.8, 0.6, 0.55, 5.7, links, detail: 2),
-              ],
-              parts: [
-                CosmeticPart(
-                  pivot: const [3.4, 23.7, 2.5],
-                  turn: const [0, 0, -31],
-                  cubes: [
-                    s.box(3.15, 17.7, 2.25, 0.5, 6, 0.8, links, detail: 2),
-                  ],
-                ),
-                CosmeticPart(
-                  pivot: const [3.4, 23.6, -2.5],
-                  turn: const [0, 0, -69],
-                  cubes: [
-                    s.box(3.15, 20.3, -2.74, 0.5, 3.3, 0.48, links, detail: 2),
-                  ],
-                ),
-              ],
+            ...s.relief(8, 5, -4, 19, 2.02, 0.5, chain(front)),
+            ...s.relief(8, 2, -4, 22, -2.52, 0.5, chain(behind)),
+            ...s.relief(
+              4,
+              4,
+              -2,
+              15,
+              2.02,
+              1,
+              (x, y) =>
+                  moon[y][x] == '#' ? shade(c[1], 1.12 - y * 0.07) : clear,
+              glow: true,
             ),
-          ),
+          ],
         ),
       ];
     },
@@ -232,65 +181,49 @@ final clothesDesigns = [
       'gold': [0xFFD9A136, 0xFF2B2834, 0xFFFFF0C4],
     },
     build: (s, c) {
-      Paint striped() => (side, x, y, w, h) {
-        final stripe = (x + y) % 5 == 0;
-        return cloth(stripe ? c[2] : c[0], grain: 0.04)(side, x, y, w, h);
-      };
+      const rows = [
+        '.kk.',
+        '.kk.',
+        '.##.',
+        '.##.',
+        '.##.',
+        '.##.',
+        '####',
+        '####',
+        '.##.',
+      ];
       return [
         CosmeticPart(
           bone: _body,
           cubes: [
-            // Crisp shirt collar ring.
             s.box(
-              -4.3,
-              22.8,
-              -2.5,
-              8.6,
-              1.4,
-              5.0,
-              layered(cloth(c[1], grain: 0.03), (side, x, y, w, h) {
-                if (side == Side.front && (x - (w - 1) / 2).abs() < 1.5) {
-                  return clear;
-                }
-                return null;
-              }),
-              detail: 1.5,
+              -4,
+              23,
+              -2,
+              8,
+              1.2,
+              4,
+              layered(
+                cloth(c[1], grain: 0.03),
+                (side, x, y, w, h) => side == Side.front && (x == 3 || x == 4)
+                    ? shade(c[1], 0.78)
+                    : null,
+              ),
+              grow: 0.35,
             ),
-            // Tie knot.
-            s.box(-0.95, 21.5, 2.4, 1.9, 1.6, 0.9, cloth(shade(c[0], 0.92)), detail: 2),
           ],
           parts: [
             CosmeticPart(
-              pivot: const [0, 21.8, 2.75],
+              pivot: const [0, 23, 2.4],
               waves: [
                 wave(MotionAxis.rz, 2.2, 3.2),
                 wave(MotionAxis.rx, 1.4, 2.7),
               ],
-              cubes: [
-                s.box(-0.85, 17.6, 2.53, 1.7, 4.1, 0.44, striped(), detail: 2),
-                s.box(
-                  -1.2,
-                  13.6,
-                  2.5,
-                  2.4,
-                  4.1,
-                  0.5,
-                  (side, x, y, w, h) {
-                    final fromBottom = h - 1 - y;
-                    if ((side == Side.front || side == Side.back) &&
-                        fromBottom < 2 &&
-                        (x + 0.5 - w / 2).abs() > fromBottom + 0.8) {
-                      return clear;
-                    }
-                    if (!{Side.front, Side.back}.contains(side) &&
-                        fromBottom < 2) {
-                      return clear;
-                    }
-                    return striped()(side, x, y, w, h);
-                  },
-                  detail: 2,
-                ),
-              ],
+              cubes: s.relief(4, 9, -2, 14, 2.1, 0.7, (x, y) {
+                if (rows[y][x] == '.') return clear;
+                if (rows[y][x] == 'k') return shade(c[0], 0.8);
+                return (x + y) % 3 == 0 ? c[2] : c[0];
+              }),
             ),
           ],
         ),
@@ -326,7 +259,16 @@ final clothesDesigns = [
             detail: 1.5,
           ),
           // Knot at the back of the neck.
-          s.box(-0.9, 22.4, -3.7, 1.8, 1.5, 0.9, cloth(shade(c[0], 0.86)), detail: 2),
+          s.box(
+            -0.9,
+            22.4,
+            -3.7,
+            1.8,
+            1.5,
+            0.9,
+            cloth(shade(c[0], 0.86)),
+            detail: 2,
+          ),
         ],
         parts: [
           // Draped front triangle with stitched border pattern.
@@ -334,36 +276,11 @@ final clothesDesigns = [
             pivot: const [0, 22.8, 3.0],
             turn: const [-7, 0, 0],
             waves: [wave(MotionAxis.rx, 2.5, 2.9)],
-            cubes: [
-              s.box(
-                -3.8,
-                17.6,
-                2.65,
-                7.6,
-                5.0,
-                0.65,
-                (side, x, y, w, h) {
-                  final cx = (x + 0.5 - w / 2).abs();
-                  final span = (1 - y / h) * (w / 2);
-                  if (side == Side.front || side == Side.back) {
-                    if (cx > span) return clear;
-                    final edge = (span - cx).abs();
-                    if (edge < 1.3 && (x + y).isEven) return shade(c[1], 0.98);
-                    if (y == 3 && (x % 3 == 1)) return shade(c[1], 0.9);
-                    return cloth(c[0])(side, x, y, w, h);
-                  }
-                  if (side == Side.bottom ||
-                      side == Side.left ||
-                      side == Side.right) {
-                    return side == Side.bottom || y > 0
-                        ? clear
-                        : shade(c[0], 0.92);
-                  }
-                  return shade(c[0], 0.92);
-                },
-                detail: 2,
-              ),
-            ],
+            cubes: s.relief(8, 4, -4, 19, 2.6, 0.8, (x, y) {
+              final from = x < 4 ? x : 7 - x;
+              if (from < y) return clear;
+              return from == y ? c[1] : c[0];
+            }),
           ),
           // Two short fluttering knot tails at the back.
           ...s.pair(
@@ -372,7 +289,16 @@ final clothesDesigns = [
               turn: const [18, 0, -24],
               waves: [wave(MotionAxis.rx, 6, 2.3), wave(MotionAxis.rz, 4, 3.1)],
               cubes: [
-                s.box(0.2, 19.6, -3.85, 1.3, 3.3, 0.5, cloth(shade(c[0], 0.94)), detail: 2),
+                s.box(
+                  0.2,
+                  19.6,
+                  -3.85,
+                  1.3,
+                  3.3,
+                  0.5,
+                  cloth(shade(c[0], 0.94)),
+                  detail: 2,
+                ),
               ],
             ),
           ),
@@ -482,34 +408,87 @@ final clothesDesigns = [
       'pink': [0xFFF08FB8, 0xFFFFF0F6],
     },
     build: (s, c) {
-      Paint puff(int seed) => (side, x, y, w, h) {
-        var tone = switch (side) {
-          Side.top => 1.12,
-          Side.bottom => 0.62,
-          _ => 1.16 - 0.3 * y / (h <= 1 ? 1 : h - 1),
-        };
-        if (noise(x, y, seed) > 0.8) tone += 0.08;
-        final zip =
-            side == Side.front && w > 6 && (x == w ~/ 2 || x == w ~/ 2 - 1);
-        return shade(zip ? c[1] : c[0], tone);
+      // One closed shell with the padding on top of it: what shows between two
+      // rolls is the stitching, never a gap.
+      int seam(Side side, int x, int y, int w, int h) =>
+          shade(c[0], side == Side.top ? 1.06 : (x % 3 == 1 ? 0.56 : 0.64));
+      Paint roll(int seed) => (side, x, y, w, h) {
+        if (side == Side.top) return shade(c[0], 1.16);
+        if (side == Side.bottom) return shade(c[0], 0.55);
+        final tone = y == 0 ? 1.2 : (y == h - 1 ? 0.84 : 1.03);
+        // Where the thread pulls the padding in.
+        final pulled = y == h - 1 && noise(x, side.index, seed) > 0.7;
+        return shade(c[0], pulled ? 0.72 : tone);
       };
+      final ribbed = _ribbed(shade(c[0], 0.74));
       return [
         CosmeticPart(
           bone: _body,
           cubes: [
             s.box(
               -4,
-              12.2,
+              12,
               -2,
               8,
-              11.6,
+              12,
               4,
-              cloth(shade(c[0], 0.55)),
-              grow: 0.3,
+              layered(
+                seam,
+                (side, x, y, w, h) => side == Side.bottom || y >= h - 2
+                    ? ribbed(side, x, y, w, h)
+                    : null,
+              ),
+              grow: 0.6,
             ),
-            for (var i = 0; i < 4; i++)
-              s.box(-4, 13.0 + i * 2.95, -2, 8, 0.9, 4, puff(i), grow: 0.95),
-            s.box(-4.1, 23.2, -3.2, 8.2, 1.9, 6.4, puff(9), grow: 0.25),
+            for (var i = 0; i < 3; i++)
+              s.box(-4.95, 13.0 + i * 4, -2.95, 9.9, 3, 5.9, roll(i)),
+            // The zip, in one piece over the rolls and the stitching.
+            s.box(
+              -1,
+              12,
+              2,
+              2,
+              12,
+              1.15,
+              (side, x, y, w, h) => shade(
+                c[1],
+                side != Side.front ? 0.8 : ((x + y).isEven ? 1.12 : 0.86),
+              ),
+            ),
+            // What the collar rests on, so it does not stick out on its own.
+            s.box(
+              -4.5,
+              22,
+              -3.75,
+              9,
+              1,
+              7.5,
+              layered(
+                (side, x, y, w, h) =>
+                    shade(c[0], side == Side.bottom ? 0.6 : 0.8),
+                (side, x, y, w, h) =>
+                    side == Side.front && (x == w ~/ 2 || x == (w - 1) ~/ 2)
+                    ? shade(c[1], x.isEven ? 1.12 : 0.86)
+                    : null,
+              ),
+            ),
+            // The collar stands round the chin, with its lining inside.
+            s.box(
+              -4.7,
+              23,
+              -4.55,
+              9.4,
+              2,
+              9.1,
+              layered(roll(7), (side, x, y, w, h) {
+                final middle = x == w ~/ 2 || x == w ~/ 2 - 1;
+                if (side == Side.front && middle) {
+                  return shade(c[1], (x + y).isEven ? 1.12 : 0.86);
+                }
+                final rim = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+                return side == Side.top && !rim ? shade(c[1], 0.8) : null;
+              }),
+            ),
           ],
         ),
         ...s.pair(
@@ -518,26 +497,24 @@ final clothesDesigns = [
             cubes: [
               s.box(
                 4,
-                14.2,
+                14,
                 -2,
                 4,
-                9.6,
-                4, //
-                cloth(shade(c[0], 0.55)),
+                10,
+                4,
+                (side, x, y, w, h) =>
+                    side == Side.top || y == 0 && side != Side.bottom
+                    ? shade(c[0], 1.14)
+                    : seam(side, x, y, w, h),
                 grow: 0.45,
               ),
-              for (var i = 0; i < 3; i++)
-                s.box(
-                  4,
-                  14.9 + i * 3.1,
-                  -2,
-                  4,
-                  1.2,
-                  4,
-                  puff(i + 4),
-                  grow: 0.85,
-                ),
-              s.box(4, 13.4, -2, 4, 0.8, 4, cloth(c[1]), grow: 0.4),
+              for (final (i, (low, high)) in const [
+                (14.0, 2.0),
+                (17.0, 3.0),
+                (21.0, 3.0),
+              ].indexed)
+                s.box(3.3, low, -2.8, 5.55, high, 5.6, roll(i + 3)),
+              s.box(4, 13, -2, 4, 1, 4, _ribbed(c[1]), grow: 0.3),
             ],
           ),
         ),
@@ -858,8 +835,7 @@ final clothesDesigns = [
               4,
               9.8,
               4,
-              (side, x, y, w, h) =>
-                  shade(c[0], (x + y).isEven ? 0.68 : 0.52),
+              (side, x, y, w, h) => shade(c[0], (x + y).isEven ? 0.68 : 0.52),
               grow: 0.45,
               detail: 1.5,
             ),
@@ -872,9 +848,8 @@ final clothesDesigns = [
               4,
               layered(
                 metal(c[0]),
-                (side, x, y, w, h) => around.contains(side) && y == 0
-                    ? shade(c[1], 1.1)
-                    : null,
+                (side, x, y, w, h) =>
+                    around.contains(side) && y == 0 ? shade(c[1], 1.1) : null,
               ),
               grow: 0.72,
               detail: 1.5,
@@ -954,9 +929,8 @@ final clothesDesigns = [
                   0.9,
                   layered(
                     cloth(c[0], grain: 0.04),
-                    (side, x, y, w, h) => y >= h - 2 && (x + y).isEven
-                        ? shade(c[1], 0.95)
-                        : null,
+                    (side, x, y, w, h) =>
+                        y >= h - 2 && (x + y).isEven ? shade(c[1], 0.95) : null,
                   ),
                   detail: 1.5,
                 ),
@@ -983,7 +957,15 @@ final clothesDesigns = [
                     ),
                     detail: 1.5,
                   ),
-                  s.box(3.75, 7.9, -2.1, 0.8, 4.35, 3.95, cloth(c[0], grain: 0.04)),
+                  s.box(
+                    3.75,
+                    7.9,
+                    -2.1,
+                    0.8,
+                    4.35,
+                    3.95,
+                    cloth(c[0], grain: 0.04),
+                  ),
                 ],
               ),
             ),
@@ -1110,7 +1092,8 @@ final clothesDesigns = [
         final weave = (x + y).isEven ? 0.05 : -0.04;
         final base = cloth(c[0])(side, x, y, w, h);
         if (side == Side.front && (y == 5 && x > 0 || y == 6 && x < 3)) {
-          return y == 5 ? shade(c[0], 1.75) : clear;
+          // Torn, with the pale threads still across it.
+          return shade(c[0], y == 5 ? 1.75 : (x.isEven ? 1.5 : 0.62));
         }
         if (around.contains(side) && y == h - 1) return shade(c[0], 1.35);
         return shade(base, 1 + weave + (worn ? 0.14 : 0));
@@ -1163,13 +1146,12 @@ final clothesDesigns = [
       Paint pleats(int from, {bool hem = false}) => (side, x, y, w, h) {
         if (side == Side.bottom) return shade(c[1], 0.7);
         if (side == Side.top) return shade(c[0], 0.9);
-        final row = y + from;
-        final crossed = x % 8 < 2 || row % 8 < 2;
-        final thin = x % 8 == 5 || row % 8 == 5;
-        var color = crossed ? mix(c[0], c[1], 0.75) : c[0];
-        if (thin) color = mix(color, c[2], 0.45);
-        if (hem && y == h - 1) color = c[2];
-        return shade(color, x % 4 == 0 ? 0.78 : 1.08 - row * 0.02);
+        final across = from == 1 || from == 4;
+        var color = x % 4 == 1 || across ? mix(c[0], c[1], 0.7) : c[0];
+        if (x % 4 == 1 && across) color = c[1];
+        if (x % 4 == 3) color = mix(color, c[2], 0.3);
+        if (hem) color = c[2];
+        return shade(color, (x.isEven ? 0.94 : 1.1) - from * 0.02);
       };
       return [
         CosmeticPart(
@@ -1188,10 +1170,9 @@ final clothesDesigns = [
                     11.0 - i,
                     -2.7 - i * 0.3,
                     9.4 + i * 0.6,
-                    1.02,
+                    1,
                     5.4 + i * 0.6,
-                    pleats(i * 2, hem: i == 5),
-                    detail: 2,
+                    pleats(i, hem: i == 5),
                   ),
               ],
             ),
@@ -1248,8 +1229,7 @@ final clothesDesigns = [
               4,
               10.8,
               4,
-              (side, x, y, w, h) =>
-                  shade(c[2], (x + y).isEven ? 1.05 : 0.78),
+              (side, x, y, w, h) => shade(c[2], (x + y).isEven ? 1.05 : 0.78),
               grow: 0.45,
               detail: 1.5,
             ),
@@ -1297,9 +1277,8 @@ final clothesDesigns = [
               4,
               layered(
                 metal(c[0]),
-                (side, x, y, w, h) => around.contains(side) && y == 0
-                    ? shade(c[1], 1.05)
-                    : null,
+                (side, x, y, w, h) =>
+                    around.contains(side) && y == 0 ? shade(c[1], 1.05) : null,
               ),
               grow: 0.62,
               detail: 1.5,
@@ -1312,13 +1291,7 @@ final clothesDesigns = [
   Design(
     'shorts',
     CosmeticSlot.bottom,
-    names: [
-      'Board Shorts',
-      'Korte broek',
-      'Short',
-      'Pantalón corto',
-      '沙滩短裤',
-    ],
+    names: ['Board Shorts', 'Korte broek', 'Short', 'Pantalón corto', '沙滩短裤'],
     looks: {
       'coral': [0xFFE8635A, 0xFFFFF2E2, 0xFF2E5E7E],
       'teal': [0xFF2A9D8F, 0xFFF4F1E8, 0xFFE9C46A],
@@ -1390,43 +1363,23 @@ final clothesDesigns = [
             4,
             4, //
             layered(cloth(c[0]), (side, x, y, w, h) {
-              if (side == Side.front) {
-                if (x > 1 && x < w - 2 && y.isOdd) return shade(c[1], 1);
-                if (x > 0 && x < w - 1) return shade(c[0], 0.7);
+              if (side == Side.front && (x == 1 || x == 2)) {
+                return y.isEven ? c[1] : shade(c[0], 0.7);
               }
               if (side == Side.left) {
-                final dot = (x - w / 2 + 0.5).abs() + (y - 3).abs();
-                return dot < 2 ? c[1] : null;
+                return drawing(
+                  const ['....', '.##.', '.##.', '....'],
+                  {'#': c[1]},
+                  x,
+                  y,
+                );
               }
               return side == Side.top ? shade(c[0], 0.5) : null;
             }),
             grow: 0.6,
-            detail: 1.5,
           ),
-          s.box(
-            -0.3,
-            1,
-            2.5,
-            4.6,
-            2.2,
-            1.7, //
-            cloth(shade(c[1], 0.98), grain: 0.03),
-            detail: 1.5,
-          ),
-          s.box(
-            -0.7,
-            -0.1,
-            -2.8,
-            5.4,
-            1.2,
-            7.2, //
-            layered(
-              cloth(c[1], grain: 0.02),
-              (side, x, y, w, h) =>
-                  around.contains(side) && y == 0 && h > 1 ? c[0] : null,
-            ),
-            detail: 1.5,
-          ),
+          s.box(-0.3, 1, 2.5, 4.6, 2, 1.7, cloth(shade(c[1], 0.98))),
+          s.box(-0.7, -0.1, -2.8, 5.4, 1.2, 7.2, cloth(shade(c[1], 0.9))),
         ],
       ),
     ),
@@ -1476,17 +1429,7 @@ final clothesDesigns = [
       'sky': [0xFFCFE6F7, 0xFF4AA8F0, 0xFFFFFFFF],
     },
     build: (s, c) {
-      const feathers = [
-        '.........##.',
-        '......#####.',
-        '...########.',
-        '.##########.',
-        '#########...',
-        '.##########.',
-        '..######....',
-        '...######...',
-        '....###.....',
-      ];
+      const feathers = ['...a##', '.a###.', 'a####.', '.###..', '..#...'];
       return s.legPair(
         CosmeticPart(
           bone: _leg,
@@ -1515,30 +1458,15 @@ final clothesDesigns = [
               pivot: const [4.7, 4, -0.5],
               turn: const [0, 66, 14],
               waves: [wave(MotionAxis.ry, 16, 0.9)],
-              cubes: [
-                s.box(
-                  4.7,
-                  2.2,
-                  -0.5,
-                  6,
-                  4.5,
-                  0, //
-                  (side, x, y, w, h) =>
-                      drawing(
-                        feathers,
-                        {
-                          '#': shade(
-                            c[2],
-                            1.06 - (y.isOdd ? 0.16 : 0) - x * 0.01,
-                          ),
-                        },
-                        x,
-                        y,
-                      ) ??
-                      clear,
-                  detail: 2,
-                ),
-              ],
+              cubes: s.relief(
+                6,
+                5,
+                4.2,
+                2,
+                -0.9,
+                0.8,
+                letters(feathers, {'#': c[2], 'a': shade(c[2], 0.8)}),
+              ),
             ),
           ],
         ),
@@ -1572,13 +1500,14 @@ final clothesDesigns = [
             3.08,
             7.4, //
             layered(fur(c[0]), (side, x, y, w, h) {
-              if (side == Side.front && h > 3) {
-                if ((x == 1 || x == w - 2) && y == 1) return 0xFF2B2630;
-                if (x == w ~/ 2 && y == 2) return 0xFFE0708F;
+              if (side == Side.front) {
+                if ((x == 0 || x == w - 1) && y == 1) return 0xFF2B2630;
+                if ((x == w ~/ 2 || w.isEven && x == w ~/ 2 - 1) && y == 2) {
+                  return 0xFFE0708F;
+                }
               }
               return side == Side.top && y < 6 ? shade(c[0], 0.62) : null;
             }),
-            detail: 1.5,
           ),
         ],
         parts: [
@@ -1592,17 +1521,14 @@ final clothesDesigns = [
                   x,
                   2.7,
                   2.1,
-                  1.3,
+                  1.6,
                   3.8,
                   0.8, //
                   layered(
                     fur(c[0]),
                     (side, x, y, w, h) =>
-                        side == Side.front && y > 0 && x > 0 && x < w - 1
-                        ? c[1]
-                        : null,
+                        side == Side.front && y > 0 && x == 1 ? c[1] : null,
                   ),
-                  detail: 2,
                 ),
               ],
             ),
@@ -1630,7 +1556,6 @@ final clothesDesigns = [
         if (side == Side.left || side == Side.right) {
           final dx = (x + 0.5 - w / 2).abs();
           final dy = (y + 0.5 - h / 2).abs();
-          if (dx + dy > w * 0.78) return clear;
           if (dx < 0.9 && dy < 0.9) return shade(c[2], 1.05);
         }
         return cloth(c[1], grain: 0.03)(side, x, y, w, h);
@@ -1649,21 +1574,38 @@ final clothesDesigns = [
               4,
               layered(cloth(c[0], grain: 0.04), (side, x, y, w, h) {
                 if (side == Side.front) {
-                  if (x > 1 && x < w - 2 && y.isOdd) return c[2];
+                  if (x > 0 && x < w - 1 && y.isOdd) return c[2];
                   if (x > 0 && x < w - 1) return shade(c[0], 0.75);
                 }
-                if (side == Side.left && (y == 3 || y == 5)) {
+                if (side == Side.left && (y == 1 || y == 3)) {
                   return c[2];
                 }
                 return side == Side.top ? shade(c[0], 0.55) : null;
               }),
               grow: 0.58,
-              detail: 1.5,
             ),
             // Rounded front toe box.
-            s.box(-0.3, 1.6, 2.4, 4.6, 2.1, 1.5, cloth(shade(c[0], 1.04)), detail: 1.5),
+            s.box(
+              -0.3,
+              1.6,
+              2.4,
+              4.6,
+              2.1,
+              1.5,
+              cloth(shade(c[0], 1.04)),
+              detail: 1.5,
+            ),
             // Metallic chassis sole plate.
-            s.box(-0.64, 0.8, -2.7, 5.28, 0.9, 6.9, metal(0xFFD4DAE4), detail: 1.5),
+            s.box(
+              -0.64,
+              0.8,
+              -2.7,
+              5.28,
+              0.9,
+              6.9,
+              metal(0xFFD4DAE4),
+              detail: 1.5,
+            ),
             // Rubber front toe-stopper.
             s.box(1.1, -0.1, 3.3, 1.8, 1.0, 1.0, cloth(c[1]), detail: 2),
             // 4 chunky skate wheels on axles (front & back pairs).
@@ -1746,7 +1688,6 @@ final clothesDesigns = [
                   : null,
             ),
             grow: 0.65,
-            detail: 1.5,
           ),
           s.box(3.5, 12.4, 2.5, 1.7, 2.6, 1.2, knit(c[0]), detail: 1.5),
           s.box(4, 15.8, -2, 4, 1.4, 4, knit(c[1]), grow: 0.9, detail: 1.5),
@@ -1892,7 +1833,7 @@ final clothesDesigns = [
             3.3,
             4,
             layered(cloth(c[0], grain: 0.06), (side, x, y, w, h) {
-              if (side == Side.left && y == h - 2 && x.isOdd) {
+              if (side == Side.left && y == h - 2 && x < 3) {
                 return shade(c[1], 1.15);
               }
               if (around.contains(side) && y == h - 1) {
@@ -1901,7 +1842,6 @@ final clothesDesigns = [
               return null;
             }),
             grow: 0.45,
-            detail: 1.5,
           ),
           // Wrist strap with buckle.
           s.box(
@@ -1913,9 +1853,8 @@ final clothesDesigns = [
             4,
             layered(
               cloth(shade(c[0], 0.86), grain: 0.05),
-              (side, x, y, w, h) => side == Side.left && x == w ~/ 2
-                  ? shade(c[1], 1.12)
-                  : null,
+              (side, x, y, w, h) =>
+                  side == Side.left && x == w ~/ 2 ? shade(c[1], 1.12) : null,
             ),
             grow: 0.62,
             detail: 1.5,

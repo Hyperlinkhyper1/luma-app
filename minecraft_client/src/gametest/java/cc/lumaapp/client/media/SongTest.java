@@ -2,14 +2,17 @@ package cc.lumaapp.client.media;
 
 import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.hud.HudModule;
+import cc.lumaapp.client.hud.SongPlayer;
 import cc.lumaapp.client.menu.ClientSettingsScreen;
 import cc.lumaapp.client.menu.LumaTitleScreen;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.screens.ChatScreen;
 
 /** The song that is playing, on the menu's card and in the overlay, with songs made up here. */
 public final class SongTest {
@@ -61,6 +64,7 @@ public final class SongTest {
 		show(context, "song-long", song("A title that is much too long to fit on the card in one piece",
 			"An artist with an equally long name that runs on", true, 4_000_000, NO_COVER));
 		show(context, "song-live", song("夜の港", "ランタン", true, 0, cover));
+		press(context, song("Quiet Harbour", "The Lanterns", true, 193_000, cover));
 		context.runOnClient(client -> {
 			NowPlaying.pretend(null);
 			client.gui.setScreen(new ClientSettingsScreen(null));
@@ -72,6 +76,27 @@ public final class SongTest {
 			ClientConfig.get().hud.clear();
 		});
 		context.waitTicks(5);
+	}
+
+	/** With the chat open the mouse is free, so the buttons of the song work. */
+	private static void press(ClientGameTestContext context, Track track) {
+		context.runOnClient(client -> {
+			NowPlaying.pretend(track);
+			client.gui.setScreen(new ChatScreen("", false));
+		});
+		context.waitTicks(5);
+		float[] toggle = context.computeOnClient(client -> SongPlayer.middleOfToggle());
+		context.getInput().setCursorPos(toggle[0], toggle[1]);
+		context.waitTicks(3);
+		context.takeScreenshot("song-chat");
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(2);
+		context.runOnClient(client -> {
+			if (NowPlaying.told() != WindowsMedia.Command.TOGGLE) {
+				throw new AssertionError("The play button of the overlay did nothing");
+			}
+			client.gui.setScreen(null);
+		});
 	}
 
 	private static void show(ClientGameTestContext context, String name, Track track) {

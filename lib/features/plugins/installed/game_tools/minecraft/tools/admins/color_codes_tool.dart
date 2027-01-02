@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../../../../l10n/app_localizations.dart';
@@ -124,45 +126,53 @@ class _ColorCodesToolState extends State<ColorCodesTool> {
           McPanel(
             title: t.mcColorCodes,
             icon: Icons.palette_rounded,
-            child: Table(
-              columnWidths: const {
-                0: FixedColumnWidth(40),
-                1: FlexColumnWidth(1.5),
-                2: FlexColumnWidth(),
-                3: FlexColumnWidth(),
-                4: FlexColumnWidth(1.2),
-                5: FlexColumnWidth(1.5),
-              },
-              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-              children: [
-                TableRow(
-                  children: [
-                    for (final h in ['', t.mcColorName, t.mcColorCode, t.mcColorSectionCol, t.mcColorHex, 'JSON'])
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Text(h, style: TextStyle(color: luma.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
-                      ),
-                  ],
-                ),
-                for (final c in McChatColor.values)
-                  TableRow(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: math.max(constraints.maxWidth, 460),
+                  child: Table(
+                    columnWidths: const {
+                      0: FixedColumnWidth(40),
+                      1: FlexColumnWidth(1.5),
+                      2: FlexColumnWidth(),
+                      3: FlexColumnWidth(),
+                      4: FlexColumnWidth(1.2),
+                      5: FlexColumnWidth(1.5),
+                    },
+                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(color: c.color, borderRadius: BorderRadius.circular(5)),
-                        ),
+                      TableRow(
+                        children: [
+                          for (final h in ['', t.mcColorName, t.mcColorCode, t.mcColorSectionCol, t.mcColorHex, 'JSON'])
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Text(h, style: TextStyle(color: luma.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
+                            ),
+                        ],
                       ),
-                      Text(c.label, style: TextStyle(color: luma.textPrimary, fontSize: 13)),
-                      _Copyable('&${c.code}'),
-                      _Copyable('§${c.code}'),
-                      _Copyable(mcHex(c.color)),
-                      _Copyable(c.id),
+                      for (final c in McChatColor.values)
+                        TableRow(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(color: c.color, borderRadius: BorderRadius.circular(5)),
+                              ),
+                            ),
+                            Text(c.label, style: TextStyle(color: luma.textPrimary, fontSize: 13)),
+                            _Copyable('&${c.code}'),
+                            _Copyable('§${c.code}'),
+                            _Copyable(mcHex(c.color)),
+                            _Copyable(c.id),
+                          ],
+                        ),
                     ],
                   ),
-              ],
+                ),
+              ),
             ),
           ),
           McPanel(

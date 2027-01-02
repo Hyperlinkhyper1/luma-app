@@ -87,20 +87,35 @@ class _DetailDialog extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     final mostPlayed = detail.tracks.firstOrNull?.milliseconds ?? 0;
+    final phone = MediaQuery.sizeOf(context).width < 700;
     return Dialog(
       backgroundColor: luma.surface,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: phone ? 16 : 40,
+        vertical: 24,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 14),
+          padding: EdgeInsets.fromLTRB(
+            phone ? 16 : 22,
+            phone ? 18 : 22,
+            phone ? 16 : 22,
+            14,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
-                  SpotifyCover(item: item, kind: kind, size: 104, radius: 12),
-                  const SizedBox(width: 18),
+                  SpotifyCover(
+                    item: item,
+                    kind: kind,
+                    size: phone ? 68 : 104,
+                    radius: 12,
+                  ),
+                  SizedBox(width: phone ? 12 : 18),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

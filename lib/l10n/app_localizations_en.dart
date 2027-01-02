@@ -3992,6 +3992,15 @@ class LEn extends L {
   String get audioToolsPreamp => 'Preamp';
 
   @override
+  String get audioToolsPitch => 'Pitch';
+
+  @override
+  String get audioToolsFormant => 'Formant';
+
+  @override
+  String get audioToolsVoicesLabel => 'Voices';
+
+  @override
   String get audioToolsFrequency => 'Frequency';
 
   @override
@@ -4043,6 +4052,30 @@ class LEn extends L {
   String get audioToolsPresetTiny => 'Tiny';
 
   @override
+  String get audioToolsPresetYoungBoy => 'Young boy';
+
+  @override
+  String get audioToolsPresetBoy => 'Boy';
+
+  @override
+  String get audioToolsPresetMan => 'Man';
+
+  @override
+  String get audioToolsPresetDeepMan => 'Deep man';
+
+  @override
+  String get audioToolsPresetWoman => 'Woman';
+
+  @override
+  String get audioToolsPresetGirl => 'Girl';
+
+  @override
+  String get audioToolsPresetSoftGirl => 'Soft girl';
+
+  @override
+  String get audioToolsPresetHighGirl => 'High girl';
+
+  @override
   String get audioToolsPresetCustom => 'Custom';
 
   @override
@@ -4068,6 +4101,16 @@ class LEn extends L {
   @override
   String audioToolsMicHint(String mic) {
     return 'If an app doesn\'t switch, set its input device to \"Default\" or to $mic. If Discord cuts off your sounds, turn off its noise suppression.';
+  }
+
+  @override
+  String audioToolsMicMissed(String apps) {
+    return 'Listening to another microphone: $apps. People there hear your voice, but not your equalizer or soundboard. Set that app\'s input device to \"Default\" once. After that it switches by itself whenever you turn this on.';
+  }
+
+  @override
+  String audioToolsMicMissedByName(String apps, String mic) {
+    return 'Listening to another microphone: $apps. People there hear your voice, but not your equalizer or soundboard. In that app\'s settings, set the input device to $mic.';
   }
 
   @override
@@ -6480,16 +6523,8 @@ class LEn extends L {
   String get luminaUnavailable => 'Your Lumina could not be loaded.';
 
   @override
-  String get luminaPacksHeader => 'LUMINA';
-
-  @override
   String get luminaPacksBody =>
-      'The moon coin that buys cosmetics and emotes in the LumaMC Launcher. It never expires.';
-
-  @override
-  String luminaPacksBodyWithBalance(String balance) {
-    return 'The moon coin that buys cosmetics and emotes in the LumaMC Launcher. You have $balance. It never expires.';
-  }
+      'The moon coin that buys cosmetics and emotes in the LumaMC Launcher.';
 
   @override
   String luminaPacksNotOpen(String amount, String price) {
@@ -6570,16 +6605,28 @@ class LEn extends L {
   String get luminaRarityLegendary => 'Legendary';
 
   @override
-  String get planCreditsHeader => 'ONE-TIME AI CREDITS';
+  String get planOneTimeTitle => 'One-time purchases';
+
+  @override
+  String get planOneTimeSubtitle =>
+      'Bought once, on top of your plan. They never expire.';
+
+  @override
+  String planBalance(String balance) {
+    return 'You have $balance';
+  }
+
+  @override
+  String planPackSave(int percent) {
+    return 'Save $percent%';
+  }
+
+  @override
+  String get planCreditsHeader => 'AI credits';
 
   @override
   String get planCreditsBody =>
-      'Extra tokens for when your plan\'s AI limit runs out. They never expire.';
-
-  @override
-  String planCreditsBodyWithBalance(String balance) {
-    return 'Extra tokens for when your plan\'s AI limit runs out. You have $balance left. They never expire.';
-  }
+      'Extra tokens for when your plan\'s AI limit runs out.';
 
   @override
   String planCreditsPackTokens(String tokens) {
@@ -35403,6 +35450,17 @@ class LEn extends L {
   String get syncSettingsRequestSent => 'Request sent to the server operator.';
 
   @override
+  String get profileSignOutTitle => 'Sign out?';
+
+  @override
+  String get profileSignOutBody =>
+      'luma restarts without your data. It stays on this device, and opens again when you sign in to this account. Nobody else can open it in luma.';
+
+  @override
+  String get profileReopenLuma =>
+      'Close luma completely and open it again to change accounts.';
+
+  @override
   String get syncSettingsDeleteAccountTitle => 'Delete account?';
 
   @override
@@ -54926,4 +54984,310 @@ class LEn extends L {
   String airlineNoAlgorithm(Object model) {
     return '$model has no algorithm that can play. Choose another model.';
   }
+
+  @override
+  String get pluginNameLightningMaps => 'Lightning Maps';
+
+  @override
+  String get lightningMapsSourceBlitzortung => 'Blitzortung';
+
+  @override
+  String get lightningMapsSourceLightningMaps => 'LightningMaps';
+
+  @override
+  String get lightningMapsRegions => 'Regions';
+
+  @override
+  String get lightningMapsRegionWorld => 'World';
+
+  @override
+  String get lightningMapsRegionEurope => 'Europe';
+
+  @override
+  String get lightningMapsRegionNetherlands => 'Netherlands';
+
+  @override
+  String get lightningMapsRegionAmericas => 'Americas';
+
+  @override
+  String get lightningMapsRegionAsia => 'Asia';
+
+  @override
+  String get lightningMapsRegionOceania => 'Oceania';
+
+  @override
+  String get lightningMapsOptions => 'Map options';
+
+  @override
+  String get lightningMapsOpenBrowser => 'Open in browser';
+
+  @override
+  String get lightningMapsShowPanel => 'Show storm tracker';
+
+  @override
+  String get lightningMapsHidePanel => 'Hide storm tracker';
+
+  @override
+  String get lightningMapsExpandMap => 'Expand map';
+
+  @override
+  String get lightningMapsCollapseMap => 'Show panel';
+
+  @override
+  String get lightningMapsStyleLabel => 'Map style';
+
+  @override
+  String get lightningMapsStyleAuto => 'Match theme';
+
+  @override
+  String get lightningMapsStyleDark => 'Dark';
+
+  @override
+  String get lightningMapsStyleLight => 'Light';
+
+  @override
+  String get lightningMapsStyleSatellite => 'Satellite';
+
+  @override
+  String get lightningMapsOptionThunderRings => 'Thunder rings & circles';
+
+  @override
+  String get lightningMapsOptionThunderRingsHint =>
+      'Expanding sound wavefronts on LightningMaps (zoomed in) and impact circles on Blitzortung';
+
+  @override
+  String get lightningMapsOptionCounters => 'Strike counters';
+
+  @override
+  String get lightningMapsOptionCountersHint =>
+      'Shows strike totals and area counts on the live map';
+
+  @override
+  String get lightningMapsOptionDetectorLinks => 'Detector triangulation lines';
+
+  @override
+  String get lightningMapsOptionDetectors => 'Detector stations';
+
+  @override
+  String get lightningMapsOptionDayNight => 'Day / night terminator';
+
+  @override
+  String get lightningMapsOptionSound => 'Strike audio tick';
+
+  @override
+  String get lightningMapsHistoryWindow => 'Strike age window';
+
+  @override
+  String get lightningMapsHistory20m => '20 min';
+
+  @override
+  String get lightningMapsHistory60m => '1 hour';
+
+  @override
+  String get lightningMapsHistory120m => '2 hours';
+
+  @override
+  String get lightningMapsHistory24h => '24 hours';
+
+  @override
+  String get lightningMapsTabTracker => 'Proximity & stats';
+
+  @override
+  String get lightningMapsTabPlaces => 'Places';
+
+  @override
+  String get lightningMapsSavedPlaces => 'Saved places';
+
+  @override
+  String get lightningMapsAddPlace => 'Add place';
+
+  @override
+  String get lightningMapsSearchPlaceTitle => 'Add a watched place';
+
+  @override
+  String get lightningMapsSearchPlaceHint => 'Search a city or town…';
+
+  @override
+  String get lightningMapsSearchPlaceEmpty => 'No matching places found.';
+
+  @override
+  String get lightningMapsSearchPlaceFailed =>
+      'Could not search places right now.';
+
+  @override
+  String get lightningMapsNoPlacesHint =>
+      'Save your home or any city to jump straight to it, monitor storm risk and set a proximity alert radius.';
+
+  @override
+  String get lightningMapsSetHome => 'Set as home';
+
+  @override
+  String get lightningMapsHomeBadge => 'Home';
+
+  @override
+  String get lightningMapsRemovePlace => 'Remove place';
+
+  @override
+  String get lightningMapsAlertRadius => 'Alert radius';
+
+  @override
+  String lightningMapsRadiusKm(Object km) {
+    return '$km km';
+  }
+
+  @override
+  String get lightningMapsProximityTitle => 'Storm proximity & soundwave';
+
+  @override
+  String get lightningMapsSawFlash => 'Saw flash';
+
+  @override
+  String get lightningMapsHeardThunder => 'Heard thunder';
+
+  @override
+  String get lightningMapsCancelTimer => 'Cancel';
+
+  @override
+  String get lightningMapsLogStrike => 'Log strike';
+
+  @override
+  String get lightningMapsClearLog => 'Clear';
+
+  @override
+  String lightningMapsSoundSpeed(Object speed) {
+    return '$speed m/s';
+  }
+
+  @override
+  String lightningMapsSoundSpeedAtTemp(Object speed, Object temp) {
+    return '$speed m/s at $temp°C';
+  }
+
+  @override
+  String lightningMapsAlertInsideRadius(Object radius, Object distance) {
+    return 'Strike inside $radius km alert radius ($distance km)';
+  }
+
+  @override
+  String lightningMapsAlertClear(Object radius) {
+    return 'No strikes logged inside $radius km';
+  }
+
+  @override
+  String lightningMapsActiveStormBanner(Object place) {
+    return 'Active thunderstorm reported at $place';
+  }
+
+  @override
+  String get lightningMapsTimerHint =>
+      'Tap Saw flash when you see lightning, then Heard thunder to measure exact distance and plot the wavefront.';
+
+  @override
+  String lightningMapsTimingLive(Object seconds, Object distance) {
+    return '$seconds s · $distance km';
+  }
+
+  @override
+  String get lightningMapsStatsTitle => 'Session strike statistics';
+
+  @override
+  String get lightningMapsStatRate => 'Strikes / min';
+
+  @override
+  String get lightningMapsStatTotal => 'Total';
+
+  @override
+  String get lightningMapsStatClosest => 'Closest';
+
+  @override
+  String get lightningMapsStatTrend => 'Trend';
+
+  @override
+  String get lightningMapsTrendApproaching => 'Approaching';
+
+  @override
+  String get lightningMapsTrendReceding => 'Receding';
+
+  @override
+  String get lightningMapsTrendSteady => 'Steady';
+
+  @override
+  String get lightningMapsTrendUnknown => '—';
+
+  @override
+  String lightningMapsEtaLabel(Object minutes) {
+    return '~$minutes min to alert zone';
+  }
+
+  @override
+  String get lightningMapsRecentStrikes => 'Recent observations';
+
+  @override
+  String get lightningMapsNoStrikesYet =>
+      'No strikes logged in this session yet.';
+
+  @override
+  String lightningMapsStrikeDistance(Object distance, Object seconds) {
+    return '$distance km ($seconds s)';
+  }
+
+  @override
+  String get lightningMapsStrikeQuickLabel => 'Strike logged';
+
+  @override
+  String get lightningMapsInRadiusTag => 'In radius';
+
+  @override
+  String get lightningMapsConditionsTitle => 'Local storm potential';
+
+  @override
+  String get lightningMapsConditionsLoading => 'Checking storm conditions…';
+
+  @override
+  String get lightningMapsConditionsUnavailable =>
+      'Storm conditions unavailable';
+
+  @override
+  String lightningMapsCapeLabel(Object cape) {
+    return 'CAPE $cape J/kg';
+  }
+
+  @override
+  String lightningMapsWindGusts(Object speed) {
+    return 'Gusts $speed km/h';
+  }
+
+  @override
+  String get lightningMapsRiskCalm => 'Calm';
+
+  @override
+  String get lightningMapsRiskMarginal => 'Marginal';
+
+  @override
+  String get lightningMapsRiskModerate => 'Moderate';
+
+  @override
+  String get lightningMapsRiskHigh => 'High';
+
+  @override
+  String get lightningMapsRiskExtreme => 'Extreme';
+
+  @override
+  String get lightningMapsNext12Hours => 'Next 12 hours convective energy';
+
+  @override
+  String get lightningMapsSourceAttribution =>
+      'Live map: Blitzortung.org & contributors · Weather: Open-Meteo · For information & entertainment only, not a safety warning service.';
+
+  @override
+  String get lightningMapsLinuxTitle =>
+      'Live map opens in your browser on Linux';
+
+  @override
+  String get lightningMapsLinuxSubtitle =>
+      'Linux does not include an embedded webview yet. Open the live Blitzortung or LightningMaps view in your browser while using the proximity tracker and storm monitor here.';
+
+  @override
+  String get lightningMapsMapLoadFailed =>
+      'The live map could not be loaded. Check your connection or open it in your browser.';
 }

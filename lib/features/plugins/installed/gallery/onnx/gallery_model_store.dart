@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 
+import '../../../../../profiles/luma_profiles.dart';
 import '../../../../../l10n/current_l.dart';
 
 /// What a model is for, shown to the user when it is being fetched.
@@ -109,7 +109,7 @@ class GalleryModelStore {
   Future<Directory> _toolsDirectory() async {
     final existing = _directory;
     if (existing != null) return existing;
-    final support = await getApplicationSupportDirectory();
+    final support = await getSharedSupportDirectory();
     final directory = Directory(
       '${support.path}${Platform.pathSeparator}tools',
     );

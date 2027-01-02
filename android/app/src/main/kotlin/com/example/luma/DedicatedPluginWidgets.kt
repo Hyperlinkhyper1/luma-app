@@ -25,6 +25,7 @@ class FreeSketchPluginWidget : PluginWidgetProvider("free-sketch")
 class GalleryPluginWidget : PluginWidgetProvider("gallery")
 class GameToolsPluginWidget : PluginWidgetProvider("game-tools")
 class GroceriesListPluginWidget : PluginWidgetProvider("groceries-list")
+class LightningMapsPluginWidget : PluginWidgetProvider("lightning-maps")
 class MachineLearningPluginWidget : PluginWidgetProvider("machine-learning")
 class MailPluginWidget : PluginWidgetProvider("mail")
 class MapMakerPluginWidget : PluginWidgetProvider("map-maker")
@@ -82,6 +83,7 @@ internal object DedicatedPluginWidgets {
         "gallery" to GalleryPluginWidget::class.java,
         "game-tools" to GameToolsPluginWidget::class.java,
         "groceries-list" to GroceriesListPluginWidget::class.java,
+        "lightning-maps" to LightningMapsPluginWidget::class.java,
         "machine-learning" to MachineLearningPluginWidget::class.java,
         "mail" to MailPluginWidget::class.java,
         "map-maker" to MapMakerPluginWidget::class.java,
@@ -138,6 +140,7 @@ internal object DedicatedPluginWidgets {
         "gallery" to R.drawable.plugin_widget_preview_gallery,
         "game-tools" to R.drawable.plugin_widget_preview_game_tools,
         "groceries-list" to R.drawable.plugin_widget_preview_groceries_list,
+        "lightning-maps" to R.drawable.plugin_widget_preview_lightning_maps,
         "machine-learning" to R.drawable.plugin_widget_preview_machine_learning,
         "mail" to R.drawable.plugin_widget_preview_mail,
         "map-maker" to R.drawable.plugin_widget_preview_map_maker,
@@ -194,6 +197,7 @@ internal object DedicatedPluginWidgets {
         "gallery" to R.string.plugin_widget_name_gallery,
         "game-tools" to R.string.plugin_widget_name_game_tools,
         "groceries-list" to R.string.plugin_widget_name_groceries_list,
+        "lightning-maps" to R.string.plugin_widget_name_lightning_maps,
         "machine-learning" to R.string.plugin_widget_name_machine_learning,
         "mail" to R.string.plugin_widget_name_mail,
         "map-maker" to R.string.plugin_widget_name_map_maker,

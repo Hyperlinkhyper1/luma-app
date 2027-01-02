@@ -269,6 +269,7 @@ abstract class SettingRow {
 	}
 
 	/** A row of colours. */
+	/** A row of colours. 0 stands for several at once. */
 	static final class Colors extends SettingRow {
 		private final int[] colors;
 		private final IntSupplier value;
@@ -288,7 +289,11 @@ abstract class SettingRow {
 				float x = right - 18 - (colors.length - 1 - i) * 42;
 				float hover = ui.area(id + " " + i, label.getString() + " " + (i + 1), x - 18, middle - 18, 36, 36, () -> change.accept(index));
 				boolean chosen = Math.floorMod(value.getAsInt(), colors.length) == i;
-				ui.c.rounded(x - 11, middle - 11, 22, 22, 11, colors[i]);
+				if (colors[i] == 0) {
+					ui.c.rounded(x - 11, middle - 11, 22, 22, 11, 0xFFFF8080, 0xFF7FDCFF);
+				} else {
+					ui.c.rounded(x - 11, middle - 11, 22, 22, 11, colors[i]);
+				}
 				ui.c.outline(x - 16, middle - 16, 32, 32, 16, 2,
 					chosen ? Palette.TEXT : Palette.fade(0x80FFFFFF, hover));
 			}

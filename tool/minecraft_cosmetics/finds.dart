@@ -282,7 +282,10 @@ final finds = [
                     final inner = side == Side.front ? x < 2 : w - 1 - x < 2;
                     if (inner && edge) return clear;
                   }
-                  return shade(c[0], x < 2 && side != Side.back ? 0.8 : 1.12 - y * 0.04);
+                  return shade(
+                    c[0],
+                    x < 2 && side != Side.back ? 0.8 : 1.12 - y * 0.04,
+                  );
                 }, detail: 2),
               ],
             ),
@@ -341,13 +344,12 @@ final finds = [
               4,
               layered(wax(1), (side, x, y, w, h) {
                 if (side != Side.front) return null;
-                final middle = w ~/ 2;
+                const middle = 4;
                 if (x == middle) return shade(c[0], 0.7);
                 final button = x == middle + 2 || x == middle - 2;
-                return button && y % 6 == 4 ? c[1] : null;
+                return button && y % 4 == 2 ? c[1] : null;
               }),
               grow: 0.6,
-              detail: 2,
             ),
             // Pockets with a flap.
             for (final x in const [-3.9, 1.3])
@@ -382,7 +384,7 @@ final finds = [
                     w,
                     h,
                   ) {
-                    final seam = front && x == w ~/ 2;
+                    final seam = front && x == 4;
                     final flat = side == Side.front || side == Side.back;
                     if (flat && seam) return shade(c[0], 0.7);
                     if (y == h - 1) return shade(c[0], 0.72);
@@ -581,37 +583,26 @@ final finds = [
     },
     build: (s, c) {
       // One koi, swimming up.
-      const koi = [
-        '..oo..',
-        '.oxxo.',
-        '.oxxo.',
-        'ooooxo',
-        '.oooo.',
-        '.oxx..',
-        '..xo..',
-        '..oo..',
-        '.oo.o.',
-        '.o..o.',
-      ];
+      const koi = ['.ox.', '.xo.', 'oooo', '.xo.', '.oo.', 'o..o'];
       int water(int a, int y) {
-        final ripple = math.sin(a * 0.7 + math.sin(y * 0.55) * 2.2 + y * 0.3);
-        if (ripple > 0.93) return shade(c[1], 0.9);
-        return shade(c[0], 1.08 - y * 0.012 + ripple * 0.08);
+        final ripple = math.sin(a * 1.4 + math.sin(y * 1.1) * 2.2 + y * 0.6);
+        if (ripple > 0.96) return shade(c[1], 0.9);
+        return shade(c[0], 1.08 - y * 0.024 + ripple * 0.08);
       }
 
       Paint leg({required bool other}) => (side, x, y, w, h) {
         if (!around.contains(side)) return shade(c[0], 0.8);
-        final a = girth(side, x, 9, 10);
+        final a = girth(side, x, 4, 5);
         final fish = {'o': c[2], 'x': c[3]};
         final at = switch (side) {
-          Side.front => (x - 1, y - (other ? 3 : 8)),
-          Side.back => (x - 1, y - (other ? 9 : 4)),
-          Side.left => (x - 2, y - 6),
+          Side.front when !other => (x, y - 3),
+          Side.back when other => (x, y - 2),
+          Side.left when other => (x, y - 2),
           _ => (-1, -1),
         };
         final hit = drawing(koi, fish, at.$1, at.$2);
         if (hit != null) return hit;
-        if (y >= h - 2) return shade(c[1], y == h - 1 ? 0.8 : 1.05);
+        if (y == h - 1) return shade(c[1], 0.95);
         return water(a, y);
       };
       CosmeticPart legging({required bool other}) => CosmeticPart(
@@ -626,7 +617,6 @@ final finds = [
             4.9,
             leg(other: other),
             grow: other ? 0 : 0.03,
-            detail: 2,
           ),
         ],
       );
@@ -634,20 +624,10 @@ final finds = [
         CosmeticPart(
           bone: _body,
           cubes: [
-            s.box(
-              -4,
-              12,
-              -2,
-              8,
-              1.5,
-              4,
-              (side, x, y, w, h) {
-                if (y == 0) return shade(c[1], 1.02);
-                return water(girth(side, x, w, 8), y);
-              },
-              grow: 0.52,
-              detail: 2,
-            ),
+            s.box(-4, 12, -2, 8, 1.5, 4, (side, x, y, w, h) {
+              if (y == 0) return shade(c[1], 1.02);
+              return water(girth(side, x, w, 4), y);
+            }, grow: 0.52),
             // The cord it is tied with.
             s.box(-1.1, 12.4, 2.4, 0.9, 0.9, 0.5, cloth(c[2]), detail: 2),
             s.box(0.2, 12.4, 2.4, 0.9, 0.9, 0.5, cloth(c[2]), detail: 2),
@@ -690,38 +670,27 @@ final finds = [
               6.9,
               layered(down, (side, x, y, w, h) {
                 if (side == Side.bottom) return shade(c[1], 0.8);
-                if (side != Side.front || y < 1 || y > 2) return null;
-                if (x != 1 && x != w - 2) return null;
-                return y == 1 ? 0xFFFFFFFF : _dark;
+                if (side != Side.front || y != 1) return null;
+                return x == 0 || x == w - 1 ? _dark : null;
               }),
-              detail: 1.8,
             ),
             // Fluff around the ankle.
-            s.box(
-              -0.09,
-              2.6,
-              -2.6,
-              4.69,
-              1.6,
-              5.2,
-              (side, x, y, w, h) {
-                const cw = 8, cd = 9;
-                bool notchAt(Side s, int tx) => girth(s, tx, cw, cd) % 3 == 0;
-                final notch = switch (side) {
-                  Side.top =>
-                    (y == h - 1 && notchAt(Side.front, x)) ||
-                        (y == 0 && notchAt(Side.back, w - 1 - x)) ||
-                        (x == 0 && notchAt(Side.right, y)) ||
-                        (x == w - 1 && notchAt(Side.left, h - 1 - y)),
-                  Side.bottom => false,
-                  _ => y == 0 && notchAt(side, x),
-                };
-                return notch
-                    ? clear
-                    : fur(shade(c[0], 1.16), seed: 8)(side, x, y, w, h);
-              },
-              detail: 1.8,
-            ),
+            s.box(-0.09, 2.6, -2.6, 4.69, 1.6, 5.2, (side, x, y, w, h) {
+              const cw = 8, cd = 9;
+              bool notchAt(Side s, int tx) => girth(s, tx, cw, cd) % 3 == 0;
+              final notch = switch (side) {
+                Side.top =>
+                  (y == h - 1 && notchAt(Side.front, x)) ||
+                      (y == 0 && notchAt(Side.back, w - 1 - x)) ||
+                      (x == 0 && notchAt(Side.right, y)) ||
+                      (x == w - 1 && notchAt(Side.left, h - 1 - y)),
+                Side.bottom => false,
+                _ => y == 0 && notchAt(side, x),
+              };
+              return notch
+                  ? clear
+                  : fur(shade(c[0], 1.16), seed: 8)(side, x, y, w, h);
+            }, detail: 1.8),
             // The bill, a little open.
             s.box(1, 1, 3.9, 2.8, 0.6, 1.7, metal(c[1]), detail: 2),
             s.box(
@@ -845,10 +814,10 @@ final finds = [
                   ),
                   s.box(
                     1.8,
-                    -0.7,
+                    0.1,
                     -4,
                     1,
-                    2,
+                    1.6,
                     0.8,
                     (side, x, y, w, h) => shade(c[2], 1.6),
                     detail: 2,
@@ -864,11 +833,11 @@ final finds = [
               s.box(4.9, 1.2, -3.4, 0.5, 4.2, 3.4, (side, x, y, w, h) {
                 if (side == Side.left || side == Side.right) {
                   final back = side == Side.right ? x : w - 1 - x;
-                  if (y < back * 0.9) return clear;
+                  if (y < back) return clear;
                   return shade(c[1], y == h - 1 ? 0.75 : 1.05);
                 }
                 return side == Side.back ? shade(c[1], 0.9) : clear;
-              }, detail: 2),
+              }),
             ],
           ),
         ],
@@ -914,37 +883,11 @@ final finds = [
         ],
         parts: [
           CosmeticPart(
-            pivot: const [8.7, 15.8, 0],
-            waves: [wave(MotionAxis.rx, 12, 3.4)],
+            pivot: const [8, 16, 0],
             cubes: [
-              s.box(
-                8.4,
-                14.05,
-                -1.75,
-                0.6,
-                3.5,
-                3.5,
-                (side, x, y, w, h) {
-                  if (side != Side.left && side != Side.right) return clear;
-                  return drawing(
-                        const [
-                          '...#...',
-                          '...#...',
-                          '#######',
-                          '.#####.',
-                          '..###..',
-                          '.##.##.',
-                          '.#...#.',
-                        ],
-                        {'#': shade(c[2], 1.12 - y * 0.05)},
-                        x,
-                        y,
-                      ) ??
-                      clear;
-                },
-                detail: 2,
-                glow: true,
-              ),
+              s.box(8.35, 15, -1, 0.6, 2, 2, light(c[2]), glow: true),
+              s.box(8.35, 14, -1, 0.4, 4, 2, cloth(shade(c[2], 0.72))),
+              s.box(8.35, 15, -2, 0.35, 2, 4, cloth(shade(c[2], 0.72))),
             ],
           ),
         ],
@@ -973,23 +916,23 @@ final finds = [
       int falling(int x, int y, int w, int h) {
         final t = s.moment * 2 * math.pi;
         // Moss and stones that the water comes out from under.
-        final edge = 2 + noise(x ~/ 2, 1, 4) * 3.4;
+        final edge = 1 + noise(x, 1, 4) * 1.7;
         if (y < edge) {
           return oneOf(leafTones(c[3]), noise(x, y, 6) * 0.8 + 0.1);
         }
         if (y < edge + 1) return shade(c[0], 0.7);
         // Foam where it lands, going up and down.
         final foam =
-            h - 4 - noise(x, 2, 8) * 3 - math.sin(t + noise(x, 3) * 9) * 1.4;
+            h - 2 - noise(x, 2, 8) * 1.5 - math.sin(t + noise(x, 3) * 9) * 0.7;
         if (y > foam) {
           final n = noise(x, (y + (s.moment * 16).round()) % 16, 5);
           return n > 0.4 ? c[2] : shade(c[1], 1.15);
         }
         // Each stream falls a whole number of times, so the pictures loop.
-        final speed = noise(x ~/ 2, 7, 2) > 0.5 ? 2 : 1;
-        final from = (y - (s.moment * 32 * speed).round()) % 32;
-        final streak = noise(x, from ~/ 4, 11);
-        final deep = blotches(x, 3, 3, 9);
+        final speed = noise(x, 7, 2) > 0.5 ? 2 : 1;
+        final from = (y - (s.moment * 16 * speed).round()) % 16;
+        final streak = noise(x, from ~/ 2, 11);
+        final deep = blotches(x, 3, 1.5, 9);
         if (streak > 0.86) return c[2];
         if (streak > 0.6) return shade(c[1], 1.04);
         return mix(c[0], c[1], deep * 0.6 + streak * 0.2);
@@ -1012,11 +955,10 @@ final finds = [
                 Side.back => falling(x, y, w, h),
                 Side.front => shade(c[0], 0.8 - y / h * 0.2),
                 Side.left => falling(0, y, w, h),
-                Side.right => falling(19, y, w, h),
+                Side.right => falling(9, y, w, h),
                 Side.top => shade(c[3], 0.9),
                 Side.bottom => c[2],
               },
-              detail: 2,
             ),
           ],
         ),
@@ -1056,8 +998,8 @@ final finds = [
         final py = ((y + 0.5) / h - 0.5) * high;
         final far = math.sqrt(px * px + py * py);
         final turns = math.atan2(py, px) / (2 * math.pi);
-        final at = (far / 1.75 - turns) % 1;
-        if (at < 0.27) return shade(c[1], 1.05);
+        final at = (far / 2.4 - turns) % 1;
+        if (at < 0.36) return shade(c[1], 1.05);
         return shade(c[0], 1.24 - at * 0.32 - (py / size) * 0.2);
       };
       // Two boxes across each other for each step, so its corners are cut off.
@@ -1075,7 +1017,6 @@ final finds = [
             high,
             deep - 2 * back,
             layer(size, wide, high),
-            detail: 2,
           ),
       ];
       return [
@@ -1152,12 +1093,7 @@ final finds = [
             s.box(1.74, 25, -4.36, 1.02, 1.7, 1.12, cloth(c[2]), detail: 2),
           ],
         ),
-        CosmeticPart(
-          bone: _body,
-          pivot: const [0, 18, 0],
-          turn: const [0, 0, 34],
-          cubes: [s.box(-5, 17.2, -2.7, 10, 1.4, 0.5, cloth(shade(c[2], 0.8)))],
-        ),
+        CosmeticPart(bone: _body, cubes: s.strap(shade(c[2], 0.8), flip: true)),
       ];
     },
   ),
@@ -1200,21 +1136,14 @@ final finds = [
       ];
       // The middle of every pane.
       const panes = [
-        (8.0, 11.0),
-        (15.0, 5.0),
-        (24.0, 4.0),
-        (32.0, 6.0),
-        (33.0, 13.0),
-        (25.0, 11.0),
-        (17.0, 12.0),
-        (26.0, 18.0),
-        (15.0, 19.0),
-        (6.0, 18.0),
-        (8.0, 25.0),
-        (16.0, 25.0),
-        (23.0, 27.0),
-        (18.0, 32.0),
-        (11.0, 31.0),
+        (9.0, 13.0),
+        (18.0, 5.0),
+        (30.0, 6.0),
+        (21.0, 15.0),
+        (32.0, 14.0),
+        (9.0, 25.0),
+        (20.0, 26.0),
+        (16.0, 34.0),
       ];
       double edge(List<(double, double)> shape, double x, double y) {
         var nearest = double.infinity;
@@ -1226,11 +1155,11 @@ final finds = [
         return nearest;
       }
 
-      int glass(Side side, int x, int y, int w, int h) {
-        final px = x + 0.5, py = y + 0.5;
+      int glass(int x, int y) {
+        final px = x * 2 + 1.0, py = y * 2 + 1.0;
         final top = inside(upper, px, py), low = inside(lower, px, py);
         if (!top && !low) return clear;
-        if (edge(top ? upper : lower, px, py) < 0.95) return lead;
+        if (edge(top ? upper : lower, px, py) < 1.15) return lead;
         var first = double.infinity, second = double.infinity, pane = 0;
         for (final (i, (cx, cy)) in panes.indexed) {
           final far = math.sqrt(math.pow(px - cx, 2) + math.pow(py - cy, 2));
@@ -1242,9 +1171,9 @@ final finds = [
             second = far;
           }
         }
-        if (second - first < 1.05) return lead;
-        final streak = (x + y) % 9 == 0 ? 1.4 : 1.12;
-        final color = c[(pane * 3 + pane ~/ 4) % 4];
+        if (second - first < 1.7) return lead;
+        final streak = (x + y) % 6 == 0 ? 1.4 : 1.12;
+        final color = c[pane % 4];
         return faded(shade(color, streak - first * 0.03), 205);
       }
 
@@ -1254,7 +1183,7 @@ final finds = [
           pivot: const [0.8, 19, -2.9],
           turn: const [0, 28, 4],
           waves: [wave(MotionAxis.ry, 13, 2.8)],
-          cubes: [s.box(0.8, 7, -2.9, 19, 18, 0, glass, detail: 2, glow: true)],
+          cubes: s.relief(19, 18, 0.2, 7, -3.2, 0.8, glass, glow: true),
         ),
       );
     },
@@ -1362,6 +1291,7 @@ final finds = [
     'little_frog',
     CosmeticSlot.shoulder,
     names: ['Little Frog', 'Kikkertje', 'Petite grenouille', 'Ranita', '小青蛙'],
+    density: 2,
     looks: {
       // Skin, belly, eyes.
       'green': [0xFF63B548, 0xFFE8F2B4, 0xFFF6C63C],

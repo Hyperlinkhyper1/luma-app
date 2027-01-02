@@ -646,67 +646,70 @@ class _BrowseContentPageState extends State<BrowseContentPage> {
     final picked = _picked;
     final radius = BorderRadius.circular(context.lumaDecor.pillRadius);
     final color = picked == null ? luma.textSecondary : luma.accent;
-    return PopupMenuButton<String>(
-      tooltip: t.mcBrowseFitInstance,
-      color: luma.surface,
-      position: PopupMenuPosition.under,
-      constraints: const BoxConstraints(maxWidth: 340, maxHeight: 420),
-      onSelected: (id) =>
-          _pickInstance(_instances.where((i) => i.id == id).firstOrNull),
-      itemBuilder: (context) => [
-        CheckedPopupMenuItem(
-          value: '',
-          checked: picked == null,
-          child: Text(t.mcBrowseAnyInstance),
-        ),
-        for (final instance in _instances)
+    return Material(
+      color: picked == null ? luma.surface : luma.accentSubtle,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: picked == null ? luma.border : luma.accent),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: PopupMenuButton<String>(
+        tooltip: t.mcBrowseFitInstance,
+        color: luma.surface,
+        position: PopupMenuPosition.under,
+        constraints: const BoxConstraints(maxWidth: 340, maxHeight: 420),
+        onSelected: (id) =>
+            _pickInstance(_instances.where((i) => i.id == id).firstOrNull),
+        itemBuilder: (context) => [
           CheckedPopupMenuItem(
-            value: instance.id,
-            checked: instance.id == picked?.id,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  instance.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: luma.textPrimary, fontSize: 13.5),
-                ),
-                Text(
-                  '${instance.versionId} · ${prettyTag(instance.loader)}',
-                  style: TextStyle(color: luma.textMuted, fontSize: 12),
-                ),
-              ],
-            ),
+            value: '',
+            checked: picked == null,
+            child: Text(t.mcBrowseAnyInstance),
           ),
-      ],
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
-        decoration: BoxDecoration(
-          color: picked == null ? luma.surface : luma.accentSubtle,
-          borderRadius: radius,
-          border: Border.all(color: picked == null ? luma.border : luma.accent),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.videogame_asset_rounded, size: 14, color: color),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                picked?.name ?? t.mcBrowseAnyInstance,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
+          for (final instance in _instances)
+            CheckedPopupMenuItem(
+              value: instance.id,
+              checked: instance.id == picked?.id,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    instance.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: luma.textPrimary, fontSize: 13.5),
+                  ),
+                  Text(
+                    '${instance.versionId} · ${prettyTag(instance.loader)}',
+                    style: TextStyle(color: luma.textMuted, fontSize: 12),
+                  ),
+                ],
               ),
             ),
-            Icon(Icons.expand_more_rounded, size: 16, color: color),
-          ],
+        ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(11, 6, 7, 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.videogame_asset_rounded, size: 14, color: color),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  picked?.name ?? t.mcBrowseAnyInstance,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(Icons.expand_more_rounded, size: 16, color: color),
+            ],
+          ),
         ),
       ),
     );

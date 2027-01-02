@@ -42,24 +42,20 @@ class SmartHomePresetsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.auto_awesome_rounded, color: palette.accent),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  t.smartHomePresetsTitle,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: repository.busy || repository.lights.isEmpty
-                    ? null
-                    : () => _edit(context),
-                icon: const Icon(Icons.add_rounded),
-                label: Text(t.smartHomeNewPreset),
-              ),
-            ],
+          LumaFitRow(
+            leading: Icon(Icons.auto_awesome_rounded, color: palette.accent),
+            leadingGap: 10,
+            title: Text(
+              t.smartHomePresetsTitle,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            trailing: TextButton.icon(
+              onPressed: repository.busy || repository.lights.isEmpty
+                  ? null
+                  : () => _edit(context),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(t.smartHomeNewPreset),
+            ),
           ),
           const SizedBox(height: 8),
           if (repository.presets.isEmpty)

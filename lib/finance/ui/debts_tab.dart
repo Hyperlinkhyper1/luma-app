@@ -494,6 +494,16 @@ class _DebtCard extends StatelessWidget {
       }
     }
 
+    final metaLine = [
+      owe ? t.financeYouOwe : t.financeOwedToYou,
+      if (debt.interestBps > 0)
+        t.financeDebtsInterestRate((debt.interestBps / 100).toStringAsFixed(2)),
+      if (debt.monthlyPaymentCents > 0)
+        t.financeDebtsMonthlyAmount(
+          context.financeMoney.formatCents(debt.monthlyPaymentCents),
+        ),
+    ].join(' · ');
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -501,135 +511,149 @@ class _DebtCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: luma.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = constraints.maxWidth < 460;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LumaIconBadge(
-                icon: owe
-                    ? Icons.account_balance_rounded
-                    : Icons.volunteer_activism_rounded,
-                color: settled ? luma.textMuted : color,
-                size: 36,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      debt.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      [
-                        owe ? t.financeYouOwe : t.financeOwedToYou,
-                        if (debt.interestBps > 0)
-                          t.financeDebtsInterestRate(
-                            (debt.interestBps / 100).toStringAsFixed(2),
+              Row(
+                children: [
+                  LumaIconBadge(
+                    icon: owe
+                        ? Icons.account_balance_rounded
+                        : Icons.volunteer_activism_rounded,
+                    color: settled ? luma.textMuted : color,
+                    size: 36,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          debt.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontWeight: FontWeight.w600,
                           ),
-                        if (debt.monthlyPaymentCents > 0)
-                          t.financeDebtsMonthlyAmount(
-                            context.financeMoney.formatCents(
-                              debt.monthlyPaymentCents,
+                        ),
+                        if (!narrow)
+                          Text(
+                            metaLine,
+                            style: TextStyle(
+                              color: luma.textMuted,
+                              fontSize: 12,
                             ),
                           ),
-                      ].join(' · '),
-                      style: TextStyle(color: luma.textMuted, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    context.financeMoney.formatCents(balance < 0 ? 0 : balance),
-                    style: TextStyle(
-                      color: settled ? luma.textMuted : luma.textPrimary,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      ],
                     ),
                   ),
-                  Text(
-                    t.financeDebtsOfTotal(
-                      context.financeMoney.formatCents(debt.principalCents),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        context.financeMoney.formatCents(
+                          balance < 0 ? 0 : balance,
+                        ),
+                        style: TextStyle(
+                          color: settled ? luma.textMuted : luma.textPrimary,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        t.financeDebtsOfTotal(
+                          context.financeMoney.formatCents(debt.principalCents),
+                        ),
+                        style: TextStyle(color: luma.textMuted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                  PopupMenuButton<String>(
+                    icon: Icon(
+                      Icons.more_vert_rounded,
+                      size: 18,
+                      color: luma.textMuted,
                     ),
-                    style: TextStyle(color: luma.textMuted, fontSize: 11),
+                    color: luma.surface,
+                    onSelected: (v) => _onMenu(context, v, balance),
+                    itemBuilder: (context) => [
+                      _item(
+                        'pay',
+                        Icons.payments_rounded,
+                        owe
+                            ? t.financeDebtsLogPayment
+                            : t.financeDebtsLogRepayment,
+                        luma,
+                      ),
+                      _item(
+                        'adjust',
+                        Icons.tune_rounded,
+                        t.financeDebtsUpdateBalance,
+                        luma,
+                      ),
+                      _item(
+                        'history',
+                        Icons.history_rounded,
+                        t.financeDebtsPaymentHistory,
+                        luma,
+                      ),
+                      _item(
+                        'edit',
+                        Icons.edit_rounded,
+                        t.financeEntryEdit,
+                        luma,
+                      ),
+                      _item(
+                        'delete',
+                        Icons.delete_outline_rounded,
+                        t.commonDelete,
+                        luma,
+                        danger: true,
+                      ),
+                    ],
                   ),
                 ],
               ),
-              PopupMenuButton<String>(
-                icon: Icon(
-                  Icons.more_vert_rounded,
-                  size: 18,
-                  color: luma.textMuted,
+              if (narrow) ...[
+                const SizedBox(height: 6),
+                Text(
+                  metaLine,
+                  style: TextStyle(color: luma.textMuted, fontSize: 12),
                 ),
-                color: luma.surface,
-                onSelected: (v) => _onMenu(context, v, balance),
-                itemBuilder: (context) => [
-                  _item(
-                    'pay',
-                    Icons.payments_rounded,
-                    owe ? t.financeDebtsLogPayment : t.financeDebtsLogRepayment,
-                    luma,
+              ],
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: paidFraction,
+                  minHeight: 6,
+                  backgroundColor: luma.surfaceHover,
+                  valueColor: AlwaysStoppedAnimation(
+                    settled ? luma.success : luma.accent,
                   ),
-                  _item(
-                    'adjust',
-                    Icons.tune_rounded,
-                    t.financeDebtsUpdateBalance,
-                    luma,
-                  ),
-                  _item(
-                    'history',
-                    Icons.history_rounded,
-                    t.financeDebtsPaymentHistory,
-                    luma,
-                  ),
-                  _item('edit', Icons.edit_rounded, t.financeEntryEdit, luma),
-                  _item(
-                    'delete',
-                    Icons.delete_outline_rounded,
-                    t.commonDelete,
-                    luma,
-                    danger: true,
-                  ),
-                ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                owe
+                    ? t.financeDebtsProgressPaid(
+                        '${(paidFraction * 100).floor()}',
+                        outlook,
+                      )
+                    : t.financeDebtsProgressRepaid(
+                        '${(paidFraction * 100).floor()}',
+                        outlook,
+                      ),
+                style: TextStyle(color: outlookColor, fontSize: 12),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: paidFraction,
-              minHeight: 6,
-              backgroundColor: luma.surfaceHover,
-              valueColor: AlwaysStoppedAnimation(
-                settled ? luma.success : luma.accent,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            owe
-                ? t.financeDebtsProgressPaid(
-                    '${(paidFraction * 100).floor()}',
-                    outlook,
-                  )
-                : t.financeDebtsProgressRepaid(
-                    '${(paidFraction * 100).floor()}',
-                    outlook,
-                  ),
-            style: TextStyle(color: outlookColor, fontSize: 12),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

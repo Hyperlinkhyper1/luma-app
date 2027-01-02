@@ -579,21 +579,29 @@ class _ResultCard extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 20),
           const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              color: luma.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              color: luma.textMuted,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                color: luma.textMuted,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -850,7 +858,9 @@ class _HistoryCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
                   children: [
                     _miniStat(
                       luma,
@@ -858,14 +868,12 @@ class _HistoryCard extends StatelessWidget {
                       value: '${result.downloadMbps.toStringAsFixed(1)} Mbps',
                       color: luma.accent,
                     ),
-                    const SizedBox(width: 16),
                     _miniStat(
                       luma,
                       icon: Icons.upload_rounded,
                       value: '${result.uploadMbps.toStringAsFixed(1)} Mbps',
                       color: luma.success,
                     ),
-                    const SizedBox(width: 16),
                     _miniStat(
                       luma,
                       icon: Icons.signal_cellular_alt_rounded,

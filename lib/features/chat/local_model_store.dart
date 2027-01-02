@@ -2,10 +2,10 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:llm_llamacpp/llm_llamacpp.dart';
 import 'package:crypto/crypto.dart';
 
+import '../../profiles/luma_profiles.dart';
 import '../../l10n/current_l.dart';
 import 'providers/local_qwen_client.dart';
 
@@ -62,7 +62,7 @@ class LocalModelStore extends ChangeNotifier {
   String? get error => _error;
 
   Future<String> _modelDirectory() async {
-    final support = await getApplicationSupportDirectory();
+    final support = await getSharedSupportDirectory();
     return '${support.path}${Platform.pathSeparator}ai${Platform.pathSeparator}models';
   }
 

@@ -1,6 +1,7 @@
 package cc.lumaapp.client.data;
 
 import cc.lumaapp.client.LumaClient;
+import cc.lumaapp.client.hud.HudModule;
 import cc.lumaapp.client.scene.Season;
 import cc.lumaapp.client.scene.Weather;
 import cc.lumaapp.client.screenshot.ScreenshotSize;
@@ -20,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 public final class ClientConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final int SERVERS_KEPT = 20;
+	private static final int HUD_LOOK = 1;
 	private static ClientConfig current = new ClientConfig();
 
 	public boolean mainMenu = true;
@@ -46,6 +48,8 @@ public final class ClientConfig {
 	public float hudSize = 1;
 	public float hudBackground = 0.55F;
 	public int hudColor = 0;
+	/** 0 in a file from before the parts stood along the edges of the screen. */
+	public int hudLook = 0;
 	/** HUD module id to where it sits and whether it shows. */
 	public Map<String, Placement> hud = new LinkedHashMap<>();
 	/** Server address to when it was last joined, in epoch milliseconds. */
@@ -94,12 +98,16 @@ public final class ClientConfig {
 					}
 					read.hud.values().removeIf(java.util.Objects::isNull);
 					read.serversJoined.values().removeIf(java.util.Objects::isNull);
+					if (read.hudLook < HUD_LOOK) {
+						HudModule.settleOld(read.hud);
+					}
 					current = read;
 				}
 			}
 		} catch (IOException | JsonParseException e) {
 			LumaClient.LOGGER.warn("Could not read the client's settings, starting with the defaults", e);
 		}
+		current.hudLook = HUD_LOOK;
 	}
 
 	public static void save() {

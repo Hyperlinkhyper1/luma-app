@@ -40,9 +40,9 @@ namespace Heirloom.EditorTools
             soft.FindProperty("m_Settings.NormalSamples").intValue = 1;
             soft.FindProperty("m_Settings.Downsample").boolValue = false;
             soft.FindProperty("m_Settings.AfterOpaque").boolValue = false;
-            soft.FindProperty("m_Settings.Intensity").floatValue = 1.5f;
-            soft.FindProperty("m_Settings.Radius").floatValue = .28f;
-            soft.FindProperty("m_Settings.DirectLightingStrength").floatValue = .5f;
+            soft.FindProperty("m_Settings.Intensity").floatValue = 1.9f;
+            soft.FindProperty("m_Settings.Radius").floatValue = .42f;
+            soft.FindProperty("m_Settings.DirectLightingStrength").floatValue = .58f;
             soft.FindProperty("m_Settings.Falloff").floatValue = 100;
             soft.ApplyModifiedPropertiesWithoutUndo();
             made.SetDirty();
@@ -51,11 +51,11 @@ namespace Heirloom.EditorTools
             pipeline.supportsCameraOpaqueTexture = false;
             pipeline.supportsHDR = true;
             pipeline.msaaSampleCount = 4;
-            pipeline.shadowDistance = 34;
+            pipeline.shadowDistance = 36;
             pipeline.shadowCascadeCount = 2;
             pipeline.cascade2Split = .45f;
-            pipeline.shadowDepthBias = 1.1f;
-            pipeline.shadowNormalBias = .6f;
+            pipeline.shadowDepthBias = .75f;
+            pipeline.shadowNormalBias = .38f;
             pipeline.maxAdditionalLightsCount = 6;
             var so = new SerializedObject(pipeline);
             so.FindProperty("m_MainLightShadowmapResolution").intValue = 4096;

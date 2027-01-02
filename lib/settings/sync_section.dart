@@ -28,6 +28,55 @@ Future<bool> showAccountSetupDialog(
 
 /// The "Sync & account" block on the Settings page: account sign-in, storage
 /// usage against the quota, and per-feature toggles (all off by default).
+/// Signing out closes this account's data and restarts luma, so it asks first.
+Future<void> _confirmSignOut(BuildContext context, SyncService sync) async {
+  final luma = context.luma;
+  final t = L.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: luma.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: luma.border),
+      ),
+      title: Text(
+        t.profileSignOutTitle,
+        style: TextStyle(color: luma.textPrimary),
+      ),
+      content: SizedBox(
+        width: lumaDialogWidth(context, 400),
+        child: Text(
+          t.profileSignOutBody,
+          style: TextStyle(color: luma.textSecondary, fontSize: 14),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(
+            t.commonCancel,
+            style: TextStyle(color: luma.textSecondary),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(t.commonSignOut, style: TextStyle(color: luma.accent)),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  try {
+    await sync.signOut();
+  } catch (_) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.showSnackBar(SnackBar(content: Text(t.profileReopenLuma)));
+  }
+}
+
 class SyncSection extends StatelessWidget {
   const SyncSection({super.key});
 
@@ -212,84 +261,96 @@ class _SignedInBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            LumaIconBadge(
+        LumaResponsiveRow(
+          breakpoint: 520,
+          spacing: 12,
+          runSpacing: 12,
+          primary: Row(
+            children: [
+              LumaIconBadge(
                 icon: expired
                     ? Icons.cloud_off_rounded
                     : cloud
                     ? Icons.cloud_done_rounded
                     : Icons.wifi_rounded,
-                color: luma.accent),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(sync.email ?? '',
+                color: luma.accent,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sync.email ?? '',
                       style: TextStyle(
-                          color: luma.textPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600)),
-                  Text(
-                    expired
-                        ? t.syncSettingsSessionExpired
-                        : !cloud
-                        ? t.syncSettingsLocalOnly
-                        : sync.waitingForReapproval
-                        ? t.syncSettingsWaitingForReapproval
-                        : _cloudSubtitle(t, account?.linkedProviders),
-                    style: TextStyle(
+                        color: luma.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      expired
+                          ? t.syncSettingsSessionExpired
+                          : !cloud
+                          ? t.syncSettingsLocalOnly
+                          : sync.waitingForReapproval
+                          ? t.syncSettingsWaitingForReapproval
+                          : _cloudSubtitle(t, account?.linkedProviders),
+                      style: TextStyle(
                         color: expired || (cloud && sync.waitingForReapproval)
                             ? luma.warning
                             : luma.textMuted,
-                        fontSize: 12),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (cloud &&
-                      sync.status == SyncStatus.error &&
-                      sync.lastError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        t.syncSettingsSyncError(sync.lastError!),
-                        style: TextStyle(color: luma.danger, fontSize: 12),
+                        fontSize: 12,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
+                    if (cloud &&
+                        sync.status == SyncStatus.error &&
+                        sync.lastError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          t.syncSettingsSyncError(sync.lastError!),
+                          style: TextStyle(color: luma.danger, fontSize: 12),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            if (cloud && sync.waitingForReapproval) ...[
-              LumaGhostButton(
-                label: t.syncSettingsCheckApprovalNow,
-                icon: Icons.refresh_rounded,
-                onTap: () => sync.recheckApproval(),
-              ),
-              const SizedBox(width: 8),
             ],
-            if (expired) ...[
-              LumaPrimaryButton(
-                label: t.commonSignIn,
-                icon: Icons.login_rounded,
-                onTap: () =>
-                    showAccountSetupDialog(context, sync, initialMode: 0),
-              ),
-              const SizedBox(width: 8),
+          ),
+          trailing: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (cloud && sync.waitingForReapproval)
+                LumaGhostButton(
+                  label: t.syncSettingsCheckApprovalNow,
+                  icon: Icons.refresh_rounded,
+                  onTap: () => sync.recheckApproval(),
+                ),
+              if (expired)
+                LumaPrimaryButton(
+                  label: t.commonSignIn,
+                  icon: Icons.login_rounded,
+                  onTap: () =>
+                      showAccountSetupDialog(context, sync, initialMode: 0),
+                ),
+              if (cloud || expired)
+                LumaGhostButton(
+                  label: t.commonSignOut,
+                  icon: Icons.logout_rounded,
+                  onTap: () => _confirmSignOut(context, sync),
+                )
+              else
+                LumaGhostButton(
+                  label: t.syncSettingsBackUpToServer,
+                  icon: Icons.cloud_upload_rounded,
+                  onTap: () => showAccountSetupDialog(context, sync),
+                ),
             ],
-            if (cloud || expired)
-              LumaGhostButton(
-                label: t.commonSignOut,
-                icon: Icons.logout_rounded,
-                onTap: () => sync.signOut(),
-              )
-            else
-              LumaGhostButton(
-                label: t.syncSettingsBackUpToServer,
-                icon: Icons.cloud_upload_rounded,
-                onTap: () => showAccountSetupDialog(context, sync),
-              ),
-          ],
+          ),
         ),
 
         // ---- Storage usage ------------------------------------------------
@@ -309,31 +370,56 @@ class _SignedInBody extends StatelessWidget {
         // ---- Actions & status ----------------------------------------------
         if (cloud) ...[
           Divider(color: luma.border, height: 32),
-          Row(
-            children: [
-              LumaPrimaryButton(
-                label: t.syncSettingsSyncNow,
-                icon: Icons.sync_rounded,
-                loading: sync.status == SyncStatus.syncing,
-                onTap: sync.status == SyncStatus.syncing
-                    ? null
-                    : () => sync.syncNow(),
-              ),
-              const SizedBox(width: 10),
-              if (SettingsScope.of(context).selectedPlanId == 'nova') ...[
-                LumaGhostButton(
-                  label: t.syncSettingsSyncAll,
-                  icon: Icons.cloud_sync_rounded,
-                  onTap: sync.status == SyncStatus.syncing
-                      ? null
-                      : () => sync.enableAllCollections(),
-                ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(child: _StatusText(sync: sync)),
-              const SizedBox(width: 8),
-              _AccountOptionsMenu(sync: sync),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final buttons = Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  LumaPrimaryButton(
+                    label: t.syncSettingsSyncNow,
+                    icon: Icons.sync_rounded,
+                    loading: sync.status == SyncStatus.syncing,
+                    onTap: sync.status == SyncStatus.syncing
+                        ? null
+                        : () => sync.syncNow(),
+                  ),
+                  if (SettingsScope.of(context).selectedPlanId == 'nova')
+                    LumaGhostButton(
+                      label: t.syncSettingsSyncAll,
+                      icon: Icons.cloud_sync_rounded,
+                      onTap: sync.status == SyncStatus.syncing
+                          ? null
+                          : () => sync.enableAllCollections(),
+                    ),
+                ],
+              );
+              final statusRow = Row(
+                children: [
+                  Expanded(child: _StatusText(sync: sync)),
+                  const SizedBox(width: 8),
+                  _AccountOptionsMenu(sync: sync),
+                ],
+              );
+              if (constraints.maxWidth < 520) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    buttons,
+                    const SizedBox(height: 10),
+                    statusRow,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  buttons,
+                  const SizedBox(width: 10),
+                  Expanded(child: statusRow),
+                ],
+              );
+            },
           ),
           _RecoveryKeyRow(sync: sync),
           _DeletionRequestStatus(sync: sync),

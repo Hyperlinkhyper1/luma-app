@@ -156,10 +156,10 @@ def house(name, wall, trim, tone, floors, roof, style):
             m.lathe([(.09, 0), (.075, .28), (.055, .28), (.06, 0)], 'matte', '#c9704f', 14, at=(w - .6 + i * .14, .8, top + 2.46))
 
 
-house('house_a', '#e08f74', '#fff3e0', '#3f8284', 2, '#6d5a66', 'brick')
-house('house_b', '#f5dca6', '#fffaf0', '#c9604e', 2, '#b0614c', 'plaster')
-house('house_c', '#9fc0c6', '#fff8ec', '#d9923c', 3, '#5d7285', 'brick')
-house('house_d', '#e3a9ab', '#fff6ee', '#4f73a6', 2, '#7a5a5a', 'shutters')
+house('house_a', '#d67e62', '#f8ebd2', '#357476', 2, '#c85432', 'brick')
+house('house_b', '#eccf94', '#fbf3e2', '#bc523e', 2, '#b64a2e', 'plaster')
+house('house_c', '#8db0b8', '#f6eedc', '#cf8432', 3, '#4c6276', 'brick')
+house('house_d', '#d8989c', '#f8ece0', '#446898', 2, '#9a4c36', 'shutters')
 
 
 @model(False)

@@ -131,6 +131,8 @@ IconData pluginIconFor(String? name) {
       return Icons.sailing_rounded;
     case 'castle':
       return Icons.castle_rounded;
+    case 'bolt':
+      return Icons.bolt_rounded;
     default:
       return Icons.extension_rounded;
   }

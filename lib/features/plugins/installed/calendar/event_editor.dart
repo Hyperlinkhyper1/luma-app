@@ -615,11 +615,16 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
             children: [
               Icon(icon, size: 15, color: luma.textSecondary),
               const SizedBox(width: 8),
-              Text(text,
-                  style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(text,
+                      style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600)),
+                ),
+              ),
             ],
           ),
         ),
@@ -663,29 +668,44 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   }
 
   Widget _recurrenceEndRow(LumaPalette luma) {
-    return Row(
-      children: [
-        Icon(Icons.event_repeat_rounded, size: 16, color: luma.textSecondary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            _recurrenceEnd == null
-                ? L.of(context).calendarRepeatsForever
-                : L.of(context).calendarRepeatsUntil(DateFormat('d MMM yyyy').format(_recurrenceEnd!)),
-            style: TextStyle(color: luma.textSecondary, fontSize: 13),
+    return LumaResponsiveRow(
+      breakpoint: 360,
+      spacing: 8,
+      runSpacing: 8,
+      stackedCrossAxisAlignment: CrossAxisAlignment.end,
+      primary: Row(
+        children: [
+          Icon(Icons.event_repeat_rounded, size: 16, color: luma.textSecondary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _recurrenceEnd == null
+                  ? L.of(context).calendarRepeatsForever
+                  : L.of(context).calendarRepeatsUntil(
+                      DateFormat('d MMM yyyy').format(_recurrenceEnd!),
+                    ),
+              style: TextStyle(color: luma.textSecondary, fontSize: 13),
+            ),
           ),
-        ),
-        if (_recurrenceEnd != null)
-          IconButton(
-            icon: Icon(Icons.clear_rounded, size: 16, color: luma.textMuted),
-            tooltip: L.of(context).calendarClearEndDate,
-            onPressed: () => setState(() => _recurrenceEnd = null),
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_recurrenceEnd != null)
+            IconButton(
+              icon: Icon(Icons.clear_rounded, size: 16, color: luma.textMuted),
+              tooltip: L.of(context).calendarClearEndDate,
+              onPressed: () => setState(() => _recurrenceEnd = null),
+            ),
+          LumaGhostButton(
+            label: _recurrenceEnd == null
+                ? L.of(context).calendarSetEnd
+                : L.of(context).calendarChangeEnd,
+            onTap: _pickRecurrenceEnd,
           ),
-        LumaGhostButton(
-          label: _recurrenceEnd == null ? L.of(context).calendarSetEnd : L.of(context).calendarChangeEnd,
-          onTap: _pickRecurrenceEnd,
-        ),
-      ],
+        ],
+      ),
     );
   }
 

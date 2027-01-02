@@ -32,6 +32,7 @@ String pluginDisplayName(L t, String id, String fallback) => switch (id) {
   'groceries-list' => t.pluginNameGroceriesList,
   'homescreen-editor' => t.pluginNameHomescreenEditor,
   'heirloom-island' => t.pluginNameHeirloomIsland,
+  'lightning-maps' => t.pluginNameLightningMaps,
   'machine-learning' => t.pluginNameMachineLearning,
   'mail' => t.pluginNameMail,
   'mind-map' => t.pluginNameMindMap,

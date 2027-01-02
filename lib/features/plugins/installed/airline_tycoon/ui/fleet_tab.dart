@@ -101,47 +101,54 @@ class _AircraftCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                LumaIconBadge(
-                  icon: Icons.flight_rounded,
-                  color: grounded ? luma.warning : luma.accent,
-                  size: 38,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        model.name,
-                        style: TextStyle(
-                          color: luma.textPrimary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
+            LumaResponsiveRow(
+              breakpoint: 420,
+              spacing: 10,
+              runSpacing: 8,
+              stackedCrossAxisAlignment: CrossAxisAlignment.start,
+              primary: Row(
+                children: [
+                  LumaIconBadge(
+                    icon: Icons.flight_rounded,
+                    color: grounded ? luma.warning : luma.accent,
+                    size: 38,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          model.name,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
                         ),
-                      ),
-                      Text(
-                        aircraft.leased
-                            ? t.airlineFleetDetailLeased(
-                                aircraft.registration, model.maker)
-                            : t.airlineFleetDetail(
-                                aircraft.registration, model.maker),
-                        style:
-                            TextStyle(color: luma.textSecondary, fontSize: 12),
-                      ),
-                    ],
+                        Text(
+                          aircraft.leased
+                              ? t.airlineFleetDetailLeased(
+                                  aircraft.registration, model.maker)
+                              : t.airlineFleetDetail(
+                                  aircraft.registration, model.maker),
+                          style: TextStyle(
+                              color: luma.textSecondary, fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (grounded)
-                  _Chip(
-                    // Says it in words, not only in colour.
-                    label:
-                        t.airlineFleetInCheck('${aircraft.groundedUntilDay - state.day}'),
-                    colour: luma.warning,
-                    icon: Icons.build_rounded,
-                  ),
-              ],
+                ],
+              ),
+              trailing: grounded
+                  ? _Chip(
+                      // Says it in words, not only in colour.
+                      label: t.airlineFleetInCheck(
+                          '${aircraft.groundedUntilDay - state.day}'),
+                      colour: luma.warning,
+                      icon: Icons.build_rounded,
+                    )
+                  : const SizedBox.shrink(),
             ),
             const SizedBox(height: 12),
             _ConditionBar(condition: aircraft.condition),

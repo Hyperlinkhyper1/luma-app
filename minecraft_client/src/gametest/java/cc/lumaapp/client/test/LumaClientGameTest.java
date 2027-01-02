@@ -2,6 +2,7 @@ package cc.lumaapp.client.test;
 
 import cc.lumaapp.client.data.ClientConfig;
 import cc.lumaapp.client.hud.HudModule;
+import cc.lumaapp.client.hud.HudOverlay;
 import cc.lumaapp.client.media.SongTest;
 import cc.lumaapp.client.packs.DownloadPacksTest;
 import cc.lumaapp.client.menu.ClientSettingsScreen;
@@ -16,6 +17,7 @@ import cc.lumaapp.client.scene.Weather;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
@@ -54,6 +56,7 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		}
 		if (only.equals("stats")) {
 			StatsTest.fromMenu(context);
+			StatsTest.onServer(context);
 			return;
 		}
 		if (only.equals("screenshots")) {
@@ -70,7 +73,7 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		}
 		if (only.equals("editor")) {
 			try (var world = context.worldBuilder().create()) {
-				overlay(context);
+				overlay(context, command -> world.getServer().runCommand(command));
 				context.runOnClient(client -> client.gui.setScreen(null));
 				context.waitTicks(5);
 			}
@@ -85,6 +88,10 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		}
 		if (only.equals("clothes")) {
 			WardrobeTest.fromMenu(context);
+			return;
+		}
+		if (only.equals("shop")) {
+			ShopTest.fromMenu(context);
 			return;
 		}
 		if (only.equals("entities")) {
@@ -106,6 +113,8 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			context.waitTicks(30);
 			picture(context, "menu-" + tabs[i]);
 		}
+		context.runOnClient(client -> ((LumaTitleScreen) client.gui.screen()).showTab(0));
+		ShopTest.fromMenu(context);
 		StatsTest.fromMenu(context);
 		ScreenshotsTest.fromMenu(context);
 		context.setScreen(TitleScreen::new);
@@ -125,7 +134,7 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 			return;
 		}
 		try (var world = context.worldBuilder().create()) {
-			overlay(context);
+			overlay(context, command -> world.getServer().runCommand(command));
 			context.runOnClient(client -> client.gui.setScreen(null));
 			SongTest.inWorld(context);
 			ScreenshotSizeTest.inWorld(context);
@@ -142,6 +151,7 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		picture(context, "menu-after-world");
 		playFromMenu(context);
+		StatsTest.onServer(context);
 		entities(context);
 		wardrobe(context);
 	}
@@ -280,9 +290,9 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 	}
 
-	/** Drags the FPS counter, which starts in the top left corner. */
+	/** Drags the coordinates, which start in the top left corner. */
 	private static void dragModule(ClientGameTestContext context) {
-		HudModule module = HudModule.values()[0];
+		HudModule module = HudModule.COORDINATES;
 		float before = module.placement().x;
 		var input = context.getInput();
 		input.setCursorPos(24, 16);
@@ -300,14 +310,21 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Every part over the game, and then in the overlay editor. */
-	private static void overlay(ClientGameTestContext context) {
+	private static void overlay(ClientGameTestContext context, Consumer<String> commands) {
+		for (String piece : new String[] {
+			"head with diamond_helmet", "chest with iron_chestplate[damage=170]", "legs with diamond_leggings", "feet with leather_boots[damage=58]"
+		}) {
+			commands.accept("item replace entity @a armor." + piece);
+		}
 		context.runOnClient(client -> {
+			ClientConfig.get().hud.clear();
 			for (HudModule module : HudModule.values()) {
 				module.placement().on = true;
 			}
 		});
 		context.waitTicks(60);
 		picture(context, "hud");
+		touching(context);
 		context.runOnClient(client -> client.gui.setScreen(new ClientSettingsScreen(null)));
 		context.waitTicks(20);
 		picture(context, "settings-world");
@@ -315,9 +332,26 @@ public final class LumaClientGameTest implements FabricClientGameTest {
 		editor(context);
 	}
 
+	/** Parts that start in the same corner stand next to each other, never on top of each other. */
+	private static void touching(ClientGameTestContext context) {
+		context.runOnClient(client -> {
+			var places = HudOverlay.lastPlaces();
+			for (var one : places.entrySet()) {
+				for (var other : places.entrySet()) {
+					float[] a = one.getValue();
+					float[] b = other.getValue();
+					if (one != other && one.getKey() != other.getKey() && a[0] < b[0] + b[2] - 0.01F && b[0] < a[0] + a[2] - 0.01F
+						&& a[1] < b[1] + b[3] - 0.01F && b[1] < a[1] + a[3] - 0.01F) {
+						throw new AssertionError(one.getKey() + " covers " + other.getKey());
+					}
+				}
+			}
+		});
+	}
+
 	/** The overlay editor's cards, taking a part away, and Cancel, which has to bring it back. */
 	private static void editor(ClientGameTestContext context) {
-		HudModule module = HudModule.FPS;
+		HudModule module = HudModule.COORDINATES;
 		var input = context.getInput();
 		for (String name : new String[] {"help", "parts"}) {
 			click(context, middleOf(context, name));

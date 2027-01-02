@@ -168,13 +168,17 @@ class _TopStrip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: luma.textMuted, fontSize: 11),
                 ),
-                Text(
-                  fmtMoney(state.cashEur),
-                  style: TextStyle(
-                    color: broke ? luma.danger : luma.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    fmtMoney(state.cashEur),
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: broke ? luma.danger : luma.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],

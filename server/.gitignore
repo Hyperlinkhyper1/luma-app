@@ -8,6 +8,9 @@ luma_server
 # Runtime data and secrets — never commit these
 data/
 .env
+# Copies made before an edit hold the same keys.
+.env.*
+!.env.example
 
 # Banner render tool dependencies (npm install in tool/)
 tool/node_modules/

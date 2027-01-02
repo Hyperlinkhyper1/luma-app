@@ -4,8 +4,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 
+import '../../../../profiles/luma_profiles.dart';
 import '../../../../l10n/current_l.dart';
 import 'texture_pack_types.dart';
 
@@ -38,7 +38,7 @@ Future<File> _jarFileFor(String versionId) async {
       versionId == '..') {
     throw TextureDownloadException(currentL.textureMojangBadVersionId);
   }
-  final support = await getApplicationSupportDirectory();
+  final support = await getSharedSupportDirectory();
   final sep = Platform.pathSeparator;
   final dir = Directory(
     '${support.path}${sep}minecraft${sep}versions$sep$versionId',

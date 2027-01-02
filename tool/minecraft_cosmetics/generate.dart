@@ -41,6 +41,7 @@ void main() {
     ..createSync(recursive: true);
   final written = <String>{};
   final cosmetics = <Cosmetic>[];
+  final layers = Layers();
   for (final design in [
     ...headDesigns,
     ...clothesDesigns,
@@ -54,10 +55,19 @@ void main() {
     if (cosmetics.any((c) => c.id == design.id)) {
       throw StateError('Two designs are called ${design.id}');
     }
+    final plain = Studio(design.texelsPerPixel);
+    final floats =
+        design.slot == CosmeticSlot.pet || design.slot == CosmeticSlot.aura;
+    final hair = floats
+        ? 0.0
+        : layers.hairFor(
+            design.slot,
+            plain.settle(design.build(plain, design.looks.values.first)),
+          );
     String? first;
     Cosmetic? cosmetic;
     for (final MapEntry(key: look, value: colors) in design.looks.entries) {
-      final studio = Studio();
+      final studio = Studio(design.texelsPerPixel, hair);
       cosmetic = Cosmetic(
         id: design.id,
         slot: design.slot,
@@ -66,7 +76,7 @@ void main() {
           for (final MapEntry(:key, :value) in design.looks.entries)
             CosmeticVariant(id: key, swatch: value.first),
         ],
-        parts: design.build(studio, colors),
+        parts: studio.settle(design.build(studio, colors)),
         translucent: design.translucent,
         frames: design.frames,
         frameTime: design.frameTime,

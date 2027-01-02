@@ -683,28 +683,35 @@ class _DayCardState extends State<_DayCard> {
   }
 
   Widget _addButton(LumaPalette luma, L t) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: _pick,
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: luma.accentSubtle,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.add_rounded, size: 16, color: luma.accent),
-              const SizedBox(width: 4),
-              Text(t.commonAdd,
-                  style: TextStyle(
-                      color: luma.accent,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700)),
-            ],
+    final compact = context.isPhoneWidth;
+    return Tooltip(
+      message: t.commonAdd,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: _pick,
+          child: Container(
+            height: 34,
+            width: compact ? 34 : null,
+            padding: compact ? null : const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: luma.accentSubtle,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: compact
+                ? Icon(Icons.add_rounded, size: 18, color: luma.accent)
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded, size: 16, color: luma.accent),
+                      const SizedBox(width: 4),
+                      Text(t.commonAdd,
+                          style: TextStyle(
+                              color: luma.accent,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700)),
+                    ],
+                  ),
           ),
         ),
       ),

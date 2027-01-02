@@ -988,31 +988,52 @@ class AccountNotice extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: luma.textSecondary,
-                fontSize: 12,
-                height: 1.45,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackAction = action != null && constraints.maxWidth < 420;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      message,
+                      style: TextStyle(
+                        color: luma.textSecondary,
+                        fontSize: 12,
+                        height: 1.45,
+                      ),
+                    ),
+                    if (stackAction) ...[
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: action!,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ),
-          ?action,
-          if (onDismiss != null)
-            IconButton(
-              onPressed: onDismiss,
-              icon: const Icon(Icons.close_rounded, size: 16),
-              color: luma.textMuted,
-              tooltip: L.of(context).audioToolsDismiss,
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            ),
-        ],
+              if (!stackAction && action != null) action!,
+              if (onDismiss != null)
+                IconButton(
+                  onPressed: onDismiss,
+                  icon: const Icon(Icons.close_rounded, size: 16),
+                  color: luma.textMuted,
+                  tooltip: L.of(context).audioToolsDismiss,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

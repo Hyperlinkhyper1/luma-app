@@ -11,6 +11,8 @@ class AudioEngine implements SoundOutput {
 
   static Future<AudioDevices> listDevices() async => AudioDevices.empty;
 
+  static Future<MicrophoneApps> listMicrophoneApps() async => const {};
+
   static Future<AudioEngine> start({
     required String? inputId,
     required String? outputId,

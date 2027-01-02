@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../../profiles/luma_profiles.dart';
 import '../../../../../l10n/current_l.dart';
 
 /// A linked instance's folder was moved or deleted outside luma.
@@ -21,23 +22,32 @@ class LinkedFolderMissingException implements Exception {
 class McPaths {
   const McPaths._();
 
-  static Future<Directory> _ensure(String relative) async {
-    final support = await getApplicationSupportDirectory();
+  static Future<Directory> _ensure(String relative) async =>
+      _ensureIn(await getApplicationSupportDirectory(), relative);
+
+  static Future<Directory> _ensureShared(String relative) async =>
+      _ensureIn(await getSharedSupportDirectory(), relative);
+
+  static Future<Directory> _ensureIn(Directory support, String relative) async {
     final dir = Directory(
         '${support.path}${Platform.pathSeparator}minecraft${Platform.pathSeparator}$relative');
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }
 
+  /// What belongs to the account: instances, settings, skins and the wardrobe.
   static Future<Directory> root() => _ensure('');
-  static Future<Directory> versions() => _ensure('versions');
-  static Future<Directory> libraries() => _ensure('libraries');
-  static Future<Directory> assetsRoot() => _ensure('assets');
-  static Future<Directory> assetsIndexes() => _ensure('assets${Platform.pathSeparator}indexes');
-  static Future<Directory> assetsObjects() => _ensure('assets${Platform.pathSeparator}objects');
-  static Future<Directory> runtimes() => _ensure('runtimes');
-  static Future<Directory> client() => _ensure('client');
-  static Future<Directory> keyArt() => _ensure('key_art');
+
+  /// The game's own files, which every account on this device uses.
+  static Future<Directory> sharedRoot() => _ensureShared('');
+  static Future<Directory> versions() => _ensureShared('versions');
+  static Future<Directory> libraries() => _ensureShared('libraries');
+  static Future<Directory> assetsRoot() => _ensureShared('assets');
+  static Future<Directory> assetsIndexes() => _ensureShared('assets${Platform.pathSeparator}indexes');
+  static Future<Directory> assetsObjects() => _ensureShared('assets${Platform.pathSeparator}objects');
+  static Future<Directory> runtimes() => _ensureShared('runtimes');
+  static Future<Directory> client() => _ensureShared('client');
+  static Future<Directory> keyArt() => _ensureShared('key_art');
   static Future<Directory> instancesRoot() => _ensure('instances');
 
   /// Rejects any id that could act as a path segment escape (`..`, slashes,
@@ -58,7 +68,7 @@ class McPaths {
   }
 
   static Future<Directory> versionDir(String versionId) =>
-      _ensure('versions${Platform.pathSeparator}${_safeSegment(versionId)}');
+      _ensureShared('versions${Platform.pathSeparator}${_safeSegment(versionId)}');
 
   /// Game folders of linked instances by instance id. The repository fills
   /// this in before it hands out an instance, so nobody holding one can look

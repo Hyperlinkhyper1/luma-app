@@ -306,30 +306,29 @@ class _AgentHeader extends StatelessWidget {
   final VoidCallback onNew;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              L.of(context).aiAgentHeader,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              L.of(context).aiAgentHeaderCount(count),
-              style: TextStyle(color: context.luma.textSecondary),
-            ),
-          ],
+  Widget build(BuildContext context) => LumaResponsiveRow(
+    breakpoint: 500,
+    spacing: 12,
+    runSpacing: 12,
+    primary: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          L.of(context).aiAgentHeader,
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
-      ),
-      LumaPrimaryButton(
-        label: L.of(context).aiAgentNew,
-        icon: Icons.add_rounded,
-        onTap: onNew,
-      ),
-    ],
+        const SizedBox(height: 4),
+        Text(
+          L.of(context).aiAgentHeaderCount(count),
+          style: TextStyle(color: context.luma.textSecondary),
+        ),
+      ],
+    ),
+    trailing: LumaPrimaryButton(
+      label: L.of(context).aiAgentNew,
+      icon: Icons.add_rounded,
+      onTap: onNew,
+    ),
   );
 }
 

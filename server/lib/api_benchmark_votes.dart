@@ -230,6 +230,28 @@ extension BenchmarkVotesApi on Api {
         json: {'ok': true, 'report': report.toJson(), 'clearedVotes': cleared});
   }
 
+  /// The Inbox tab's Dismiss all button: form `upTo`, when the newest report
+  /// on the page was filed.
+  Future<Response> _adminBenchmarkReportDismissAll(Request request) async {
+    Map<String, String> form = const {};
+    try {
+      form = Uri.splitQueryString(
+          await Api._readCappedString(request, 64 * 1024) ?? '');
+    } catch (_) {}
+    final upTo = int.tryParse(form['upTo'] ?? '');
+    if (upTo == null) {
+      return errorResponse(400, 'bad_request', 'upTo is required.');
+    }
+    final dismissed = await benchmarkReports.dismissAll(upToMs: upTo);
+    if (dismissed > 0) {
+      await store.logActivity('benchmark_report_decided',
+          '$dismissed benchmark report${dismissed == 1 ? '' : 's'} dismissed at once');
+    }
+    return _adminFormResponse(request, '/admin',
+        fragment: 'benchmark-reports',
+        json: {'ok': true, 'dismissed': dismissed});
+  }
+
   /// Puts a hidden scene back into the arena: form `kind` and `contestant`.
   Future<Response> _adminBenchmarkUnhide(Request request) async {
     Map<String, String> form = const {};

@@ -506,40 +506,61 @@ class _SortDropdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final luma = context.luma;
     final t = L.of(context);
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: luma.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: luma.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<_SortMode>(
-          value: value,
-          isDense: true,
-          icon: Icon(
-            Icons.expand_more_rounded,
-            size: 18,
-            color: luma.textMuted,
+    return LayoutBuilder(
+      builder: (context, constraints) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: luma.surface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: luma.border),
           ),
-          dropdownColor: luma.surface,
-          borderRadius: BorderRadius.circular(10),
-          style: TextStyle(
-            color: luma.textPrimary,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-          items: [
-            for (final mode in _SortMode.values)
-              DropdownMenuItem(
-                value: mode,
-                child: Text(t.marketplaceSortBy(_label(t, mode))),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<_SortMode>(
+              value: value,
+              isDense: true,
+              isExpanded: constraints.maxWidth < 340,
+              icon: Icon(
+                Icons.expand_more_rounded,
+                size: 18,
+                color: luma.textMuted,
               ),
-          ],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
+              dropdownColor: luma.surface,
+              borderRadius: BorderRadius.circular(10),
+              style: TextStyle(
+                color: luma.textPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+              items: [
+                for (final mode in _SortMode.values)
+                  DropdownMenuItem(
+                    value: mode,
+                    child: Text(
+                      t.marketplaceSortBy(_label(t, mode)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              selectedItemBuilder: (context) => [
+                for (final mode in _SortMode.values)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      t.marketplaceSortBy(_label(t, mode)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (v) {
+                if (v != null) onChanged(v);
+              },
+            ),
+          ),
         ),
       ),
     );

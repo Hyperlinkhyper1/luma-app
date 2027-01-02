@@ -314,54 +314,67 @@ class _LanGamesPageState extends State<LanGamesPage> {
         : peer.supportsGames == true
         ? t.lanGamesConnected
         : t.lanGamesAvailable;
+    final info = Row(
+      children: [
+        LumaIconBadge(
+          icon: Icons.devices_rounded,
+          color: luma.accent,
+          size: 44,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                peer.deviceName,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                status,
+                style: TextStyle(
+                  color: tooOld ? luma.warning : luma.textMuted,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
     return LumaCard(
       padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          LumaIconBadge(
-            icon: Icons.devices_rounded,
-            color: luma.accent,
-            size: 44,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  peer.deviceName,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
+      child: (!busy && !tooOld)
+          ? LumaResponsiveRow(
+              breakpoint: 640,
+              spacing: 12,
+              runSpacing: 12,
+              primary: info,
+              trailing: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  LumaGhostButton(
+                    label: t.lanGamesInviteFour,
+                    icon: Icons.grid_view_rounded,
+                    onTap: () =>
+                        repo.invite(peer.deviceId, LanGameKind.connect4),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  status,
-                  style: TextStyle(
-                    color: tooOld ? luma.warning : luma.textMuted,
-                    fontSize: 13,
+                  LumaGhostButton(
+                    label: t.lanGamesInviteBattleship,
+                    icon: Icons.water_rounded,
+                    onTap: () =>
+                        repo.invite(peer.deviceId, LanGameKind.battleship),
                   ),
-                ),
-              ],
-            ),
-          ),
-          if (!busy && !tooOld) ...[
-            LumaGhostButton(
-              label: t.lanGamesInviteFour,
-              icon: Icons.grid_view_rounded,
-              onTap: () => repo.invite(peer.deviceId, LanGameKind.connect4),
-            ),
-            const SizedBox(width: 8),
-            LumaGhostButton(
-              label: t.lanGamesInviteBattleship,
-              icon: Icons.water_rounded,
-              onTap: () => repo.invite(peer.deviceId, LanGameKind.battleship),
-            ),
-          ],
-        ],
-      ),
+                ],
+              ),
+            )
+          : info,
     );
   }
 
@@ -369,58 +382,67 @@ class _LanGamesPageState extends State<LanGamesPage> {
 
   Widget _gameView(L t, LanGamesRepository repo, LanGameSession session) {
     final luma = context.luma;
+    final phone = context.isPhoneWidth;
+    final titleRow = Row(
+      children: [
+        IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          color: luma.textSecondary,
+          onPressed: () {
+            if (session.finished) {
+              repo.clearFinished(session.id);
+            } else {
+              repo.leave(session.id);
+            }
+            setState(() => _selectedSessionId = null);
+          },
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _gameName(t, session.kind),
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: phone ? 18 : 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                session.peerName,
+                style: TextStyle(color: luma.textMuted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(phone ? 16 : 24),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    color: luma.textSecondary,
-                    onPressed: () {
-                      if (session.finished) {
-                        repo.clearFinished(session.id);
-                      } else {
-                        repo.leave(session.id);
-                      }
-                      setState(() => _selectedSessionId = null);
-                    },
+              if (session.finished)
+                titleRow
+              else
+                LumaResponsiveRow(
+                  breakpoint: 400,
+                  spacing: 10,
+                  runSpacing: 10,
+                  primary: titleRow,
+                  trailing: LumaGhostButton(
+                    label: t.lanGamesResign,
+                    icon: Icons.flag_outlined,
+                    onTap: session.paused
+                        ? null
+                        : () => repo.resign(session.id),
                   ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _gameName(t, session.kind),
-                          style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          session.peerName,
-                          style: TextStyle(color: luma.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!session.finished)
-                    LumaGhostButton(
-                      label: t.lanGamesResign,
-                      icon: Icons.flag_outlined,
-                      onTap: session.paused
-                          ? null
-                          : () => repo.resign(session.id),
-                    ),
-                ],
-              ),
+                ),
               const SizedBox(height: 16),
               if (session.paused && !session.finished) ...[
                 _banner(

@@ -255,24 +255,20 @@ class McPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (title != null) ...[
-            Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 17, color: luma.accent),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Text(
-                    title!,
-                    style: TextStyle(
-                      color: luma.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+            LumaFitRow(
+              leading: icon == null
+                  ? null
+                  : Icon(icon, size: 17, color: luma.accent),
+              leadingGap: 8,
+              title: Text(
+                title!,
+                style: TextStyle(
+                  color: luma.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
-                ?trailing,
-              ],
+              ),
+              trailing: trailing,
             ),
             const SizedBox(height: 12),
           ],
@@ -599,12 +595,17 @@ class McCodeBox extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    title ?? L.of(context).mcOutput,
-                    style: const TextStyle(
-                      color: Color(0xFFB8BFDD),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                  child: Tooltip(
+                    message: title ?? L.of(context).mcOutput,
+                    child: Text(
+                      title ?? L.of(context).mcOutput,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFB8BFDD),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),

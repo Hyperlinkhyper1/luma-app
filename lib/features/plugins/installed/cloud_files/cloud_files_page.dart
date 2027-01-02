@@ -176,37 +176,48 @@ class _Body extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  LumaIconBadge(
-                      icon: Icons.cloud_rounded, color: luma.accent),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(t.pluginNameCloudFiles,
-                            style: TextStyle(
-                                color: luma.textPrimary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700)),
-                        Text(
-                          t.cloudFilesHeaderSubtitle,
-                          style: TextStyle(
-                              color: luma.textMuted, fontSize: 12),
-                        ),
-                      ],
+              LumaResponsiveRow(
+                breakpoint: 460,
+                spacing: 12,
+                runSpacing: 12,
+                primary: Row(
+                  children: [
+                    LumaIconBadge(
+                      icon: Icons.cloud_rounded,
+                      color: luma.accent,
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  LumaPrimaryButton(
-                    label: t.commonUpload,
-                    icon: Icons.upload_rounded,
-                    onTap: controller.busy
-                        ? null
-                        : () => _pickAndUpload(context),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.pluginNameCloudFiles,
+                            style: TextStyle(
+                              color: luma.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            t.cloudFilesHeaderSubtitle,
+                            style: TextStyle(
+                              color: luma.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                trailing: LumaPrimaryButton(
+                  label: t.commonUpload,
+                  icon: Icons.upload_rounded,
+                  onTap: controller.busy
+                      ? null
+                      : () => _pickAndUpload(context),
+                ),
               ),
               Divider(color: luma.border, height: 32),
               _StorageBar(controller: controller),

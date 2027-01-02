@@ -98,6 +98,8 @@ class DeviceSharePanel extends StatelessWidget {
               children: [
                 Text(
                   t.sftpShareFolderTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: luma.textPrimary,
                     fontSize: 13,
@@ -121,6 +123,8 @@ class DeviceSharePanel extends StatelessWidget {
               tooltip: t.sftpShareDeleteEverywhere,
               icon: const Icon(Icons.delete_outline_rounded, size: 18),
               color: luma.danger,
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             ),
           IconButton(
@@ -128,6 +132,8 @@ class DeviceSharePanel extends StatelessWidget {
             tooltip: t.sftpShareAddFiles,
             icon: const Icon(Icons.add_rounded, size: 18),
             color: luma.textSecondary,
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
           ),
           IconButton(
@@ -135,6 +141,8 @@ class DeviceSharePanel extends StatelessWidget {
             tooltip: t.sftpShareOpenFolderHere,
             icon: const Icon(Icons.drive_folder_upload_rounded, size: 18),
             color: luma.textSecondary,
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
           ),
           IconButton(
@@ -142,6 +150,8 @@ class DeviceSharePanel extends StatelessWidget {
             tooltip: t.sftpShareRescan,
             icon: const Icon(Icons.refresh_rounded, size: 18),
             color: luma.textSecondary,
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
             constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
           ),
         ],

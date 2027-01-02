@@ -1439,6 +1439,8 @@ class Api {
       ..get('/admin/benchmark-reports', _requireAdmin(_adminBenchmarkReports))
       ..post('/admin/benchmark-reports/decide',
           _requireAdmin(_adminBenchmarkReportDecide))
+      ..post('/admin/benchmark-reports/dismiss-all',
+          _requireAdmin(_adminBenchmarkReportDismissAll))
       ..post('/admin/benchmark-reports/unhide',
           _requireAdmin(_adminBenchmarkUnhide))
       ..get('/admin/benchmark-reports/scene/<id>',
@@ -13152,6 +13154,17 @@ syncToolbar();
     }
 
     final reportCards = pendingReports.map(reportCard).join();
+    final dismissAllReports = pendingReports.isEmpty
+        ? ''
+        : '<form method="post" action="/admin/benchmark-reports/dismiss-all" '
+            'id="benchmark-reports-dismiss-all" data-instant-report '
+            'style="margin:0 0 10px;text-align:right">'
+            '<input type="hidden" name="upTo" '
+            'value="${pendingReports.first.createdAtMs}">'
+            '<button type="submit" class="btn btn-ghost btn-sm" '
+            'onclick="return confirm(\'Dismiss every report in this list? '
+            'The scenes stay in the arena.\')">Dismiss all</button>'
+            '</form>';
     final hiddenReportRows = [
       for (final e in benchmarkReports.hidden.entries)
         for (final id in e.value.toList()..sort())
@@ -13389,6 +13402,7 @@ syncToolbar();
         'arena, or by the AI judge when a scene doesn\'t work. Hiding a scene takes it out of every account\'s '
         'arena and stops its votes counting; clearing also deletes those '
         'votes. Dismissing leaves the scene in play.</div>'
+        '$dismissAllReports'
         '${reportCards.isEmpty ? '<div class="empty">No reports waiting. New ones show up here.</div>' : '<div class="inbox-list">$reportCards</div>'}'
         '</div>'
         '<div class="card table-card" id="benchmark-hidden">'
@@ -17205,7 +17219,17 @@ window.lumaAskLumina = function (form) {
   const emptyHtml =
     '<div class="empty">No reports waiting. New ones show up here.</div>';
 
+  const dismissAllId = 'benchmark-reports-dismiss-all';
+
+  function inInbox(form) {
+    return form.id === dismissAllId || !!form.closest('.inbox-item');
+  }
+
   function affectedItems(form, decision) {
+    if (form.id === dismissAllId) {
+      return Array.from(document.querySelectorAll(
+        '#benchmark-reports .inbox-item'));
+    }
     const item = form.closest('.inbox-item');
     if (item) {
       if (decision === 'dismiss') return [item];
@@ -17233,6 +17257,8 @@ window.lumaAskLumina = function (form) {
       empty.remove();
     }
     list.hidden = !left;
+    const dismissAll = document.getElementById(dismissAllId);
+    if (dismissAll) dismissAll.hidden = !left;
   }
 
   function refreshTables() {
@@ -17270,7 +17296,7 @@ window.lumaAskLumina = function (form) {
     const buttons = form.querySelectorAll('button');
     buttons.forEach(function (b) { b.disabled = true; });
     items.forEach(function (el) { el.hidden = true; });
-    if (form.closest('.inbox-item')) syncEmptyState();
+    if (inInbox(form)) syncEmptyState();
 
     fetch(form.action, {
       method: 'POST',
@@ -17299,7 +17325,7 @@ window.lumaAskLumina = function (form) {
     }).catch(function (err) {
       buttons.forEach(function (b) { b.disabled = false; });
       items.forEach(function (el) { el.hidden = false; });
-      if (form.closest('.inbox-item')) syncEmptyState();
+      if (inInbox(form)) syncEmptyState();
       alert(err && err.message ? err.message : 'That did not go through.');
     });
   });

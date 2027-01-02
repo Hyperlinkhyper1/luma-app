@@ -61,6 +61,29 @@ void main() {
     await tester.tap(find.text('Deep'));
     await tester.pump(const Duration(seconds: 1));
     expect(repo.activePreset, EqPreset.deep);
+
+    await tester.ensureVisible(find.text('Girl'));
+    await tester.tap(find.text('Girl'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(repo.activePreset, EqPreset.girl);
+    expect(repo.eq.pitchSemitones, 6.5);
+    expect(repo.eq.formantSemitones, 3.0);
+    expect(find.text('+6.5 st'), findsOneWidget);
+    expect(find.text('+3.0 st'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Deep man'));
+    await tester.tap(find.text('Deep man'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(repo.activePreset, EqPreset.deepMan);
+    expect(repo.eq.pitchSemitones, -8.5);
+    expect(repo.eq.formantSemitones, -4.0);
+
+    await tester.ensureVisible(find.text('Reset'));
+    await tester.tap(find.text('Reset'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(repo.activePreset, EqPreset.flat);
+    expect(repo.eq.pitchSemitones, 0);
+    expect(repo.eq.formantSemitones, 0);
   });
 
   testWidgets(

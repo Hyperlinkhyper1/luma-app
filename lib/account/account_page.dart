@@ -16,11 +16,11 @@ import '../storage/storage_guard_scope.dart';
 import '../sync/sync_scope.dart';
 import '../sync/sync_service.dart';
 import '../theme/luma_theme.dart';
-import 'ai_credits_section.dart';
 import 'loyalty.dart';
 import 'loyalty_card.dart';
 import 'plan.dart';
 import 'plan_selection_page.dart';
+import 'purchase_packs.dart';
 import 'stats_section.dart';
 
 /// The sections the Account page's navigation switches between.
@@ -390,20 +390,21 @@ class _CardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              color: luma.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        ?action,
-      ],
+    final heading = Text(
+      title,
+      style: TextStyle(
+        color: luma.textPrimary,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    if (action == null) return heading;
+    return LumaResponsiveRow(
+      breakpoint: 360,
+      spacing: 12,
+      runSpacing: 10,
+      primary: heading,
+      trailing: action!,
     );
   }
 }
@@ -450,8 +451,8 @@ class _SectionBody extends StatelessWidget {
         t.accountPlanSubtitle,
         const <Widget>[
           _PlanSummary(),
-          SizedBox(height: 16),
-          AiCreditsSection(),
+          SizedBox(height: 32),
+          OneTimePurchases(),
         ],
       ),
       _AccountSection.family => (
@@ -1137,101 +1138,125 @@ class _PlanSummary extends StatelessWidget {
       builder: (context, _) {
         final plan = planById(settings.selectedPlanId);
         final loyal = loyaltyStatusOf(settings).discountUnlocked;
+        final inset = context.isPhoneWidth ? 16.0 : 24.0;
         return LumaCard(
+          padding: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _AdaptiveCardRow(
-                spacing: 14,
-                leading: LumaIconBadge(
-                  icon: Icons.workspace_premium_rounded,
-                  color: luma.accent,
-                  size: 48,
+              Container(
+                padding: EdgeInsets.all(inset),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      luma.accent.withValues(alpha: 0.20),
+                      luma.accent.withValues(alpha: 0.04),
+                    ],
+                  ),
                 ),
-                content: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 10,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          plan.name,
-                          style: TextStyle(
-                            color: luma.textPrimary,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          plan.priceLabelFor(loyal: loyal),
-                          style: TextStyle(
-                            color: luma.accent,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (loyal && plan.isPaid)
+                child: _AdaptiveCardRow(
+                  spacing: 16,
+                  leading: LumaIconBadge(
+                    icon:
+                        kPlanIcons[plan.id] ?? Icons.workspace_premium_rounded,
+                    color: luma.accent,
+                    size: 56,
+                  ),
+                  content: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
                           Text(
-                            plan.priceLabel,
+                            plan.name,
                             style: TextStyle(
-                              color: luma.textMuted,
-                              fontSize: 12,
-                              decoration: TextDecoration.lineThrough,
+                              color: luma.textPrimary,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      plan.blurb,
-                      style: TextStyle(color: luma.textMuted, fontSize: 12),
-                    ),
-                  ],
-                ),
-                actionBuilder: (expand) => LumaGhostButton(
-                  label: t.accountChangePlan,
-                  icon: Icons.swap_horiz_rounded,
-                  expand: expand,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const PlanSelectionPage(),
+                          Text(
+                            plan.priceLabelFor(loyal: loyal),
+                            style: TextStyle(
+                              color: luma.accent,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (loyal && plan.isPaid)
+                            Text(
+                              plan.priceLabel,
+                              style: TextStyle(
+                                color: luma.textMuted,
+                                fontSize: 12,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        plan.blurb,
+                        style: TextStyle(
+                          color: luma.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                  actionBuilder: (expand) => LumaGhostButton(
+                    label: t.accountChangePlan,
+                    icon: Icons.swap_horiz_rounded,
+                    expand: expand,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PlanSelectionPage(),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              Divider(color: luma.border, height: 1),
-              const SizedBox(height: 18),
-              Text(
-                t.accountPlanIncluded,
-                style: TextStyle(
-                  color: luma.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+              Padding(
+                padding: EdgeInsets.all(inset),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      t.accountPlanIncluded,
+                      style: TextStyle(
+                        color: luma.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        const gap = 20.0;
+                        final columns = constraints.maxWidth >= 1000
+                            ? 3
+                            : (constraints.maxWidth >= 520 ? 2 : 1);
+                        final width =
+                            (constraints.maxWidth - gap * (columns - 1)) /
+                            columns;
+                        return Wrap(
+                          spacing: gap,
+                          runSpacing: 14,
+                          children: [
+                            for (final feature in plan.features)
+                              SizedBox(
+                                width: width,
+                                child: _FeatureLine(text: feature),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  const gap = 20.0;
-                  final columns = constraints.maxWidth >= 1000
-                      ? 3
-                      : (constraints.maxWidth >= 520 ? 2 : 1);
-                  final width =
-                      (constraints.maxWidth - gap * (columns - 1)) / columns;
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: 12,
-                    children: [
-                      for (final feature in plan.features)
-                        SizedBox(
-                          width: width,
-                          child: _FeatureLine(text: feature),
-                        ),
-                    ],
-                  );
-                },
               ),
             ],
           ),

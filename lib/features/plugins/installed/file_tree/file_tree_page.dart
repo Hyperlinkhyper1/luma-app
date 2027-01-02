@@ -255,50 +255,59 @@ class _ScanBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              LumaIconBadge(icon: Icons.account_tree_rounded, color: luma.accent),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.fileTreeDiskUsage,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+          LumaResponsiveRow(
+            breakpoint: 540,
+            spacing: 12,
+            runSpacing: 12,
+            primary: Row(
+              children: [
+                LumaIconBadge(
+                  icon: Icons.account_tree_rounded,
+                  color: luma.accent,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.fileTreeDiskUsage,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      root == null
-                          ? t.fileTreeDiskUsageHint
-                          : root!.path,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: luma.textMuted, fontSize: 13),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        root == null ? t.fileTreeDiskUsageHint : root!.path,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: luma.textMuted, fontSize: 13),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              if (root != null) ...[
-                LumaGhostButton(
-                  label: t.fileTreeRescan,
-                  icon: Icons.refresh_rounded,
-                  onTap: scanning ? null : () => onScanPath(root!.path),
-                ),
-                const SizedBox(width: 8),
               ],
-              LumaPrimaryButton(
-                label: t.commonChooseFolder,
-                icon: Icons.create_new_folder_rounded,
-                loading: scanning,
-                onTap: scanning ? null : onPick,
-              ),
-            ],
+            ),
+            trailing: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (root != null)
+                  LumaGhostButton(
+                    label: t.fileTreeRescan,
+                    icon: Icons.refresh_rounded,
+                    onTap: scanning ? null : () => onScanPath(root!.path),
+                  ),
+                LumaPrimaryButton(
+                  label: t.commonChooseFolder,
+                  icon: Icons.create_new_folder_rounded,
+                  loading: scanning,
+                  onTap: scanning ? null : onPick,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           _DriveRow(
@@ -309,14 +318,30 @@ class _ScanBar extends StatelessWidget {
             const SizedBox(height: 14),
             Divider(color: luma.border, height: 1),
             const SizedBox(height: 14),
-            Row(
+            Wrap(
+              spacing: 20,
+              runSpacing: 12,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                _Stat(label: t.fileTreeTotalSize, value: _formatBytes(root!.totalSize)),
-                const SizedBox(width: 28),
-                _Stat(label: t.fileTreeFiles, value: _formatCount(root!.fileCount)),
-                const SizedBox(width: 28),
-                _Stat(label: t.fileTreeFolders, value: _formatCount(root!.dirCount)),
-                const Spacer(),
+                Wrap(
+                  spacing: 20,
+                  runSpacing: 8,
+                  children: [
+                    _Stat(
+                      label: t.fileTreeTotalSize,
+                      value: _formatBytes(root!.totalSize),
+                    ),
+                    _Stat(
+                      label: t.fileTreeFiles,
+                      value: _formatCount(root!.fileCount),
+                    ),
+                    _Stat(
+                      label: t.fileTreeFolders,
+                      value: _formatCount(root!.dirCount),
+                    ),
+                  ],
+                ),
                 _ViewToggle(detailed: detailed, onSetView: onSetView),
               ],
             ),
@@ -836,92 +861,141 @@ class _TreeTileState extends State<_TreeTile> {
       onExit: (_) => setState(() => _hovering = false),
       child: GestureDetector(
         onTap: hasChildren ? widget.onToggle : null,
-        child: Container(
-          color: _hovering ? luma.surfaceHover : Colors.transparent,
-          padding: EdgeInsets.only(
-            left: 12 + widget.row.depth * 18.0,
-            right: 14,
-            top: 7,
-            bottom: 7,
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 20,
-                child: hasChildren
-                    ? Icon(
-                        widget.expanded
-                            ? Icons.expand_more_rounded
-                            : Icons.chevron_right_rounded,
-                        size: 18,
-                        color: luma.textMuted,
-                      )
-                    : null,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 480;
+            final indent = compact
+                ? (widget.row.depth > 5 ? 5 : widget.row.depth) * 12.0
+                : widget.row.depth * 18.0;
+            return Container(
+              color: _hovering ? luma.surfaceHover : Colors.transparent,
+              padding: EdgeInsets.only(
+                left: 12 + indent,
+                right: 14,
+                top: 7,
+                bottom: 7,
               ),
-              Icon(
-                isDir ? Icons.folder_rounded : Icons.insert_drive_file_rounded,
-                size: 17,
-                color: isDir ? luma.accent : luma.textMuted,
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                flex: 5,
-                child: Text(
-                  node.labelFor(t),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 13.5,
-                    fontWeight: isDir ? FontWeight.w600 : FontWeight.w400,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 20,
+                    child: hasChildren
+                        ? Icon(
+                            widget.expanded
+                                ? Icons.expand_more_rounded
+                                : Icons.chevron_right_rounded,
+                            size: 18,
+                            color: luma.textMuted,
+                          )
+                        : null,
                   ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 4,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: widget.row.fraction.clamp(0.0, 1.0),
-                          minHeight: 7,
-                          backgroundColor: luma.border,
-                          valueColor: AlwaysStoppedAnimation(
-                            isDir ? luma.accent : luma.textSecondary,
+                  Icon(
+                    isDir
+                        ? Icons.folder_rounded
+                        : Icons.insert_drive_file_rounded,
+                    size: 17,
+                    color: isDir ? luma.accent : luma.textMuted,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          node.labelFor(t),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: luma.textPrimary,
+                            fontSize: 13.5,
+                            fontWeight: isDir
+                                ? FontWeight.w600
+                                : FontWeight.w400,
                           ),
                         ),
-                      ),
+                        if (compact) ...[
+                          const SizedBox(height: 3),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: widget.row.fraction.clamp(0.0, 1.0),
+                              minHeight: 4,
+                              backgroundColor: luma.border,
+                              valueColor: AlwaysStoppedAnimation(
+                                isDir ? luma.accent : luma.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    SizedBox(
-                      width: 48,
-                      child: Text(
-                        '${pct.toStringAsFixed(pct >= 10 ? 0 : 1)}%',
-                        textAlign: TextAlign.right,
-                        style: TextStyle(color: luma.textMuted, fontSize: 11.5),
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 4,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: widget.row.fraction.clamp(0.0, 1.0),
+                                minHeight: 7,
+                                backgroundColor: luma.border,
+                                valueColor: AlwaysStoppedAnimation(
+                                  isDir ? luma.accent : luma.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 48,
+                            child: Text(
+                              '${pct.toStringAsFixed(pct >= 10 ? 0 : 1)}%',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                color: luma.textMuted,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 78,
-                child: Text(
-                  _formatBytes(node.totalSize),
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: luma.textSecondary,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _formatBytes(node.totalSize),
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          color: luma.textSecondary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      if (compact)
+                        Text(
+                          '${pct.toStringAsFixed(pct >= 10 ? 0 : 1)}%',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            color: luma.textMuted,
+                            fontSize: 11,
+                          ),
+                        ),
+                    ],
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

@@ -387,62 +387,63 @@ class _NearbyCardState extends State<_NearbyCard> {
               color: _hovering && enabled ? luma.accent : luma.border,
             ),
           ),
-          child: Row(
-            children: [
-              LumaIconBadge(
-                icon: Icons.devices_rounded,
-                color: luma.accent,
-                size: 38,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      host.deviceName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: luma.textPrimary,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      host.compatible
-                          ? '${host.address}:${host.port}'
-                          : t.sftpNearbyOtherVersion(host.address),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: host.compatible
-                            ? luma.textSecondary
-                            : luma.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+          child: LumaResponsiveRow(
+            breakpoint: 420,
+            primary: Row(
+              children: [
+                LumaIconBadge(
+                  icon: Icons.devices_rounded,
+                  color: luma.accent,
+                  size: 38,
                 ),
-              ),
-              const SizedBox(width: 10),
-              if (widget.connecting)
-                const SizedBox(
-                  width: 34,
-                  height: 34,
-                  child: Padding(
-                    padding: EdgeInsets.all(8),
-                    child: CircularProgressIndicator(strokeWidth: 2.2),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        host.deviceName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: luma.textPrimary,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        host.compatible
+                            ? '${host.address}:${host.port}'
+                            : t.sftpNearbyOtherVersion(host.address),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: host.compatible
+                              ? luma.textSecondary
+                              : luma.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
-                )
-              else
-                LumaGhostButton(
-                  label: t.sftpConnect,
-                  icon: Icons.link_rounded,
-                  onTap: enabled ? widget.onConnect : null,
                 ),
-            ],
+              ],
+            ),
+            trailing: widget.connecting
+                ? const SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Padding(
+                      padding: EdgeInsets.all(8),
+                      child: CircularProgressIndicator(strokeWidth: 2.2),
+                    ),
+                  )
+                : LumaGhostButton(
+                    label: t.sftpConnect,
+                    icon: Icons.link_rounded,
+                    onTap: enabled ? widget.onConnect : null,
+                  ),
           ),
         ),
       ),

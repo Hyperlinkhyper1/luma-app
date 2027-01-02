@@ -25,6 +25,7 @@
     <string name="plugin_widget_name_gallery">相册</string>
     <string name="plugin_widget_name_game_tools">游戏工具</string>
     <string name="plugin_widget_name_groceries_list">购物清单</string>
+    <string name="plugin_widget_name_lightning_maps">闪电地图</string>
     <string name="plugin_widget_name_machine_learning">机器学习</string>
     <string name="plugin_widget_name_mail">邮件</string>
     <string name="plugin_widget_name_map_maker">地图工坊</string>

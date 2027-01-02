@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/luma_theme.dart';
 
@@ -254,61 +255,73 @@ class ConverterFileCard extends StatelessWidget {
     final luma = context.luma;
     final t = L.of(context);
     return ConverterCard(
-      child: Row(
-        children: [
-          if (thumbnail != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.memory(
-                thumbnail!,
+      child: LumaResponsiveRow(
+        breakpoint: 360,
+        spacing: 12,
+        runSpacing: 10,
+        stackedCrossAxisAlignment: CrossAxisAlignment.end,
+        primary: Row(
+          children: [
+            if (thumbnail != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.memory(
+                  thumbnail!,
+                  width: 56,
+                  height: 56,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
+              )
+            else
+              Container(
                 width: 56,
                 height: 56,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-              ),
-            )
-          else
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: luma.accentSubtle,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon ?? Icons.insert_drive_file_outlined,
-                  color: luma.accent, size: 26),
-            ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: luma.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                decoration: BoxDecoration(
+                  color: luma.accentSubtle,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    if (badge != null) ...[badge!, const SizedBox(width: 8)],
-                    Text(
-                      meta,
-                      style: TextStyle(color: luma.textMuted, fontSize: 13),
+                child: Icon(
+                  icon ?? Icons.insert_drive_file_outlined,
+                  color: luma.accent,
+                  size: 26,
+                ),
+              ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: luma.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      if (badge != null) ...[badge!, const SizedBox(width: 8)],
+                      Flexible(
+                        child: Text(
+                          meta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: luma.textMuted, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          ConverterTextButton(label: t.converterChange, onTap: onChange),
-        ],
+          ],
+        ),
+        trailing: ConverterTextButton(label: t.converterChange, onTap: onChange),
       ),
     );
   }

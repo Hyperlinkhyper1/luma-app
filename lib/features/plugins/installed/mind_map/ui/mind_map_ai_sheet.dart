@@ -270,32 +270,39 @@ class _MindMapAiSheetState extends State<MindMapAiSheet> {
           const SizedBox(height: 12),
           _body(luma),
           const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              if (_suggestions.isNotEmpty)
-                Expanded(
-                  child: Text(
+          LumaResponsiveRow(
+            breakpoint: 420,
+            spacing: 10,
+            runSpacing: 10,
+            stackedCrossAxisAlignment: CrossAxisAlignment.end,
+            primary: _suggestions.isNotEmpty
+                ? Text(
                     t.mindMapAiSelected(_chosen.length, _suggestions.length),
                     style: TextStyle(color: luma.textSecondary, fontSize: 12.5),
+                  )
+                : const SizedBox.shrink(),
+            trailing: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                if (!_loading && (_error == null || _errorIsRetryable))
+                  LumaGhostButton(
+                    label: _suggestions.isEmpty
+                        ? t.commonTryAgain
+                        : t.mindMapSuggestMore,
+                    icon: Icons.refresh_rounded,
+                    onTap: _request,
                   ),
-                ),
-              if (!_loading && (_error == null || _errorIsRetryable))
-                LumaGhostButton(
-                  label: _suggestions.isEmpty ? t.commonTryAgain : t.mindMapSuggestMore,
-                  icon: Icons.refresh_rounded,
-                  onTap: _request,
-                ),
-              if (_suggestions.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                LumaPrimaryButton(
-                  label: t.mindMapAddCount(_chosen.length),
-                  icon: Icons.add_rounded,
-                  loading: _adding,
-                  onTap: _chosen.isEmpty || _adding ? null : _add,
-                ),
+                if (_suggestions.isNotEmpty)
+                  LumaPrimaryButton(
+                    label: t.mindMapAddCount(_chosen.length),
+                    icon: Icons.add_rounded,
+                    loading: _adding,
+                    onTap: _chosen.isEmpty || _adding ? null : _add,
+                  ),
               ],
-            ],
+            ),
           ),
         ],
       ),

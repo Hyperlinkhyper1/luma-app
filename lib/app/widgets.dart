@@ -738,11 +738,109 @@ extension LumaLayout on BuildContext {
 ///
 /// A bare `SizedBox(width: 420)` inside an `AlertDialog` overflows on any
 /// phone: the dialog's own inset padding plus its content padding eat about
-/// 128px, so a 390px-wide screen has roughly 260px to give. This returns
+/// 88px, so a 390px-wide screen has roughly 300px to give. This returns
 /// [preferred] when it fits and the honest available width when it doesn't.
 double lumaDialogWidth(BuildContext context, double preferred) {
-  const chrome = 128.0;
+  final chrome = kLumaDialogInsets.horizontal + 48;
   final available = MediaQuery.sizeOf(context).width - chrome;
   if (available >= preferred) return preferred;
   return available < 0 ? 0 : available;
+}
+
+/// Lays out [primary] beside [trailing] in a [Row] when at least [breakpoint]
+/// logical pixels are available, and stacks [trailing] underneath [primary]
+/// in a [Column] below that width.
+///
+/// Putting an `Expanded` text column next to one or more fixed-size buttons or
+/// tab strips in a plain [Row] crushes the text down to a sliver on phone
+/// widths, wrapping words letter-for-letter vertically. Use this for card
+/// headers, toolbars, and action rows so text always keeps readable width.
+class LumaResponsiveRow extends StatelessWidget {
+  const LumaResponsiveRow({
+    super.key,
+    required this.primary,
+    required this.trailing,
+    this.breakpoint = 460,
+    this.spacing = 12,
+    this.runSpacing = 12,
+    this.rowCrossAxisAlignment = CrossAxisAlignment.center,
+    this.stackedCrossAxisAlignment = CrossAxisAlignment.stretch,
+  });
+
+  final Widget primary;
+  final Widget trailing;
+  final double breakpoint;
+  final double spacing;
+  final double runSpacing;
+  final CrossAxisAlignment rowCrossAxisAlignment;
+  final CrossAxisAlignment stackedCrossAxisAlignment;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < breakpoint) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: stackedCrossAxisAlignment,
+            children: [
+              primary,
+              SizedBox(height: runSpacing),
+              trailing,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: rowCrossAxisAlignment,
+          children: [
+            Expanded(child: primary),
+            SizedBox(width: spacing),
+            trailing,
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A short title with something beside it, usually a button. [trailing] sits
+/// at the far end while both fit, and moves to a line of its own as soon as
+/// they don't, so the title is never squeezed into a column of letters.
+///
+/// For a sentence next to a button use [LumaResponsiveRow]: text that fills
+/// the whole width would push [trailing] down on a wide screen as well.
+class LumaFitRow extends StatelessWidget {
+  const LumaFitRow({
+    super.key,
+    this.leading,
+    this.leadingGap = 12,
+    required this.title,
+    this.trailing,
+  });
+
+  final Widget? leading;
+  final double leadingGap;
+  final Widget title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null) ...[leading!, SizedBox(width: leadingGap)],
+            Flexible(child: title),
+          ],
+        ),
+        ?trailing,
+      ],
+    ),
+  );
 }

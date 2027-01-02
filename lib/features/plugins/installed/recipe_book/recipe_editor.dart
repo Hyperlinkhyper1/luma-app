@@ -629,6 +629,54 @@ class _IngredientRowEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final luma = context.luma;
+    final t = L.of(context);
+    final removeIcon = onRemove != null
+        ? GestureDetector(
+            onTap: onRemove,
+            child: Icon(Icons.close_rounded, size: 16, color: luma.textMuted),
+          )
+        : const SizedBox(width: 16);
+    if (context.isPhoneWidth) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: RecipeTextField(
+                    controller: field.name,
+                    hint: t.recipeIngredientHint,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                removeIcon,
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: RecipeTextField(
+                    controller: field.amount,
+                    hint: t.recipeAmountHint,
+                    inputType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _UnitDropdown(
+                    value: field.unit,
+                    onChanged: onUnitChanged,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -636,14 +684,14 @@ class _IngredientRowEditor extends StatelessWidget {
           Expanded(
             flex: 5,
             child: RecipeTextField(
-                controller: field.name, hint: L.of(context).recipeIngredientHint),
+                controller: field.name, hint: t.recipeIngredientHint),
           ),
           const SizedBox(width: 8),
           Expanded(
             flex: 2,
             child: RecipeTextField(
               controller: field.amount,
-              hint: L.of(context).recipeAmountHint,
+              hint: t.recipeAmountHint,
               inputType: const TextInputType.numberWithOptions(decimal: true),
             ),
           ),
@@ -654,10 +702,7 @@ class _IngredientRowEditor extends StatelessWidget {
           ),
           if (onRemove != null) ...[
             const SizedBox(width: 6),
-            GestureDetector(
-              onTap: onRemove,
-              child: Icon(Icons.close_rounded, size: 16, color: luma.textMuted),
-            ),
+            removeIcon,
           ] else
             const SizedBox(width: 22),
         ],

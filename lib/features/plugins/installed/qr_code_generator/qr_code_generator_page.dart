@@ -220,11 +220,15 @@ void _showQrDetail(BuildContext context, QrCodeRecord record) {
   final t = L.of(context);
   showDialog<void>(
     context: context,
-    builder: (_) => Dialog(
+    builder: (dialogContext) => Dialog(
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: dialogContext.isPhoneWidth ? 16 : 40,
+        vertical: 24,
+      ),
       backgroundColor: context.luma.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
-        padding: const EdgeInsets.all(22),
+        padding: EdgeInsets.all(dialogContext.isPhoneWidth ? 18 : 22),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
           child: Column(
@@ -249,8 +253,10 @@ void _showQrDetail(BuildContext context, QrCodeRecord record) {
                 style: TextStyle(color: context.luma.textPrimary, fontSize: 13),
               ),
               const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 10,
+                runSpacing: 10,
                 children: [
                   LumaGhostButton(
                     label: t.qrCopyUrl,
@@ -260,7 +266,6 @@ void _showQrDetail(BuildContext context, QrCodeRecord record) {
                       Navigator.of(context).pop();
                     },
                   ),
-                  const SizedBox(width: 10),
                   LumaPrimaryButton(
                     label: t.commonClose,
                     onTap: () => Navigator.of(context).pop(),

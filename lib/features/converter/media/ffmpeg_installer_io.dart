@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../../../profiles/luma_profiles.dart';
 import '../../../l10n/current_l.dart';
 import '../../../security/guarded_download.dart';
 import 'ffmpeg_service.dart';
@@ -43,7 +43,7 @@ class FfmpegInstaller {
   /// The path the downloaded `ffmpeg.exe` is written to (and that
   /// [Ffmpeg.resolve] looks for on startup).
   static Future<String> binaryPath() async {
-    final support = await getApplicationSupportDirectory();
+    final support = await getSharedSupportDirectory();
     final sep = Platform.pathSeparator;
     final dir = Directory('${support.path}${sep}ffmpeg');
     if (!dir.existsSync()) dir.createSync(recursive: true);

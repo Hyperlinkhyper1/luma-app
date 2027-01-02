@@ -14,6 +14,7 @@ add_executable(${BINARY_NAME} WIN32
   "native_webview.cpp"
   "plant_care_ocr.cpp"
   "plugin_shortcuts.cpp"
+  "taskbar_pin.cpp"
   "tray_icon.cpp"
   "utils.cpp"
   "win32_window.cpp"

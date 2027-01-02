@@ -23,6 +23,7 @@ class Design {
     this.frames = 1,
     this.frameTime = 0,
     this.shift,
+    this.density,
   });
 
   final String id;
@@ -43,20 +44,50 @@ class Design {
 
   /// Lowest and highest vertical offset in head pixels for a simple face item.
   final (double, double)? shift;
+
+  /// Texels in one pixel of the player: 1, so a cosmetic is as coarse as the
+  /// skin it is worn on. Only what floats beside the player, or sits on a
+  /// shoulder as a creature of its own, is drawn twice as fine.
+  final int? density;
+
+  int get texelsPerPixel =>
+      density ??
+      (slot == CosmeticSlot.pet || slot == CosmeticSlot.aura ? 2 : 1);
+}
+
+/// What is on a box: the [paint], and the [grid] of texels it was written for
+/// when that is finer than the skin's pixels the texture itself has.
+class _Patch {
+  _Patch(this.paint, this.grid, {this.pieced = false});
+  final Paint paint;
+  final List<int>? grid;
+
+  /// Part of a [Studio.relief], whose pieces have to keep fitting together.
+  final bool pieced;
 }
 
 /// Hands out room on a texture for every box and paints it.
 class Studio {
   static const _width = 128;
 
-  final _patches = <CosmeticCube, Paint>{};
+  Studio([this.density = 1, this.out = 0]);
+
+  /// How much further every upright box sticks out, a hair, so it is not in
+  /// one plane with something else that is worn: see [Layers].
+  final double out;
+
+  /// Texels in one pixel of the player.
+  final int density;
+
+  final _patches = <CosmeticCube, _Patch>{};
   int _x = 0, _y = 0, _row = 0, _right = 0;
 
   /// From 0 up to 1 while the pictures of a moving texture are painted.
   double moment = 0;
 
   /// A box with its lowest corner at [x], [y], [z]. [detail] is how many
-  /// texels go in one pixel of the player.
+  /// steps per pixel of the player [paint] is written in; [settle] brings that
+  /// back to the pixels of the skin.
   CosmeticCube box(
     double x,
     double y,
@@ -68,27 +99,177 @@ class Studio {
     double grow = 0,
     double detail = 1,
     bool glow = false,
+    bool pieced = false,
   }) {
     int texels(double length) =>
         length == 0 ? 0 : math.max(1, (length * detail).round());
     return _add(
       [x, y, z],
       [w, h, d],
-      [texels(w), texels(h), texels(d)],
       grow,
       glow,
-      paint,
+      _Patch(
+        paint,
+        detail == 1 ? null : [texels(w), texels(h), texels(d)],
+        pieced: pieced,
+      ),
     );
   }
 
   CosmeticCube _add(
     List<double> at,
     List<double> size,
-    List<int> tex,
     double grow,
     bool glow,
-    Paint paint,
+    _Patch patch,
   ) {
+    final cube = CosmeticCube(
+      at: [for (final v in at) _tidy(v)],
+      size: [for (final v in size) _tidy(v)],
+      uv: const [0, 0],
+      tex: const [0, 0, 0],
+      grow: _tidy(grow),
+      glow: glow,
+    );
+    _patches[cube] = patch;
+    return cube;
+  }
+
+  /// A drawing of [w] by [h] pixels as a solid thing [depth] thick, the way
+  /// Minecraft makes an item out of its picture: closed all round, with no
+  /// sheet to look behind. Its lowest corner is at [x], [y], [z] and [pixel]
+  /// counts from the top left as seen from the front, or from behind when it
+  /// is [worn] on the back.
+  List<CosmeticCube> relief(
+    int w,
+    int h,
+    double x,
+    double y,
+    double z,
+    double depth,
+    int Function(int x, int y) pixel, {
+    bool glow = false,
+    bool worn = false,
+  }) {
+    int at(int px, int py) => px < 0 || py < 0 || px >= w || py >= h
+        ? clear
+        : pixel(worn ? w - 1 - px : px, py);
+    bool solid(int px, int py) => at(px, py) >>> 24 > 0;
+    final done = <(int, int)>{};
+    bool free(int px, int py) => solid(px, py) && !done.contains((px, py));
+    final cubes = <CosmeticCube>[];
+    for (var top = 0; top < h; top++) {
+      for (var left = 0; left < w; left++) {
+        if (!free(left, top)) continue;
+        var right = left;
+        while (free(right + 1, top)) {
+          right++;
+        }
+        var low = top;
+        bool same(int row) =>
+            !free(left - 1, row) &&
+            !free(right + 1, row) &&
+            [for (var i = left; i <= right; i++) i].every((i) => free(i, row));
+        while (low + 1 < h && same(low + 1)) {
+          low++;
+        }
+        for (var j = top; j <= low; j++) {
+          for (var i = left; i <= right; i++) {
+            done.add((i, j));
+          }
+        }
+        // A side against the next piece is never seen, unless through glass.
+        int edge(int px, int py, int nextX, int nextY, double tone) =>
+            solid(nextX, nextY) ? clear : shade(at(px, py), tone);
+        cubes.add(
+          box(
+            x + left,
+            y + h - 1 - low,
+            z,
+            right - left + 1.0,
+            low - top + 1.0,
+            depth,
+            (side, u, v, sw, sh) => switch (side) {
+              Side.front => at(left + u, top + v),
+              Side.back => at(right - u, top + v),
+              Side.right => edge(left, top + v, left - 1, top + v, 0.84),
+              Side.left => edge(right, top + v, right + 1, top + v, 0.84),
+              Side.top => edge(left + u, top, left + u, top - 1, 1.1),
+              Side.bottom => edge(left + u, low, left + u, low + 1, 0.7),
+            },
+            glow: glow,
+            pieced: true,
+          ),
+        );
+      }
+    }
+    return cubes;
+  }
+
+  /// A strap from the wearer's right shoulder to the left hip, or [flip]ped,
+  /// over the chest and the back: what hangs on the back hangs on this.
+  List<CosmeticCube> strap(int color, {bool flip = false, int? buckle}) {
+    int pixel(int x, int y) {
+      final from = (y + 0.5) * 7 ~/ 12;
+      final at = flip ? 7 - x : x;
+      if (at != from && at != from + 1) return clear;
+      if (buckle != null && (y == 4 || y == 5)) return buckle;
+      return shade(color, y.isEven ? 1.06 : 0.9);
+    }
+
+    return [
+      ...relief(8, 12, -4, 12, 2.06, 0.4, pixel),
+      ...relief(8, 12, -4, 12, -3.34, 1.28, pixel),
+    ];
+  }
+
+  /// Puts finished [parts] on the grid of the skin and gives every box its
+  /// room on the texture. Nothing else may be drawn from before this.
+  List<CosmeticPart> settle(List<CosmeticPart> parts) {
+    final drawn = Map.of(_patches);
+    _patches.clear();
+    CosmeticPart settled(CosmeticPart part, bool straight) {
+      final still = straight && part.turn.every((t) => t == 0);
+      return CosmeticPart(
+        bone: part.bone,
+        pivot: part.pivot,
+        turn: part.turn,
+        waves: part.waves,
+        spin: part.spin,
+        drape: part.drape,
+        clear: part.clear,
+        ring: part.ring,
+        cubes: [
+          for (final cube in part.cubes) _settled(cube, drawn[cube]!, still),
+        ],
+        parts: [for (final child in part.parts) settled(child, still)],
+      );
+    }
+
+    return [for (final part in parts) settled(part, density == 1)];
+  }
+
+  CosmeticCube _settled(CosmeticCube cube, _Patch patch, bool straight) {
+    final at = [...cube.at], size = [...cube.size];
+    final tex = List.filled(3, 0);
+    for (var axis = 0; axis < 3; axis++) {
+      if (size[axis] == 0) continue;
+      if (!straight) {
+        tex[axis] = math.max(1, (size[axis] * density).round());
+        continue;
+      }
+      final (from, to, texels) = _snapped(
+        at[axis],
+        at[axis] + size[axis],
+        upright: axis == 1,
+        shell: cube.grow > 0.05,
+      );
+      // Pushed out this far, a pixel would be a long stripe.
+      final wide = to - from + 2 * cube.grow;
+      at[axis] = _tidy(from);
+      size[axis] = _tidy(to - from);
+      tex[axis] = wide / texels > 1.6 ? wide.round() : texels;
+    }
     final [w, h, d] = tex;
     final across = 2 * (w + d), down = h + d;
     if (_x + across > _width) {
@@ -96,19 +277,53 @@ class Studio {
       _y += _row;
       _row = 0;
     }
-    final cube = CosmeticCube(
-      at: [for (final v in at) _tidy(v)],
-      size: [for (final v in size) _tidy(v)],
+    final result = CosmeticCube(
+      at: at,
+      size: size,
       uv: [_x, _y],
       tex: tex,
-      grow: _tidy(grow),
-      glow: glow,
+      grow: straight && !patch.pieced && size.every((v) => v > 0)
+          ? _tidy(cube.grow + out)
+          : cube.grow,
+      glow: cube.glow,
     );
     _x += across;
     _right = math.max(_right, _x);
     _row = math.max(_row, down);
-    _patches[cube] = paint;
-    return cube;
+    _patches[result] = patch;
+    return result;
+  }
+
+  /// [from] to [to] with its seams on those of the skin, and how many pixels
+  /// that is. A shell that sticks out by less than three quarters of a pixel keeps
+  /// doing so, as Minecraft's own armour does: its texels only get wider. Up
+  /// and down there is no such shell, so an edge goes to the nearest seam,
+  /// except for a hair of what it was off: two boxes that ended at different
+  /// heights must not end up in one plane.
+  static (double, double, int) _snapped(
+    double from,
+    double to, {
+    required bool upright,
+    required bool shell,
+  }) {
+    const edge = 0.29;
+    if (to - from < 0.95) return (from, to, 1);
+    if (upright) {
+      final low = from.roundToDouble();
+      final high = math.max(low + 1, to.roundToDouble());
+      return (
+        low + (from - low) * 0.12,
+        high + (to - high).clamp(-0.5, 0.5) * 0.12,
+        (high - low).round(),
+      );
+    }
+    // What grows is measured before it does.
+    if (shell) return (from, to, math.max(1, (to - from).round()));
+    final low = (from - edge).ceilToDouble();
+    final high = (to + edge).floorToDouble();
+    final texels = math.max(1, (high - low).round());
+    final wide = to - from;
+    return (from, to, wide / texels > 1.34 ? wide.round() : texels);
   }
 
   static double _tidy(double v) => (v * 1000).round() / 1000;
@@ -143,10 +358,13 @@ class Studio {
         _add(
           [-(cube.at[0] + cube.size[0]), cube.at[1], cube.at[2]],
           cube.size,
-          cube.tex,
           cube.grow,
           cube.glow,
-          _flipped(_patches[cube]!),
+          _Patch(
+            _flipped(_patches[cube]!.paint),
+            _patches[cube]!.grid,
+            pieced: _patches[cube]!.pieced,
+          ),
         ),
     ],
     parts: [for (final child in part.parts) mirrored(child)],
@@ -225,13 +443,24 @@ class Studio {
   }
 
   void _paint(img.Image image, int below) {
-    for (final MapEntry(key: cube, value: paint) in _patches.entries) {
+    for (final (i, MapEntry(key: cube, value: patch))
+        in _patches.entries.indexed) {
       final [u, v] = cube.uv;
       final [w, h, d] = cube.tex;
-      void side(Side side, int left, int top, int w, int h) {
+      final [gw, gh, gd] = patch.grid ?? cube.tex;
+      void side(
+        Side side,
+        int left,
+        int top,
+        (int, int) across,
+        (int, int) down,
+      ) {
+        final (w, fineW) = across;
+        final (h, fineH) = down;
         for (var y = 0; y < h; y++) {
           for (var x = 0; x < w; x++) {
-            final c = paint(side, x, y, w, h);
+            var c = _reduced(patch.paint, side, (x, w, fineW), (y, h, fineH));
+            c = _grained(c, x, y, i * 7 + side.index, cube.glow);
             image.setPixelRgba(
               left + x,
               below + top + y,
@@ -244,14 +473,148 @@ class Studio {
         }
       }
 
-      side(Side.front, u + d, v + d, w, h);
+      final wide = (w, gw), tall = (h, gh), deep = (d, gd);
+      side(Side.front, u + d, v + d, wide, tall);
       if (d == 0) continue;
-      side(Side.back, u + 2 * d + w, v + d, w, h);
-      side(Side.right, u, v + d, d, h);
-      side(Side.left, u + d + w, v + d, d, h);
-      side(Side.top, u + d, v, w, d);
-      side(Side.bottom, u + d + w, v, w, d);
+      side(Side.back, u + 2 * d + w, v + d, wide, tall);
+      side(Side.right, u, v + d, deep, tall);
+      side(Side.left, u + d + w, v + d, deep, tall);
+      side(Side.top, u + d, v, wide, deep);
+      side(Side.bottom, u + d + w, v, wide, deep);
     }
+  }
+
+  /// One texel out of a finer drawing: the colour most like everything it
+  /// covers, never a blend, so edges stay crisp. It is only a hole when more
+  /// than half of it is.
+  static int _reduced(
+    Paint paint,
+    Side side,
+    (int, int, int) across,
+    (int, int, int) down,
+  ) {
+    final (x, w, fineW) = across;
+    final (y, h, fineH) = down;
+    if (w == fineW && h == fineH) return paint(side, x, y, w, h);
+    Iterable<(int, double)> covered(int at, int count, int fine) sync* {
+      final from = at * fine / count, to = (at + 1) * fine / count;
+      for (var i = from.floor(); i < to - 1e-9; i++) {
+        final part = math.min(to, i + 1.0) - math.max(from, i.toDouble());
+        if (part > 1e-9) yield (i, part);
+      }
+    }
+
+    final found = <(int, double)>[];
+    var hole = 0.0, all = 0.0;
+    for (final (fy, partY) in covered(y, h, fineH)) {
+      for (final (fx, partX) in covered(x, w, fineW)) {
+        final c = paint(side, fx, fy, fineW, fineH);
+        final part = partX * partY;
+        all += part;
+        if (c >>> 24 == 0) {
+          hole += part;
+        } else {
+          found.add((c, part));
+        }
+      }
+    }
+    if (found.isEmpty || hole > all * 0.5 + 1e-9) return clear;
+    double apart(int a, int b) {
+      var sum = 0.0;
+      for (final shift in const [0, 8, 16, 24]) {
+        sum += ((a >> shift & 0xFF) - (b >> shift & 0xFF)).abs();
+      }
+      return sum;
+    }
+
+    var best = found.first.$1, least = double.infinity;
+    for (final (c, _) in found) {
+      var sum = 0.0;
+      for (final (other, part) in found) {
+        sum += apart(c, other) * part;
+      }
+      if (sum < least - 1e-9) {
+        least = sum;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  /// The unevenness every Minecraft texture has: single pixels a step lighter
+  /// or darker, over wider patches that lean one way. What glows or is
+  /// see-through gets less of it.
+  static int _grained(int c, int x, int y, int seed, bool glow) {
+    if (c >>> 24 < 255) return c;
+    const steps = [0.84, 0.91, 0.96, 1.0, 1.0, 1.05, 1.11];
+    final pick =
+        noise(x, y, seed + 400) * 0.72 + blotches(x, y, 2.6, seed + 77) * 0.28;
+    final by = steps[((pick - 0.1) / 0.8 * steps.length).floor().clamp(0, 6)];
+    return shade(c, 1 + (by - 1) * (glow ? 0.5 : 1));
+  }
+}
+
+/// The planes of everything drawn so far. Two sides in one plane flicker, so
+/// each cosmetic is pushed out by the hair that meets the fewest others of
+/// another slot.
+class Layers {
+  final _placed = <(CosmeticSlot, List<(List<double>, List<double>)>)>[];
+
+  double hairFor(CosmeticSlot slot, List<CosmeticPart> parts) {
+    final own = <(List<double>, List<double>)>[];
+    void collect(CosmeticPart part) {
+      if (part.turn.any((t) => t != 0)) return;
+      for (final cube in part.cubes) {
+        if (cube.size.any((v) => v == 0)) continue;
+        own.add((
+          [for (final v in cube.at) v - cube.grow],
+          [for (var i = 0; i < 3; i++) cube.at[i] + cube.size[i] + cube.grow],
+        ));
+      }
+      part.parts.forEach(collect);
+    }
+
+    parts.forEach(collect);
+    final others = [
+      for (final (other, boxes) in _placed)
+        if (other != slot) ...boxes,
+    ];
+    double met(double hair) {
+      var sum = 0.0;
+      for (final (low, high) in own) {
+        for (final (low2, high2) in others) {
+          final shared = [
+            for (var i = 0; i < 3; i++)
+              math.min(high[i], high2[i]) - math.max(low[i], low2[i]),
+          ];
+          for (var i = 0; i < 3; i++) {
+            final area =
+                math.max(0.0, shared[(i + 1) % 3]) *
+                math.max(0.0, shared[(i + 2) % 3]);
+            if ((low[i] - hair - low2[i]).abs() < 0.005) sum += area;
+            if ((high[i] + hair - high2[i]).abs() < 0.005) sum += area;
+          }
+        }
+      }
+      return sum;
+    }
+
+    var best = 0.0, least = met(0);
+    for (var step = 1; step <= 12 && least > 0; step++) {
+      final sum = met(step * 0.006);
+      if (sum < least) {
+        least = sum;
+        best = step * 0.006;
+      }
+    }
+    _placed.add((
+      slot,
+      [
+        for (final (low, high) in own)
+          ([for (final v in low) v - best], [for (final v in high) v + best]),
+      ],
+    ));
+    return best;
   }
 }
 
@@ -443,6 +806,10 @@ int? drawing(List<String> rows, Map<String, int> key, int x, int y) =>
     y < 0 || y >= rows.length || x < 0 || x >= rows[y].length
     ? null
     : key[rows[y][x]];
+
+/// The pixels of a drawing in letters, for [Studio.relief].
+int Function(int x, int y) letters(List<String> rows, Map<String, int> key) =>
+    (x, y) => drawing(rows, key, x, y) ?? clear;
 
 /// [art] on the sides that have one, in letters: one for each pixel of the
 /// skin below it. A dot lets [under] through, and `_` is a hole.

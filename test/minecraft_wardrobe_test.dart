@@ -146,6 +146,27 @@ void main() {
       );
     });
 
+    test('is as coarse as the skin it is worn on', () {
+      // Creatures that float or sit on a shoulder are drawn finer.
+      const finer = {
+        CosmeticSlot.pet,
+        CosmeticSlot.aura,
+        CosmeticSlot.shoulder,
+      };
+      for (final cosmetic in cosmetics.where((c) => !finer.contains(c.slot))) {
+        for (final cube in _all(cosmetic.parts).expand((p) => p.cubes)) {
+          for (var axis = 0; axis < 3; axis++) {
+            final pixels = cube.size[axis] + 2 * cube.grow;
+            expect(
+              cube.tex[axis],
+              lessThanOrEqualTo(math.max(1, pixels + 0.6)),
+              reason: '${cosmetic.id} at ${cube.at}',
+            );
+          }
+        }
+      }
+    });
+
     test('shows the pictures of a moving texture in turn', () {
       final moving = cosmetics.where((c) => c.frames > 1);
       expect(moving, isNotEmpty);

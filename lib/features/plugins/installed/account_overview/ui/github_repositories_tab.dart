@@ -145,34 +145,44 @@ class _GithubRepositoriesTabState extends State<GithubRepositoriesTab> {
               color: luma.surface,
               border: Border(top: BorderSide(color: luma.border)),
             ),
-            child: Row(
+            child: Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   t.githubReposCountOf(visible.length, snapshot.repos.length),
                   style: TextStyle(color: luma.textMuted, fontSize: 11.5),
                 ),
-                const Spacer(),
-                AccountMetaCount(
-                  icon: Icons.star_rounded,
-                  value: formatCount(
-                      visible.fold(0, (sum, r) => sum + r.stars)),
-                  semanticLabel: t.githubReposStarsInView,
-                  color: luma.warning,
-                ),
-                const SizedBox(width: 14),
-                AccountMetaCount(
-                  icon: Icons.download_rounded,
-                  value: formatCount(
-                      visible.fold(0, (sum, r) => sum + r.downloads)),
-                  semanticLabel: t.githubReposDownloadsInView,
-                  color: luma.success,
-                ),
-                const SizedBox(width: 14),
-                AccountMetaCount(
-                  icon: Icons.sd_storage_outlined,
-                  value: formatBytesFromKb(
-                      visible.fold(0, (sum, r) => sum + r.sizeKb)),
-                  semanticLabel: t.githubReposSizeInView,
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 6,
+                  children: [
+                    AccountMetaCount(
+                      icon: Icons.star_rounded,
+                      value: formatCount(
+                        visible.fold(0, (sum, r) => sum + r.stars),
+                      ),
+                      semanticLabel: t.githubReposStarsInView,
+                      color: luma.warning,
+                    ),
+                    AccountMetaCount(
+                      icon: Icons.download_rounded,
+                      value: formatCount(
+                        visible.fold(0, (sum, r) => sum + r.downloads),
+                      ),
+                      semanticLabel: t.githubReposDownloadsInView,
+                      color: luma.success,
+                    ),
+                    AccountMetaCount(
+                      icon: Icons.sd_storage_outlined,
+                      value: formatBytesFromKb(
+                        visible.fold(0, (sum, r) => sum + r.sizeKb),
+                      ),
+                      semanticLabel: t.githubReposSizeInView,
+                    ),
+                  ],
                 ),
               ],
             ),

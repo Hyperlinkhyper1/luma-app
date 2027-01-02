@@ -479,23 +479,37 @@ class _AppPasswordHint extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.key_rounded, size: 18, color: luma.accent),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.key_rounded, size: 18, color: luma.accent),
+          ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              identical(preset, MailProviderPreset.gmail)
-                  ? t.mailGmailAppPasswordSteps
-                  : t.mailAppPasswordHint(preset.name),
-              style: TextStyle(color: luma.textPrimary, fontSize: 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  identical(preset, MailProviderPreset.gmail)
+                      ? t.mailGmailAppPasswordSteps
+                      : t.mailAppPasswordHint(preset.name),
+                  style: TextStyle(color: luma.textPrimary, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.parse(preset.appPasswordUrl!),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: Text(t.mailCreateAppPassword),
+                  ),
+                ),
+              ],
             ),
-          ),
-          TextButton(
-            onPressed: () => launchUrl(
-              Uri.parse(preset.appPasswordUrl!),
-              mode: LaunchMode.externalApplication,
-            ),
-            child: Text(t.mailCreateAppPassword),
           ),
         ],
       ),
