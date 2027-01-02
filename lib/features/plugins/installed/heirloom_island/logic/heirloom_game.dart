@@ -49,6 +49,7 @@ class HeirloomGame extends ChangeNotifier {
     http.Client Function()? client,
     Future<Process> Function(String exe, List<String> arguments)? starter,
   }) : _root = root,
+       _given = root,
        supported = supported ?? Platform.isWindows,
        _client = client ?? http.Client.new,
        _starter = starter ?? _start;
@@ -62,6 +63,7 @@ class HeirloomGame extends ChangeNotifier {
   final Future<Process> Function(String exe, List<String> arguments) _starter;
 
   Directory? _root;
+  final Directory? _given;
   http.Client? _download;
   bool _cancelled = false;
   bool _removeAfterwards = false;
@@ -93,8 +95,8 @@ class HeirloomGame extends ChangeNotifier {
   /// The game is shared by every account on this device, the islands are not.
   Future<Directory> _saves() async => Directory(
     [
-      (await getApplicationSupportDirectory()).path,
-      'heirloom_island',
+      _given?.path ??
+          _join(await getApplicationSupportDirectory(), 'heirloom_island'),
       'saves',
     ].join(Platform.pathSeparator),
   );

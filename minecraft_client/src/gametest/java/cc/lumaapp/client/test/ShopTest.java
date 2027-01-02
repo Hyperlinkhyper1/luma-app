@@ -165,6 +165,8 @@ final class ShopTest {
 
 	private static void enter(ClientGameTestContext context, Shop shop, boolean onFoot) {
 		String id = "house " + shop.id;
+		float[] free = context.computeOnClient(client -> new float[] {client.getWindow().getScreenWidth() / 2.0F, client.getWindow().getScreenHeight() * 0.3F});
+		context.getInput().setCursorPos(free[0], free[1]);
 		context.waitFor(client -> shows((LumaTitleScreen) client.gui.screen(), id), PATIENT);
 		context.waitTicks(30);
 		float[] at = context.computeOnClient(client -> ((LumaTitleScreen) client.gui.screen()).middleOf(id));
